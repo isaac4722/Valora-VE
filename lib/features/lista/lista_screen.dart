@@ -452,8 +452,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(14),
+                // v36 (Goldfish m10): la misma piel de tarjeta del Inicio y
+                // Ajustes (superficie + hairline + radio 16).
+                color: scheme.surface,
+                border: Border.all(color: context.ve.colorScheme.border),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -818,9 +821,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               ),
             ),
           ),
-          // ── 7 · Puertas de navegación (v34): Sala en vivo e Historial
-          // agrupadas al final en UN solo bloque con hairline — la Lista
-          // es de capturar; salir a otro lado va abajo.
+          // ── 7 · Puerta de navegación (v34 · v36): la Sala en vivo al
+          // final; el Historial de compras vive en Más (F3).
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: VeGroup(
@@ -834,13 +836,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     room: room,
                     onTap: () => _openRoom(context),
                   ),
-                ),
-                _FilaEntrada(
-                  icon: LucideIcons.receiptText,
-                  title: 'Historial de compras',
-                  sub: 'Tus compras cerradas, con su tasa y su tienda.',
-                  semantic: 'Historial de compras',
-                  onTap: () => context.push('/historial'),
                 ),
               ],
             ),
@@ -976,15 +971,6 @@ class _SelectorTasa extends ConsumerWidget {
   final AppStore store;
   final Currency currency;
 
-  /// Nombre ÚNICO en una sola forma, con «Oficial» siempre en oficiales
-  /// (v28 home / v29 H-33: mismo lenguaje en toda la app).
-  String _nombreFuente(RateSource? src) {
-    if (src == null) return currency.code;
-    return src.label.contains(src.category.label)
-        ? src.label
-        : '${src.label} · ${src.category.label}';
-  }
-
   Future<void> _openSourcesSheet(BuildContext context, WidgetRef ref) async {
     final currentId = store.sourceFor(currency, module: RateModule.calculator);
     await showRateSheet(
@@ -1007,10 +993,18 @@ class _SelectorTasa extends ConsumerWidget {
     final ctx = store.contextOf(module: RateModule.calculator);
     final rate = ctx.unitsPerUSD(currency) ?? 0;
     final entry = store.board.sources[currentId];
-    final when = entry?.updatedAt ?? store.board.fetchedAt;
+    // v36 (F7 + Goldfish M1): la frescura es la de la ÚLTIMA CONSULTA del
+    // tablero (fetchedAt), no la fecha de publicación de la API — BCV
+    // publica 1×/día y el sello quedaba clavado en «hace 9 h» aunque se
+    // refrescara a mano. La manual conserva su reloj.
+    final when = current?.category == SourceCategory.manual
+        ? (entry?.updatedAt ?? store.board.fetchedAt)
+        : (store.board.fetchedAt ?? entry?.updatedAt);
     final frescura = current?.category == SourceCategory.manual
         ? 'tu tasa manual'
         : (when != null ? timeAgo(when) : 'sin fecha aún');
+    final ink = current?.category.ink(context) ?? scheme.onSurface;
+    final textInk = current?.category.textInk(context) ?? scheme.onSurface;
 
     return Semantics(
       button: true,
@@ -1026,13 +1020,17 @@ class _SelectorTasa extends ConsumerWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: context.ve.colorScheme.border),
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  ink.withValues(alpha: 0.12),
+                  ink.withValues(alpha: 0.01),
+                ],
+              ),
             ),
             child: Row(
               children: [
-                if (current != null) ...[
-                  SourceSeal(current.category),
-                  const SizedBox(width: 8),
-                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1041,13 +1039,13 @@ class _SelectorTasa extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          _nombreFuente(current),
+                          current?.label ?? currency.code,
                           maxLines: 1,
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: scheme.onSurface,
+                            color: textInk,
                           ),
                         ),
                       ),
@@ -1126,9 +1124,6 @@ class _CartRow extends ConsumerWidget {
       if (item.checkedBy != null && item.checkedBy!.isNotEmpty)
         'marcó ${item.checkedBy}',
     ].join(' · ');
-    final muted = item.checked
-        ? scheme.mutedForeground.withValues(alpha: 0.6)
-        : scheme.mutedForeground;
 
     return GestureDetector(
       onLongPress: onEdit,
@@ -1143,55 +1138,39 @@ class _CartRow extends ConsumerWidget {
               label: 'Marcar ${item.name}',
             ),
             const SizedBox(width: 12),
-            // Cuerpo: tocar abre la hoja de edición.
+            // Cuerpo: tocar abre la hoja de edición. v36 (F7): UNA línea —
+            // el detalle (precio c/u · tienda · peso · quién marcó) vive en
+            // el lector de pantallas y en la hoja de edición, no ensancha la
+            // fila.
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onEdit,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        item.name,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w500,
-                          // v20 (orden del dueño): tachado MEJORADO — línea
-                          // más gruesa y bien trazada sobre texto atenuado;
-                          // el nombre se lee igual (no desaparece).
-                          decoration: item.checked
-                              ? TextDecoration.lineThrough
-                              : null,
-                          decorationThickness: item.checked ? 1.8 : null,
-                          decorationColor: scheme.mutedForeground.withValues(
-                            alpha: 0.85,
-                          ),
-                          color: item.checked
-                              ? scheme.mutedForeground.withValues(alpha: 0.75)
-                              : scheme.foreground,
-                        ),
+              child: Semantics(
+                label: '${item.name} · $sub',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onEdit,
+                  child: Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      // v20 (orden del dueño): tachado MEJORADO — línea
+                      // más gruesa y bien trazada sobre texto atenuado;
+                      // el nombre se lee igual (no desaparece).
+                      decoration: item.checked
+                          ? TextDecoration.lineThrough
+                          : null,
+                      decorationThickness: item.checked ? 1.8 : null,
+                      decorationColor: scheme.mutedForeground.withValues(
+                        alpha: 0.85,
                       ),
+                      color: item.checked
+                          ? scheme.mutedForeground.withValues(alpha: 0.75)
+                          : scheme.foreground,
                     ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        sub,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          color: muted,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1217,7 +1196,9 @@ class _CartRow extends ConsumerWidget {
                   // v20: el TOTAL no se tacha — el monto sigue legible
                   // (dato útil aunque el ítem ya esté comprado); solo se
                   // atenúa. Antes el doble tachado ensuciaba la fila.
-                  color: item.checked ? muted : scheme.foreground,
+                  color: item.checked
+                      ? scheme.mutedForeground.withValues(alpha: 0.6)
+                      : scheme.foreground,
                 ),
               ),
             ),

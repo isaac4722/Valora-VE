@@ -299,24 +299,26 @@ Future<void> main() async {
       // El subtítulo gris completo del v28 NO existe.
       expect(find.text('Dólar Oficial · 1 USD = 40,0000 VES'), findsNothing);
       expect(find.textContaining('Sin tasa disponible'), findsNothing);
-      // H-24 v34: el selector delineado lleva el nombre SOLO (coloreado
-      // por tipo de tasa) + la fecha de actualización + chevron — sin la
-      // línea «1 USD = X» que saturaba (orden del dueño).
-      expect(find.text('BCV'), findsOneWidget);
-      expect(find.text('BCV · Oficial'), findsNothing);
-      expect(find.textContaining('1 USD = 40,0000 VES'), findsNothing);
+      // H-24 v34 / v36 F2+F6: el selector es UNA línea — nombre coloreado
+      // + «1 BASE = N QUOTE» + frescura, sin etiqueta secundaria de tipo.
+      expect(find.textContaining('BCV'), findsOneWidget);
+      expect(find.textContaining('BCV · Oficial'), findsNothing);
+      expect(find.textContaining('1 USD = 40,0000 VES'), findsOneWidget);
       expect(find.byIcon(LucideIcons.chevronDown), findsOneWidget);
     });
 
-    testWidgets('símbolos en AMBOS campos, estilo display 30', (tester) async {
+    testWidgets('símbolos en AMBOS campos, jerarquía 17 sobre display 30', (
+      tester,
+    ) async {
       final store = _pumpedStore();
       await _initServices(store);
       await _pumpConverter(tester, store);
-      // V-1: el campo destino también pinta su símbolo tras el número.
+      // V-1: el campo destino también pinta su símbolo; v36 (F4): el
+      // símbolo baja a 17 para que la cifra (30) mande en la jerarquía.
       final usd = tester.widget<Text>(find.text(r'$'));
       final bs = tester.widget<Text>(find.text('Bs'));
-      expect(usd.style?.fontSize, 30);
-      expect(bs.style?.fontSize, 30);
+      expect(usd.style?.fontSize, 17);
+      expect(bs.style?.fontSize, 17);
       expect(usd.style?.fontFamily, 'SpaceGrotesk');
       expect(bs.style?.fontFamily, 'SpaceGrotesk');
     });

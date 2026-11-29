@@ -241,7 +241,8 @@ class _ModuleSource extends ConsumerWidget {
                 : (RateSource.of(current)?.label ?? current),
             style: TextStyle(
               fontSize: 13.5,
-              color: Theme.of(context).colorScheme.primary,
+              color: RateSource.of(current)?.category.textInk(context) ??
+                  Theme.of(context).colorScheme.primary,
             ),
           ),
           // v28 · sin menú flotante: el selector abre la HOJA inferior
@@ -275,7 +276,14 @@ class _ModuleSource extends ConsumerWidget {
                         ),
                         title: Text(
                           name,
-                          style: const TextStyle(fontSize: 13.5),
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: id == 'global'
+                                ? null
+                                : RateSource.of(id)?.category.textInk(
+                                    context,
+                                  ),
+                          ),
                         ),
                         trailing: id == (current ?? 'global')
                             ? const Icon(Icons.check_rounded, size: 17)
@@ -349,9 +357,10 @@ class _ManualField extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'Tasa manual ${s.currency.code}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
+                    color: SourceCategory.manual.textInk(context),
                   ),
                 ),
               ),
@@ -385,7 +394,7 @@ class _ManualField extends ConsumerWidget {
   }
 }
 
-/// v23 · Editor de tasas propias con nombre (máx 8): lista con borrar y
+/// v23 · Editor de tasas propias con nombre (máx 18): lista con borrar y
 /// alta en hoja modal (nombre + Bs/USD). Al tocar una tasa en Inicio se
 /// APLICA como fuente manual — aquí solo vive la gestión.
 class _CustomRates extends ConsumerWidget {
@@ -484,9 +493,10 @@ class _CustomRates extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     r.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
+                      color: SourceCategory.manual.textInk(context),
                     ),
                   ),
                 ),
@@ -860,7 +870,8 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
                           ),
                         ),
                         Text(
-                          '${r.sources} fuentes · ${r.latencyMs} ms',
+                          '${r.sources} ${r.sources == 1 ? 'fuente' : 'fuentes'} · '
+                          '${r.latencyMs} ms',
                           style: TextStyle(
                             fontSize: 11,
                             color: scheme.onSurfaceVariant,

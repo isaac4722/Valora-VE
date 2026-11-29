@@ -10,6 +10,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../room/room_transport.dart'
@@ -21,12 +22,25 @@ import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
 
-/// Alfabeto del código de sala (RoomProtocol.newCode: 6 chars sin O/I).
-const String _kAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/// Formatea el código a mayúsculas mientras se escribe (v36/F12).
+class _UpperFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text.toUpperCase();
+    return TextEditingValue(
+      text: text,
+      selection: newValue.selection,
+      composing: TextRange.empty,
+    );
+  }
+}
 
-/// Abre la hoja de unirse. [invite] prellena el código (QR/escáner);
+/// Abre la hoja de unirse. [invite] aporta la identidad de la sala (QR);
 /// [ad] entra al marcar una sala avistada (marca el host/puerto para el
-/// dial directo). Si ambos son null, arranca con las ruedas de letras.
+/// dial directo). En NINGÚN caso se prellena el código: se escribe a mano.
 Future<void> showJoinSheet(
   BuildContext context, {
   SalaInvite? invite,
@@ -51,33 +65,26 @@ class _JoinSheet extends ConsumerStatefulWidget {
 
 class _JoinSheetState extends ConsumerState<_JoinSheet> {
   late final TextEditingController _nameCtrl;
-  late final List<int> _codeIdx;
+
+  /// v36/F12: el código se ESCRIBE a mano. Nace vacío aunque venga de un
+  /// QR o de una sala avistada — el QR/anuncio nunca trae la credencial.
+  late final TextEditingController _codeCtrl;
   String _pin = '';
   bool _askPin = false; // pide el teclado de emojis
   bool _pinError = false;
   String? _busyError;
   bool _connecting = false;
   bool _customName = false;
-  // ¿El usuario marcó el código? Las ruedas nacen en «AAAAAA» (código VÁLIDO
-  // desde el inicio, a diferencia del prototipo donde code nace vacío): el
-  // paso 3 se cuenta cuando el código fue MARCADO a mano o llega pre-llenado
-  // por invite/anuncio — así «Paso X de 3» arranca en 1 como el prototipo.
   bool _codeTouched = false;
 
-  String get _word =>
-      String.fromCharCodes(_codeIdx.map((i) => _kAlphabet.codeUnitAt(i)));
+  String get _word => _codeCtrl.text.trim().toUpperCase();
 
   @override
   void initState() {
     super.initState();
     final room = ref.read(roomControllerProvider);
     _nameCtrl = TextEditingController(text: room.myName);
-    final preset = widget.invite?.code ?? widget.ad?.code ?? '';
-    _codeTouched = preset.length == 6;
-    _codeIdx = [
-      for (var i = 0; i < 6; i++)
-        _kAlphabet.indexOf(preset.length > i ? preset[i] : 'A').clamp(0, 31),
-    ];
+    _codeCtrl = TextEditingController();
     _askPin = widget.invite?.hasPin ?? false;
     if (widget.invite?.mode != null) {
       room.setMode(widget.invite!.mode!);
@@ -89,6 +96,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
@@ -124,21 +132,13 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   bool get _canTry =>
       !_connecting &&
       _nameCtrl.text.trim().isNotEmpty &&
+      _word.length == 6 &&
       (!_askPin || _pin.characters.length == kPinLength);
 
   /// Paso vivo (como el prototipo): 1 conexión · 2 nombre · 3 código.
-  /// El prototipo cuenta 1 + nombre + código; aquí el código cuenta cuando
-  /// fue dializado (las ruedas nacen llenas) — «Paso 1 de 3» al abrir.
+  /// El código cuenta cuando el invitado lo escribió (nace vacío).
   int get _step =>
       1 + (_nameCtrl.text.trim().isNotEmpty ? 1 : 0) + (_codeTouched ? 1 : 0);
-
-  void _bump(int col, int delta) {
-    setState(() {
-      _codeTouched = true;
-      _codeIdx[col] =
-          (_codeIdx[col] + delta + _kAlphabet.length) % _kAlphabet.length;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -281,52 +281,32 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
 
         // ── 3 · Código de la sala ──
         const _StepEyebrow('3 · Código de la sala', top: 18),
-        // v25 «HOJA»: bloque del código PLANO — las ruedas de letras son
-        // el control; sin caja contenedora.
-        Container(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 6; i++) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    _LetterWheel(
-                      letter: _kAlphabet[_codeIdx[i]],
-                      onUp: () => _bump(i, 1),
-                      onDown: () => _bump(i, -1),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    color: scheme.mutedForeground,
-                  ),
-                  children: [
-                    const TextSpan(
-                      text: 'Usa las flechas de cada columna para armar ',
-                    ),
-                    TextSpan(
-                      text: _word,
-                      style: TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2,
-                        color: scheme.foreground,
-                      ),
-                    ),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+        Text(
+          'Escribe las 6 letras que te dio el anfitrión. El QR no las trae.',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            color: scheme.mutedForeground,
           ),
+        ),
+        const SizedBox(height: 8),
+        // v36/F12: campo VACÍO y de escritura manual — sin ruedas que
+        // nacían en «AAAAAA» (un código válido desde el inicio) y sin
+        // autocompletado desde el QR o el anuncio.
+        VeInput(
+          controller: _codeCtrl,
+          autofocus: true,
+          placeholder: 'ABC123',
+          maxLength: 6,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+            _UpperFormatter(),
+            LengthLimitingTextInputFormatter(6),
+          ],
+          semantic: 'Código de la sala, 6 letras',
+          onChanged: (_) => setState(() {
+            _codeTouched = _word.isNotEmpty;
+          }),
         ),
 
         // ── PIN de 4 emojis (si la sala lo pide) ──
@@ -471,76 +451,6 @@ class _StepEyebrow extends ConsumerWidget {
           11,
           color: scheme.mutedForeground,
           weight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// Columna de letra del código (JoinSheet del prototipo): botón ▲ arriba,
-/// celda mono 20 px TONAL sin borde, botón ▼ abajo.
-class _LetterWheel extends ConsumerWidget {
-  const _LetterWheel({
-    required this.letter,
-    required this.onUp,
-    required this.onDown,
-  });
-
-  final String letter;
-  final VoidCallback onUp;
-  final VoidCallback onDown;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.ve.colorScheme;
-
-    // v25 «HOJA»: rueda PLANA — la celda de letra es la única pieza tonal
-    // (como una tecla de keypad), sin caja ni bordes alrededor.
-    return SizedBox(
-      width: 44,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _wheelBtn(context, LucideIcons.chevronUp, onUp, 'Letra siguiente'),
-          Container(
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.muted,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              letter,
-              style: TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 30,
-                fontWeight: FontWeight.w500,
-                color: scheme.foreground,
-              ),
-            ),
-          ),
-          _wheelBtn(context, LucideIcons.chevronDown, onDown, 'Letra anterior'),
-        ],
-      ),
-    );
-  }
-
-  Widget _wheelBtn(
-    BuildContext context,
-    IconData icon,
-    VoidCallback onTap,
-    String label,
-  ) {
-    final scheme = context.ve.colorScheme;
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: double.infinity,
-          height: 26,
-          child: Icon(icon, size: 14, color: scheme.mutedForeground),
         ),
       ),
     );

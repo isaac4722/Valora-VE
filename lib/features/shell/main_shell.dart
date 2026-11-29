@@ -35,12 +35,12 @@ import 'package:valorave/core/ve_theme.dart';
 /// del país + arista EUR cuando el país es VE. (v26: la cinta del Inicio
 /// se retiró con sus modos — este listado alimenta solo las dos filas
 /// del pie del sidebar, siempre las mismas.)
-List<({Currency flag, String label, double value, String unit, bool isEur})>
+List<({Currency flag, String label, double value, String unit, bool isEur, SourceCategory category})>
 tickerItems(AppStore store) {
   final b = store.board;
   final items =
       <
-        ({Currency flag, String label, double value, String unit, bool isEur})
+        ({Currency flag, String label, double value, String unit, bool isEur, SourceCategory category})
       >[];
 
   // Fuentes protagonistas del país + arista EUR del país VE.
@@ -54,6 +54,7 @@ tickerItems(AppStore store) {
       value: e.rate,
       unit: s.currency == Currency.eur ? 'Bs/EUR' : 'Bs',
       isEur: s.currency == Currency.eur,
+      category: s.category,
     ));
   }
   if (CountryX.from(store.settings.country) == Country.VE) {
@@ -65,6 +66,7 @@ tickerItems(AppStore store) {
         value: pair.rate,
         unit: 'Bs',
         isEur: true,
+        category: SourceCategory.official,
       ));
     }
   }
@@ -701,7 +703,9 @@ class _SidebarRates extends ConsumerWidget {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13.5,
-                        color: scheme.mutedForeground,
+                        // v36 (Goldfish n3): el nombre de la tasa también
+                        // dice su tipo en el sidebar de escritorio.
+                        color: it.category.textInk(context),
                       ),
                     )),
                   ),

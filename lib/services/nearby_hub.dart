@@ -36,7 +36,7 @@ class NearbyHubImpl {
   bool _joined = false;
   bool _scanning = false;
   String _myName = 'Comprador';
-  String _roomCode = '';
+  String _roomId = '';
   String _roomName = '';
   bool _roomPublic = true;
   String? _targetEndpointId;
@@ -102,7 +102,7 @@ class NearbyHubImpl {
   /// «VALORAVE|{"c":CODE,"n":nombre,"e":emoji,"p":0|1,"h":anfitrión}»
   String _adName() {
     final meta = jsonEncode({
-      'c': _roomCode,
+      'r': _roomId,
       'n': _roomName,
       'p': _roomPublic ? 1 : 0,
       'h': _myName,
@@ -115,7 +115,7 @@ class NearbyHubImpl {
     if (!name.startsWith(kAdPrefix)) return null;
     try {
       final m = jsonDecode(name.substring(kAdPrefix.length));
-      if (m is Map && m['c'] is String) return Map<String, dynamic>.from(m);
+      if (m is Map && m['r'] is String) return Map<String, dynamic>.from(m);
     } catch (_) {}
     return null;
   }
@@ -125,6 +125,7 @@ class NearbyHubImpl {
   /// vacío (bug histórico del «crear sala»: el host pasaba su código
   /// generado y el hub lo arrancaba como descubridor — nadie anunciaba).
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     String roomName = '',
@@ -135,7 +136,7 @@ class NearbyHubImpl {
       return;
     }
     _myName = myName;
-    _roomCode = roomCode;
+    _roomId = roomId;
     _roomName = roomName;
     _roomPublic = isPublic;
     _isHost = true;
@@ -170,6 +171,7 @@ class NearbyHubImpl {
   /// Invitado: descubre el endpoint del código (o entra directo al
   /// endpointId del escaneo) y conecta.
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? targetEndpointId,
@@ -179,7 +181,7 @@ class NearbyHubImpl {
       return;
     }
     _myName = myName;
-    _roomCode = roomCode;
+    _roomId = roomId;
     _isHost = false;
     _joined = false;
     _targetEndpointId = targetEndpointId;
@@ -198,7 +200,7 @@ class NearbyHubImpl {
           _ads.add({
             'via': 'nearby',
             'endpointId': id,
-            'code': meta['c'],
+            'r': meta['r'],
             'name': '${meta['n'] ?? ''}',
             'host': '${meta['h'] ?? 'Anfitrión'}',
             'pub': meta['p'] == 1,
@@ -207,8 +209,8 @@ class NearbyHubImpl {
         }
         if (_joined) return;
         final byTarget = _targetEndpointId != null && id == _targetEndpointId;
-        final byCode = '${meta['c']}' == _roomCode;
-        if (!byTarget && !byCode) return;
+        final byRoomId = '${meta['r']}' == _roomId;
+        if (!byTarget && !byRoomId) return;
         _joined = true;
         await Nearby().requestConnection(
           _myName,

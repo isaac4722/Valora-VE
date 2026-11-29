@@ -2,21 +2,16 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+57 · v34 — ronda de errores del dueño: barra de bienvenida
-# con puntos CENTRADOS de verdad y bandera US en Global/USD, frescura por
-# última consulta (fix «hace 9 horas»), icono del interruptor de tema
-# centrado, conversor SIN notas y con selector nombre+fecha coloreado por
-# tipo de tasa (verde oficial · rojo mercado · naranja promedio · morado
-# manual) con difuminado de selección, swap como botón delineado,
-# etiquetas secundarias fuera de toda la UI, «Tu mes» y «Actividad
-# reciente» en tarjetas separadas, Ajustes y Sala en Vivo reescritos en
-# tarjetas, y Lista rejerarquizada (captura arriba, configuración abajo).
-# (v33: revisión Goldfish de textos; v32: GUI del dueño — barra pegadiza
-# sin franja, títulos solos, Modo Cachea en fila propia, header de Inicio
-# sin lupa, iconos grandes y centrados, sub legible en filas, Ajustes
-# refactor plano; v31: revisión integral con exportación PDF/imágenes
-# profesional y builds SOLO APK.)
-version: 1.18.0-beta+57
+# 1.18.0-beta+59 · v36 — F1..F12 del dueño: selector de tasa a una línea,
+# conversor sin scroll con inputs jerárquicos y precisión Redondeo/Preciso,
+# fuentes solo del par con nomenclatura ISO 4217, Historial en Más, Lista
+# compacta, ficha de producto con acciones simétricas e insets de teclado,
+# Análisis con entrada evidente, Ajustes con repetición de eventos,
+# notificaciones con toque→módulo y Sala con código manual (QR sin código).
+# Recupera además los hallazgos Goldfish v35 (frescura de la Lista,
+# clipboard sin etiqueta, AA del nombre de tasa, pills sin salto, Sala sin
+# rol duplicado, plurales).
+version: 1.18.0-beta+59
 
 environment:
   sdk: ^3.9.2

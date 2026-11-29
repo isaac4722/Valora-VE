@@ -44,7 +44,9 @@ class LanHubImpl {
   bool _isHost = false;
   bool _joining = false;
   bool _scanning = false;
-  String _roomCode = '';
+  /// Identidad pública de la sala (v36/F12): viaja en el anuncio; NO es el
+  /// código. El código solo va en el handshake `hello`.
+  String _roomId = '';
   String _myName = 'Comprador';
   String _roomName = '';
   final String _emoji = '';
@@ -106,13 +108,14 @@ class LanHubImpl {
   /// nunca creaba: el host pasaba su código generado y el hub lo arrancaba
   /// como descubridor).
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     String roomName = '',
     bool isPublic = true,
   }) async {
     _myName = myName;
-    _roomCode = roomCode;
+    _roomId = roomId;
     _roomName = roomName;
     _roomPublic = isPublic;
     _isHost = true;
@@ -125,9 +128,13 @@ class LanHubImpl {
   }
 
   /// Invitado: descubre al anfitrión por código (broadcast + sondas WHO).
-  Future<void> dial({required String roomCode, required String myName}) async {
+  Future<void> dial({
+    required String roomId,
+    required String roomCode,
+    required String myName,
+  }) async {
     _myName = myName;
-    _roomCode = roomCode;
+    _roomId = roomId;
     _isHost = false;
     _setStatus(RoomStatus.connecting);
     try {
@@ -138,18 +145,19 @@ class LanHubImpl {
     }
   }
 
-  String get _kWhoRoom => '$kWho|$_roomCode';
+  String get _kWhoRoom => '$kWho|$_roomId';
 
   /// Unión directa por IP:puerto (desde el panel «entrar por IP» o un
   /// resultado del escaneo) — sin esperar broadcasts.
   Future<bool> connectToHost({
     required String host,
     required int port,
+    required String roomId,
     required String roomCode,
     required String myName,
   }) async {
     _myName = myName;
-    _roomCode = roomCode;
+    _roomId = roomId;
     _isHost = false;
     _setStatus(RoomStatus.connecting);
     try {
@@ -180,7 +188,6 @@ class LanHubImpl {
     _setStatus(RoomStatus.connected);
     _events.add(
       RoomEvent('room_created', {
-        'code': _roomCode,
         'members': [
           {'id': 'host', 'name': _myName},
         ],
@@ -190,7 +197,7 @@ class LanHubImpl {
   }
 
   Map<String, dynamic> get _adPayload => {
-    'code': _roomCode,
+    'r': _roomId,
     'port': kTcpPort,
     'name': _roomName,
     'host': _myName,
@@ -200,7 +207,7 @@ class LanHubImpl {
 
   Future<void> _announceRoom() async {
     if (_udp == null || !_roomPublic) {
-      return; // privadas: solo respuesta a WHO|CODE
+      return; // privadas: solo respuesta a WHO|ROOMID
     }
     final line = '$kAdPrefix${jsonEncode(_adPayload)}';
     final bytes = utf8.encode(line);
@@ -238,8 +245,9 @@ class LanHubImpl {
         );
       }
     } else if (msg.startsWith('$kWho|')) {
-      // WHO|CODE: responde también a salas privadas si el código coincide.
-      if (msg.substring(kWho.length + 1) == _roomCode) {
+      // WHO|ROOMID: responde también a salas privadas si la identidad
+      // pública coincide. El código no se compara aquí (va en el hello).
+      if (msg.substring(kWho.length + 1) == _roomId) {
         _udp?.send(
           utf8.encode('$kAdPrefix${jsonEncode(_adPayload)}'),
           d.address,
@@ -283,7 +291,7 @@ class LanHubImpl {
       _ads.add(ad);
       return;
     }
-    if (ad['code'] == _roomCode) {
+    if (ad['r'] == _roomId) {
       _connectGuest('${ad['ip']}', '${ad['port']}');
     }
   }
@@ -296,18 +304,17 @@ class LanHubImpl {
     return ad;
   }
 
-  /// Parsea «VALORAVE2|{json}» y el formato viejo «VALORAVE|code|port».
-  /// null = no es un anuncio de la app.
+  /// Parsea «VALORAVE2|{json}». El formato viejo «VALORAVE|code|port» traía
+  /// el código como credencial: se IGNORA (v36/F12) — no se usa el código
+  /// como identidad pública.
   static Map<String, dynamic>? parseAd(String raw) {
     raw = raw.trim();
     try {
       if (raw.startsWith(kAdPrefix)) {
         final m = jsonDecode(raw.substring(kAdPrefix.length));
-        if (m is Map &&
-            m['code'] is String &&
-            (m['code'] as String).length >= 4) {
+        if (m is Map && m['r'] is String && (m['r'] as String).isNotEmpty) {
           return {
-            'code': m['code'],
+            'r': m['r'],
             'port': (m['port'] as num?)?.toInt() ?? kTcpPort,
             'name': '${m['name'] ?? ''}',
             'host': '${m['host'] ?? 'Anfitrión'}',
@@ -316,19 +323,6 @@ class LanHubImpl {
           };
         }
         return null;
-      }
-      if (raw.startsWith(kLegacyAdPrefix)) {
-        final p = raw.substring(kLegacyAdPrefix.length).split('|');
-        if (p.length >= 2) {
-          return {
-            'code': p[0],
-            'port': int.tryParse(p[1]) ?? kTcpPort,
-            'name': '',
-            'host': 'Anfitrión',
-            'emoji': '',
-            'pub': true,
-          };
-        }
       }
     } catch (_) {}
     return null;

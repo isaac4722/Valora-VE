@@ -183,28 +183,28 @@ void main() {
     // «Análisis» y «Más»).
     final mas = find.byType(MoreScreen);
     Finder enMas(String t) => find.descendant(of: mas, matching: find.text(t));
-    // Los 5 módulos que quedan.
+    // Los 6 módulos que quedan (v36/F3: Historial vive aquí).
     for (final m in [
       'Productos',
       'Tickets',
+      'Historial',
       'Ajustes',
       'Actualizaciones',
       'Privacidad y licencias',
     ]) {
       expect(enMas(m), findsOneWidget, reason: m);
     }
-    // H-41: duplicados y no-autónomos FUERA — Análisis, Historial, Sala en
-    // vivo, Cuentas y Escanear viven en sus sitios, no aquí.
+    // H-41: duplicados y no-autónomos FUERA — Análisis, Sala en vivo,
+    // Cuentas y Escanear viven en sus sitios, no aquí.
     for (final fuera in [
       'Análisis',
-      'Historial',
       'Sala en vivo',
       'Cuentas y Pago Móvil',
       'Escanear',
     ]) {
       expect(enMas(fuera), findsNothing, reason: fuera);
     }
-    // Sin buscador: 5 módulos no lo necesitan.
+    // Sin buscador: 6 módulos no lo necesitan.
     expect(
       find.descendant(of: mas, matching: find.byType(TextField)),
       findsNothing,

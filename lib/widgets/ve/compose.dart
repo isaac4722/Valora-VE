@@ -242,6 +242,10 @@ class VeEyebrow extends StatelessWidget {
     // eyebrow — cada sección de Inicio dice en una frase qué ofrece, sin
     // adivinar. Muda (12 px, muted): jerarquía sin ruido.
     this.hint,
+    // v36 (Goldfish m3): aire superior configurable. En páginas planas son
+    // 24 px; dentro de una tarjeta que ya tiene padding, 0 evita el aire
+    // muerto de 38 px arriba vs 14 px abajo.
+    this.top = 24,
   });
 
   final Widget child;
@@ -250,11 +254,14 @@ class VeEyebrow extends StatelessWidget {
   /// Explicación de una línea para la sección (opcional).
   final String? hint;
 
+  /// Aire superior (px).
+  final double top;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      padding: EdgeInsets.only(top: top, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -627,7 +634,14 @@ class _VeHalfChrome extends StatelessWidget {
               Flexible(
                 child: SingleChildScrollView(
                   controller: scrollController,
-                  padding: const EdgeInsets.all(16),
+                  // v36 (F8): el teclado no tapa los campos — el cuerpo
+                  // reserva el inset inferior real y la hoja puede subir.
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    16 + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
                   child: body,
                 ),
               ),
@@ -807,7 +821,9 @@ class VeStickyBar extends StatelessWidget {
         // 12 = ~20 px de papel muerto entre los botones y las tabs.
         minimum: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          // v36 (F1): sin papel muerto bajo los botones — 8 px arriba, 0
+          // abajo (la barra de tabs pone su propio SafeArea).
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(
             children: [
               for (var i = 0; i < children.length; i++) ...[

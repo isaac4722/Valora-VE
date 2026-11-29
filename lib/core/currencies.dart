@@ -174,6 +174,19 @@ class RateSource {
   /// Etiqueta natural de las aristas EUR («EUR Oficial a Bs»…).
   String get edgeName => currency == Currency.eur ? 'EUR $label' : label;
 
+  /// Nombre corto sin la dirección ambigua («Oficial a Bs» → «Oficial»,
+  /// «a COP» → «COP»). v36 (F6): la dirección se escribe aparte con los
+  /// códigos ISO 4217 (`USD → VES`), no dentro del nombre de la fuente.
+  String get shortLabel {
+    if (currency != Currency.eur) return label;
+    return label
+        .replaceAll(RegExp(r'^a\s+'), '')
+        .replaceAll(RegExp(r'\s+a\s+Bs$'), '');
+  }
+
+  /// Dirección explícita de la arista con códigos ISO 4217: `USD → VES`.
+  String get pairCode => '${base.code} → ${quote.code}';
+
   static const all = <RateSource>[
     // VES
     RateSource(

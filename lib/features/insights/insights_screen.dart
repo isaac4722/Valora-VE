@@ -15,6 +15,7 @@ import '../../core/analytics.dart' as an;
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../core/ve_theme.dart';
 import '../../data/history_api.dart';
 import '../../data/rate_history.dart';
 import '../../widgets/app_tour.dart' show TourKeys;
@@ -113,6 +114,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       ),
                     ),
                   ),
+                  // v36 (F9): entrada evidente — qué analiza esta sección y
+                  // con qué datos, antes de cualquier gráfico.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _AnchorIntro(anchor: _anchor),
+                  ),
                 ],
               ),
             ),
@@ -134,6 +141,94 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// v36 (F9): tarjeta de entrada de la sección activa — dice QUÉ se analiza
+/// y CON QUÉ datos antes de mostrar gráficos. Un punto de partida claro
+/// para quien aterriza en Análisis por primera vez.
+class _AnchorIntro extends StatelessWidget {
+  const _AnchorIntro({required this.anchor});
+
+  final int anchor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (IconData, String, String) info = switch (anchor) {
+      0 => (
+        LucideIcons.chartNoAxesCombined,
+        'Divisas en el tiempo',
+        'BCV y paralelo en el tiempo, con los snapshots que guarda la app. '
+            'Elige el rango y toca un día para ver la brecha.',
+      ),
+      1 => (
+        LucideIcons.flame,
+        'Inflación personal',
+        'Cuánto sube tu canasta con los precios que registras. Necesita '
+            'productos con ≥2 registros en el rango.',
+      ),
+      2 => (
+        LucideIcons.shoppingBasket,
+        'Canasta',
+        'Los productos que compras y su evolución. Agrega productos y '
+            'registra precios para alimentar el análisis.',
+      ),
+      _ => (
+        LucideIcons.receiptText,
+        'Gastos',
+        'Tus compras cerradas: total, tiendas y meses. Finaliza una compra '
+            'en Lista para llenar el resumen.',
+      ),
+    };
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: context.ve.colorScheme.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(info.$1, size: 15, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  info.$2,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  info.$3,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -624,7 +719,8 @@ class _InflacionAnchor extends ConsumerWidget {
               value: b == null ? '—' : fmtPct(b.pct),
               sub: b == null
                   ? 'canasta sin ≥2 registros'
-                  : 'canasta · ${b.measured} productos',
+                  : 'canasta · ${b.measured} '
+                      '${b.measured == 1 ? 'producto' : 'productos'}',
               icon: Icons.local_fire_department_outlined,
               color: b == null
                   ? scheme.onSurface

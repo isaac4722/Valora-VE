@@ -60,6 +60,7 @@ class FakeLink implements RoomLink {
 
   @override
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
@@ -72,6 +73,7 @@ class FakeLink implements RoomLink {
 
   @override
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,
@@ -403,7 +405,7 @@ void main() {
       matching: f,
     );
 
-    testWidgets('filtra por nombre, anfitrión y código — sin tildes', (
+    testWidgets('filtra por nombre, anfitrión e identidad — sin tildes', (
       tester,
     ) async {
       final store = AppStore.withData(const AppData());
@@ -446,14 +448,14 @@ void main() {
       await tester.pump();
       room.debugInjectAd({
         'via': 'nearby',
-        'code': 'ABC123',
+        'r': 'ROOM1',
         'name': 'Mercado del barrio',
         'host': 'Anita',
         'pub': true,
       });
       room.debugInjectAd({
         'via': 'nearby',
-        'code': 'XYZ987',
+        'r': 'ROOM2',
         'name': 'Ferretería',
         'host': 'Luis',
         'pub': true,
@@ -470,8 +472,8 @@ void main() {
       expect(enBusqueda(find.text('Ferretería')), findsOneWidget);
       expect(enBusqueda(find.text('Mercado del barrio')), findsNothing);
 
-      // Por código, en minúsculas también.
-      await tester.enterText(searchField, 'xyz987');
+      // Por identidad pública (roomId), en minúsculas también.
+      await tester.enterText(searchField, 'room2');
       await tester.pump();
       expect(enBusqueda(find.text('Ferretería')), findsOneWidget);
 
@@ -518,7 +520,7 @@ void main() {
       );
       room.debugInjectAd({
         'via': 'nearby',
-        'code': 'ABC123',
+        'r': 'ROOM1',
         'name': 'Mercado del barrio',
         'host': 'Anita',
         'pub': true,
@@ -665,44 +667,48 @@ void main() {
     });
   });
 
-  group('SalaInvite · QR deep link (v19.8)', () {
-    test('parsea el formato actual con modo y PIN', () {
-      final inv = SalaInvite.tryParse('valorave://sala?c=ABC123&m=wifi&p=1')!;
-      expect(inv, isNotNull);
-      expect(inv.code, 'ABC123');
+  group('SalaInvite · QR deep link (v19.8 → v36/F12)', () {
+    test('parsea el formato v36: identidad + sala + anfitrión + modo + PIN', () {
+      final inv = SalaInvite.tryParse(
+        'valorave://sala?r=ROOM1&n=Casa&h=Ana&m=wifi&p=1',
+      )!;
+      expect(inv.roomId, 'ROOM1');
+      expect(inv.roomName, 'Casa');
+      expect(inv.hostName, 'Ana');
       expect(inv.mode, RoomMode.wifi);
       expect(inv.hasPin, isTrue);
+      expect(inv.legacy, isFalse);
     });
 
-    test('parsea sin PIN y sin modo', () {
-      final inv = SalaInvite.tryParse('valorave://sala?c=XYZ987')!;
-      expect(inv.code, 'XYZ987');
-      expect(inv.mode, isNull);
-      expect(inv.hasPin, isFalse);
+    test('el código NUNCA viaja: un QR con c= se marca antiguo y no autocompleta',
+        () {
+      final inv = SalaInvite.tryParse('valorave://sala?c=ABC123&m=wifi&p=1')!;
+      expect(inv.legacy, isTrue);
+      expect(inv.roomId, isEmpty);
     });
 
-    test('parsea el QR histórico (valorave-sala:CODE)', () {
+    test('QR histórico valorave-sala:CODE → legacy, sin credencial', () {
       final inv = SalaInvite.tryParse('valorave-sala:ABC123')!;
-      expect(inv.code, 'ABC123');
-      expect(inv.hasPin, isFalse);
+      expect(inv.legacy, isTrue);
+      expect(inv.roomId, isEmpty);
     });
 
-    test('parsea un código pelado (teclado manual)', () {
+    test('código pelado → legacy, sin credencial', () {
       final inv = SalaInvite.tryParse('abc123')!;
-      expect(inv.code, 'ABC123');
+      expect(inv.legacy, isTrue);
+      expect(inv.roomId, isEmpty);
     });
 
     test('basura → null (nunca inventa salas)', () {
       expect(SalaInvite.tryParse(''), isNull);
-      expect(SalaInvite.tryParse('http://otra.app/sala?c=ABC123'), isNull);
-      expect(SalaInvite.tryParse('valorave://sala?c=AB'), isNull);
-      expect(SalaInvite.tryParse('valorave://otro?c=ABC123'), isNull);
+      expect(SalaInvite.tryParse('http://otra.app/sala?r=ROOM1'), isNull);
+      expect(SalaInvite.tryParse('valorave://otro?r=ROOM1'), isNull);
     });
 
     test('pendingInvite: el lobby lo consume una sola vez', () {
       final c = RoomController(_store());
-      c.pendingInvite = SalaInvite(code: 'ABC123', hasPin: true);
-      expect(c.consumePendingInvite()?.code, 'ABC123');
+      c.pendingInvite = const SalaInvite(roomId: 'ROOM1', hasPin: true);
+      expect(c.consumePendingInvite()?.roomId, 'ROOM1');
       expect(c.consumePendingInvite(), isNull);
     });
   });

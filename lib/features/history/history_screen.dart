@@ -295,6 +295,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                                 )
                               else if (p.rateSourceId != null)
                                 VeBadge(
+                                  tone:
+                                      RateSource.of(p.rateSourceId!)?.category.tone ??
+                                      VeTone.neutral,
                                   child: Text(
                                     RateSource.of(p.rateSourceId!)?.label ??
                                         p.rateSourceId!,
@@ -616,7 +619,12 @@ class _DetailBody extends ConsumerWidget {
                 ],
               ),
             ),
-            VeBadge(child: Text('${purchase.items.length} ítems')),
+            VeBadge(
+              child: Text(
+                '${purchase.items.length} '
+                '${purchase.items.length == 1 ? 'ítem' : 'ítems'}',
+              ),
+            ),
           ],
         ),
         // ── Renglones (con grupos de tienda en multitienda v17.2).

@@ -243,6 +243,34 @@ class _AlertasState extends ConsumerState<_Alertas> {
           },
         ),
         const SizedBox(height: 6),
+        GhostButton(
+          // F11: cancelación de los avisos del sistema que sigan vivos.
+          'Cancelar avisos',
+          icon: Icons.notifications_off_outlined,
+          onPressed: () async {
+            await notifs.cancelAll();
+            if (context.mounted) {
+              showToast(
+                context,
+                'Avisos del sistema cancelados',
+                kind: ToastKind.ok,
+              );
+            }
+          },
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Las alertas se evalúan cada hora en segundo plano (WorkManager) y '
+          'se reprograman tras reiniciar. En Xiaomi, Huawei y Samsung el '
+          'ahorro de batería puede retrasarlas: excluye ValoraVE de la '
+          'optimización de batería.',
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.4,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
         Text(
           'El permiso de notificaciones se gestiona aquí.',
           style: TextStyle(

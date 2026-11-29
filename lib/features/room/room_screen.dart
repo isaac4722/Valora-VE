@@ -478,7 +478,7 @@ class _RoomAdTile extends StatelessWidget {
     final scheme = context.ve.colorScheme;
     return VeRow(
       label: Text(ad.label),
-      sub: Text('${ad.code} · anfitrión ${ad.hostName}'),
+      sub: Text('anfitrión ${ad.hostName}'),
       showChevron: true,
       semantic: 'Sala ${ad.label}',
       onTap: busy ? null : onTap,
@@ -561,7 +561,7 @@ class _FlujoCrearState extends ConsumerState<_FlujoCrear> {
         .where(
           (ad) =>
               _norm(ad.roomName).contains(q) ||
-              ad.code.toLowerCase().contains(q) ||
+              ad.roomId.toLowerCase().contains(q) ||
               _norm(ad.hostName).contains(q),
         )
         .toList(growable: false);
@@ -699,7 +699,7 @@ class _FlujoCrearState extends ConsumerState<_FlujoCrear> {
                       onTap: () => showJoinSheet(
                         context,
                         invite: SalaInvite(
-                          code: ad.code,
+                          roomId: ad.roomId,
                           mode: ad.mode,
                           roomName: ad.roomName,
                           hostName: ad.hostName,
@@ -855,7 +855,7 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                       onTap: () => showJoinSheet(
                         context,
                         invite: SalaInvite(
-                          code: ad.code,
+                          roomId: ad.roomId,
                           mode: ad.mode,
                           roomName: ad.roomName,
                           hostName: ad.hostName,

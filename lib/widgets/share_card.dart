@@ -54,7 +54,7 @@ class ConversionShareCard extends StatelessWidget {
   /// «1 USD = 362,45 Bs» (ya formateado por el caller con fmt).
   final String rateLine;
 
-  /// «BCV · Oficial» / «Paralelo · mercado».
+  /// «BCV» / «Paralelo» (solo el nombre de la tasa, sin etiqueta de tipo).
   final String sourceLabel;
 
   final DateTime date;

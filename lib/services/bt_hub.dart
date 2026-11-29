@@ -74,6 +74,7 @@ class BtHubImpl {
 
   /// Anfitrión: abre el servidor RFCOMM «ValoraVE» y queda a la escucha.
   Future<void> connect({
+    required String roomId,
     required String roomCode,
     required String myName,
     String roomName = '',
@@ -98,6 +99,7 @@ class BtHubImpl {
   /// código de error humano ('off', 'permissions', 'bt_connect'…).
   Future<String?> connectToHost({
     required String address,
+    required String roomId,
     required String roomCode,
     required String myName,
   }) async {
@@ -241,7 +243,7 @@ class BtHubImpl {
         if (address.isNotEmpty) {
           _ads.add({
             'via': 'bt',
-            'code': 'BT${address.replaceAll(':', '').takeLast(4)}',
+            'r': 'BT${address.replaceAll(':', '').takeLast(4)}',
             'name': name,
             'host': address,
             'pub': true,
@@ -370,7 +372,7 @@ class BtHubImpl {
         if (address.isNotEmpty) {
           _ads.add({
             'via': 'bt',
-            'code': 'BT${address.replaceAll(':', '').takeLast(4)}',
+            'r': 'BT${address.replaceAll(':', '').takeLast(4)}',
             'name': '${d['name'] ?? ''}',
             'host': address,
             'pub': true,

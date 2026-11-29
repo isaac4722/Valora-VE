@@ -97,15 +97,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             // en el hueco entre botones de distinto ancho y se veían
             // corridos junto a «Siguiente» (hallazgo del dueño).
             SizedBox(
-              height: 76,
+              height: 60,
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
                   // Puntos: centrados sobre TODO el ancho de la pantalla.
-                  Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _Dots(count: 4, index: _index, onTap: _go),
+                  // v36 (F1): acotados al hueco real entre los dos botones
+                  // (130 px por lado) para que en pantallas ≤347 px se
+                  // reduzcan en vez de invadir «Siguiente».
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 130),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _Dots(count: 4, index: _index, onTap: _go),
+                      ),
                     ),
                   ),
                   // Botones: cajas gemelas a los bordes.
@@ -161,7 +167,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
           ],
         ),
       ),

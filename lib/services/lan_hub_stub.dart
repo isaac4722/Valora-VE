@@ -37,6 +37,7 @@ class LanHubImpl {
   static Future<String?> localIPv4() async => null;
 
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     String roomName = '',
@@ -45,13 +46,18 @@ class LanHubImpl {
     _statuses.add(RoomStatus.error);
   }
 
-  Future<void> dial({required String roomCode, required String myName}) async {
+  Future<void> dial({
+    required String roomId,
+    required String roomCode,
+    required String myName,
+  }) async {
     _statuses.add(RoomStatus.error);
   }
 
   Future<bool> connectToHost({
     required String host,
     required int port,
+    required String roomId,
     required String roomCode,
     required String myName,
   }) async => false;

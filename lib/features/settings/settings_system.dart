@@ -184,16 +184,19 @@ class _Respaldo extends StatelessWidget {
       store.replaceAll(r.data);
       if (context.mounted) {
         final c = r.counts;
+        String plural(int n, String one, String many) =>
+            '$n ${n == 1 ? one : many}';
         // v23.3: tasas propias y cuentas solo cuando entraron (toast corto).
         final extra = [
-          if (c.customRates > 0) '${c.customRates} tasas',
-          if (c.accounts > 0) '${c.accounts} cuentas',
+          if (c.customRates > 0) plural(c.customRates, 'tasa', 'tasas'),
+          if (c.accounts > 0) plural(c.accounts, 'cuenta', 'cuentas'),
         ].join(', ');
         showToast(
           context,
-          'Fusión: ${c.products} productos nuevos, '
-          '${c.records} registros, ${c.transactions} movimientos, '
-          '${c.purchases} compras'
+          'Fusión: ${plural(c.products, 'producto nuevo', 'productos nuevos')}, '
+          '${plural(c.records, 'registro', 'registros')}, '
+          '${plural(c.transactions, 'movimiento', 'movimientos')}, '
+          '${plural(c.purchases, 'compra', 'compras')}'
           '${extra.isEmpty ? '' : ', $extra'}',
           kind: ToastKind.ok,
         );
@@ -226,10 +229,12 @@ class _Respaldo extends StatelessWidget {
       );
       store.replaceAll(replaced);
       if (context.mounted) {
+        String plural(int n, String one, String many) =>
+            '$n ${n == 1 ? one : many}';
         showToast(
           context,
-          'Reemplazo: ${incoming.products.length} productos, '
-          '${incoming.purchases.length} compras',
+          'Reemplazo: ${plural(incoming.products.length, 'producto', 'productos')}, '
+          '${plural(incoming.purchases.length, 'compra', 'compras')}',
           kind: ToastKind.ok,
         );
       }
@@ -258,17 +263,8 @@ class _TutorialLegal extends StatelessWidget {
           child: VeGroup(
             semantic: 'Acerca de ValoraVE',
             children: [
-              // El tutorial clásico se retiró (v28): cada sección se
-              // explica sola — la fila muerta de «Tutorial» se fue con él.
-              VeRow(
-                label: const Text('Volver a ver la bienvenida'),
-                showChevron: true,
-                semantic: 'Volver a ver la bienvenida',
-                onTap: () {
-                  store.reopenTutorial();
-                  context.go('/bienvenida');
-                },
-              ),
+              // v36 (F10): la bienvenida y el tutorial viven en la sección
+              // «Repetir eventos»; aquí queda solo lo de la casa.
               // Canal dev (v22.3): la app se entera de las Releases de
               // GitHub del repo — comprueba si hay APK más nuevo que el
               // build instalado y deja descargarlo desde el navegador.
@@ -307,6 +303,69 @@ class _TutorialLegal extends StatelessWidget {
             height: 1.4,
             color: scheme.onSurfaceVariant,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// v36 (F10): eventos ya ocurridos que el usuario puede volver a ver —
+/// bienvenida, tutorial, avisos leídos y estado de la sala. Todo local.
+class _ReplayEventos extends ConsumerWidget {
+  const _ReplayEventos({required this.store});
+
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return VeGroup(
+      semantic: 'Repetir eventos y reactivar avisos',
+      children: [
+        VeRow(
+          label: const Text('Volver a ver la bienvenida'),
+          sub: const Text('La pantalla inicial de 4 pasos.'),
+          showChevron: true,
+          semantic: 'Volver a ver la bienvenida',
+          onTap: () {
+            store.reopenTutorial();
+            context.go('/bienvenida');
+          },
+        ),
+        VeRow(
+          label: const Text('Repetir el tutorial'),
+          sub: const Text('Recorre la app de nuevo, pantalla por pantalla.'),
+          showChevron: true,
+          semantic: 'Repetir el tutorial',
+          onTap: () => runAppTour(context),
+        ),
+        VeRow(
+          label: const Text('Marcar avisos como no leídos'),
+          sub: const Text(
+            'Vuelve a ver los avisos del centro de notificaciones.',
+          ),
+          showChevron: true,
+          semantic: 'Marcar avisos como no leídos',
+          onTap: () {
+            store.markAllUnread();
+            showToast(
+              context,
+              'Avisos marcados como no leídos',
+              kind: ToastKind.ok,
+            );
+          },
+        ),
+        VeRow(
+          label: const Text('Reiniciar estado de la sala'),
+          sub: const Text(
+            'Sale de la sala y vuelve a mostrar el lobby de conexión.',
+          ),
+          showChevron: true,
+          semantic: 'Reiniciar estado de la sala',
+          onTap: () async {
+            await ref.read(roomControllerProvider).leave();
+            if (!context.mounted) return;
+            showToast(context, 'Sala reiniciada', kind: ToastKind.ok);
+          },
         ),
       ],
     );

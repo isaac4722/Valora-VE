@@ -1223,6 +1223,38 @@ class LiveBadge extends StatelessWidget {
   }
 }
 
+/// Tinta semántica de la categoría de una tasa (v36). El NOMBRE se pinta
+/// con el color de su tipo en todos los selectores: verde oficial · rojo
+/// mercado · naranja promedio · morado manual.
+extension SourceCategoryInkX on SourceCategory {
+  Color ink(BuildContext context) {
+    final sem = VeColors.of(context);
+    return switch (this) {
+      SourceCategory.official => sem.pos,
+      SourceCategory.mixed => sem.warn,
+      SourceCategory.parallel => sem.neg,
+      SourceCategory.manual => sem.manual,
+    };
+  }
+
+  /// Tinta para TEXTO sobre el tinte de su propio color: en claro la tinta
+  /// pura queda por debajo de AA; oscurecer 15 % mantiene el matiz y sube
+  /// el contraste a ≥ 4.9:1. En oscuro la tinta ya cumple.
+  Color textInk(BuildContext context) {
+    final base = ink(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? base : (Color.lerp(Colors.black, base, 0.85) ?? base);
+  }
+
+  /// Tono equivalente para `VeBadge` (Historial y otras filas).
+  VeTone get tone => switch (this) {
+    SourceCategory.official => VeTone.pos,
+    SourceCategory.mixed => VeTone.warn,
+    SourceCategory.parallel => VeTone.neg,
+    SourceCategory.manual => VeTone.info,
+  };
+}
+
 /// Píldora de fuente con SourceSeal + etiqueta (RateBadge).
 class RateBadge extends StatelessWidget {
   const RateBadge({
@@ -1243,56 +1275,64 @@ class RateBadge extends StatelessWidget {
     final s = RateSource.of(sourceId);
     final label = s?.label ?? sourceId;
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        // v25 «HOJA»: píldora SIN borde — seleccionada = tinta sólida con
-        // texto del papel; sin seleccionar = tonal muted.
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (s != null) ...[
-              SourceSeal(s.category),
-              const SizedBox(width: 6),
-            ],
-            // Flexible: en pantallas angostas el nombre achica con ellipsis y
-            // la cifra NUNCA se sale del pill.
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? scheme.surfaceContainerLowest
-                        : scheme.onSurface,
+    final ink = s?.category.ink(context) ?? scheme.onSurface;
+    final textInk = s?.category.textInk(context) ?? scheme.onSurface;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? ink.withValues(alpha: 0.14)
+                : scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(999),
+            // Borde SIEMPRE (transparente sin selección): la píldora no
+            // crece 2 px al activarse y no reacomoda el Wrap.
+            border: Border.all(
+              color: selected ? ink : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (s != null) ...[
+                SourceSeal(s.category),
+                const SizedBox(width: 6),
+              ],
+              // Flexible: en pantallas angostas el nombre achica con ellipsis y
+              // la cifra NUNCA se sale del pill.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: textInk,
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 6),
-              Text(
-                trailing!,
-                style: VeText.displayNum(
-                  13.5,
-                  color: selected
-                      ? scheme.surfaceContainerLowest
-                      : scheme.onSurface,
+              if (trailing != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  trailing!,
+                  style: VeText.displayNum(
+                    13.5,
+                    color: textInk,
+                    weight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1989,7 +2029,7 @@ class VeKeypad extends StatelessWidget {
               : null,
           child: Container(
             // v25 «HOJA»: tecla tonal SIN borde — h 56, radio 16.
-            height: 56,
+            height: 50,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest,
@@ -1999,7 +2039,7 @@ class VeKeypad extends StatelessWidget {
               k,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
-                fontSize: 30,
+                fontSize: 28,
                 fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 color: isTool ? quiet : scheme.onSurface,
@@ -2720,7 +2760,7 @@ class CategoryLegend extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: c,
+                      color: cat.textInk(context),
                     ),
                   ),
                   const SizedBox(width: 10),

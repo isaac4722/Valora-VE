@@ -417,9 +417,11 @@ Future<void> main() async {
       expect(find.text('Fuentes'), findsNothing);
       expect(find.text('Tabla'), findsNothing);
       expect(find.text('Recientes'), findsNothing);
-      await tester.tap(find.text('BCV'));
+      await tester.tap(find.textContaining('BCV').first);
       await tester.pumpAndSettle();
-      expect(find.text('Fuente de tasa · Bolívar'), findsOneWidget);
+      // v36 (F6): la hoja muestra SOLO las fuentes del par y su dirección
+      // ISO 4217, no todas las de la divisa.
+      expect(find.textContaining('Fuentes de VES → USD'), findsOneWidget);
       // La fuente ACTIVA queda marcada (check de selección en la fila BCV).
       final bcvRow = find.ancestor(
         of: find.text('BCV'),
@@ -517,7 +519,7 @@ Future<void> main() async {
       // El selector de tasa comparte fila con el panel (queda a la
       // izquierda — v34: H-24 lo pinta a todo lo ancho del cuerpo, con
       // el nombre SOLO coloreado por tipo).
-      expect(tester.getTopLeft(find.text('BCV')).dx, lessThan(pad.dx));
+      expect(tester.getTopLeft(find.textContaining('BCV').first).dx, lessThan(pad.dx));
       // Y el pad FUNCIONA en su nueva casa: teclas 2 + 4 → «124».
       Finder tecla(String k) =>
           find.descendant(of: find.byType(VeKeypad), matching: find.text(k));

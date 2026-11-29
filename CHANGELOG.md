@@ -1,5 +1,35 @@
 # Changelog
 
+## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
+
+Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
+se recicló y se perdió el clon de v35; se reconstruyó el entorno y se
+**reaplicaron los hallazgos Goldfish v35** (frescura de la Lista por
+`fetchedAt`, clipboard sin etiqueta duplicada, AA del nombre de tasa, pills
+sin salto, Sala sin rol duplicado, plurales) junto con F1..F12. Registro
+completo en `HALLAZGOS_v36.md`.
+
+- **F1 Botones y espaciado**: `VeStickyBar` sin papel muerto; Bienvenida 60
+  px; pies del producto simétricos; puntos acotados al hueco real.
+- **F2 Selector de tasas a una línea**: nombre + `1 BASE = N QUOTE` +
+  dirección si es puente + frescura; la Lista elimina «· Oficial».
+- **F3 Historial en Más**: ruta `/historial`, estado y back intactos.
+- **F4 Conversor**: teclas 50 px, selector a una línea, filas
+  `[De/A][divisa][símbolo][monto derecha]`, swap centrado; sin scroll.
+- **F5 Precisión**: «Redondeo» (2) / «Preciso» (todos), persistente.
+- **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
+  `docs/NOMENCLATURA_TASAS.md`.
+- **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
+- **F8 Producto**: pies simétricos; hojas con inset de teclado.
+- **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
+- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala).
+- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot y
+  `docs/NOTIFICACIONES.md`.
+- **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo
+  de código vacío; `docs/PROTOCOLO_SALA.md`.
+- Verificación: analyze 0 · 380/380 · quality gate VERDE · gate visual 6/6.
+- Versión 1.18.0-beta+59 · visible 36.
+
 ## v34 — Ronda de errores del dueño: GUI honesta y código de colores
 
 Ciclo de corrección ordenado por el dueño («verifica que las hayas

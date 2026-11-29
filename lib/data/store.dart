@@ -954,6 +954,17 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// v36 (F10): vuelve a marcar TODOS los avisos como no leídos — para
+  /// revisar lo que ya se había descartado/leído. No recupera los que se
+  /// borraron con `clearNotifications` (esos ya no existen en el anillo).
+  void markAllUnread() {
+    for (var i = 0; i < notifs.length; i++) {
+      if (notifs[i].read) notifs[i] = notifs[i].copyWith(read: false);
+    }
+    _persistNotifs();
+    notifyListeners();
+  }
+
   void clearNotifications() {
     notifs.clear();
     _persistNotifs();

@@ -556,6 +556,12 @@ class GastosAnchor extends ConsumerWidget {
             sub:
                 'Finaliza una compra en Lista (botón «Finalizar compra») y '
                 'este resumen se llena solo: total, tiendas y meses.',
+            action: VeBtn(
+              size: VeBtnSize.sm,
+              variant: VeBtnVariant.secondary,
+              onPressed: () => context.push('/lista'),
+              child: const Text('Ir a Lista'),
+            ),
           )
         else ...[
           KpiRow(

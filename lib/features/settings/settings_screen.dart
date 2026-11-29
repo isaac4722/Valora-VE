@@ -169,7 +169,17 @@ class SettingsScreen extends ConsumerWidget {
                   'cuando cambies de equipo.',
               child: _Respaldo(store: store),
             ),
-            // 9 · Acerca de: registros, bienvenida, actualizaciones, legal.
+            // 9 · Repetir eventos (v36/F10): bienvenida, tutorial, avisos
+            // y estado de la sala — todo local, sin cuentas.
+            _AjustesSeccion(
+              icono: LucideIcons.rotateCcw,
+              titulo: 'Repetir eventos',
+              pista:
+                  'Vuelve a ver la bienvenida, el tutorial, los avisos o '
+                  'el estado de la sala.',
+              child: _ReplayEventos(store: store),
+            ),
+            // 10 · Acerca de: registros, actualizaciones, legal.
             _AjustesSeccion(
               icono: LucideIcons.info,
               titulo: 'Acerca de',
@@ -543,7 +553,7 @@ class _DatosConexion extends ConsumerWidget {
                         s.sseUrl.isEmpty
                             ? 'Apagado. Si tienes un servidor ValoraVE, pega '
                                   'su URL: las tasas llegan al instante.'
-                            : '${s.sseUrl} · ${poller.sseConnected ? 'stream conectado' : 'sin conexión; el ciclo normal sigue'}',
+                            : '${s.sseUrl} · ${poller.sseConnected ? 'conexión activa' : 'sin conexión; el ciclo normal sigue'}',
                         style: TextStyle(
                           fontSize: 11,
                           height: 1.35,

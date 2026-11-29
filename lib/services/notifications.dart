@@ -43,10 +43,33 @@ class NotificationsService {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _inited = false;
 
+  /// v36 (F11): destino al tocar una notificación. Se enchufa desde main
+  /// con el router único; el payload es el tag `valorave-<kind>`.
+  static void Function(String? payload)? onNotificationTap;
+
+  /// Ruta interna para cada tipo de aviso (F11: toque → módulo).
+  static String? routeForPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    return switch (payload) {
+      'valorave-spike' ||
+      'valorave-daily' ||
+      'valorave-gap' => '/tasas',
+      'valorave-target' ||
+      'valorave-reminder' => '/productos',
+      'valorave-test' => '/ajustes',
+      _ => '/',
+    };
+  }
+
   Future<void> init() async {
     if (_inited) return;
     const settings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    await _plugin.initialize(const InitializationSettings(android: settings));
+    await _plugin.initialize(
+      const InitializationSettings(android: settings),
+      onDidReceiveNotificationResponse: (response) {
+        onNotificationTap?.call(response.payload);
+      },
+    );
     final impl = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -56,6 +79,12 @@ class NotificationsService {
     }
     _inited = true;
   }
+
+  /// Cancela una notificación por id (F11: actualización/cancelación).
+  Future<void> cancel(int id) => _plugin.cancel(id);
+
+  /// Cancela TODAS las notificaciones mostradas (F11).
+  Future<void> cancelAll() => _plugin.cancelAll();
 
   /// ¿Permiso concedido? (API 33+ POST_NOTIFICATIONS).
   Future<bool> areEnabled() async {

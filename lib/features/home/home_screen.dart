@@ -21,13 +21,12 @@ import '../../state/app_state.dart';
 import '../../widgets/app_router.dart' show kHeroRateKey;
 import '../../widgets/app_tips.dart';
 import '../../widgets/app_tour.dart' show TourKeys;
-import '../../widgets/ui.dart' hide categoryInk;
+import '../../widgets/ui.dart';
 // v32: la lupa salió del header — el import del command palette muere aquí
 // (el sidebar de escritorio sigue teniendo su ⌘K propio).
 import '../shell/main_shell.dart' show toggleVeTheme, veEffectiveDark;
 import '../shell/notifs_center.dart' show showNotificationCenter;
 import '../rates/rates_screen.dart' show editManualRate;
-import '../../widgets/rate_sheet.dart' show categoryInk;
 import 'package:valorave/providers/providers.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -227,7 +226,7 @@ class _RateCard extends ConsumerWidget {
     // etiqueta secundaria «· Oficial») y pintado con la tinta de su
     // categoría — verde oficial · rojo mercado · naranja promedio · morado
     // manual. El tipo lo dice el color.
-    final Color nombreInk = categoryInk(context, s.category);
+    final Color nombreInk = s.category.textInk(context);
 
     return KeyedSubtree(
       key: TourKeys.cotizacion,
@@ -608,6 +607,7 @@ class _MonthSummary extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         VeEyebrow(
+          top: 0,
           hint: 'Lo que llevas gastado en ${kMeses[now.month - 1]}.',
           right: VeBtn(
             variant: VeBtnVariant.ghost,
@@ -703,6 +703,7 @@ class _RecentActivity extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         VeEyebrow(
+          top: 0,
           hint: 'Lo último que guardaste en tu libro.',
           right: VeBtn(
             variant: VeBtnVariant.ghost,
@@ -758,7 +759,8 @@ class _RecentActivity extends ConsumerWidget {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '${fmtDate(p.date)} · ${p.items.length} artículos',
+                              '${fmtDate(p.date)} · ${p.items.length} '
+                              '${p.items.length == 1 ? 'artículo' : 'artículos'}',
                               maxLines: 1,
                               style: TextStyle(
                                 fontSize: 11,

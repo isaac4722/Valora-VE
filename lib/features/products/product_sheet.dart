@@ -164,11 +164,14 @@ Future<void> showProductSheet(BuildContext context, Product product) async {
     builder: (_) => ProductSheet(key: key, productId: product.id),
     footer: Row(
       children: [
-        VeBtn(
-          variant: VeBtnVariant.danger,
-          icon: LucideIcons.trash2,
-          onPressed: () => key.currentState?.askDelete(),
-          child: const Text('Eliminar'),
+        // v36 (F8): acciones simétricas — las dos ocupan lo mismo.
+        Expanded(
+          child: VeBtn(
+            variant: VeBtnVariant.danger,
+            icon: LucideIcons.trash2,
+            onPressed: () => key.currentState?.askDelete(),
+            child: const Text('Eliminar'),
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -196,13 +199,30 @@ Future<void> showNewProductSheet(
     context: context,
     title: 'Nuevo producto',
     builder: (_) => NewProductSheet(key: key, initialBarcode: initialBarcode),
-    footer: VeBtn(
-      variant: VeBtnVariant.primary,
-      size: VeBtnSize.lg,
-      expands: true,
-      icon: LucideIcons.check,
-      onPressed: () => key.currentState?.create(),
-      child: const Text('Crear producto'),
+    // v36 (F8): «Cancelar» y «Crear» simétricos y siempre visibles — antes
+    // el pie tenía una sola acción a todo lo ancho.
+    footer: Builder(
+      builder: (ctx) => Row(
+        children: [
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.ghost,
+              size: VeBtnSize.lg,
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancelar'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.primary,
+              size: VeBtnSize.lg,
+              onPressed: () => key.currentState?.create(),
+              child: const Text('Crear producto'),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

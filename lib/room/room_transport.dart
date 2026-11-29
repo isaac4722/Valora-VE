@@ -91,7 +91,7 @@ extension RoomModeX on RoomMode {
   String get hint => switch (this) {
     RoomMode.cerca =>
       'Sin configurar nada. Requiere Google Play '
-          'Services (casi todo teléfono lo tiene).',
+          'Services (casi cualquier teléfono lo tiene).',
     RoomMode.wifi =>
       'Mismo WiFi — o el Hotspot del anfitrión con los '
           'invitados conectados a él.',
@@ -125,15 +125,17 @@ abstract class RoomLink {
   /// Anfitrión: la sala queda VIVA (escuchando/anunciando) cuando resuelve.
   /// Lanza/entra en error si no pudo (puerto tomado, BT apagado, permisos…).
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
     required bool isPublic,
   });
 
-  /// Invitado: conecta al anfitrión de ese código (o directo por
-  /// host/port/endpointId del escaneo). Resuelve al ENLACE conectado.
+  /// Invitado: conecta al anfitrión de esa identidad pública (roomId) y
+  /// presenta el código escrito a mano en el handshake.
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,
@@ -166,11 +168,13 @@ class NearbyLink implements RoomLink {
 
   @override
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
     required bool isPublic,
   }) => hub.startHost(
+    roomId: roomId,
     roomCode: roomCode,
     myName: myName,
     roomName: roomName,
@@ -179,12 +183,14 @@ class NearbyLink implements RoomLink {
 
   @override
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,
     int? port,
     String? endpointId,
   }) => hub.dial(
+    roomId: roomId,
     roomCode: roomCode,
     myName: myName,
     targetEndpointId: endpointId,
@@ -218,11 +224,13 @@ class LanLink implements RoomLink {
 
   @override
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
     required bool isPublic,
   }) => hub.startHost(
+    roomId: roomId,
     roomCode: roomCode,
     myName: myName,
     roomName: roomName,
@@ -231,6 +239,7 @@ class LanLink implements RoomLink {
 
   @override
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,
@@ -241,13 +250,14 @@ class LanLink implements RoomLink {
       final ok = await hub.connectToHost(
         host: host.trim(),
         port: port ?? LanHubImpl.kTcpPort,
+        roomId: roomId,
         roomCode: roomCode,
         myName: myName,
       );
       if (!ok) throw Exception('Sin respuesta del anfitrión');
       return;
     }
-    await hub.dial(roomCode: roomCode, myName: myName);
+    await hub.dial(roomId: roomId, roomCode: roomCode, myName: myName);
   }
 
   @override
@@ -278,14 +288,20 @@ class BtLink implements RoomLink {
 
   @override
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
     required bool isPublic,
-  }) => hub.connect(roomCode: roomCode, myName: myName); // BT: connect = host
+  }) => hub.connect(
+    roomId: roomId,
+    roomCode: roomCode,
+    myName: myName,
+  ); // BT: connect = host
 
   @override
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,
@@ -299,6 +315,7 @@ class BtLink implements RoomLink {
     }
     final err = await hub.connectToHost(
       address: address,
+      roomId: roomId,
       roomCode: roomCode,
       myName: myName,
     );
@@ -440,7 +457,7 @@ class RoomMember {
 class RoomAd {
   const RoomAd({
     required this.mode,
-    required this.code,
+    required this.roomId,
     required this.roomName,
     required this.hostName,
     required this.isPublic,
@@ -451,7 +468,11 @@ class RoomAd {
   });
 
   final RoomMode mode;
-  final String code;
+
+  /// Identidad PÚBLICA de la sala (v36/F12): NO es el código. El código es
+  /// un secreto que el invitado escribe a mano; el anuncio solo dice quién
+  /// es la sala para que puedas elegirla.
+  final String roomId;
   final String roomName;
   final String hostName;
   final bool isPublic;
@@ -462,64 +483,74 @@ class RoomAd {
   final String endpointId;
   final DateTime seen;
 
-  String get key => '$mode-$code';
+  String get key => '$mode-$roomId';
   bool get stale =>
       DateTime.now().difference(seen) > const Duration(seconds: 18);
 
   String get label => roomName.isNotEmpty
       ? roomName
-      : (hostName.isNotEmpty ? hostName : 'Sala $code');
+      : (hostName.isNotEmpty ? hostName : 'Sala cercana');
 }
 
-/// Invitación a una sala (v19.8): el QR de la sala es un deep link
-/// `valorave://sala?c=CODE&m=MODE&p=0|1` — escaneado con CUALQUIER cámara
-/// abre la app con esta invitación lista. También alimenta el escáner
-/// interno y la hoja de unirse.
+/// Invitación a una sala (v19.8 → v36/F12): el QR de la sala es un deep
+/// link `valorave://sala?r=ROOMID&n=NAME&h=HOST&m=MODE&p=0|1`. **NO lleva el
+/// código**: el código es un secreto que el invitado escribe a mano. El QR
+/// solo identifica la sala y su anfitrión.
 class SalaInvite {
   const SalaInvite({
-    required this.code,
+    required this.roomId,
     this.mode,
     this.hasPin = false,
     this.roomName = '',
     this.hostName = '',
+    this.legacy = false,
   });
 
-  final String code;
+  final String roomId;
   final RoomMode? mode;
   final bool hasPin;
   final String roomName;
   final String hostName;
 
+  /// true cuando el QR venía en un formato antiguo que traía el código; se
+  /// ignora el código y se pide a mano.
+  final bool legacy;
+
   /// Parsea el payload de un QR o deep link de sala. Acepta:
-  /// · `valorave://sala?c=ABC123&m=wifi&p=1` (formato actual, deep link)
-  /// · `valorave-sala:ABC123` (formato histórico de los QR viejos)
+  /// · `valorave://sala?r=ROOMID&n=NAME&h=HOST&m=MODE&p=1` (formato v36)
+  /// · `valorave://sala?c=CODE…` (formato anterior: el código se IGNORA)
+  /// · `valorave-sala:CODE` / código pelado (se IGNORA como credencial)
   static SalaInvite? tryParse(String raw) {
     final s = raw.trim();
     if (s.isEmpty) return null;
     if (s.startsWith('valorave://')) {
       final uri = Uri.tryParse(s);
-      // Solo enlaces de SALA (valorave://sala?…): cualquier otro host
-      // de la app no es una invitación.
       if (uri == null || uri.host != 'sala') return null;
-      final code = (uri.queryParameters['c'] ?? '').toUpperCase();
-      if (code.length < 4) return null;
+      final roomId = (uri.queryParameters['r'] ?? '').trim();
+      final legacyCode = (uri.queryParameters['c'] ?? '').trim();
+      if (roomId.isEmpty && legacyCode.isEmpty) return null;
       final m = uri.queryParameters['m'] ?? '';
       final mode = RoomMode.values.where((v) => v.id == m).firstOrNull;
       return SalaInvite(
-        code: code,
+        roomId: roomId,
         mode: mode,
         hasPin: uri.queryParameters['p'] == '1',
+        roomName: uri.queryParameters['n'] ?? '',
+        hostName: uri.queryParameters['h'] ?? '',
+        legacy: roomId.isEmpty && legacyCode.isNotEmpty,
       );
     }
     final legacy = s.startsWith('valorave-sala:')
         ? s.substring('valorave-sala:'.length).toUpperCase()
         : '';
-    if (RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(legacy)) {
-      return SalaInvite(code: legacy);
-    }
-    // Código pelado escrito a mano (ABC123).
-    if (RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(s.toUpperCase())) {
-      return SalaInvite(code: s.toUpperCase());
+    if (RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(legacy) ||
+        RegExp(r'^[A-Z0-9]{4,8}$').hasMatch(s.toUpperCase())) {
+      // Formato antiguo: NO se usa el código escaneado como credencial.
+      return const SalaInvite(
+        roomId: '',
+        legacy: true,
+        roomName: 'Sala de QR antiguo',
+      );
     }
     return null;
   }
@@ -637,6 +668,7 @@ class ServerLink implements RoomLink {
 
   @override
   Future<void> startHost({
+    required String roomId,
     required String roomCode,
     required String myName,
     required String roomName,
@@ -645,6 +677,7 @@ class ServerLink implements RoomLink {
 
   @override
   Future<void> dial({
+    required String roomId,
     required String roomCode,
     required String myName,
     String? host,

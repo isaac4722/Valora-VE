@@ -87,7 +87,7 @@ class RateTile extends ConsumerWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: EdgeInsets.fromLTRB(selected ? 7 : 10, 6, 10, 6),
             decoration: selected
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
@@ -119,11 +119,13 @@ class RateTile extends ConsumerWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                s.edgeName,
+                                s.shortLabel,
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
-                                  color: has ? ink : scheme.onSurfaceVariant,
+                                  color: has
+                                      ? s.category.textInk(context)
+                                      : scheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -147,7 +149,7 @@ class RateTile extends ConsumerWidget {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           has
-                              ? (freshness ?? s.detail)
+                              ? '${s.pairCode} · ${freshness ?? s.detail}'
                               : (s.category == SourceCategory.manual
                                     ? 'Fija tu tasa con el lápiz'
                                     : 'Sin tasa aún para esta fuente'),
@@ -245,9 +247,20 @@ Future<void> showRateSheet(
   required String currentId,
   required ValueChanged<String> onPick,
   String? title,
+  // v36 (F6): si se pasa, la hoja muestra SOLO las fuentes del par
+  // origen→destino (las del plan de conversión), no todas las de la divisa.
+  List<String>? sourceIds,
 }) async {
   final store = ref.read(appStoreProvider);
-  final sources = RateSource.sourcesFor(currency);
+  final sources = <RateSource>[];
+  if (sourceIds == null) {
+    sources.addAll(RateSource.sourcesFor(currency));
+  } else {
+    for (final id in sourceIds) {
+      final s = RateSource.of(id);
+      if (s != null && !sources.contains(s)) sources.add(s);
+    }
+  }
   // v23.3 (pez 2-a P0-1): chrome unificado del kit — showVeHalfSheet
   // (radio 14, asa, cabecera 48 + ✕, cuerpo con el controlador de la hoja).
   // Antes era un showModalBottomSheet crudo con radio 20, sin asa ni ✕ y
@@ -255,7 +268,7 @@ Future<void> showRateSheet(
   final picked = await showVeHalfSheet<String>(
     context: context,
     title: title ?? 'Fuente de tasa · ${currency.label}',
-    trailing: Flag(currency, size: 18),
+    trailing: sourceIds == null ? Flag(currency, size: 18) : null,
     builder: (sheetCtx) => Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[

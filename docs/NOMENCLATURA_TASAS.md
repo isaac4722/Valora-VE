@@ -1,0 +1,63 @@
+# Nomenclatura de tasas (ISO 4217)
+
+Convención única para nombrar y mostrar tasas en ValoraVE. Se aplica en el
+Conversor, la hoja de fuentes, Tasas, Historial, Ajustes y cualquier texto
+que diga de dónde sale una cifra.
+
+## 1. Divisas
+
+Códigos ISO 4217 en mayúsculas: USD, VES, EUR, COP, BRL, MXN. USDT no es ISO
+4217; se usa el ticker. Nunca «Bs» ni «dólar» solos cuando el contexto pueda
+confundir. «Bs» solo como símbolo junto a la cifra (`36,51 Bs`), nunca como
+nombre de la divisa.
+
+## 2. Dirección del par
+
+Toda tasa se escribe con dirección explícita:
+
+```
+BASE → QUOTE
+1 BASE = N QUOTE
+```
+
+- `USD → VES · 1 USD = 36,5100 VES`
+- `EUR → VES · 1 EUR = 40,20 VES`
+- `VES → USD · 1 VES = 0,0274 USD` (inversa)
+
+La dirección **nunca** se esconde dentro del nombre de la fuente. Un nombre
+como «Oficial a Bs» es ambiguo: no dice qué divisa es la base ni cuál es la
+cotización. Se usa `RateSource.shortLabel` (BCV, Paralelo, Promedio, Manual,
+TRM, Mercado, Brasil, Banxico, Oficial, COP, BRL) y la dirección se escribe
+aparte con los códigos.
+
+## 3. Fuentes
+
+Cada fuente tiene `id`, `label`, `shortLabel`, `pairCode` (`BASE → QUOTE`),
+categoría (oficial/mercado/promedio/manual) y frescura a partir de
+`board.fetchedAt` (la última consulta), no de `updatedAt` (la publicación de
+la API).
+
+## 4. Dónde aparece
+
+- **Selector del Conversor**: una sola línea — nombre coloreado + `1 BASE =
+  N QUOTE` + (si la fuente es un puente) `BASE → QUOTE` + frescura.
+- **Hoja de fuentes**: cada fila — nombre + `BASE → QUOTE · hace X` + cifra.
+- **Tasas**: filas por divisa con el mismo nombre y color.
+- **Historial**: badge con el color de la fuente de la compra.
+- **Tarjeta compartida / clipboard**: solo el nombre de la fuente; la
+  tarjeta ya dice `1 BASE = N QUOTE`.
+
+## 5. Puentes
+
+Algunos pares no tienen una arista directa y se calculan en dos tramos. Por
+ejemplo `EUR → USD` usa `EUR → VES` (fuente EUR) y `USD → VES` (fuente VES).
+El selector muestra la fuente principal y, entre paréntesis, la dirección de
+esa fuente (`EUR → VES`); la hoja muestra **solo las fuentes del plan**
+(`plan.sourceIds`); el formato sigue siendo `1 EUR = N USD`.
+
+## 6. Accesibilidad
+
+El color nunca es el único portador del significado: el nombre y la
+dirección siempre están en texto. El texto coloreado usa `textInk` (versión
+oscurecida en claro) para cumplir AA sobre el tinte de su propio color. Los
+sellos (`SourceSeal`) conservan la palabra en `Semantics`.

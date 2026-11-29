@@ -1499,7 +1499,7 @@ class AppData {
   final List<BasketItem> basket;
   final List<String> stores;
   final Settings settings;
-  final List<CustomRate> customRates; // v23: tasas propias con nombre (máx 8)
+  final List<CustomRate> customRates; // v23: tasas propias con nombre (máx 18)
   final List<PayAccount> accounts; // v23: cuentas y Pago Móvil (máx 4)
 
   const AppData({

@@ -1,10 +1,10 @@
-/// ─── Más (v30 · H-41) ──────────────────────────────────────────────────────
+/// ─── Más (v30 · H-41 · v36: Historial) ─────────────────────────────────────
 /// El hub de lo que no vive en la barra: SOLO los módulos autónomos —
-/// Productos · Tickets · Ajustes · Actualizaciones · Privacidad y
-/// licencias. Análisis, Historial, Sala en vivo y Cuentas viven en sus
-/// sitios (pestaña · Lista · Lista · Ajustes e Inicio) y Escanear vive
-/// donde se usa (captura de Lista y ficha de Productos). Sin buscador:
-/// cinco módulos no lo necesitan.
+/// Productos · Tickets · Historial · Ajustes · Actualizaciones · Privacidad
+/// y licencias. Análisis, Sala en vivo y Cuentas viven en sus sitios
+/// (pestaña · Lista · Ajustes e Inicio) y Escanear vive donde se usa
+/// (captura de Lista y ficha de Productos). Sin buscador: seis módulos no
+/// lo necesitan.
 library;
 
 import 'package:flutter/material.dart';
@@ -33,6 +33,14 @@ class MoreScreen extends StatelessWidget {
         title: 'Tickets',
         body: 'Las fotos de tus recibos, en orden.',
         route: '/tickets',
+      ),
+      // v36 (F3): el Historial de compras vive aquí — antes estaba en la
+      // Lista y en el atajo de Inicio; la ruta y su estado se conservan.
+      _ModuleItem(
+        icon: LucideIcons.history,
+        title: 'Historial',
+        body: 'Tus compras cerradas, con su tasa y su tienda.',
+        route: '/historial',
       ),
       _ModuleItem(
         icon: LucideIcons.settings,

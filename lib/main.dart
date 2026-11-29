@@ -164,6 +164,11 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
       // Deep link de la Sala (v19.8): QR externo → lobby de unirse.
       DeepLinkService.bind(_router);
       DeepLinkService.init();
+      // v36 (F11): tocar una notificación abre su módulo.
+      NotificationsService.onNotificationTap = (payload) {
+        final route = NotificationsService.routeForPayload(payload);
+        if (route != null) _router.go(route);
+      };
     });
     // Primer refresco tras el primer frame (no bloquea LCP).
     WidgetsBinding.instance.addPostFrameCallback((_) {

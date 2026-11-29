@@ -31,6 +31,10 @@ class RoomController extends ChangeNotifier {
   RoomLink? _link;
   RoomStatus _status = RoomStatus.disconnected;
   String _code = '';
+
+  /// Identidad pública de la sala (v36/F12): viaja en el anuncio/QR, pero
+  /// NO es el código. El código es el secreto que el invitado escribe.
+  String _roomId = '';
   String _myName = 'Comprador';
   RoomMode _mode = RoomMode.cerca;
   final List<RoomMember> _members = [];
@@ -122,6 +126,9 @@ class RoomController extends ChangeNotifier {
 
   RoomStatus get status => _status;
   String get code => _code;
+
+  /// Identidad pública de la sala (para el QR/anuncio). No es el código.
+  String get roomId => _roomId;
   String get myName => _myName;
   RoomMode get mode => _mode;
   bool get connected => _status == RoomStatus.connected;
@@ -237,6 +244,9 @@ class RoomController extends ChangeNotifier {
     _isPublic = isPublic;
     _pinEmoji = pin;
     _code = RoomProtocol.newCode();
+    // v36/F12: la identidad pública es un ID distinto del código. El
+    // anuncio/QR lleva `_roomId`; el código solo se comparte de palabra.
+    _roomId = RoomProtocol.newCode();
     _myPeerId = 'host';
     _myRole = 'host';
     _lastError = null;
@@ -251,6 +261,7 @@ class RoomController extends ChangeNotifier {
 
     try {
       await link.startHost(
+        roomId: _roomId,
         roomCode: _code,
         myName: _myName,
         roomName: _roomName,
@@ -304,7 +315,10 @@ class RoomController extends ChangeNotifier {
     _myName = RoomProtocol.cleanName(name);
     _mode = ad?.mode ?? mode ?? _mode;
     _isHost = false;
-    _code = ad?.code ?? c;
+    // v36/F12: el código es SOLO el que el invitado escribió. El anuncio
+    // aporta la identidad pública (roomId), nunca la credencial.
+    _code = c;
+    _roomId = ad?.roomId ?? '';
     _roomName = ad?.roomName ?? '';
     _isPublic = true;
     _pinEmoji = '';
@@ -322,6 +336,7 @@ class RoomController extends ChangeNotifier {
 
     try {
       await link.dial(
+        roomId: _roomId,
         roomCode: _code,
         myName: _myName,
         host: ad?.host,
@@ -561,7 +576,6 @@ class RoomController extends ChangeNotifier {
     _members.add(RoomMember(id: fromId, name: name, role: 'editor'));
     _lastSeenMs[fromId] = _nowMs;
     await _link?.sendTo(fromId, 'welcome', {
-      'code': _code,
       'roomName': _roomName,
       'you': fromId,
       'yourRole': 'editor',
@@ -873,8 +887,10 @@ class RoomController extends ChangeNotifier {
   }
 
   void _onAd(Map<String, dynamic> ad) {
-    final code = '${ad['code'] ?? ''}';
-    if (code.isEmpty || code.length < 4) return;
+    // v36/F12: el anuncio trae la identidad pública (`r`/`roomId`), nunca
+    // el código. El código lo escribe el invitado.
+    final roomId = '${ad['r'] ?? ad['roomId'] ?? ''}'.trim();
+    if (roomId.isEmpty) return;
     final isPublic = ad['pub'] == true || ad['pub'] == 1;
     if (!isPublic) return; // privadas: solo por código
     final via = '${ad['via'] ?? ''}';
@@ -883,7 +899,7 @@ class RoomController extends ChangeNotifier {
         : (via == 'lan' ? RoomMode.wifi : RoomMode.cerca);
     final built = RoomAd(
       mode: mode,
-      code: code,
+      roomId: roomId,
       roomName: '${ad['name'] ?? ''}',
       hostName: '${ad['host'] ?? ''}',
       isPublic: true,
@@ -928,7 +944,6 @@ class RoomController extends ChangeNotifier {
       _store.outbox.add({
         'type': type,
         ...payload,
-        'code': _code,
         'queuedAt': DateTime.now().toIso8601String(),
       });
       _store.persistOutbox();

@@ -416,7 +416,7 @@ class _QrSala extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    if (room.code.isEmpty) return const SizedBox.shrink();
+    if (room.roomId.isEmpty) return const SizedBox.shrink();
     return Center(
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -425,8 +425,14 @@ class _QrSala extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: QrImageView(
+          // v36/F12: el QR NO lleva el código. Solo la identidad pública de
+          // la sala (roomId), su nombre, el anfitrión, el modo y si pide PIN.
+          // El código se comparte de palabra y se escribe a mano.
           data:
-              'valorave://sala?c=${room.code}&m=${room.mode.id}'
+              'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
+              '&n=${Uri.encodeComponent(room.roomName)}'
+              '&h=${Uri.encodeComponent(room.myName)}'
+              '&m=${room.mode.id}'
               '&p=${room.hasPin ? 1 : 0}',
           version: QrVersions.auto,
           size: 170,
@@ -486,8 +492,12 @@ class _FilaMiembro extends ConsumerWidget {
     final isHostRow = m.id == 'host';
     final canManage = room.canAdmin && !isHostRow && m.id != room.myId;
 
-    return Row(
-      children: [
+    // v36 (Goldfish m4): respiro vertical — VeGroup solo pone hairlines y la
+    // fila quedaba pegada a los divisores.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
         // Inicial en círculo 28 (patrón prototipo).
         Container(
           width: 28,
@@ -510,6 +520,7 @@ class _FilaMiembro extends ConsumerWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -543,17 +554,6 @@ class _FilaMiembro extends ConsumerWidget {
                     ),
                   ],
                 ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                isHostRow
-                    ? 'Anfitrión'
-                    : (m.role == 'viewer' ? 'Observador' : 'Editor'),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  color: scheme.mutedForeground,
-                ),
               ),
             ],
           ),
@@ -612,6 +612,7 @@ class _FilaMiembro extends ConsumerWidget {
           ),
         ],
       ],
+      ),
     );
   }
 }
