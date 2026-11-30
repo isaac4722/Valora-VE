@@ -11,4 +11,4 @@ library;
 /// frescura por última consulta, icono del tema centrado, conversor sin
 /// notas y con código de colores por tipo de tasa, tarjetas en Inicio,
 /// Ajustes, Sala y rejerarquización de la Lista).
-const String kAppVersionVisible = '37';
+const String kAppVersionVisible = '38';

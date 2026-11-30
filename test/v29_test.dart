@@ -299,11 +299,11 @@ Future<void> main() async {
       // El subtítulo gris completo del v28 NO existe.
       expect(find.text('Dólar Oficial · 1 USD = 40,0000 VES'), findsNothing);
       expect(find.textContaining('Sin tasa disponible'), findsNothing);
-      // H-24 v34 / v36 F2+F6: el selector es UNA línea — nombre coloreado
-      // + «1 BASE = N QUOTE» + frescura, sin etiqueta secundaria de tipo.
+      // v36 (orden del dueño): el selector es UNA línea y SOLO dice la
+      // fuente y su frescura — nada de conversión afuera.
       expect(find.textContaining('BCV'), findsOneWidget);
       expect(find.textContaining('BCV · Oficial'), findsNothing);
-      expect(find.textContaining('1 USD = 40,0000 VES'), findsOneWidget);
+      expect(find.textContaining('1 USD = 40,0000 VES'), findsNothing);
       expect(find.byIcon(LucideIcons.chevronDown), findsOneWidget);
     });
 

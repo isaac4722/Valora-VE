@@ -39,8 +39,10 @@ la API).
 
 ## 4. Dónde aparece
 
-- **Selector del Conversor**: una sola línea — nombre coloreado + `1 BASE =
-  N QUOTE` + (si la fuente es un puente) `BASE → QUOTE` + frescura.
+- **Selector del Conversor**: una sola línea — nombre coloreado + frescura
+  (`BCV · hace instantes`). **No muestra la conversión**: el resultado vive
+  en los campos De/A. La dirección `BASE → QUOTE` aparece en la hoja de
+  fuentes, no en el selector.
 - **Hoja de fuentes**: cada fila — nombre + `BASE → QUOTE · hace X` + cifra.
 - **Tasas**: filas por divisa con el mismo nombre y color.
 - **Historial**: badge con el color de la fuente de la compra.

@@ -35,7 +35,6 @@ import '../../widgets/app_tips.dart';
 import '../../widgets/app_tour.dart' show TourKeys;
 import '../../widgets/rate_sheet.dart';
 import '../../widgets/share_card.dart';
-import '../../widgets/export_sheet.dart';
 import '../../widgets/ui.dart' hide categoryInk;
 import 'pago_movil_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -384,66 +383,15 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   }
 
   Future<void> _shareCard() async {
-    final store = ref.read(appStoreProvider);
-    final ctx = _context(store);
-    final from = CurrencyX.from(store.data.converter.from);
-    final to = CurrencyX.from(store.data.converter.to);
-    final plan = ctx.plan(from, to);
-    final amount = _amountNowFor(ctx, from, to);
-    if (plan == null || amount <= 0) return;
-    final result = amount * plan.rate;
-    final text =
-        '${fmtMoneyPrecise(amount, from, store.settings.precision)} ${from.code} = ${fmtMoneyPrecise(result, to, store.settings.precision)} ${to.code} · 1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code} · ValoraVE';
-    await showExportSheet(
-      context,
-      ExportSpec(
-        title: 'Resultado ${from.code} → ${to.code}',
-        subtitle:
-            '${fmtMoney(amount, from)} ${from.code} = ${fmtMoney(result, to)} ${to.code}',
-        formats: [
-          ExportFormat(
-            icon: Icons.subject_rounded,
-            label: 'Texto',
-            hint: 'Cifra y tasa listas para pegar en un chat',
-            // v28 · TEXTO: se copia (o se guarda); jamás share nativo.
-            kind: ExportKind.texto,
-            run: (mode) async {
-              if (mode == ExportMode.guardar) {
-                final path = await downloadText(
-                  text,
-                  fileName: 'conversion-valorave.txt',
-                );
-                return path == null
-                    ? 'No se pudo guardar.'
-                    : 'Guardado en: $path';
-              }
-              return copiarTexto(text, 'Texto copiado');
-            },
-          ),
-          ExportFormat(
-            icon: Icons.image_outlined,
-            label: 'Imagen PNG',
-            hint: 'Tarjeta de ValoraVE con la conversión',
-            kind: ExportKind.archivo,
-            run: (mode) async {
-              final png = await _renderCard();
-              if (png == null) return 'No pude generar la tarjeta';
-              if (mode == ExportMode.compartir) {
-                await sharePng(png, 'conversion-valorave.png');
-                return null;
-              }
-              final path = await downloadBytes(
-                png,
-                fileName: 'conversion-valorave.png',
-              );
-              return path == null
-                  ? 'No se pudo guardar la imagen.'
-                  : 'Guardado en: $path';
-            },
-          ),
-        ],
-      ),
-    );
+    // v36: el botón de compartir SOLO genera la imagen. El texto vive en
+    // el botón de copiar, que es su trabajo.
+    final png = await _renderCard();
+    if (!mounted) return;
+    if (png == null) {
+      showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);
+      return;
+    }
+    await sharePng(png, 'conversion-valorave.png');
   }
 
   void _copyResult() {
@@ -580,7 +528,15 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         children: [
           const TipsTrigger(scope: 'conversor'),
           // v29 (H-21): título SOLO — la tasa vive en su selector (H-24).
-          const VeTitle(child: Text('Conversor')),
+          // v36 (F5): la precisión vive en la cabecera, a la vista y sin
+          // competir con la fecha; es un ajuste del conversor completo.
+          VeTitle(
+            right: _PrecisionPill(
+              rounded: precision == 2,
+              onTap: () => store.setPrecision(precision == 2 ? 6 : 2),
+            ),
+            child: const Text('Conversor'),
+          ),
           KeyedSubtree(
             key: TourKeys.convFecha,
             child: _FechaTasas(
@@ -591,10 +547,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                   _historicRates != null &&
                   !_historicLoading &&
                   (plan == null || plan.rate <= 0),
-              precision: precision,
-              onTogglePrecision: () => store.setPrecision(
-                precision == 2 ? 6 : 2,
-              ),
               onMode: (m) {
                 setState(() => _dateMode = m);
                 _applyRateContext();
@@ -786,8 +738,6 @@ class _FechaTasas extends StatelessWidget {
     required this.customDate,
     required this.loading,
     required this.sinDatos,
-    required this.precision,
-    required this.onTogglePrecision,
     required this.onMode,
     required this.onOpenCalendar,
   });
@@ -795,8 +745,6 @@ class _FechaTasas extends StatelessWidget {
   final DateTime? customDate;
   final bool loading;
   final bool sinDatos;
-  final int precision;
-  final VoidCallback onTogglePrecision;
   final ValueChanged<String> onMode;
   final VoidCallback onOpenCalendar;
   @override
@@ -814,21 +762,9 @@ class _FechaTasas extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'FECHA DE LA TASA',
-                style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-              ),
-            ),
-            // v36 (F5): conmutador de precisión en la MISMA fila del rótulo
-            // — no suma altura. Redondeo = 2 decimales; Preciso = todos.
-            _PrecisionPill(
-              rounded: precision == 2,
-              onTap: onTogglePrecision,
-            ),
-          ],
+        Text(
+          'FECHA DE LA TASA',
+          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 2),
         // R-30g: los segmentos llevan FittedBox + Semantics (dentro de
@@ -1011,20 +947,39 @@ class _DualInput extends ConsumerWidget {
     return src?.shortLabel ?? id;
   }
 
-  /// Sufijo de dirección SOLO cuando la arista de la fuente no coincide con
-  /// el par que se convierte (puente). Evita repetir «USD → VES» cuando ya
-  /// lo dice la línea «1 USD = N VES».
-  String _dirSufijo(RateSource? s) {
-    if (s == null) return '';
-    final same = s.base == from && s.quote == to;
-    return same ? '' : ' · ${s.pairCode}';
-  }
-
   /// La divisa cuyas fuentes alimentan el par (H-24): la de origen si
   /// tiene fuentes (VES→USD), si no la de destino (USD→VES — el dólar es
   /// el puente de la app, no una fuente elegible).
   Currency get _fuenteCurrency =>
       RateSource.sourcesFor(from).isNotEmpty ? from : to;
+
+  /// v36 (F6): TODAS las fuentes que existen entre el par. Si hay arista
+  /// directa (USD → VES: BCV · Paralelo · Promedio · Manual) devuelve las
+  /// cuatro; si el par va por un puente (EUR → VES → USD) devuelve las
+  /// fuentes de cada tramo, sin colar divisas que no participan.
+  List<RateSource> _sourcesForPair() {
+    final direct = RateSource.all
+        .where(
+          (s) =>
+              (s.base == from && s.quote == to) ||
+              (s.base == to && s.quote == from),
+        )
+        .toList();
+    if (direct.isNotEmpty) return direct;
+    final path = plan?.path ?? [from, to];
+    final out = <RateSource>[];
+    for (var i = 0; i < path.length - 1; i++) {
+      final a = path[i];
+      final b = path[i + 1];
+      for (final s in RateSource.all) {
+        if ((s.base == a && s.quote == b) ||
+            (s.base == b && s.quote == a)) {
+          if (!out.contains(s)) out.add(s);
+        }
+      }
+    }
+    return out;
+  }
 
   Future<void> _openSourcesSheet(BuildContext context, WidgetRef ref) async {
     final c = _fuenteCurrency;
@@ -1038,7 +993,7 @@ class _DualInput extends ConsumerWidget {
       ctx: ctx,
       currentId: activeSourceId,
       title: 'Fuentes de ${from.code} → ${to.code}',
-      sourceIds: plan?.sourceIds.toList(),
+      sourceIds: _sourcesForPair().map((s) => s.id).toList(),
       onPick: (id) => onPickSource(c, id),
     );
   }
@@ -1140,13 +1095,6 @@ class _DualInput extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final ok = plan != null && result > 0;
     final activeSrc = RateSource.of(activeSourceId);
-    // v36 (F6): la fuente principal del plan (puente incluido) para el
-    // nombre y la dirección explícita del selector.
-    final primarySrc = RateSource.of(
-      plan?.sourceIds.isNotEmpty == true
-          ? plan!.sourceIds.first
-          : activeSourceId,
-    );
     // v34 · tinta de la categoría de la tasa activa — pinta el nombre y el
     // difuminado del selector (orden del dueño).
     final Color tipoInk = activeSrc == null
@@ -1157,12 +1105,6 @@ class _DualInput extends ConsumerWidget {
     final Color tipoText = activeSrc == null
         ? scheme.onSurface
         : activeSrc.category.textInk(context);
-
-    // H-26/V-2: la línea «≈» muestra la cifra exacta SOLO cuando la vista
-    // recorta decimales reales (COP recorta a 0 por formato local).
-    final viewDec = to == Currency.cop ? 0 : precision.clamp(2, 6);
-    final exacta = fmtNumFull(result);
-    final recorta = ok && realDecimals(result) > viewDec;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1193,45 +1135,32 @@ class _DualInput extends ConsumerWidget {
             ),
             child: Row(
               children: [
+                // v36 (F2): el selector es UNA línea y SOLO dice la fuente
+                // y su frescura — nada de conversión afuera. El resultado
+                // vive en los campos de abajo.
                 Expanded(
-                  // v36 (F2): el selector es UNA línea — nombre principal
-                  // (17, tinta de su tipo) + secundaria menor (11) con el
-                  // formato «1 BASE = N QUOTE», la dirección ISO 4217 de la
-                  // fuente si es un puente y la frescura. Sin dos líneas.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: _nombreFuente(),
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: ok ? tipoText : scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          TextSpan(
-                            text: ok
-                                ? '  ·  1 ${from.code} = '
-                                      '${fmtRatePrecise(plan!.rate, precision)} '
-                                      '${to.code}'
-                                      '${_dirSufijo(primarySrc)}  ·  $frescura'
-                                : '  ·  Sin tasa para ${from.code} → ${to.code}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
+                  child: Text(
+                    _nombreFuente(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: ok ? tipoText : scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
+                Text(
+                  ok ? frescura : 'sin tasa',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 6),
                 Icon(
                   LucideIcons.chevronDown,
                   size: 17,
@@ -1269,9 +1198,11 @@ class _DualInput extends ConsumerWidget {
         // cruza la pantalla y el botón 44×44 queda en el eje entre los dos
         // campos (antes el SizedBox medía solo el botón y el swap se pegaba
         // al margen izquierdo).
+        // v36 (F4): 56 px de fila para que el botón 44×44 respire y no
+        // colisione con los bordes de los inputs.
         SizedBox(
           width: double.infinity,
-          height: 44,
+          height: 56,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -1291,23 +1222,6 @@ class _DualInput extends ConsumerWidget {
           onTap: () => onDriverTap('to'),
           onPick: onTo,
         ),
-        if (recorta || !ok)
-          Padding(
-            padding: const EdgeInsets.only(left: 4, top: 2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                recorta ? '≈ $exacta' : 'sin tasa para este par',
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

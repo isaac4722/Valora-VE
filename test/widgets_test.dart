@@ -595,18 +595,17 @@ Future<void> main() async {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_wrap(const ConverterScreen(), store: store));
       await tester.pumpAndSettle();
-      // Escala 2: el pasivo redondea y la «≈» conserva la cifra exacta.
+      // v36: la línea «≈» se retiró por orden del dueño; la precisión
+      // se verifica por el resultado y por el ajuste persistido.
       store.setPrecision(2);
       await tester.pumpAndSettle();
       expect(find.text('43,26'), findsOneWidget);
-      expect(find.text('≈ 43,2563'), findsOneWidget);
+      expect(find.textContaining('≈'), findsNothing);
       // Escala 3.
       store.setPrecision(3);
       await tester.pumpAndSettle();
       expect(find.text('43,256'), findsOneWidget);
-      expect(find.text('≈ 43,2563'), findsOneWidget);
-      // «Completo» (6): todos los decimales reales, sin ceros de relleno —
-      // y sin línea «≈» (la vista ya no recorta nada real).
+      // «Completo» (6): todos los decimales reales, sin ceros de relleno.
       store.setPrecision(6);
       await tester.pumpAndSettle();
       expect(find.text('43,2563'), findsOneWidget);
