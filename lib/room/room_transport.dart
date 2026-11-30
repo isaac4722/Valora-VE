@@ -607,6 +607,7 @@ class ServerLink implements RoomLink {
   );
 
   Future<bool> _handshake({
+    required String roomId,
     required String roomCode,
     required String myName,
     required bool host,
@@ -635,16 +636,25 @@ class ServerLink implements RoomLink {
       await disconnect();
       return false;
     }
-    // join con ack: el relay asigna el socketId y mete al room.
+    // v36/F12: el relay usa la identidad pública (roomId) como clave de
+    // sala, no el código. El host crea la sala con su roomId; el invitado
+    // se une por roomId (o por código solo si no lo conoce). El código y el
+    // PIN viajan después como HMAC en el `hello`, no en el join.
     final ack = Completer<Map<String, dynamic>?>();
+    final event = host ? 'create_room' : 'join_room';
+    final payload = <String, dynamic>{
+      'name': myName,
+      if (host) 'room': roomId,
+      if (!host)
+        if (roomId.trim().isNotEmpty)
+          'room': roomId.trim()
+        else
+          'code': roomCode,
+      if (token.trim().isNotEmpty) 'token': token.trim(),
+    };
     _socket!.emitWithAck(
-      'join',
-      {
-        'code': roomCode,
-        'name': myName,
-        'host': host,
-        if (token.trim().isNotEmpty) 'token': token.trim(),
-      },
+      event,
+      payload,
       ack: (data) {
         if (data is Map) {
           ack.complete(Map<String, dynamic>.from(data));
@@ -673,7 +683,12 @@ class ServerLink implements RoomLink {
     required String myName,
     required String roomName,
     required bool isPublic,
-  }) => _handshake(roomCode: roomCode, myName: myName, host: true);
+  }) => _handshake(
+    roomId: roomId,
+    roomCode: roomCode,
+    myName: myName,
+    host: true,
+  );
 
   @override
   Future<void> dial({
@@ -683,7 +698,12 @@ class ServerLink implements RoomLink {
     String? host,
     int? port,
     String? endpointId,
-  }) => _handshake(roomCode: roomCode, myName: myName, host: false);
+  }) => _handshake(
+    roomId: roomId,
+    roomCode: roomCode,
+    myName: myName,
+    host: false,
+  );
 
   @override
   Future<void> send(String type, Map<String, dynamic> payload) async {

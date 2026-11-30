@@ -39,11 +39,15 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 ## 4. Handshake
 
 1. El invitado escribe `roomCode` (y el PIN si la sala lo pide).
-2. Envía `hello {code, name, pin}` al anfitrión.
-3. El anfitrión valida código, PIN, cupo y estado.
-4. Si falla, responde `room_error {reason: bad_code | bad_pin | full}`.
+2. Envía `hello {proof, name}`, donde `proof = HMAC-SHA256(code|pin, roomId)`.
+   Si no conoce el `roomId` (unión manual por código), usa el fallback
+   `hello {code, name, pin}`.
+3. El anfitrión recalcula la prueba con sus secretos y valida cupo/estado.
+4. Si falla, responde `room_error {reason: not_found | bad_pin | full}`.
 5. Si pasa, responde `welcome {roomName, you, yourRole, members, items}`.
    El `welcome` **no** devuelve el código.
+6. En el modo Servidor, el `join` usa `roomId` como clave de sala; el relay
+   ve la identidad pública y la prueba HMAC, no el código ni el PIN.
 
 ## 5. Qué NO hace la app
 
@@ -51,8 +55,10 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 - No muestra el código en la lista de salas cercanas.
 - No guarda el código en el outbox, en `welcome`, en prefs ni en logs.
 - No usa el código como identidad pública ni como clave de difusión.
-- No envía el código por el relay del servidor salvo en el `hello` del
-  handshake (el relay lo necesita para unir a los pares a la misma sala).
+- No envía el código por el relay del servidor: el `join` usa `roomId` y el
+  `hello` lleva solo la prueba HMAC. El fallback con `code` queda únicamente
+  para uniones manuales sin `roomId` (el relay sigue viendo el código en ese
+  caso).
 
 ## 6. Modelo de amenaza mínimo
 
@@ -61,7 +67,7 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 | QR sustituido | El QR solo da identidad; el invitado debe escribir el código. | Quien conozca el código puede entrar. |
 | Shoulder surfing | El código se escribe a mano; no se muestra en la lista ni en el QR. | El anfitrión ve su propio código en la pantalla de la sala. |
 | Captura del anuncio | El anuncio no lleva el código. | El `roomId` es público por diseño. |
-| Relay malicioso (Servidor) | El relay ve el código en el `hello` porque une a los pares por sala. | Para máxima confidencialidad usa Cerca/WiFi/Bluetooth. |
+| Relay malicioso (Servidor) | El `join` usa `roomId` y el `hello` viaja como HMAC-SHA256(code|pin, roomId); el relay no ve el código ni el PIN. | Las uniones manuales por código (sin roomId) siguen exponiendo el código al relay. Para máxima confidencialidad usa Cerca/WiFi/Bluetooth. |
 | BT emparejado | El emparejamiento es del sistema; la app no automatica la conexión. | El usuario confirma el emparejamiento. |
 
 ## 7. Pruebas de aceptación
@@ -74,3 +80,5 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 5. QR antiguo `?c=...`: se marca legacy y el código se pide a mano.
 6. La lista de salas cercanas muestra nombre y anfitrión, nunca el código.
 7. El outbox y el `welcome` no contienen el código.
+8. Un `hello` con prueba HMAC incorrecta recibe `not_found`; con la prueba
+   correcta recibe `welcome` aunque el código nunca haya viajado.

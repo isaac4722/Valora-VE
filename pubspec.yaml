@@ -11,7 +11,7 @@ publish_to: 'none'
 # Recupera además los hallazgos Goldfish v35 (frescura de la Lista,
 # clipboard sin etiqueta, AA del nombre de tasa, pills sin salto, Sala sin
 # rol duplicado, plurales).
-version: 1.18.0-beta+59
+version: 1.18.0-beta+60
 
 environment:
   sdk: ^3.9.2
@@ -87,8 +87,11 @@ dependencies:
   intl: ^0.20.3                     # formato es-VE (0.20.3: lo exige flutter_localizations)
   flutter_localizations:            # delegates es-VE (fix: showDatePicker
     sdk: flutter                    # renderizaba en inglés — es-VE real)
+  crypto: ^3.0.7                    # HMAC de prueba de código (Sala v36/F12): el relay no ve el código
   decimal: ^3.0.2                   # dinero exacto (decimal.js del web → Decimal Dart)
   fl_chart: ^1.3.1
+  flutter_timezone: ^5.1.1
+  timezone: ^0.9.4
 
 dev_dependencies:
   connectivity_plus_platform_interface: ^2.1.0  # seam de tests (v17.8): fake de plataforma

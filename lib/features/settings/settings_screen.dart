@@ -263,14 +263,21 @@ class _AjustesSeccion extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(9),
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primary.withValues(alpha: 0.12),
+                        scheme.primary.withValues(alpha: 0.04),
+                      ],
+                    ),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(icono, size: 17, color: scheme.onSurfaceVariant),
+                  child: Icon(icono, size: 17, color: scheme.primary),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -294,6 +301,11 @@ class _AjustesSeccion extends StatelessWidget {
                 height: 1.4,
                 color: scheme.onSurfaceVariant,
               ),
+            ),
+            const SizedBox(height: 10),
+            Divider(
+              height: 1,
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 10),
             child,

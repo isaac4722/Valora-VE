@@ -1,6 +1,6 @@
 # HALLAZGOS v36 — F1..F12 del dueño
 
-**Rama:** `v1.1.0-dp4-paridad` · **Fecha:** 2026-11-29 · **Versión:** 1.18.0-beta+59 · visible 36
+**Rama:** `v1.1.0-dp4-paridad` · **Fecha:** 2026-11-29 · **Versión:** 1.18.0-beta+60 · visible 37
 **Alcance:** F1 botones/espaciado · F2 selector de tasas a una línea · F3
 Historial en Más · F4 conversor (tamaño, inputs, swap) · F5 precisión
 Redondeo/Preciso · F6 fuentes y nomenclatura ISO 4217 · F7 Lista · F8
@@ -114,7 +114,10 @@ duplicado, plurales) junto con F1..F12.
   tenía toque→navegación, cancelación ni documentación de OEM/reboot.
 - **Cambios:** `onDidReceiveNotificationResponse` + `routeForPayload`;
   `cancel`/`cancelAll`; botón «Cancelar avisos»; nota de WorkManager/reboot/
-  OEM en Ajustes; `docs/NOTIFICACIONES.md`.
+  OEM en Ajustes; **seguimiento**: iOS (`DarwinInitializationSettings`,
+  permisos y `DarwinNotificationDetails`) y alarma exacta del recordatorio
+  con `zonedSchedule` + `flutter_timezone` + `SCHEDULE_EXACT_ALARM`
+  (fallback a WorkManager si el OEM la niega); `docs/NOTIFICACIONES.md`.
 - **Archivos:** `notifications.dart`, `main.dart`, `settings_alertas.dart`,
   `docs/NOTIFICACIONES.md`.
 
@@ -126,7 +129,10 @@ duplicado, plurales) junto con F1..F12.
   `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=…` sin código; anuncio
   `{"r":…}` sin código; hoja de unirse con `TextField` **vacío** y escritura
   manual; sin código en `welcome` ni outbox; QR antiguo `?c=` se marca
-  `legacy` y se ignora; `docs/PROTOCOLO_SALA.md` con el modelo de amenaza.
+  `legacy` y se ignora; **seguimiento**: el `hello` viaja como
+  `HMAC-SHA256(code|pin, roomId)` y el relay usa `roomId` como clave de sala
+  (el relay no ve el código ni el PIN en uniones por QR/anuncio);
+  `docs/PROTOCOLO_SALA.md` con el modelo de amenaza.
 - **Archivos:** `room_transport.dart`, `room_controller.dart`,
   `join_sheet.dart`, `room_screen.dart`, `sala_viva.dart`,
   `nearby_hub.dart`, `lan_hub_vm.dart`, `lan_hub_stub.dart`, `bt_hub.dart`,
@@ -184,12 +190,11 @@ duplicado, plurales) junto con F1..F12.
   siendo la v34; conviene un hero con resumen y una rejerarquía de filtros.
 - **Ajustes**: la jerarquía ya se agrupa en cuatro bloques; la reescritura
   visual completa de cada tarjeta queda pendiente.
-- **Notificaciones iOS**: los canales son Android; iOS requeriría
-  `DarwinInitializationSettings` y permisos propios.
-- **Alarmas exactas**: no se usan; precisión ±1 h.
-- **Relay del servidor**: en el modo Servidor el relay ve el código en el
-  `hello` porque une a los pares por sala; para máxima confidencialidad usar
-  P2P. Documentado en el modelo de amenaza.
+- **Prueba en dispositivo físico**: pendiente; se verificó el código, los
+  canales y la lógica con tests, no un teléfono real.
+- **Unión manual por código (sin roomId)**: el fallback sigue enviando el
+  código al relay; para máxima confidencialidad usar QR/anuncio o P2P.
+- **iOS**: inicializado y con permisos, pero sin prueba en iPhone físico.
 - **Goldens permanentes** para Bienvenida/Ajustes/Sala: el gate visual cubre
   Inicio/Lista/Conversor/Análisis/Productos; conviene promover capturas de
   esas tres pantallas.
@@ -202,7 +207,7 @@ duplicado, plurales) junto con F1..F12.
 ## Confirmación de no regresión
 
 - `flutter analyze` (3.47.4): **0 issues**.
-- Suite completa: **380/380 verdes**.
+- Suite completa: **381/381 verdes** (se añadió la prueba HMAC del `hello`).
 - `scripts/quality_gate.sh`: **VERDE** (analyze 0 · suite verde · `lib/`
   limpia de patrones prohibidos).
 - Gate visual `scripts/visual_gate/visual_gate_test.dart`: **6/6** con los

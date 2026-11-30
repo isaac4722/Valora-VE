@@ -305,14 +305,26 @@ io.on('connection', (socket) => {
   // ── Crear sala: código nuevo + el creador entra como primer miembro ──
   socket.on('create_room', (data, ack) => {
     if (tooLarge(data)) return ackError(ack, 'too_large')
-    const name = cleanName((data as { name?: unknown } | undefined)?.name)
-    const room: Room = { code: newRoomCode(), members: new Map(), items: new Map() }
+    const d = (data ?? {}) as { name?: unknown; room?: unknown }
+    const name = cleanName(d.name)
+    // v36/F12: la clave de sala es la identidad pública (roomId), NO el
+    // código. El código viaja después como HMAC en el hello.
+    const roomId =
+      typeof d.room === 'string' && d.room.trim()
+        ? d.room.trim().toUpperCase()
+        : newRoomCode()
+    const room: Room = { code: roomId, members: new Map(), items: new Map() }
     rooms.set(room.code, room)
     joinMember(socket, room, name)
-    // Respuesta con superset del contrato {code, id}: members/items de una
-    // vez para que el creador pinte la sala sin segundo viaje.
     if (typeof ack === 'function') {
-      ack({ type: 'room_created', code: room.code, id: room.code, members: membersOf(room), items: itemsOf(room) })
+      ack({
+        ok: true,
+        type: 'room_created',
+        room: room.code,
+        id: socket.id,
+        members: membersOf(room),
+        items: itemsOf(room),
+      })
     }
     log(room, 'room_created', `«${name}»`)
   })
@@ -320,9 +332,16 @@ io.on('connection', (socket) => {
   // ── Unirse: not_found / room_full / colisión de nombre con sufijo ──
   socket.on('join_room', (data, ack) => {
     if (tooLarge(data)) return ackError(ack, 'too_large')
-    const d = (data ?? {}) as { code?: unknown; name?: unknown }
-    const code = typeof d.code === 'string' ? d.code.trim().toUpperCase() : ''
-    const room = rooms.get(code)
+    const d = (data ?? {}) as { room?: unknown; code?: unknown; name?: unknown }
+    // v36/F12: la clave de sala es la identidad pública (roomId). El código
+    // solo se acepta como fallback para clientes antiguos que no la envían.
+    const key =
+      typeof d.room === 'string' && d.room.trim()
+        ? d.room.trim().toUpperCase()
+        : typeof d.code === 'string'
+          ? d.code.trim().toUpperCase()
+          : ''
+    const room = rooms.get(key)
     if (!room) return ackError(ack, 'not_found')
     if (!room.members.has(socket.id) && room.members.size >= MAX_MEMBERS) {
       return ackError(ack, 'room_full')
@@ -331,7 +350,14 @@ io.on('connection', (socket) => {
     leaveCurrent(socket) // si venía de otra sala (no debería, pero cuesta nada)
     joinMember(socket, room, name)
     if (typeof ack === 'function') {
-      ack({ type: 'room_joined', code: room.code, members: membersOf(room), items: itemsOf(room) })
+      ack({
+        ok: true,
+        type: 'room_joined',
+        room: room.code,
+        id: socket.id,
+        members: membersOf(room),
+        items: itemsOf(room),
+      })
     }
     // A los DEMÁS (el joiner ya recibe el estado en el ack)
     socket.to(room.code).emit('member_joined', { type: 'member_joined', member: { id: socket.id, name } })

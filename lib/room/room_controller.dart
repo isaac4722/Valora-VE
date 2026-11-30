@@ -11,7 +11,9 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/models.dart';
@@ -352,8 +354,19 @@ class RoomController extends ChangeNotifier {
             : 'No se encontró esa sala';
       }
       // Handshake: hello → welcome. Sin respuesta del anfitrión no hay sala.
+      // v36/F12: cuando se conoce la identidad pública (roomId), el código
+      // y el PIN viajan como HMAC-SHA256(code|pin, roomId) — el relay ve
+      // la prueba, no la credencial. El fallback con `code` queda solo para
+      // uniones manuales sin roomId (servidor por código).
       _welcome = Completer<String?>();
-      await link.send('hello', {'code': _code, 'name': _myName, 'pin': pin});
+      final hello = <String, dynamic>{'name': _myName};
+      if (_roomId.isNotEmpty) {
+        hello['proof'] = _proofFor(_code, pin);
+      } else {
+        hello['code'] = _code;
+        hello['pin'] = pin;
+      }
+      await link.send('hello', hello);
       final err = await _welcome!.future.timeout(
         const Duration(seconds: 10),
         onTimeout: () => 'El anfitrión no respondió (¿código correcto?)',
@@ -552,20 +565,39 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Prueba HMAC-SHA256(code|pin, roomId) (v36/F12): el relay ve la prueba,
+  /// no el código ni el PIN. El anfitrión la recalcula con sus secretos.
+  String _proofFor(String code, String pin) {
+    final key = utf8.encode('${code.toUpperCase()}|$pin');
+    final data = utf8.encode(_roomId);
+    return Hmac(sha256, key).convert(data).toString();
+  }
+
   /// Anfitrión: valida código, PIN, cupo y asigna rol y entrega el estado
   /// COMPLETO.
   Future<void> _hostOnHello(String fromId, Map<String, dynamic> p) async {
     if (fromId.isEmpty) return;
-    final code = '${p['code'] ?? ''}'.trim().toUpperCase();
-    if (code != _code) {
-      await _link?.sendTo(fromId, 'room_error', {'reason': 'not_found'});
-      return;
-    }
-    // PIN de emojis (v19.8): el candado de la puerta — sin coincidencia
-    // exacta no entra, aunque tenga el código.
-    if (_pinEmoji.isNotEmpty && '${p['pin'] ?? ''}' != _pinEmoji) {
-      await _link?.sendTo(fromId, 'room_error', {'reason': 'bad_pin'});
-      return;
+    // v36/F12: si el invitado conoce el roomId, valida la prueba HMAC y
+    // nunca compara el código en claro. Si no (unión manual por código),
+    // conserva el camino antiguo.
+    final proof = '${p['proof'] ?? ''}';
+    if (proof.isNotEmpty) {
+      if (proof != _proofFor(_code, _pinEmoji)) {
+        await _link?.sendTo(fromId, 'room_error', {'reason': 'not_found'});
+        return;
+      }
+    } else {
+      final code = '${p['code'] ?? ''}'.trim().toUpperCase();
+      if (code != _code) {
+        await _link?.sendTo(fromId, 'room_error', {'reason': 'not_found'});
+        return;
+      }
+      // PIN de emojis (v19.8): el candado de la puerta — sin coincidencia
+      // exacta no entra, aunque tenga el código.
+      if (_pinEmoji.isNotEmpty && '${p['pin'] ?? ''}' != _pinEmoji) {
+        await _link?.sendTo(fromId, 'room_error', {'reason': 'bad_pin'});
+        return;
+      }
     }
     if (_members.length >= RoomProtocol.maxMembers) {
       await _link?.sendTo(fromId, 'room_error', {'reason': 'room_full'});

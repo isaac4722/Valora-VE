@@ -4,7 +4,11 @@
 /// Ajustes → Alertas (nunca en el arranque).
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 const _kChannels = <AndroidNotificationChannel>[
   AndroidNotificationChannel(
@@ -65,7 +69,12 @@ class NotificationsService {
     if (_inited) return;
     const settings = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(
-      const InitializationSettings(android: settings),
+      const InitializationSettings(
+        android: settings,
+        // v36 (F11): iOS también inicializa el plugin; los canales son de
+        // Android, pero el aviso local y el permiso funcionan en iOS.
+        iOS: DarwinInitializationSettings(),
+      ),
       onDidReceiveNotificationResponse: (response) {
         onNotificationTap?.call(response.payload);
       },
@@ -86,8 +95,56 @@ class NotificationsService {
   /// Cancela TODAS las notificaciones mostradas (F11).
   Future<void> cancelAll() => _plugin.cancelAll();
 
+  /// Recordatorio diario con alarma exacta (F11). Usa la zona horaria real
+  /// del dispositivo (flutter_timezone) y `matchDateTimeComponents.time`
+  /// para repetir cada día. Si el OEM no concede alarma exacta, cae a
+  /// inexacto y el WorkManager horario sigue siendo la red de seguridad.
+  Future<void> scheduleDailyReminder({required int hour}) async {
+    if (kIsWeb) return;
+    try {
+      await init();
+      tzdata.initializeTimeZones();
+      final local = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(local.identifier));
+      final now = tz.TZDateTime.now(tz.local);
+      var when = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
+      if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+      await _plugin.zonedSchedule(
+        1001,
+        '¿Ya registraste los precios de hoy?',
+        'Un minuto en Productos mantiene tu libro al día.',
+        when,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'reminders',
+            'Recordatorios',
+            channelDescription: 'Registro diario de gastos',
+            importance: Importance.defaultImportance,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'valorave-reminder',
+      );
+    } catch (_) {
+      // Sin SCHEDULE_EXACT_ALARM, sin timezone o sin plugin: el WorkManager
+      // horario (±1 h) sigue funcionando. No rompe la app.
+    }
+  }
+
   /// ¿Permiso concedido? (API 33+ POST_NOTIFICATIONS).
   Future<bool> areEnabled() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      final result = await ios?.checkPermissions();
+      return result?.isEnabled ?? false;
+    }
     final impl = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -96,6 +153,18 @@ class NotificationsService {
   }
 
   Future<bool> requestPermission() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      final granted = await ios?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return granted ?? false;
+    }
     final impl = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -114,6 +183,7 @@ class NotificationsService {
     try {
       if (!_inited) await init();
       final details = NotificationDetails(
+        iOS: const DarwinNotificationDetails(),
         android: AndroidNotificationDetails(
           channelId,
           _kChannels

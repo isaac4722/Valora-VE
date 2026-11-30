@@ -7,7 +7,9 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valorave/core/models.dart';
@@ -663,6 +665,35 @@ void main() {
       link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(link.sent.any((m) => m.type == 'welcome' && m.to == 'g1'), isTrue);
+      await c.leave();
+    });
+  });
+
+  group('Sala · prueba HMAC del hello (v36/F12)', () {
+    test('entra con la prueba y rechaza una prueba incorrecta', () async {
+      final link = FakeLink('cerca');
+      final c = RoomController(_store(), linkFactory: (_) => link);
+      await c.create(name: 'Isa', pin: '🍎🍌🌵🐳');
+      final key = utf8.encode('${c.code}|${c.pinEmoji}');
+      final proof =
+          Hmac(sha256, key).convert(utf8.encode(c.roomId)).toString();
+      link.inject('hello', {'proof': proof, 'name': 'Ana'}, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        link.sent.any((m) => m.type == 'welcome' && m.to == 'g1'),
+        isTrue,
+      );
+      link.inject('hello', {'proof': 'mal', 'name': 'Beto'}, 'g2');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        link.sent.any(
+          (m) =>
+              m.type == 'room_error' &&
+              m.to == 'g2' &&
+              m.payload['reason'] == 'not_found',
+        ),
+        isTrue,
+      );
       await c.leave();
     });
   });

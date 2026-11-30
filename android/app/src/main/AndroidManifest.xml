@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Alertas locales (picos, metas, brecha, recordatorio) en API 33+: -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- v36/F11: recordatorio diario exacto + reprogramación tras reinicio -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Sala P2P por Google Nearby (WiFi-Direct/Bluetooth/BLE) en API 31+: -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation"/>

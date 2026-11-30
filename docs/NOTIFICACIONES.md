@@ -36,10 +36,15 @@ usuario puede silenciarlos desde el sistema.
   el mecanismo recomendado por Android para trabajo periódico.
 - La tarea horaria refresca el tablero, actualiza el widget y evalúa las
   alertas. El recordatorio diario usa la hora local del dispositivo
-  (`DateTime.now()`), por lo que es zona-horaria-aware sin dependencias
-  adicionales. Precisión honesta: ±1 h.
-- No se usan alarmas exactas (`SCHEDULE_EXACT_ALARM`): no son necesarias
-  para un aviso de rutina y evitan un permiso sensible.
+  (`DateTime.now()`), por lo que es zona-horaria-aware.
+- **Alarma exacta del recordatorio (v36/F11)**: además del WorkManager, el
+  recordatorio se programa con `zonedSchedule` +
+  `AndroidScheduleMode.exactAllowWhileIdle`, `matchDateTimeComponents.time`
+  y la zona horaria real de `flutter_timezone`. Requiere
+  `SCHEDULE_EXACT_ALARM` (Android 12+); si el OEM no la concede, el
+  `zonedSchedule` cae a inexacto y el WorkManager horario sigue siendo la
+  red de seguridad. `RECEIVE_BOOT_COMPLETED` permite reprogramar tras
+  reiniciar.
 - En web no hay notificaciones del sistema ni WorkManager; el centro interno
   sigue funcionando.
 
@@ -91,11 +96,15 @@ router único. El payload es el tag `valorave-<kind>`:
 8. En Xiaomi/Huawei/Samsung, verificar que la app no está optimizada y que
    el canal `rate_alerts` no está silenciado.
 
-## 9. No implementado (honesto)
+## 9. Alcance y límites (honesto)
 
-- No hay notificaciones en iOS: la app es Android-first y los canales son
-  de Android.
+- **iOS**: el plugin se inicializa con `DarwinInitializationSettings`, se
+  piden permisos con `requestPermissions(alert, badge, sound)` y los avisos
+  llevan `DarwinNotificationDetails`. Los canales son un concepto de
+  Android; en iOS se usan categorías. No se probó en un iPhone físico.
 - No hay push/FCM ni servidor de notificaciones: decisión de privacidad.
-- No hay alarmas exactas: precisión ±1 h por diseño.
-- La verificación en dispositivo real requiere hardware físico; en este
-  entorno solo se verificó el código, los canales y la lógica con tests.
+- **Alarma exacta**: implementada para el recordatorio diario con
+  `SCHEDULE_EXACT_ALARM` + `flutter_timezone`; si el usuario/OEM la niega,
+  queda el WorkManager ±1 h. No se usa para picos/metas (son eventos).
+- **Prueba en dispositivo físico**: pendiente; en este entorno solo se
+  verificó el código, los canales y la lógica con tests.

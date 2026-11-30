@@ -147,6 +147,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
           value: alerts.reminderEnabled,
           onChanged: (v) {
             alerts.setReminderEnabled(v);
+            if (v) notifs.scheduleDailyReminder(hour: alerts.reminderHour);
             setState(() {});
           },
         ),
@@ -162,6 +163,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
                     selected: alerts.reminderHour == h,
                     onTap: () {
                       alerts.setReminderHour(h);
+                      notifs.scheduleDailyReminder(hour: h);
                       setState(() {});
                     },
                   ),

@@ -19,6 +19,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../core/fmt.dart';
 import '../../core/models.dart';
+import '../../core/theme.dart';
 import '../../data/store.dart';
 import 'product_sheet.dart';
 import '../../widgets/app_tips.dart';
@@ -231,6 +232,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             child: Text('Productos'),
           ),
           const TipsTrigger(scope: 'productos'),
+          // v36 (F8): hero del libro — cuántos productos, cuántos con meta,
+          // sin stock y tiendas, antes del buscador y los filtros.
+          _LibroHero(store: store),
+          const SizedBox(height: 12),
           // Buscador + escáner (ancla del tour v17.8).
           KeyedSubtree(
             key: TourKeys.prodBusqueda,
@@ -600,6 +605,122 @@ class _ProductRow extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Hero del libro (v36/F8): resumen de un vistazo antes de la lista.
+class _LibroHero extends StatelessWidget {
+  const _LibroHero({required this.store});
+
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final products = store.products;
+    final withTarget = products.where((p) => p.targetPrice != null).length;
+    final unavailable = products.where((p) => p.isUnavailable).length;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: context.ve.colorScheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TU LIBRO',
+                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${products.length}',
+                  style: VeText.displayNum(
+                    30,
+                    color: scheme.onSurface,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'productos guardados',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _HeroStat(
+            label: 'Con meta',
+            value: withTarget,
+            icon: LucideIcons.target,
+            color: VeColors.of(context).warn,
+          ),
+          const SizedBox(width: 10),
+          _HeroStat(
+            label: 'Sin stock',
+            value: unavailable,
+            icon: LucideIcons.packageX,
+            color: VeColors.of(context).neg,
+          ),
+          const SizedBox(width: 10),
+          _HeroStat(
+            label: 'Tiendas',
+            value: store.stores.length,
+            icon: LucideIcons.store,
+            color: VeColors.of(context).pos,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(height: 3),
+        Text(
+          '$value',
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

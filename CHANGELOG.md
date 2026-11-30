@@ -20,15 +20,19 @@ completo en `HALLAZGOS_v36.md`.
 - **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
   `docs/NOMENCLATURA_TASAS.md`.
 - **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
-- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques.
+- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques; hero del libro con productos, metas, sin stock y tiendas.
 - **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
-- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca.
-- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot y
-  `docs/NOTIFICACIONES.md`.
+- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca; tarjeta con tile degradado y hairline.
+- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot, **iOS**
+  (`DarwinInitializationSettings` + permisos) y **alarma exacta** del
+  recordatorio con `flutter_timezone` + `SCHEDULE_EXACT_ALARM` (fallback a
+  WorkManager); `docs/NOTIFICACIONES.md`.
 - **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo
-  de código vacío; `docs/PROTOCOLO_SALA.md`.
-- Verificación: analyze 0 · 380/380 · quality gate VERDE · gate visual 6/6.
-- Versión 1.18.0-beta+59 · visible 36.
+  de código vacío; **hello como HMAC-SHA256(code|pin, roomId)** y relay con
+  `roomId` como clave (el relay no ve el código ni el PIN en uniones por
+  QR/anuncio); `docs/PROTOCOLO_SALA.md`.
+- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
+- Versión 1.18.0-beta+60 · visible 37.
 
 ## v34 — Ronda de errores del dueño: GUI honesta y código de colores
 
