@@ -20,9 +20,9 @@ completo en `HALLAZGOS_v36.md`.
 - **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
   `docs/NOMENCLATURA_TASAS.md`.
 - **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
-- **F8 Producto**: pies simétricos; hojas con inset de teclado.
+- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques.
 - **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
-- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala).
+- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca.
 - **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot y
   `docs/NOTIFICACIONES.md`.
 - **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo

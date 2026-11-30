@@ -83,6 +83,10 @@ class SettingsScreen extends ConsumerWidget {
               style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
+            // ── v36 (F10): la pantalla se agrupa en Básico · Personalización ·
+            // Datos y eventos · Acerca de, para que la jerarquía se lea
+            // antes de entrar a cada tarjeta.
+            const _AjustesGrupo('BÁSICO'),
             // ── v34: cada sección en su tarjeta — el índice le dice al
             // ojo dónde empieza y dónde termina cada grupo.
             // 1 · Cuentas y cobro (H-42: PRIMERO — el deep link del
@@ -153,6 +157,7 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const _AjustesGrupo('PERSONALIZACIÓN'),
             // 7 · Apariencia: tema, Material You, biometría.
             _AjustesSeccion(
               icono: LucideIcons.palette,
@@ -160,6 +165,7 @@ class SettingsScreen extends ConsumerWidget {
               pista: 'El tono de la app y el candado al abrir.',
               child: const _Apariencia(),
             ),
+            const _AjustesGrupo('DATOS Y EVENTOS'),
             // 8 · Respaldo: exportar, importar y zona de peligro.
             _AjustesSeccion(
               icono: LucideIcons.databaseBackup,
@@ -179,6 +185,7 @@ class SettingsScreen extends ConsumerWidget {
                   'el estado de la sala.',
               child: _ReplayEventos(store: store),
             ),
+            const _AjustesGrupo('ACERCA DE'),
             // 10 · Acerca de: registros, actualizaciones, legal.
             _AjustesSeccion(
               icono: LucideIcons.info,
@@ -194,6 +201,26 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Rótulo de grupo de Ajustes (v36/F10): Básico · Personalización ·
+/// Datos y eventos · Acerca de. Separa las tarjetas sin añadir otra caja.
+class _AjustesGrupo extends StatelessWidget {
+  const _AjustesGrupo(this.titulo);
+
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+      child: Text(
+        titulo,
+        style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
       ),
     );
   }

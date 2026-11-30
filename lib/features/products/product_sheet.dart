@@ -1725,140 +1725,217 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
       Presentation.unit => 'Contenido (opcional)',
     };
 
+    // v36 (F8): el interior de la capa se agrupa en tres bloques claros —
+    // lo básico, categoría/presentación y primer precio — en vez de una
+    // lista larga de campos sueltos. La hoja ya es una capa de abajo hacia
+    // arriba (showVeHalfSheet) y el teclado no tapa los campos.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        VeField(
-          label: 'Nombre',
-          child: VeInput(
-            controller: _nameCtrl,
-            autofocus: widget.initialBarcode == null,
-            placeholder: 'ej. Pasta larga 500 g',
-            semantic: 'Nombre del producto',
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'CÓDIGO DE BARRAS',
-          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: VeInput(
-                controller: _barcodeCtrl,
-                keyboardType: TextInputType.number,
-                placeholder: 'Código (opcional)',
-                semantic: 'Código de barras',
-              ),
-            ),
-            const SizedBox(width: 8),
-            VeIconBtn(
-              icon: LucideIcons.scanBarcode,
-              onTap: _scanIntoBarcode,
-              label: 'Escanear código de barras',
-            ),
-          ],
-        ),
-        if (_barcodeWarn != null) ...[
-          const SizedBox(height: 5),
-          Text(
-            _barcodeWarn!,
-            style: TextStyle(fontSize: 11, color: VeColors.of(context).warn),
-          ),
-        ],
-        const SizedBox(height: 14),
-        Text(
-          'CATEGORÍA',
-          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in ProductCategory.values)
-              VeChip(
-                active: _cat == c,
-                onTap: () => setState(() => _cat = c),
-                child: Text(c.label),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'PRESENTACIÓN',
-          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final pr in Presentation.values)
-              VeChip(
-                active: _pres == pr,
-                onTap: () => setState(() => _pres = pr),
-                child: Text(pr.label),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        VeInput(
-          controller: _sizeCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          placeholder: sizeHint,
-          semantic: 'Tamaño',
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'PRIMER PRECIO (OPCIONAL · FECHA DE HOY)',
-          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: MoneyField(
-                controller: _priceCtrl,
-                decoration: const InputDecoration(
-                  hintText: 'Precio que pagaste',
-                  prefixIcon: Icon(Icons.payments_outlined, size: 18),
+        _GrupoAlta(
+          title: 'LO BÁSICO',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              VeField(
+                label: 'Nombre',
+                child: VeInput(
+                  controller: _nameCtrl,
+                  autofocus: widget.initialBarcode == null,
+                  placeholder: 'ej. Pasta larga 500 g',
+                  semantic: 'Nombre del producto',
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            CurrencySelect(
-              value: _currency,
-              onChanged: (c) => setState(() => _currency = c),
-            ),
-          ],
+              const SizedBox(height: 10),
+              Text(
+                'CÓDIGO DE BARRAS',
+                style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: VeInput(
+                      controller: _barcodeCtrl,
+                      keyboardType: TextInputType.number,
+                      placeholder: 'Código (opcional)',
+                      semantic: 'Código de barras',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  VeIconBtn(
+                    icon: LucideIcons.scanBarcode,
+                    onTap: _scanIntoBarcode,
+                    label: 'Escanear código de barras',
+                  ),
+                ],
+              ),
+              if (_barcodeWarn != null) ...[
+                const SizedBox(height: 5),
+                Text(
+                  _barcodeWarn!,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: VeColors.of(context).warn,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        VeInput(
-          controller: _storeCtrl,
-          placeholder: 'Tienda (opcional)',
-          semantic: 'Tienda',
+        const SizedBox(height: 10),
+        _GrupoAlta(
+          title: 'CATEGORÍA Y PRESENTACIÓN',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in ProductCategory.values)
+                    VeChip(
+                      active: _cat == c,
+                      onTap: () => setState(() => _cat = c),
+                      child: Text(c.label),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final pr in Presentation.values)
+                    VeChip(
+                      active: _pres == pr,
+                      onTap: () => setState(() => _pres = pr),
+                      child: Text(pr.label),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              VeInput(
+                controller: _sizeCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                placeholder: sizeHint,
+                semantic: 'Tamaño',
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Sin precio igual se crea: lo añades después desde su ficha.',
-          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        const SizedBox(height: 10),
+        _GrupoAlta(
+          title: 'PRIMER PRECIO (OPCIONAL · FECHA DE HOY)',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: MoneyField(
+                      controller: _priceCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Precio que pagaste',
+                        prefixIcon: Icon(Icons.payments_outlined, size: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  CurrencySelect(
+                    value: _currency,
+                    onChanged: (c) => setState(() => _currency = c),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              VeInput(
+                controller: _storeCtrl,
+                placeholder: 'Tienda (opcional)',
+                semantic: 'Tienda',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Sin precio igual se crea: lo añades después desde su ficha.',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            _error!,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: VeColors.of(context).neg,
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: VeColors.of(context).negBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 16,
+                  color: VeColors.of(context).neg,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: VeColors.of(context).neg,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Grupo visual del alta de producto (v36/F8): tarjeta delineada con rótulo
+/// en mayúsculas y contenido; la hoja se lee por bloques, no como una lista
+/// infinita de campos.
+class _GrupoAlta extends StatelessWidget {
+  const _GrupoAlta({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: context.ve.colorScheme.border),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
     );
   }
 }

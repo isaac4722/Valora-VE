@@ -87,7 +87,9 @@ duplicado, plurales) junto con F1..F12.
   campos; las acciones no eran simétricas.
 - **Cambios:** pie de alta con «Cancelar»/«Crear producto» simétricos; pie de
   ficha con «Eliminar»/«Agregar a la lista» simétricos; el cuerpo de todas
-  las hojas Ve reserva `MediaQuery.viewInsets.bottom`.
+  las hojas Ve reserva `MediaQuery.viewInsets.bottom`; el interior del alta
+  se agrupa en tres bloques (lo básico · categoría/presentación · primer
+  precio) con error visible.
 - **Archivos:** `product_sheet.dart`, `widgets/ve/compose.dart`.
 
 ### F9 · Análisis
@@ -102,7 +104,9 @@ duplicado, plurales) junto con F1..F12.
   o no se podían repetir.
 - **Cambios:** nueva sección «Repetir eventos»: volver a ver la bienvenida,
   repetir el tutorial (`runAppTour`), marcar avisos como no leídos
-  (`markAllUnread`) y reiniciar el estado de la sala (`leave()`).
+  (`markAllUnread`) y reiniciar el estado de la sala (`leave()`); la
+  pantalla se agrupa en Básico · Personalización · Datos y eventos ·
+  Acerca de.
 - **Archivos:** `settings_screen.dart`, `settings_system.dart`, `store.dart`.
 
 ### F11 · Notificaciones
@@ -178,6 +182,8 @@ duplicado, plurales) junto con F1..F12.
 
 - **Pantalla de Productos**: la GUI de la pantalla (no del sheet) sigue
   siendo la v34; conviene un hero con resumen y una rejerarquía de filtros.
+- **Ajustes**: la jerarquía ya se agrupa en cuatro bloques; la reescritura
+  visual completa de cada tarjeta queda pendiente.
 - **Notificaciones iOS**: los canales son Android; iOS requeriría
   `DarwinInitializationSettings` y permisos propios.
 - **Alarmas exactas**: no se usan; precisión ±1 h.
