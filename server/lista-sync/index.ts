@@ -87,12 +87,14 @@ const SCAN_MS = Number(process.env.SCAN_MS ?? 5000)
 // «Escribiendo…»: un stamp de typing vive TYPING_MS; el escáner lo poda.
 const TYPING_MS = Number(process.env.TYPING_MS ?? 3000)
 
-/** A-Z sin O/I (se confunden con 0/1) + 2-9 → 32 símbolos sin ambigüedades. */
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** v39: alfanumérico completo A-Z + 0-9, 8 caracteres exactos — mismo
+ * alfabeto que el cliente (RoomProtocol.codeAlphabet): una sola verdad. */
+const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+const CODE_LENGTH = 8
 
 function newRoomCode(): string {
   for (;;) {
-    const bytes = crypto.getRandomValues(new Uint8Array(6))
+    const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH))
     let code = ''
     for (const b of bytes) code += CODE_ALPHABET[b % CODE_ALPHABET.length]
     if (!rooms.has(code)) return code

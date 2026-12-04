@@ -195,7 +195,7 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         title: 'Comparte la lista en vivo',
         anchor: TourKeys.listaSala,
         body:
-            '«Sala en vivo» crea un código de 6 letras: quien lo tenga ve '
+            '«Sala en vivo» crea un código de 8 caracteres: quien lo tenga ve '
             'tu lista y sus cambios al instante, con o sin internet.',
       ),
     ],

@@ -111,11 +111,18 @@ AppStore _store() => AppStore.withData(const AppData());
 
 void main() {
   group('RoomProtocol · reglas del servidor (§6)', () {
-    test('código de 6 letras sin O/I', () {
+    test('código de 8 caracteres alfanuméricos (A-Z 0-9, v39)', () {
       final code = RoomProtocol.newCode((max) => 3);
-      expect(code, hasLength(6));
-      expect(code, isNot(contains('O')));
-      expect(code, isNot(contains('I')));
+      expect(code, hasLength(8));
+      expect(code, 'DDDDDDDD'); // (max)=>3 → siempre el 4.º símbolo
+      expect(RegExp('^[A-Z0-9]{8}\$').hasMatch(code), isTrue);
+      // Validador: EXACTO 8, solo A-Z 0-9.
+      expect(RoomProtocol.isValidCode('AB12CD34'), isTrue);
+      expect(RoomProtocol.isValidCode('ab12cd34'), isFalse); // minúsculas no
+      expect(RoomProtocol.isValidCode('AB12CD3'), isFalse); // 7 corto
+      expect(RoomProtocol.isValidCode('AB12CD345'), isFalse); // 9 largo
+      expect(RoomProtocol.isValidCode('AB12CD3-'), isFalse); // símbolo no
+      expect(RoomProtocol.isValidCode(''), isFalse);
     });
 
     test('límite de payload 16 KB', () {
@@ -188,7 +195,7 @@ void main() {
         );
         expect(err, isNull, reason: 'crear no debe fallar');
         expect(c.connected, isTrue);
-        expect(c.code, hasLength(6));
+        expect(c.code, hasLength(8));
         expect(c.isHost, isTrue);
         expect(c.myRole, 'host');
         // EL bug histórico: el host debe anunciar (startHost), NUNCA descubrir.
@@ -211,7 +218,7 @@ void main() {
     test('unirse: hello→welcome y SOLO entonces conectado', () async {
       final link = FakeLink('cerca');
       final c = RoomController(_store(), linkFactory: (_) => link);
-      final future = c.join(name: 'Ana', code: 'ABC234');
+      final future = c.join(name: 'Ana', code: 'ABC23456');
       // El join NO resuelve hasta que el anfitrión conteste welcome.
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(c.connected, isFalse);
@@ -219,7 +226,7 @@ void main() {
       expect(link.sent.any((m) => m.type == 'hello' && m.to == '*'), isTrue);
       // El anfitrión responde: welcome con identidad y estado completo.
       link.inject('welcome', {
-        'code': 'ABC234',
+        'code': 'ABC23456',
         'roomName': 'Compras',
         'you': 'g7',
         'yourRole': 'editor',
@@ -243,7 +250,7 @@ void main() {
       () async {
         final link = FakeLink('cerca');
         final c = RoomController(_store(), linkFactory: (_) => link);
-        final future = c.join(name: 'Ana', code: 'ZZZ999');
+        final future = c.join(name: 'Ana', code: 'ZZZ99999');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('room_error', {'reason': 'not_found'});
         final err = await future;
@@ -268,7 +275,7 @@ void main() {
       // members difundido al resto (aquí nadie más: broadcast vacío).
       expect(c.visibleMembers.length, 2);
       // hello con código incorrecto → not_found 1:1, sala intacta.
-      link.inject('hello', {'code': 'OTRO99', 'name': 'X'}, 'g2');
+      link.inject('hello', {'code': 'OTRO9999', 'name': 'X'}, 'g2');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(
         link.sent.any(
@@ -285,10 +292,10 @@ void main() {
       () async {
         final link = FakeLink('cerca');
         final c = RoomController(_store(), linkFactory: (_) => link);
-        final future = c.join(name: 'Ana', code: 'ABC234');
+        final future = c.join(name: 'Ana', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('welcome', {
-          'code': 'ABC234',
+          'code': 'ABC23456',
           'you': 'g1',
           'yourRole': 'editor',
           'members': <dynamic>[],
@@ -310,10 +317,10 @@ void main() {
       () async {
         final link = FakeLink('cerca');
         final c = RoomController(_store(), linkFactory: (_) => link);
-        final future = c.join(name: 'Ana', code: 'ABC234');
+        final future = c.join(name: 'Ana', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('welcome', {
-          'code': 'ABC234',
+          'code': 'ABC23456',
           'you': 'g1',
           'yourRole': 'editor',
           'members': <dynamic>[],
@@ -331,10 +338,10 @@ void main() {
     test('caída del anfitrión (host_lost): salida honesta, no limbo', () async {
       final link = FakeLink('bt');
       final c = RoomController(_store(), linkFactory: (_) => link);
-      final future = c.join(name: 'Ana', code: 'ABC234');
+      final future = c.join(name: 'Ana', code: 'ABC23456');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       link.inject('welcome', {
-        'code': 'ABC234',
+        'code': 'ABC23456',
         'you': 'g1',
         'yourRole': 'editor',
         'members': <dynamic>[],
@@ -647,7 +654,7 @@ void main() {
     test('invitado: el PIN viaja en el hello', () async {
       final link = FakeLink('cerca');
       final c = RoomController(_store(), linkFactory: (_) => link);
-      final future = c.join(name: 'Ana', code: 'ABC234', pin: '⭐🌙🚀🎧');
+      final future = c.join(name: 'Ana', code: 'ABC23456', pin: '⭐🌙🚀🎧');
       await Future<void>.delayed(const Duration(milliseconds: 30));
       final hello = link.sent.firstWhere((m) => m.type == 'hello');
       expect(hello.payload['pin'], '⭐🌙🚀🎧');

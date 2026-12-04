@@ -342,17 +342,28 @@ class RoomProtocol {
   static bool tooLarge(Map<String, dynamic> payload) =>
       utf8.encode(jsonEncode(payload)).length > 16 * 1024;
 
-  /// Código de 6 letras sin O/I.
+  /// Longitud EXACTA del código de sala (v39, orden del dueño): 8.
+  static const int codeLength = 8;
+
+  /// Base de caracteres del código (v39): alfanumérico A-Z + 0-9 — el
+  /// usuario lo escribe DIRECTO del teclado; mismo alfabeto al generar y
+  /// al validar (una sola verdad, sin transformaciones entre extremos).
+  static const String codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+  /// Código de 8 caracteres alfanuméricos (A-Z · 0-9).
   static String newCode([int Function(int max)? nextInt]) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     final rnd =
         nextInt ?? ((max) => DateTime.now().microsecondsSinceEpoch % max);
     var code = '';
-    for (var i = 0; i < 6; i++) {
-      code += alphabet[rnd(alphabet.length)];
+    for (var i = 0; i < codeLength; i++) {
+      code += codeAlphabet[rnd(codeAlphabet.length)];
     }
     return code;
   }
+
+  /// ¿Es un código válido? EXACTAMENTE 8 caracteres de A-Z o 0-9.
+  static bool isValidCode(String code) =>
+      RegExp('^[A-Z0-9]{${codeLength}}\$').hasMatch(code);
 
   /// Nombre limpio ≤24 (cleanName del servidor).
   static String cleanName(String raw) {

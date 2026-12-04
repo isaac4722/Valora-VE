@@ -14,7 +14,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../room/room_transport.dart'
-    show RoomAd, RoomMode, RoomModeX, SalaInvite;
+    show RoomAd, RoomMode, RoomModeX, RoomProtocol, SalaInvite;
 import '../../widgets/ve/ve.dart';
 import 'pin_emoji.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +22,8 @@ import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
 
-/// Formatea el código a mayúsculas mientras se escribe (v36/F12).
+/// Formatea el código a mayúsculas mientras se escribe (v36/F12). El
+/// teclado escribe DIRECTO: A-Z y 0-9, sin selectores ni ruedas (v39).
 class _UpperFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -132,7 +133,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   bool get _canTry =>
       !_connecting &&
       _nameCtrl.text.trim().isNotEmpty &&
-      _word.length == 6 &&
+      _word.length == RoomProtocol.codeLength &&
       (!_askPin || _pin.characters.length == kPinLength);
 
   /// Paso vivo (como el prototipo): 1 conexión · 2 nombre · 3 código.
@@ -282,7 +283,8 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
         // ── 3 · Código de la sala ──
         const _StepEyebrow('3 · Código de la sala', top: 18),
         Text(
-          'Escribe las 6 letras que te dio el anfitrión. El QR no las trae.',
+          'Escribe los 8 caracteres que te dio el anfitrión. El QR no los '
+          'trae.',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 11.5,
@@ -296,14 +298,14 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
         VeInput(
           controller: _codeCtrl,
           autofocus: true,
-          placeholder: 'ABC123',
-          maxLength: 6,
+          placeholder: 'AB12CD34',
+          maxLength: RoomProtocol.codeLength,
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
             _UpperFormatter(),
-            LengthLimitingTextInputFormatter(6),
+            LengthLimitingTextInputFormatter(RoomProtocol.codeLength),
           ],
-          semantic: 'Código de la sala, 6 letras',
+          semantic: 'Código de la sala, 8 caracteres',
           onChanged: (_) => setState(() {
             _codeTouched = _word.isNotEmpty;
           }),

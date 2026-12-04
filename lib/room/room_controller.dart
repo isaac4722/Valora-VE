@@ -311,7 +311,9 @@ class RoomController extends ChangeNotifier {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
     if (name.trim().isEmpty) return 'Escribe tu nombre';
     final c = code.trim().toUpperCase();
-    if (c.length < 4) return 'El código de la sala tiene 6 letras';
+    if (!RoomProtocol.isValidCode(c)) {
+      return 'El código de la sala tiene 8 caracteres (letras y números)';
+    }
     await stopScan();
 
     _myName = RoomProtocol.cleanName(name);
@@ -869,7 +871,7 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
     switch (_mode) {
       case RoomMode.servidor:
-        // El relay no anuncia salas: se entra con el código de 6 letras.
+        // El relay no anuncia salas: se entra con el código de 8 caracteres.
         _scanning = false;
         notifyListeners();
         return;
