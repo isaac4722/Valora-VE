@@ -468,6 +468,44 @@ void main() {
     });
   });
 
+  group('normalizeSsePayload (v38 · hallazgo Goldfish: la clave SSE era basura)', () {
+    test('payload real del servidor: la clave viaja TAL CUAL (no «MapEntry…»)', () {
+      // Antes la ingesta armaba `'\$e.key'`: la clave resultante era el
+      // toString() del MapEntry + «.key» y NINGUNA fuente entraba con su id.
+      final payload = <dynamic, dynamic>{
+        'ves-bcv': {'rate': 930.00, 'updatedAt': '2026-12-03T14:00:00.000Z'},
+        'ves-paralelo': {'rate': 1068.65, 'updatedAt': '2026-12-03T14:00:00.000Z'},
+      };
+      final out = normalizeSsePayload(payload);
+      expect(out.keys.toSet(), {'ves-bcv', 'ves-paralelo'});
+      expect(out['ves-bcv']!.rate, 930.00);
+    });
+
+    test('ids no String, payloads no Map y tasas ≤ 0 quedan FUERA', () {
+      final payload = <dynamic, dynamic>{
+        42: {'rate': 930.0, 'updatedAt': '2026-12-03T14:00:00.000Z'}, // id no String
+        'ves-bcv': 'no-soy-map', // valor no Map
+        'rota': {'rate': 0, 'updatedAt': '2026-12-03T14:00:00.000Z'}, // tasa ≤ 0
+        'negativa': {'rate': -5.0, 'updatedAt': '2026-12-03T14:00:00.000Z'},
+      };
+      expect(normalizeSsePayload(payload), isEmpty);
+    });
+
+    test('normalización + fusión: el id correcto sobrevive la purga del store', () {
+      // Cadena completa del bug: normalizar → fusionar contra el tablero
+      // vigente. Con el id real, el push gana por updatedAt y la fuente
+      // existente se refresca (antes caía bajo una clave que el store purgaba).
+      final raw = <dynamic, dynamic>{
+        'ves-bcv': {'rate': 931.12, 'updatedAt': '2026-12-03T15:00:00.000Z'},
+      };
+      final current = {
+        'ves-bcv': RateEntry(rate: 930.00, updatedAt: DateTime.utc(2026, 12, 3, 14)),
+      };
+      final merged = mergeSseSources(current, normalizeSsePayload(raw));
+      expect(merged['ves-bcv']!.rate, 931.12);
+    });
+  });
+
   group('mergeRegionBlocks (v23.3 · contrato de claves internas)', () {
     test('un bloque con __tetherDerive__ JAMÁS lo publica como fuente', () {
       final block = (

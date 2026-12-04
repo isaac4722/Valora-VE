@@ -639,6 +639,26 @@ Map<String, RateEntry> mergeSseSources(
   return merged;
 }
 
+/// v38 (hallazgo Goldfish): normalización PURA del payload SSE del servidor
+/// web (`{sources: {id: {rate, updatedAt}}}`, seam de test). La ingesta
+/// anterior armaba la clave con `'$e.key'` — en Dart eso interpola el
+/// `MapEntry` COMPLETO y le pega el literal «.key», así que ninguna fuente
+/// entraba con su id real: `mergeSseSources` la fusionaba bajo una clave
+/// basura, `setRateBoard` la purgaba (`RateSource.of(id) == null`) y el SSE
+/// nunca actualizó una tasa. Aquí la clave viaja tal cual; ids no String,
+/// payloads no Map y tasas ≤ 0 (decisión de `RateEntry.tryParse`) quedan
+/// fuera, igual que en el resto de la ingesta.
+Map<String, RateEntry> normalizeSsePayload(Map<dynamic, dynamic> raw) {
+  final sources = <String, RateEntry>{};
+  raw.forEach((id, v) {
+    if (id is String && v is Map) {
+      final entry = RateEntry.tryParse(Map<String, dynamic>.from(v));
+      if (entry != null) sources[id] = entry;
+    }
+  });
+  return sources;
+}
+
 /// Consulta las 4 regiones + cripto en paralelo y compara contra [previous].
 Future<BoardResult> fetchBoard([RateBoard? previous]) async {
   final results = await Future.wait([

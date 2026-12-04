@@ -246,19 +246,13 @@ class RatesPoller extends ChangeNotifier {
       (board) {
         if (_disposed) return;
         // Payload del servidor web: {sources, providers, degraded}. Se
-        // normaliza con el MISMO parser del store (ids desconocidos fuera,
-        // tasas ≤ 0 fuera) y entra por la ingesta común.
-        final sources = <String, RateEntry>{};
+        // normaliza con el parser puro `normalizeSsePayload` (ids no String
+        // fuera, tasas ≤ 0 fuera — v38 corrigió la clave `'$e.key'` que
+        // nunca producía el id real) y entra por la ingesta común.
         final raw = board['sources'];
-        if (raw is Map) {
-          for (final e in raw.entries) {
-            final v = e.value;
-            if (v is Map) {
-              final entry = RateEntry.tryParse(Map<String, dynamic>.from(v));
-              if (entry != null) sources['$e.key'] = entry;
-            }
-          }
-        }
+        final sources = raw is Map
+            ? normalizeSsePayload(raw)
+            : const <String, RateEntry>{};
         if (sources.isEmpty) return; // payload vacío: nada que ingerir
         // v23.3 (pez 2-b P1-1): el payload SSE puede llegar PARCIAL (un
         // despliegue web sin las fuentes cripto/CO de v23.2) — el stream

@@ -1,7 +1,9 @@
-/// ─── Router declarativo (GUI dp4: shell 5 pestañas móvil + 7 rutas) ─────────
-/// home:/ · conversor:/conversor · lista:/lista · productos:/productos ·
-/// análisis:/analisis · historial:/historial · ajustes:/ajustes
-/// (+ push: sala, constancia, legal, ticket, actualizaciones).
+/// ─── Router declarativo (GUI dp4: shell 5 pestañas móvil + 8 ramas) ────────
+/// shell: home:/ · conversor:/conversor · lista:/lista · análisis:/analisis ·
+/// más:/mas (+ ramas sin tab: productos:/productos · historial:/historial ·
+/// ajustes:/ajustes) y top-level: /bienvenida · /tasas · /legal ·
+/// /actualizaciones · /tickets · /sala · /sala-viva · /ajustes/cuentas.
+/// La constancia NO es ruta: se abre con MaterialPageRoute desde Historial.
 /// v17.8: la pestaña Finanzas se retiró (orden del dueño) — los gastos
 /// viven en Análisis → «Gastos», alimentados por las compras de Lista.
 /// v30 (H-41/H-42): la ruta huérfana `/escanear` salió del router (el
@@ -64,6 +66,9 @@ const Set<String> kDeepLinkRoutes = <String>{
   '/actualizaciones',
   '/tickets',
   '/sala',
+  // v38 (hallazgo Goldfish): /sala-viva ES ruta top-level (v18.0) pero
+  // faltaba aquí — un deep link/recarga web a la sala viva caía a «/».
+  '/sala-viva',
 };
 
 /// v24.1 — Normaliza la ruta de entrada del motor a una ruta de la app:

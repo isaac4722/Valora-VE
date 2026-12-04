@@ -59,6 +59,10 @@ class NotificationsService {
       'valorave-daily' ||
       'valorave-gap' => '/tasas',
       'valorave-target' ||
+      // v38 (hallazgo Goldfish): los avisos de meta de precio (alerts usa
+      // tag `valorave-<kind>` con kind `threshold`) caían al `_ => '/'` y
+      // mandaban a Inicio un aviso de producto — F11 «toque→módulo» a medias.
+      'valorave-threshold' ||
       'valorave-reminder' => '/productos',
       'valorave-test' => '/ajustes',
       _ => '/',
