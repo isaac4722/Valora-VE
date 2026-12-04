@@ -286,25 +286,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     }
   }
 
-  /// «Dividir la cuenta» (barra inferior): mismo panel del checkout, en su
-  /// propio sheet (v19: el reparto es cosa de AL PAGAR).
-  Future<void> _openDividirSheet(
-    RateContext ctx,
-    Currency calcCur,
-    double totalInCalc,
-    double totalUsd,
-  ) {
-    return showVeSheet(
-      context: context,
-      title: 'Dividir la cuenta',
-      builder: (_) => DividirCuentaPanel(
-        totalUsd: totalUsd,
-        totalInCalc: totalInCalc,
-        calcCur: calcCur,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = ref.watch(appStoreProvider);
@@ -337,23 +318,31 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       bottomNavigationBar: hasCart
           ? VeStickyBar(
               children: [
-                // FittedBox scaleDown: con montos largos o pantallas
-                // angostas la etiqueta se REDUCE antes que desbordar.
+                // v39 (orden del dueño): «Cálculo Cashea» toma el puesto de
+                // «Dividir cuenta» — el reparto es cosa de AL PAGAR y vive
+                // DENTRO del checkout. Misma talla lg que su gemela.
+                // FittedBox scaleDown: en pantallas angostas o textScale
+                // alto la etiqueta se REDUCE antes que desbordar.
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: VeBtn(
                     variant: VeBtnVariant.secondary,
                     size: VeBtnSize.lg,
-                    icon: LucideIcons.splitSquareHorizontal,
-                    onPressed: () => _openDividirSheet(
-                      ctx,
-                      calcCur,
-                      totalInCalc,
-                      totals.usd,
+                    icon: LucideIcons.calculator,
+                    onPressed: () => showCacheaSheet(
+                      context,
+                      ref: ref,
+                      totalInCalc: totalInCalc,
+                      calcCur: calcCur,
+                      totalUsd: totals.usd,
+                      ctx: ctx,
                     ),
-                    child: const Text('Dividir cuenta'),
+                    child: const Text('Cálculo Cashea'),
                   ),
                 ),
+                // v39 (orden del dueño): «Cerrar compra» LIMPIO y estático —
+                // sin monto ni cifra alguna; el total vive en el héroe de
+                // la pantalla. Misma talla lg que su gemela.
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: VeBtn(
@@ -361,9 +350,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     size: VeBtnSize.lg,
                     icon: LucideIcons.wallet,
                     onPressed: () => showCheckoutSheet(context),
-                    child: Text(
-                      'Cerrar compra · ${fmtMoney(totalInCalc, calcCur)}',
-                    ),
+                    child: const Text('Cerrar compra'),
                   ),
                 ),
               ],
@@ -718,28 +705,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               totalUsd: totals.usd,
             ),
           ),
-          // ── 6 · Modo Cachea (v27.3 · v32): fila delineada a todo lo
-          // ancho, gemela de Sala/Historial.
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: _FilaEntrada(
-              icon: LucideIcons.wallet,
-              title: 'Modo Cachea',
-              sub: totalInCalc > 0
-                  ? 'Simula inicial + cuotas quincenales, sin intereses.'
-                  : 'Agrega productos y simula inicial + cuotas.',
-              semantic: 'Modo Cachea',
-              enabled: totalInCalc > 0,
-              onTap: () => showCacheaSheet(
-                context,
-                ref: ref,
-                totalInCalc: totalInCalc,
-                calcCur: calcCur,
-                totalUsd: totals.usd,
-                ctx: ctx,
-              ),
-            ),
-          ),
+          // ── 6 · (v39) «Cálculo Cashea» SUBE a la barra inferior — toma el
+          // puesto que dejaba «Dividir cuenta»; aquí ya no hay fila propia.
           // ── 7 · Puerta de navegación (v34 · v36): la Sala en vivo al
           // final; el Historial de compras vive en Más (F3).
           Padding(
@@ -1437,98 +1404,6 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// ─── Entrada de Sala en vivo (v29 · H-37) ───────────────────────────────────
-/// Entrada propia y clara bajo el título: fila delineada (icono · «Sala en
-/// vivo» · «Comparte la lista en tiempo real» · chevron). Con sala activa
-/// muestra nombre, «En vivo», código y personas. Tocar abre la sala viva
-/// (o el lobby si aún no hay sala). Ancla del tour conservada arriba.
-/// v32 · Fila de ENTRADA delineada a todo lo ancho — el lenguaje común de
-/// las puertas de la Lista (Historial · Modo Cachea; Sala usa su propia
-/// variante con estado en vivo, mismo lenguaje). Icono · título ·
-/// descripción · chevron, todo separado y centrado verticalmente.
-class _FilaEntrada extends StatelessWidget {
-  const _FilaEntrada({
-    required this.icon,
-    required this.title,
-    required this.sub,
-    required this.semantic,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final IconData icon;
-  final String title;
-  final String sub;
-  final String semantic;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: semantic,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.55,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.ve.colorScheme.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 17, color: scheme.onSurface),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          sub,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                            height: 1.3,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 15,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
