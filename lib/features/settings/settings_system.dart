@@ -87,7 +87,7 @@ class _Respaldo extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Fusionar suma por id y no toca tu carrito ni tus ajustes. '
+          'Fusionar suma por id y no toca tu lista ni tus ajustes. '
           'Reemplazar conserva el tablero vivo.',
           style: TextStyle(
             fontSize: 11,
@@ -163,7 +163,7 @@ class _Respaldo extends StatelessWidget {
       if (context.mounted) {
         showToast(
           context,
-          result.error ?? 'Archivo respaldo inválido',
+          result.error ?? 'Archivo de respaldo inválido',
           kind: ToastKind.error,
         );
       }

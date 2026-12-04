@@ -236,7 +236,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     if (item.name.trim().isEmpty || item.price <= 0) {
       showToast(
         context,
-        'Nombre y precio válidos (> 0) requeridos',
+        'Escribe nombre y precio válidos (> 0)',
         kind: ToastKind.warn,
       );
       return;
@@ -834,7 +834,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     if (edited.name.trim().isEmpty || edited.price <= 0) {
       showToast(
         context,
-        'Nombre y precio válidos (> 0) requeridos',
+        'Escribe nombre y precio válidos (> 0)',
         kind: ToastKind.warn,
       );
       return;
@@ -1249,9 +1249,9 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
       if (iu > 0) cartUsd += it.price * it.quantity / iu;
     }
     final cartText = u > 0
-        ? 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
+        ? 'En lista: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
               ' · ${fmtMoney(cartUsd * u, _cur)}'
-        : 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
+        : 'En lista: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
 
     final diffB = u > 0 ? (budgetUsd - widget.totalUsd) * u : 0.0;
 

@@ -241,7 +241,7 @@ class _GalleryEntry extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       icon: const Icon(Icons.add, size: 16),
-                      label: const Text('Añadir'),
+                      label: const Text('Agregar'),
                     ),
                   ),
                 ],
@@ -384,13 +384,13 @@ Future<void> _showManualSteps(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Añadir a mano'),
+      title: const Text('Agregar a mano'),
       content: const Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tu pantalla de inicio no deja añadir widgets desde la app. '
+            'Tu pantalla de inicio no deja agregar widgets desde la app. '
             'Los pasos de siempre:',
           ),
           SizedBox(height: 12),

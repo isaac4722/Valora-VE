@@ -78,7 +78,7 @@ final List<TipRule> kTipRules = <TipRule>[
     anchor: TourKeys.convFecha,
     title: 'La tasa de otro día',
     body:
-        'Toca «Ayer» o «Elegir fecha» para calcular con la tasa real de ese '
+        'Toca «Ayer» o «Fecha» para calcular con la tasa real de ese '
         'día, guardada en tu teléfono. Útil para cuentas pasadas.',
     when: (s) => s.snapshots.length >= 2,
   ),

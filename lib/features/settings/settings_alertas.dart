@@ -115,7 +115,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
           },
         ),
         _FilaSwitch(
-          titulo: 'Meta de tasa paralelo',
+          titulo: 'Meta de tasa Paralelo',
           sub: store.settings.targetParallel == null
               ? 'Apagada. Avisa una vez al cruzar el precio.'
               : 'Meta: ${fmtRate(store.settings.targetParallel!)} Bs/USD',
@@ -173,7 +173,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
         // Umbrales: fila de rótulo + slider a todo lo ancho (v32: el
         // slider respira en su propia fila, el % se lee completo).
         _UmbralRow(
-          titulo: 'Brecha BCV↔paralelo',
+          titulo: 'Brecha BCV ↔ Paralelo',
           valor: alerts.gapThreshold,
           min: 5,
           max: 50,

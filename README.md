@@ -28,7 +28,7 @@ teléfono.
 | **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
-| **Análisis** | brecha BCV↔paralelo, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
+| **Análisis** | brecha BCV ↔ paralelo, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
 | **Tasas** | cotización completa por divisa, tus tasas con nombre, edición manual y el estado de cada fuente |
 | **Más** | Productos, Tickets, Ajustes, Actualizaciones y Privacidad (Análisis, Historial, Sala y Cuentas viven en sus sitios) |
 | **Ajustes** | una pantalla por secciones: Cuentas y cobro, Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia, Respaldo y Acerca de |

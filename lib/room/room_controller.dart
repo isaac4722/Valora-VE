@@ -808,7 +808,9 @@ class RoomController extends ChangeNotifier {
     _store.pushNotification(
       kind: NotifKind.info,
       title: 'Se unió $name',
-      body: '${_members.length + 1} personas en la sala.',
+      body:
+          '${_members.length + 1} ${_members.isEmpty ? 'persona' : 'personas'} '
+          'en la sala.',
     );
   }
 
@@ -874,7 +876,9 @@ class RoomController extends ChangeNotifier {
       _store.pushNotification(
         kind: NotifKind.info,
         title: '${m.name} se fue',
-        body: '${_members.length + 1} personas en la sala.',
+        body:
+            '${_members.length + 1} ${_members.isEmpty ? 'persona' : 'personas'} '
+            'en la sala.',
       );
     }
   }

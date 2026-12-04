@@ -125,7 +125,7 @@ class _RoiScannerScreenState extends State<RoiScannerScreen> {
                       hint: permiso
                           ? 'ValoraVE usa la cámara SOLO para leer códigos. '
                                 'Actívalo en Ajustes del sistema y vuelve a '
-                                'intentar — o escribe el código a mano.'
+                                'intentarlo — o escribe el código a mano.'
                           : 'Otra app puede estar usando la cámara, o el '
                                 'hardware no respondió. Reintenta o escribe '
                                 'el código a mano.',

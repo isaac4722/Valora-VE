@@ -436,7 +436,11 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${_cart.length} ítems · ${t.units} unidades · ${t.byCurrency.length} monedas',
+          // v40 (ESC-1): plurales reales — «1 ítem · 1 unidad · 1 moneda».
+          '${_cart.length} ${_cart.length == 1 ? 'ítem' : 'ítems'} · '
+          '${t.units} ${t.units == 1 ? 'unidad' : 'unidades'} · '
+          '${t.byCurrency.length} '
+          '${t.byCurrency.length == 1 ? 'moneda' : 'monedas'}',
           style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
@@ -592,8 +596,9 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               onCreate: () => setState(() => _link[it.id] = false),
             ),
         ],
-        // Pagado (ajustado) + moneda (se mantiene del checkout previo).
-        VeEyebrow(child: const Text('PAGADO (AJUSTADO)')),
+        // Monto pagado (opcional) + moneda (se mantiene del checkout previo).
+        // v40 (ESC-22): el rótulo dice lo que el campo pide.
+        VeEyebrow(child: const Text('MONTO PAGADO (OPCIONAL)')),
         Row(
           children: [
             Expanded(
@@ -948,7 +953,8 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
         'Total: ${fmtCurrency(widget.totalInCalc, widget.calcCur)}'
         ' (${fmtUSD(widget.totalUsd)})\n'
         'Propina: $_tipPct % — ${_tipIncluded ? 'ya incluida en el total' : 'se añade al total'}\n'
-        '$people personas → ${fmtCurrency(perPerson, widget.calcCur)} c/u';
+        '$people ${people == 1 ? 'persona' : 'personas'} → '
+        '${fmtCurrency(perPerson, widget.calcCur)} c/u';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

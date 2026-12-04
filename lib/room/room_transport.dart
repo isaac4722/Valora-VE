@@ -102,7 +102,7 @@ extension RoomModeX on RoomMode {
           'Sirve sin Google Play Services.',
     RoomMode.servidor =>
       'Pega la URL de tu servidor socket.io (con o '
-          'sin internet): sirve para grupos lejos o por datos móviles.',
+          'sin internet): sirve para grupos lejanos o por datos móviles.',
   };
 
   static RoomMode from(String? s) => switch (s?.toLowerCase()) {

@@ -231,9 +231,10 @@ class RatesBoard extends ConsumerWidget {
           if (poller.offlineActive)
             // Desconexión ELEGIDA (modo offline): cloud_off + guía local.
             OfflineState(
-              'Modo offline activo',
+              'Modo sin conexión activo',
               hint:
-                  'Todo corre en tu teléfono. Pega una tasa o desactiva el modo offline.',
+                  'Todo corre en tu teléfono. Pega una tasa o desactiva el '
+                  'modo sin conexión.',
               actionLabel: 'Tasa manual',
               onAction: () => editManualRate(context, ref, store, manualId),
             )

@@ -1386,7 +1386,7 @@ Future<void> main() async {
           ),
         ],
       );
-      expect(find.text('2 ítems · 3 unidades · 1 monedas'), findsOneWidget);
+      expect(find.text('2 ítems · 3 unidades · 1 moneda'), findsOneWidget);
       final arroz = tester.getRect(find.text('2 × Arroz'));
       final pasta = tester.getRect(find.text('1 × Pasta'));
       expect(

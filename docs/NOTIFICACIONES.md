@@ -23,7 +23,7 @@ usuario puede silenciarlos desde el sistema.
   cooldown por fuente.
 - **Meta de tasa**: BCV o paralelo cruza la meta (una vez; se rearma al bajar).
 - **Meta de producto**: el precio cruza la meta.
-- **Brecha**: BCV↔paralelo supera el 15 % (configurable).
+- **Brecha**: BCV ↔ paralelo supera el 15 % (configurable).
 - **Cambio diario**: la tasa se mueve más del 5 % (configurable).
 - **Recordatorio diario**: a la hora elegida, si está activado.
 - **Sala**: actividad de la lista compartida.

@@ -445,7 +445,7 @@ class _AppWidgetsRow extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Añadir un widget de Android',
+                    'Agregar un widget de Android',
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -604,7 +604,7 @@ class _DatosConexion extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  s.sseUrl.isEmpty ? 'Añadir' : 'Editar',
+                  s.sseUrl.isEmpty ? 'Agregar' : 'Editar',
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,

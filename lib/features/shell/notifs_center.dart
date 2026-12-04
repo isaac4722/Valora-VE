@@ -58,7 +58,7 @@ class _AlertsTrailing extends ConsumerWidget {
             variant: VeBtnVariant.ghost,
             size: VeBtnSize.sm,
             onPressed: () => store.markAllRead(),
-            child: const Text('Leídas'),
+            child: const Text('Leídos'),
           ),
           const SizedBox(width: 4),
         ],

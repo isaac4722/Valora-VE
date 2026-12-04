@@ -499,7 +499,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         'Tasa',
         'Fuente',
         'Pagado',
-        'Items',
+        'Ítems',
       ],
       for (final p in list)
         [

@@ -44,7 +44,7 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 
 | Tipo | Campos | Nota |
 | --- | --- | --- |
-| Pago móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen 1080×1080, Copiar = texto |
+| Pago Móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen 1080×1080, Copiar = texto |
 | Transferencia | banco · tipo (corriente/ahorro) · número (20) · cédula | sin teléfono — el tipo decide qué existe |
 | Zelle | titular · correo o teléfono US | validación suave de correo/teléfono |
 

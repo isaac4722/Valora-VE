@@ -2729,7 +2729,7 @@ class CategoryLegend extends StatelessWidget {
       (
         SourceCategory.official,
         'Oficial',
-        'BCV · TRM · Banxico · Real · EUR oficial',
+        'BCV · TRM · Banxico · Real · EUR Oficial',
         ink.pos,
       ),
       (SourceCategory.parallel, 'Mercado', 'Paralelo VES · COP · EUR', ink.neg),

@@ -134,7 +134,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       hint: permiso
                           ? 'ValoraVE usa la cámara SOLO para leer códigos. '
                                 'Actívalo en Ajustes del sistema y vuelve a '
-                                'intentar — o escribe el código a mano.'
+                                'intentarlo — o escribe el código a mano.'
                           : 'Otra app puede estar usando la cámara, o el '
                                 'hardware no respondió. Reintenta, abre los '
                                 'ajustes o escribe el código a mano.',

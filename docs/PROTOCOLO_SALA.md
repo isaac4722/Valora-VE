@@ -68,7 +68,7 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 | Shoulder surfing | El código se escribe a mano; no se muestra en la lista ni en el QR. | El anfitrión ve su propio código en la pantalla de la sala. |
 | Captura del anuncio | El anuncio no lleva el código. | El `roomId` es público por diseño. |
 | Relay malicioso (Servidor) | El `join` usa `roomId` y el `hello` viaja como HMAC-SHA256(code|pin, roomId); el relay no ve el código ni el PIN. | Las uniones manuales por código (sin roomId) siguen exponiendo el código al relay. Para máxima confidencialidad usa Cerca/WiFi/Bluetooth. |
-| BT emparejado | El emparejamiento es del sistema; la app no automatica la conexión. | El usuario confirma el emparejamiento. |
+| BT emparejado | El emparejamiento es del sistema; la app no automatiza la conexión. | El usuario confirma el emparejamiento. |
 
 ## 7. Pruebas de aceptación
 

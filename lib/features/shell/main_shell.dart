@@ -62,7 +62,9 @@ tickerItems(AppStore store) {
     if (pair != null) {
       items.add((
         flag: Currency.eur,
-        label: 'Euro Oficial',
+        label:
+            convSourceNames['eur-ves-oficial'] ??
+            'EUR Oficial', // v40 (ESC-9): un solo nombre por fuente
         value: pair.rate,
         unit: 'Bs',
         isEur: true,

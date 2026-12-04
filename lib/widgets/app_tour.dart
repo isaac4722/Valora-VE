@@ -121,7 +121,8 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         // no calzaba con el texto).
         body:
             'Las cotizaciones llegan de APIs públicas (BCV, paralelo, TRM, '
-            'Banxico y Brasil) y se guardan aquí para consultarlas sin '
+            'Banxico y Banco Central de Brasil) y se guardan aquí para '
+            'consultarlas sin '
             'conexión. Tus listas, precios y compras nunca salen de este '
             'teléfono: sin cuentas, sin nube.',
         flags: [
@@ -225,7 +226,7 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         anchor: TourKeys.anclas,
         body:
             'Cada sección abre su gráfica con datos reales: brecha '
-            'BCV↔paralelo, inflación personal, canasta y los gastos de tus '
+            'BCV ↔ paralelo, inflación personal, canasta y los gastos de tus '
             'compras de Lista.',
       ),
       TourStep(

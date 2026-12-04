@@ -517,7 +517,7 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
     if (p == null) return;
     final last = p.latestRecord;
     if (last == null) {
-      showToast(context, 'Regístrale precio primero', kind: ToastKind.warn);
+      showToast(context, 'Regístrale el precio primero', kind: ToastKind.warn);
       return;
     }
     store.addToCart(
@@ -1414,10 +1414,10 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
   Widget _actions(BuildContext context, AppStore store, Product p) {
     final scheme = Theme.of(context).colorScheme;
     final sizeHint = switch (_pres) {
-      Presentation.weight => 'Tamaño total en g (ej. 1000)',
-      Presentation.volume => 'Tamaño total en ml (ej. 2000)',
-      Presentation.pack => 'Unidades del paquete (ej. 4)',
-      Presentation.unit => 'Contenido (opcional, ej. 355 ml)',
+      Presentation.weight => 'Tamaño total en g (p. ej. 1000)',
+      Presentation.volume => 'Tamaño total en ml (p. ej. 2000)',
+      Presentation.pack => 'Unidades del paquete (p. ej. 4)',
+      Presentation.unit => 'Contenido (opcional, p. ej. 355 ml)',
     };
 
     // Ajustes en su Card con grupos separados por divisores — jerarquía
@@ -1510,7 +1510,7 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
                 maxDecimals: 4,
                 decoration: InputDecoration(
                   hintText: p.targetPrice == null
-                      ? 'Ej. 2,50'
+                      ? 'p. ej. 2,50'
                       : 'Cambiar meta USD',
                 ),
               ),
@@ -1550,7 +1550,7 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
                       controller: _lastStoreCtrl,
                       placeholder: p.latestRecord == null
                           ? '— sin registros'
-                          : 'Ej. Bicentenario',
+                          : 'p. ej. Bicentenario',
                       semantic: 'Tienda del último registro',
                     ),
                   ),
@@ -1743,7 +1743,7 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                 child: VeInput(
                   controller: _nameCtrl,
                   autofocus: widget.initialBarcode == null,
-                  placeholder: 'ej. Pasta larga 500 g',
+                  placeholder: 'p. ej. Pasta larga 500 g',
                   semantic: 'Nombre del producto',
                 ),
               ),
@@ -1859,7 +1859,8 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Sin precio igual se crea: lo añades después desde su ficha.',
+                'Si no registras precio, igual se crea: lo agregas después '
+                'desde su ficha.',
                 style: TextStyle(
                   fontSize: 11,
                   color: scheme.onSurfaceVariant,

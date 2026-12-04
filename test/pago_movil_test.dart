@@ -551,8 +551,8 @@ Future<void> main() async {
 
         await tester.tap(find.text('Agregar cuenta'));
         await tester.pumpAndSettle();
-        // El alta nace en Pago móvil (el picker de 44 px manda primero).
-        expect(find.text('Pago móvil'), findsOneWidget);
+        // El alta nace en Pago Móvil (el picker de 44 px manda primero).
+        expect(find.text('Pago Móvil'), findsOneWidget);
         expect(find.text('Transferencia'), findsOneWidget);
         expect(find.text('Zelle'), findsOneWidget);
         await tester.tap(find.text('Guardar'));

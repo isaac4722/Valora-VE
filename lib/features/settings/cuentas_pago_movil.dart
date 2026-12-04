@@ -166,7 +166,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     height: 44,
                     onChanged: (v) => setSheet(() => kind = v),
                     segments: const [
-                      VeSegment(value: PayAccountKind.pagoMovil, label: 'Pago móvil'),
+                      VeSegment(value: PayAccountKind.pagoMovil, label: 'Pago Móvil'),
                       VeSegment(
                         value: PayAccountKind.transferencia,
                         label: 'Transferencia',

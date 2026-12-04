@@ -39,7 +39,7 @@ class LegalScreen extends StatelessWidget {
                     'compras, movimientos, fotos de tickets— vive en tu teléfono. '
                     'Los respaldos son archivos JSON tuyos: los exportas y los '
                     'importas donde quieras.\n\n'
-                    'Cuentas y Pago Móvil: si guardas tus datos de cobro (banco, '
+                    'Cuentas y cobro: si guardas tus datos de cobro (banco, '
                     'número de cuenta, cédula y teléfono), esos datos también viven '
                     'SOLO en este teléfono — el respaldo automático de Android está '
                     'desactivado y puedes blindar la sección con tu huella desde '

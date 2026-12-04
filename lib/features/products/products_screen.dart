@@ -381,7 +381,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         showToast(
           context,
           'El CSV no trae filas de datos '
-          '(se espera encabezado + filas, ej.: Código,Nombre,Fecha)',
+          '(se espera encabezado + filas, p. ej.: Código,Nombre,Fecha)',
           kind: ToastKind.warn,
         );
       }
@@ -438,8 +438,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       context,
       added > 0
           ? (dedupe > 0
-                ? '$added importados · Ya están en el libro: $dedupe'
-                : '$added importados')
+                ? '$added ${added == 1 ? 'importado' : 'importados'} · Ya están en el libro: $dedupe'
+                : '$added ${added == 1 ? 'importado' : 'importados'}')
           : 'Ya están en el libro: $dedupe',
       kind: added > 0 ? ToastKind.ok : ToastKind.info,
     );
@@ -650,7 +650,9 @@ class _LibroHero extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'productos guardados',
+                  products.length == 1
+                      ? 'producto guardado'
+                      : 'productos guardados',
                   style: TextStyle(
                     fontSize: 11.5,
                     color: scheme.onSurfaceVariant,

@@ -232,7 +232,7 @@ String coverageText({
   final paren = first == null
       ? ''
       : ' (${sinceSubject == null ? 'desde' : '$sinceSubject desde'} ${fmtDayShort(first)})';
-  return '$rangeLabel · $points días con datos$paren$partial';
+  return '$rangeLabel · $points ${points == 1 ? 'día' : 'días'} con datos$paren$partial';
 }
 
 // ── Rankings de compras (§9.7): por día de semana y por moneda ─────────────

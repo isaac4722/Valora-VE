@@ -799,7 +799,7 @@ class _FechaTasas extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
                 SizedBox(width: 8),
-                Text('Buscando tasa…', style: TextStyle(fontSize: 13.5)),
+                Text('Buscando tasas…', style: TextStyle(fontSize: 13.5)),
               ],
             )
           else

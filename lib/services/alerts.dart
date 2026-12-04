@@ -161,7 +161,7 @@ class AlertEngine {
           channelId: 'rate_alerts',
           title: 'Pico en $label',
           body:
-              'La tasa de $label movió ${fmtPct(pct)} '
+              'La tasa de $label se movió ${fmtPct(pct)} '
               '(de ${fmtRate(base)} a ${fmtRate(rate)}).',
           persist: persist,
         );
@@ -220,7 +220,7 @@ class AlertEngine {
           kind: NotifKind.daily,
           channelId: 'rate_alerts',
           title: 'Cambio del día en BCV',
-          body: 'La tasa oficial movió ${fmtPct(pct)} hoy.',
+          body: 'La tasa oficial se movió ${fmtPct(pct)} hoy.',
           persist: persist,
         );
       }

@@ -127,12 +127,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.scrollUntilVisible(
-      find.text('Añadir un widget de Android'),
+      find.text('Agregar un widget de Android'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Añadir un widget de Android'));
+    await tester.tap(find.text('Agregar un widget de Android'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(AppWidgetsPage), findsOneWidget);
@@ -283,7 +283,7 @@ void main() {
     // El botón de la primera entrada (Tasa BCV).
     await tester.ensureVisible(find.text('Tasa BCV'));
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Añadir').first);
+    await tester.tap(find.text('Agregar').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     // El pin llegó al nativo con el proveedor correcto…
@@ -320,11 +320,11 @@ void main() {
     await abrirGaleria(tester, router);
     await tester.ensureVisible(find.text('Tasa BCV'));
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Añadir').first);
+    await tester.tap(find.text('Agregar').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     // La guía manual, con los pasos del sistema.
-    expect(find.text('Añadir a mano'), findsOneWidget);
+    expect(find.text('Agregar a mano'), findsOneWidget);
     expect(
       find.textContaining('Mantén presionado un espacio vacío'),
       findsOneWidget,
