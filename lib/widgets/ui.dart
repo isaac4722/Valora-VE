@@ -2039,7 +2039,9 @@ class VeKeypad extends StatelessWidget {
               k,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
-                fontSize: 28,
+                // v40 (VIS-12): 30 — su propio doc dice «cifras… 30»
+                // (§9 canónico); 28 era un intermedio sin dueño.
+                fontSize: 30,
                 fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 color: isTool ? quiet : scheme.onSurface,

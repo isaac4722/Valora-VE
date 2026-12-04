@@ -267,14 +267,11 @@ class _AjustesSeccion extends StatelessWidget {
                   height: 36,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        scheme.primary.withValues(alpha: 0.12),
-                        scheme.primary.withValues(alpha: 0.04),
-                      ],
-                    ),
+                    // v40 (VIS-10): tile PLANO muted como Más/Inicio — el
+                    // gradiente diagonal era el único decorativo del app
+                    // (§8: sin gradientes; los demás son semánticos del
+                    // tipo de tasa, orden del dueño).
+                    color: context.ve.colorScheme.muted,
                   ),
                   alignment: Alignment.center,
                   child: Icon(icono, size: 17, color: scheme.primary),

@@ -11,6 +11,7 @@ import '../../core/cachea.dart';
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
+import '../../core/ve_theme.dart';
 import '../../widgets/ui.dart';
 
 Future<void> showCacheaSheet(
@@ -57,7 +58,6 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final ink = VeColors.of(context);
     final quote = cacheaQuote(
       total: widget.totalInCalc,
       initialPct: _initialPct,
@@ -163,63 +163,34 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
             decoration: BoxDecoration(
               color: scheme.surface,
               border: Border.all(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(14),
+              // v40 (VIS-18): radio 16 — la familia de tarjetas v34; el 14
+              // era un huérfano fuera de la escala (8·10·12·16·20).
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // v40 (rescate v38 C-4): el plan COMPLETO en tiles —
+                // «Inicial + Cuota i» con la cifra de cada pago (0 % de
+                // interés → todas iguales), grid del kit en tokens del
+                // app. La hoja scrollea: 12 cuotas caben.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Inicial',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            hasCalc
-                                ? fmtMoney(initialCalc, widget.calcCur)
-                                : fmtUSD(initialUsd),
-                            style: VeText.displayNum(
-                              30,
-                              color: scheme.onSurface,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _CacheaTile(
+                      caption: 'Inicial',
+                      value: hasCalc
+                          ? fmtMoney(initialCalc, widget.calcCur)
+                          : fmtUSD(initialUsd),
                     ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '$_quotas cuotas de',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            hasCalc
-                                ? fmtMoney(quotaCalc, widget.calcCur)
-                                : fmtUSD(quotaUsd),
-                            style: VeText.displayNum(
-                              30,
-                              color: ink.pos,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                    for (var i = 1; i <= _quotas; i++)
+                      _CacheaTile(
+                        caption: 'Cuota $i',
+                        value: hasCalc
+                            ? fmtMoney(quotaCalc, widget.calcCur)
+                            : fmtUSD(quotaUsd),
                       ),
-                    ),
                   ],
                 ),
                 if (hasBs && widget.calcCur != Currency.ves) ...[
@@ -263,6 +234,48 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tile del plan Cashea (v40 · rescate v38 C-4): caption 11 + cifra 13.5
+/// tabular sobre muted HOJA sin borde — el grid del kit, en tokens del app.
+class _CacheaTile extends StatelessWidget {
+  const _CacheaTile({required this.caption, required this.value});
+
+  final String caption;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 92,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.ve.colorScheme.muted,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            caption,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: scheme.onSurface,
+            ),
           ),
         ],
       ),

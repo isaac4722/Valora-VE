@@ -114,7 +114,16 @@ class KpiRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < tiles.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+            if (i > 0)
+              // v40 (rescate v38 C-2): hairline vertical entre cifras —
+              // el aire solo no separa (el patrón .metric del kit).
+              VerticalDivider(
+                width: 17,
+                thickness: 1,
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.55),
+              ),
             Expanded(child: tiles[i]),
           ],
         ],

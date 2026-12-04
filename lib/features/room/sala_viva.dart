@@ -384,7 +384,9 @@ class _TarjetaSala extends StatelessWidget {
                     room.code.isEmpty ? '—' : room.code,
                     style: TextStyle(
                       fontFamily: 'JetBrainsMono',
-                      fontSize: 26,
+                      // v40 (VIS-12): 30 — el canónico display de §9 (el
+                      // doc del código mono dice 30; 26 era un intermedio).
+                      fontSize: 30,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 3.6,
                       color: scheme.foreground,
@@ -436,7 +438,8 @@ class _TarjetaSala extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
-                    child: Text(e, style: const TextStyle(fontSize: 26)),
+                    // v40 (VIS-12): 30 — la escala canónica (§9).
+                    child: Text(e, style: const TextStyle(fontSize: 30)),
                   ),
               ],
             ),

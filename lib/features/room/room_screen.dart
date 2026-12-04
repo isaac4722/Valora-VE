@@ -258,7 +258,7 @@ class _UnirsePanelState extends ConsumerState<_UnirsePanel> {
             Text(
               'ÚNETE A UNA SALA',
               style: VeText.labelCaps(
-                12,
+                11,
                 color: scheme.foreground,
                 weight: FontWeight.w700,
               ),
@@ -287,7 +287,9 @@ class _UnirsePanelState extends ConsumerState<_UnirsePanel> {
             CodeCells(
               controller: _codeCtrl,
               autofocus: false,
-              error: _pinError,
+              // v40 (VIS-15): el error de PIN marca el TECLADO de emojis,
+              // no las celdas del código (que era CORRECTO: la sala respondió).
+              error: false,
               onChanged: (_) => setState(() {}),
               semantic: 'Código de la sala, 8 caracteres',
             ),
@@ -559,7 +561,7 @@ class _CrearPanelState extends ConsumerState<_CrearPanel> {
                       Text(
                         'CREA TU SALA',
                         style: VeText.labelCaps(
-                          12,
+                          11,
                           color: scheme.foreground,
                           weight: FontWeight.w700,
                         ),

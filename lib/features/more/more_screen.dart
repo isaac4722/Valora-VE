@@ -86,11 +86,39 @@ class MoreScreen extends StatelessWidget {
               _ModuleRow(item: item, last: modules.last == item),
             const SizedBox(height: 18),
             Center(
-              child: Text(
-                'ValoraVE $kAppVersionVisible',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
+              // v40 (rescate v38 C-1): píldora de versión con punto de
+              // vida — hairline radio 999 + dot neutro + labelCaps(11)
+              // (antes era texto suelto: la única pantalla de cierre sin
+              // la piel del sistema).
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: context.ve.colorScheme.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: context.ve.colorScheme.mutedForeground,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      'ValoraVE $kAppVersionVisible',
+                      style: VeText.labelCaps(
+                        11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
