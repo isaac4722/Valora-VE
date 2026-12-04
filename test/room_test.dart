@@ -638,6 +638,89 @@ void main() {
     });
   });
 
+  /// ─── v39 · Misma base de caracteres: ida y vuelta EXACTA ────────────────
+  group('Sala · sincronización carácter a carácter (v39)', () {
+    test('sanitizeItem preserva el nombre EXACTO (sin transformaciones)', () {
+      const nombre = 'Café ÅÜ 🍌 ×—¿? ñÑ 3.5% ';
+      final m = RoomProtocol.sanitizeItem({
+        'id': 'i1',
+        'name': nombre,
+        'quantity': 2,
+        'price': 3.5,
+        'currency': 'USD',
+      }, 'host');
+      expect(m, isNotNull);
+      expect(m!['name'], nombre, reason: 'los mismos caracteres, exactos');
+      // Blanco puro sigue siendo inválido (no inventa contenido).
+      expect(
+        RoomProtocol.sanitizeItem({
+          'id': 'i2',
+          'name': '   ',
+          'quantity': 1,
+          'price': 1,
+          'currency': 'USD',
+        }, 'host'),
+        isNull,
+      );
+    });
+
+    test(
+      'round-trip del ítem: lo que se envía es EXACTO lo que llega',
+      () async {
+        // Lado EMISOR (editor g1): agrega un ítem con caracteres difíciles.
+        final linkG = FakeLink('wifi');
+        final storeG = _store();
+        final g = RoomController(storeG, linkFactory: (_) => linkG);
+        final jf = g.join(name: 'Ana', code: 'ABC23456');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        linkG.inject('welcome', {
+          'code': 'ABC23456',
+          'you': 'g1',
+          'yourRole': 'editor',
+          'members': <dynamic>[],
+          'items': const <dynamic>[],
+        });
+        await jf;
+        const nombre = 'Queso llanero 500g ñÜ×¿… «delicioso»';
+        storeG.addToCart(
+          const CartItem(
+            id: 'i9',
+            name: nombre,
+            quantity: 1,
+            price: 4.2,
+            currency: 'USD',
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        // El evento salió con el nombre tal cual.
+        final add = linkG.sent.firstWhere((m) => m.type == 'item_add');
+        expect(add.payload['item']['name'], nombre);
+
+        // Lado RECEPTOR (anfitrión): llega por el enlace y se aplica.
+        final linkH = FakeLink('wifi');
+        final storeH = _store();
+        final h = RoomController(storeH, linkFactory: (_) => linkH);
+        await h.create(name: 'Isa');
+        linkH.inject(
+          'item_add',
+          Map<String, dynamic>.from(add.payload),
+          'g1',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(
+          storeH.cart.any((i) => i.name == nombre),
+          isTrue,
+          reason: 'el receptor ve EXACTAMENTE los mismos caracteres',
+        );
+        // Carácter a carácter (misma base, sin transformaciones).
+        final rx = storeH.cart.firstWhere((i) => i.id == 'i9');
+        expect(rx.name.characters.toList(), nombre.characters.toList());
+        await g.leave(handoff: false);
+        await h.leave(handoff: false);
+      },
+    );
+  });
+
   /// ─── v39 · Continuidad: la sala NO cae con su dueño ──────────────────────
   group('Sala · relevo del co-propietario (v39)', () {
     test(

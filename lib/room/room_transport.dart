@@ -376,14 +376,19 @@ class RoomProtocol {
     if (raw is! Map) return null;
     final m = Map<String, dynamic>.from(raw);
     final id = m['id'];
-    final name = '${m['name'] ?? ''}'.trim();
+    // v39 · misma base de caracteres: el nombre viaja EXACTO — SIN trim
+    // ni transformaciones. El receptor ve los MISMOS caracteres que envió
+    // el autor (los espacios de los extremos son parte de lo escrito).
+    // Solo se VALIDA (contra blanco puro / tope de longitud), jamás se
+    // reescribe.
+    final name = '${m['name'] ?? ''}';
     final qty = (m['quantity'] as num?)?.toDouble() ?? -1;
     final price = (m['price'] as num?)?.toDouble() ?? -1;
     final currency = '${m['currency'] ?? ''}';
     final validId = id is String && id.isNotEmpty && id.length <= 64;
     final validCur = RegExp(r'^[A-Z]{3}$').hasMatch(currency);
     if (!validId ||
-        name.isEmpty ||
+        name.trim().isEmpty ||
         name.length > 200 ||
         qty < 1 ||
         qty > 999 ||
