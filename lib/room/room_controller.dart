@@ -21,6 +21,11 @@ import '../data/store.dart';
 import '../services/ve_log.dart';
 import 'room_transport.dart';
 
+/// Roles de la sala (v39): 'host' (propietario) · 'coprop' (co-propietario,
+/// segundo al mando: edita y hereda la sala si el dueño se cae) · 'editor'
+/// (edita la lista) · 'viewer' (solo ve).
+const List<String> kRoomRoles = ['editor', 'viewer', 'coprop'];
+
 class RoomController extends ChangeNotifier {
   RoomController(this._store, {RoomLink Function(RoomMode)? linkFactory})
     : __givenFactory = linkFactory;
@@ -146,8 +151,11 @@ class RoomController extends ChangeNotifier {
   String get myId =>
       _myPeerId.isNotEmpty ? _myPeerId : (_isHost ? 'host' : 'me');
 
-  /// Rol propio: 'host' | 'editor' | 'viewer'.
+  /// Rol propio: 'host' | 'coprop' | 'editor' | 'viewer'.
   String get myRole => _myRole;
+
+  /// v39: ¿soy el co-propietario (segundo al mando)?
+  bool get isCoprop => _myRole == 'coprop';
 
   /// El anfitrión administra (renombrar/cerrar/expulsar/roles).
   bool get canAdmin => _isHost;
@@ -494,23 +502,29 @@ class RoomController extends ChangeNotifier {
       case 'role_change':
         final id = '${ev.payload['id'] ?? ''}';
         final role = '${ev.payload['role'] ?? 'editor'}';
-        if (id.isNotEmpty && ['editor', 'viewer'].contains(role)) {
+        if (id.isNotEmpty && kRoomRoles.contains(role)) {
           final m = _members.where((x) => x.id == id).firstOrNull;
           if (m != null) m.role = role;
         }
 
       case 'your_role':
         final role = '${ev.payload['role'] ?? 'editor'}';
-        if (['editor', 'viewer'].contains(role)) {
+        if (kRoomRoles.contains(role)) {
           _myRole = role;
           _store.pushNotification(
             kind: NotifKind.info,
-            title: role == 'viewer'
-                ? 'Ahora eres observador'
-                : 'Ahora puedes editar',
-            body: role == 'viewer'
-                ? 'Puedes VER la lista, pero no modificarla.'
-                : 'El anfitrión te devolvió la edición de la lista.',
+            title: switch (role) {
+              'viewer' => 'Ahora eres visualizador',
+              'coprop' => 'Ahora eres co-propietario',
+              _ => 'Ahora puedes editar',
+            },
+            body: switch (role) {
+              'viewer' => 'Puedes VER la lista, pero no modificarla.',
+              'coprop' =>
+                'Editas la lista y llevas la sala si el anfitrión se '
+                    'desconecta.',
+              _ => 'El anfitrión te devolvió la edición de la lista.',
+            },
           );
         }
 
@@ -775,10 +789,11 @@ class RoomController extends ChangeNotifier {
     _dropMember(id);
   }
 
-  /// Anfitrión: cambia el rol de un miembro (editor ↔ viewer).
+  /// Anfitrión: cambia el rango de un miembro (v39: editor ↔ visualizador
+  /// ↔ co-propietario — el co-propietario es el segundo al mando).
   Future<void> setMemberRole(String id, String role) async {
     if (!canAdmin || !connected || id == 'host') return;
-    if (!['editor', 'viewer'].contains(role)) return;
+    if (!kRoomRoles.contains(role)) return;
     final m = _members.where((x) => x.id == id).firstOrNull;
     if (m == null || m.role == role) return;
     m.role = role;

@@ -314,6 +314,52 @@ void main() {
     );
 
     test(
+      'rangos v39: el anfitrión asigna co-propietario; your_role lo anuncia',
+      () async {
+        final link = FakeLink('wifi');
+        final c = RoomController(_store(), linkFactory: (_) => link);
+        await c.create(name: 'Isa');
+        // Entran Ana y Beto (Beto recibe el cambio difundido).
+        link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
+        link.inject('hello', {'code': c.code, 'name': 'Beto'}, 'g2');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        // El anfitrión asciende a Ana a co-propietaria.
+        await c.setMemberRole('g1', 'coprop');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        // La miembro quedó con el rango y su your_role viajó 1:1.
+        expect(c.visibleMembers.length, 3);
+        final ana = c.visibleMembers.firstWhere((m) => m.id == 'g1');
+        expect(ana.role, 'coprop');
+        final yr = link.sent.firstWhere(
+          (m) => m.type == 'your_role' && m.to == 'g1',
+        );
+        expect(yr.payload['role'], 'coprop');
+        // Y el cambio se difundió al resto.
+        expect(
+          link.sent.any((m) => m.type == 'role_change'),
+          isTrue,
+        );
+        await c.leave();
+      },
+    );
+
+    test(
+      'rangos v39: rol inválido se ignora (solo editor/viewer/coprop)',
+      () async {
+        final link = FakeLink('wifi');
+        final c = RoomController(_store(), linkFactory: (_) => link);
+        await c.create(name: 'Isa');
+        link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await c.setMemberRole('g1', 'admin');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final ana = c.visibleMembers.firstWhere((m) => m.id == 'g1');
+        expect(ana.role, 'editor'); // sin cambio: rango desconocido
+        await c.leave();
+      },
+    );
+
+    test(
       'cierre del anfitrión: room_closed llega y el invitado se va',
       () async {
         final link = FakeLink('cerca');
