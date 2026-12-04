@@ -33,7 +33,7 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | `/` Inicio | Equivalencia «1 USD = X Bs» de la fuente activa (BCV · Oficial por defecto), acciones del día, resumen del mes y actividad. Header sin lupa (avisos · tema · ajustes). |
 | `/tasas` | Tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
 | `/conversor` | Conversión con fecha **Ayer · Hoy · Mañana · Fecha**; precisión Redondeo/Preciso en el conversor (y 2/3/4/«Completo» en Ajustes); panel de cobro (pago móvil, transferencia, Zelle) con Compartir (imagen) y Copiar (texto). |
-| `/lista` | Calculadora de compras: captura QUÉ·CUÁNTO·DÓNDE, total en tarjeta, **Modo Cachea** (fila propia: inicial + cuotas quincenales, solo cálculo), presupuesto, cálculos, barra pegadiza con **Dividir cuenta** y **Cerrar compra** (checkout con vuelto multi-divisa y foto de ticket). |
+| `/lista` | Calculadora de compras: captura QUÉ·CUÁNTO·DÓNDE en tarjeta propia, total en tarjeta, **tope de gasto del mes** (input a la vista), cálculos de la lista, barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). |
 | `/sala-viva` | Lista sincronizada P2P sin internet: modos Cerca/WiFi/Bluetooth/Servidor, código de 6 letras (se comparte de palabra) + QR de identidad SIN código, roles anfitrión/editor/observador, PIN opcional de emojis. |
 | `/analisis` | Divisas · Inflación · Canasta · Gastos (barra segmentada; rango de tiempo solo donde se usa). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |

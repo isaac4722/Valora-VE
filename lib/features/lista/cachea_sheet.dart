@@ -1,4 +1,4 @@
-/// ─── Hoja «Modo Cachea» (v27.3) ─────────────────────────────────────────────
+/// ─── Hoja «Cálculo Cashea» (v27.3 · v39 rebranding) ───────────────────────
 /// Simulador de compra con inicial + cuotas quincenales sin intereses. Es un
 /// cálculo de la Lista, no un método de pago: no se procesa ni se cobra nada.
 library;
@@ -23,7 +23,7 @@ Future<void> showCacheaSheet(
 }) {
   return showVeSheet<void>(
     context: context,
-    title: 'Modo Cachea',
+    title: 'Cálculo Cashea',
     builder: (_) => _CacheaSheet(
       totalInCalc: totalInCalc,
       calcCur: calcCur,

@@ -25,7 +25,7 @@ teléfono.
 |---|---|
 | **Inicio** | la tasa del día con su fuente, cuatro acciones rápidas, tu mes y tu actividad reciente; la cotización completa vive en Tasas y los módulos secundarios en Más |
 | **Conversor** | teclado propio VeKeypad + redondeo, precisión de 2/3/4 decimales (BCV publica 4), puente USD + EUR visible, fecha histórica honesta, notas, recientes y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 27 bancos) |
-| **Lista** | presupuesto, plantillas, vuelto, dividir la cuenta, **Modo Cachea** (simulador de inicial + cuotas), checkout con foto de ticket, **sala en vivo** |
+| **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
 | **Análisis** | brecha BCV↔paralelo, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |

@@ -1,4 +1,4 @@
-/// Tests del Modo Cachea (v27.3): inicial + cuotas sin intereses.
+/// Tests del Cálculo Cashea (v27.3 · v39 rebranding): inicial + cuotas.
 library;
 
 import 'package:flutter_test/flutter_test.dart';

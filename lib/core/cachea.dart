@@ -1,4 +1,4 @@
-/// ─── Modo Cashea (v27.3) ────────────────────────────────────────────────────
+/// ─── Cálculo Cashea (v27.3 · v39: antes «Modo Cashea») ──────────────────────
 /// Simulador de compra con inicial + cuotas quincenales sin intereses, como
 /// el esquema que Cashea popularizó en Venezuela. Es UN CÁLCULO: no procesa
 /// pagos, no guarda tarjetas ni cobra nada. Se usa en la Lista para que el
