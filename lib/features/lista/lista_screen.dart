@@ -4,15 +4,16 @@
 /// con selector de tasa GRANDE (H-33) · captura por espacios lógicos
 /// QUÉ·CUÁNTO·DÓNDE (H-34) · sala en vivo como entrada propia bajo el
 /// título (H-37) · barra pegadiza en bottomNavigationBar (v30 V-1: jamás
-/// tapa los campos) · alta rápida por nombre (libro de precios o editor) ·
-/// captura manual con detalle (precio, cantidad, tienda, escáner ROI) ·
+/// tapa los campos) · captura manual con detalle en tarjeta propia
+/// (precio, cantidad, tienda, escáner ROI) ·
 /// filas con checkbox + stepper + total tabular · checkout en SHEET Ve con
 /// multitienda, «ya existe» y foto de ticket · vuelto MULTI-DIVISA ·
 /// dividir con propina.
 ///
 /// v29 (H-35/H-36): plantillas y toggle «Más» ELIMINADOS — nada se esconde:
-/// las frecuentes las cubre el alta rápida + el picker del estado vacío y
-/// los totales son la constancia del checkout.
+/// las frecuentes las cubre el picker del estado vacío y los totales son
+/// la constancia del checkout. v39: el alta rápida por nombre también se
+/// retiró — la captura tiene UN solo punto de entrada.
 ///
 /// Decisiones de iconos (v17.2): escanear = Lucide scanBarcode, historial =
 /// Lucide receiptText, sala = Lucide users.
@@ -55,7 +56,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   final _nameCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController(text: '1');
-  final _quickCtrl = TextEditingController();
   final _storeCtrl =
       TextEditingController(); // tienda sugerida (anti-duplicado)
   String _addCurrency = 'VES';
@@ -88,7 +88,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     _nameCtrl.dispose();
     _priceCtrl.dispose();
     _qtyCtrl.dispose();
-    _quickCtrl.dispose();
     _storeCtrl.dispose();
     super.dispose();
   }
@@ -244,67 +243,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     }
     store.addToCart(item);
     if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
-  }
-
-  /// Alta rápida por nombre (prototipo List.tsx): busca en el libro de
-  /// precios → con precio vigente entra directo al carrito; sin precio (o
-  /// desconocido) abre el editor prellenado con el nombre.
-  Future<void> _quickAdd(AppStore store) async {
-    final name = _quickCtrl.text.trim();
-    if (name.isEmpty) {
-      showToast(
-        context,
-        'Escribe el nombre de un producto',
-        kind: ToastKind.warn,
-      );
-      return;
-    }
-    final q = fold(name.toLowerCase());
-    final match = store.products
-        .where((p) => fold(p.name.toLowerCase()) == q)
-        .firstOrNull;
-    if (match != null) {
-      final last = match.latestRecord;
-      if (last != null) {
-        _addFromBook(store, match);
-        _quickCtrl.clear();
-        return;
-      }
-      // Registrado sin precio → editor prellenado (nombre + código).
-      await _openEditorForCode(
-        store,
-        match.barcode ?? '',
-        presetName: match.name,
-      );
-      _quickCtrl.clear();
-      return;
-    }
-    // Desconocido → editor con el nombre ya escrito.
-    await _openEditorForCode(store, '', presetName: name);
-    if (!mounted) return;
-    _quickCtrl.clear();
-  }
-
-  /// Agrega un producto del libro con su precio vigente (patrón del
-  /// escáner y de la ficha de producto).
-  void _addFromBook(AppStore store, Product p) {
-    final last = p.latestRecord;
-    if (last == null) {
-      showToast(context, 'Regístrale precio primero', kind: ToastKind.warn);
-      return;
-    }
-    store.addToCart(
-      CartItem(
-        id: '',
-        productId: p.id,
-        name: p.name,
-        quantity: 1,
-        price: last.originalPrice,
-        currency: last.currency,
-        barcode: p.barcode,
-      ),
-    );
-    showToast(context, '${p.name} agregado a la lista', kind: ToastKind.ok);
   }
 
   void _addItem(AppStore store) {
@@ -550,30 +488,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   VeEyebrow(child: const Text('AGREGAR PRODUCTO')),
-                  // Alta rápida por nombre (prototipo): libro de precios o
-                  // editor prellenado.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: VeInput(
-                          controller: _quickCtrl,
-                          placeholder: 'Agregar producto…',
-                          onSubmitted: (_) => _quickAdd(store),
-                          semantic: 'Agregar producto',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      VeBtn(
-                        variant: VeBtnVariant.primary,
-                        size: VeBtnSize.sm,
-                        icon: LucideIcons.plus,
-                        onPressed: () => _quickAdd(store),
-                        semantic: 'Agregar',
-                        child: const SizedBox(width: 13),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                  // v39 (orden del dueño): UN SOLO punto de entrada — la
+                  // alta rápida por nombre se RETIRA (input redundante):
+                  // quien busca el libro usa «Elegir de mis productos» o el
+                  // escáner; la captura manual vive en SU PROPIA tarjeta.
+                  const SizedBox(height: 8),
                   // Captura manual con detalle: nombre · cantidad ·
                   // escáner · precio + moneda · tienda (sugerencia).
                   VeCard(
