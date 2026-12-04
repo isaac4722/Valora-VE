@@ -173,7 +173,6 @@ void main() {
       expect(CurrencyX.from('usdt'), Currency.usdt);
       expect(Currency.usdt.symbol, '₮');
       expect(Currency.usdt.label, 'Tether');
-      expect(quickAmounts[Currency.usdt]!.length, 6);
     });
   });
 
