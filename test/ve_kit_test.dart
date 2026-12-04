@@ -85,7 +85,9 @@ void main() {
       expect(dts.style.color, VeColors.bgLight);
     });
 
-    testWidgets('danger: tonal neg 10 % + tinta neg, SIN borde', (tester) async {
+    // v40 (VIS-6): la tinta del texto en claro es el neg OSCURECIDO 15 %
+    // (patrón textInk) — el neg puro daba 4.13:1 sobre negBg, bajo AA.
+    testWidgets('danger: tonal neg 10 % + tinta neg AA, SIN borde', (tester) async {
       await tester.pumpWidget(_wrap(const VeBtn(
         onPressed: null,
         variant: VeBtnVariant.danger,
@@ -104,7 +106,11 @@ void main() {
             matching: find.byType(DefaultTextStyle),
           )
           .last);
-      expect(dts.style.color, VeColors.negLight);
+      expect(
+        dts.style.color,
+        Color.lerp(Colors.black, VeColors.negLight, 0.85),
+        reason: 'neg oscurecido: AA (≥4.5:1) sobre negBg en claro',
+      );
     });
   });
 
@@ -132,12 +138,21 @@ void main() {
   });
 
   group('VeToggle · switch compacto del prototipo', () {
-    testWidgets('mide 32×18', (tester) async {
+    // v40 (VIS-4): el VISUAL sigue siendo 32×18, pero la CAJA (golpe de
+    // toque) mide 44×44 — el estándar del producto §9.
+    testWidgets('mide 44×44 de golpe (visual 32×18)', (tester) async {
       await tester.pumpWidget(
         _wrap(const VeToggle(value: false, onChanged: null)),
       );
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(VeToggle)), const Size(32, 18));
+      expect(tester.getSize(find.byType(VeToggle)), const Size(44, 44));
+      final track = tester.getSize(
+        find.descendant(
+          of: find.byType(VeToggle),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(track, const Size(32, 18));
     });
   });
 

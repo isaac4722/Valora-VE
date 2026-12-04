@@ -2279,6 +2279,9 @@ void showToast(
 }) {
   // El toast vive sobre superficie INVERTIDA (fg): en claro es tinta oscura
   // → usamos las semánticas dark; en grafito es superficie clara → claras.
+  // v40 (VIS-1): fgDark/fgLight son «el fg DEL tema oscuro/claro», no
+  // «tinta oscura/clara» — la versión anterior pintaba el toast del color
+  // del papel (1.05:1) y el icono info + la acción a 1.00:1: invisibles.
   final bool inv = Theme.of(context).brightness == Brightness.light;
   final VeInk sem = inv ? const VeInk.dark() : const VeInk.light();
   final Color infoInk = inv ? VeColors.primaryDark : VeColors.primaryLight;
@@ -2288,8 +2291,8 @@ void showToast(
     ToastKind.warn => (Icons.warning_amber_rounded, sem.warn),
     ToastKind.error => (Icons.error_outline, sem.neg),
   };
-  final Color toastBg = inv ? VeColors.fgDark : VeColors.fgLight;
-  final Color toastFg = inv ? VeColors.fgLight : VeColors.fgDark;
+  final Color toastBg = inv ? VeColors.fgLight : VeColors.fgDark;
+  final Color toastFg = inv ? VeColors.fgDark : VeColors.fgLight;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -2352,7 +2355,14 @@ class CurrencyTag extends StatelessWidget {
       'USD' => (scheme.primary, 'USD'),
       'VES' => (scheme.onSurfaceVariant, 'Bs'),
       'COP' => (sem.cop, 'COP'),
-      'BRL' => (sem.brl, 'BRL'),
+      'BRL' => (
+        // v40 (VIS-17): 11 px w800 pide 4.5:1 — en claro la tinta pura da
+        // 4.42:1; oscurecida 15 % (patrón textInk) cumple con holgura.
+        Theme.of(context).brightness == Brightness.dark
+            ? sem.brl
+            : Color.lerp(Colors.black, sem.brl, 0.85) ?? sem.brl,
+        'BRL',
+      ),
       'MXN' => (sem.mxn, 'MXN'),
       'EUR' => (sem.manual, 'EUR'),
       _ => (scheme.onSurfaceVariant, c),

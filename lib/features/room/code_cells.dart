@@ -143,9 +143,11 @@ class _CodeCellsState extends State<CodeCells> {
                       color: i == active && _focus.hasFocus
                           ? scheme.accent.withValues(alpha: 0.10)
                           : scheme.muted,
-                      // La celda ACTIVA lleva borde acento; error, neg.
+                      // La celda ACTIVA lleva borde de TINTA a 2 px (v40
+                      // VIS-5: el «acento» --hover daba 1.14:1 — foco
+                      // invisible, WCAG 2.4.7); error, neg.
                       border: i == active && _focus.hasFocus
-                          ? Border.all(color: scheme.accent)
+                          ? Border.all(color: scheme.primary, width: 2)
                           : (widget.error
                                 ? Border.all(color: VeColors.of(context).neg)
                                 : (i == active

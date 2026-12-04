@@ -344,7 +344,13 @@ class _TarjetaSala extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: scheme.muted,
+                // v40 (VIS-2): tile SIEMPRE claro — el QR viaja con módulos
+                // oscuros sobre superficie clara en ambos modos (en oscuro,
+                // negro sobre muted #17171B daba 1.17:1: ilegible e
+                // inescaneable, justo en el elemento que comparte la sala).
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? VeColors.mutedLight
+                    : scheme.muted,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: QrImageView(

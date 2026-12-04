@@ -213,14 +213,16 @@ class PinEmojiPad extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // Teclado: 6 columnas × 2 filas (12 emojis), teclas de 36 px.
+        // Teclado: 6 columnas × 2 filas (12 emojis), teclas ≥44 px
+        // (v40 VIS-7: con aspecto 1.35 medían ~33-37 — bajo el piso del
+        // producto §9; es la ÚNICA vía de entrada del PIN).
         GridView.count(
           crossAxisCount: 6,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 6,
           crossAxisSpacing: 6,
-          childAspectRatio: 1.35,
+          childAspectRatio: 1,
           padding: EdgeInsets.zero,
           children: [
             for (final e in kPinEmojis)
@@ -322,7 +324,7 @@ class PinPickPad extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 6,
           crossAxisSpacing: 6,
-          childAspectRatio: 1.35,
+          childAspectRatio: 1, // v40 (VIS-7): teclas ≥44, no ~33-37
           padding: EdgeInsets.zero,
           children: [
             for (final e in kPinEmojis)

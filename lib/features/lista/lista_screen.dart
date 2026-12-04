@@ -1127,8 +1127,11 @@ class _CartRow extends ConsumerWidget {
                       decorationColor: scheme.mutedForeground.withValues(
                         alpha: 0.85,
                       ),
+                      // v40 (VIS-14): atenuación a mutedForeground PLENO
+                      // (4.83:1) — el tachado ya comunica el estado; el
+                      // 0.75 daba 3.01:1, bajo AA para texto.
                       color: item.checked
-                          ? scheme.mutedForeground.withValues(alpha: 0.75)
+                          ? scheme.mutedForeground
                           : scheme.foreground,
                     ),
                   ),
@@ -1157,8 +1160,10 @@ class _CartRow extends ConsumerWidget {
                   // v20: el TOTAL no se tacha — el monto sigue legible
                   // (dato útil aunque el ítem ya esté comprado); solo se
                   // atenúa. Antes el doble tachado ensuciaba la fila.
+                  // v40 (VIS-14): atenuación a mutedForeground pleno
+                  // (4.83:1) — al 0.6 daba 2.31:1, bajo AA.
                   color: item.checked
-                      ? scheme.mutedForeground.withValues(alpha: 0.6)
+                      ? scheme.mutedForeground
                       : scheme.foreground,
                 ),
               ),

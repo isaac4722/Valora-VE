@@ -114,11 +114,13 @@ class VeBtn extends StatelessWidget {
         scheme.foreground,
       ),
       // Danger tonal neg 10 % (token negBg) SIN borde, texto neg.
+      // v40 (VIS-6): en claro la tinta pura da 4.13:1 sobre negBg —
+      // oscurecida 15 % (patrón textInk) sube a ~5.9:1 (AA).
       VeBtnVariant.danger => (
         ink.negBg,
         _shift(ink.negBg, dark ? 0.06 : -0.04),
         _shift(ink.negBg, dark ? 0.10 : -0.08),
-        ink.neg,
+        dark ? ink.neg : (Color.lerp(Colors.black, ink.neg, 0.85) ?? ink.neg),
       ),
     };
 
@@ -673,38 +675,48 @@ class VeToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    final bool dark = context.ve.brightness == Brightness.dark;
-    final Color lineStrong = dark
-        ? VeColors.lineStrongDark
-        : VeColors.lineStrongLight;
 
-    // 32×18 EXACTOS del prototipo; pulgada 14 con 2 de aire (margin: 2).
+    // v40 (VIS-4): golpe de 44×44 — el visual sigue siendo el 32×18 EXACTO
+    // del prototipo, pero la caja de toque cumple el estándar del producto
+    // (§9): en Ajustes/sala/checkout el switch es la única cosa tocable de
+    // su fila y 18 px de alto quedaban bajo el piso (WCAG 2.5.8 pide 24).
+    // v40 (VIS-13): pista de reposo con mutedForeground (la línea fuerte
+    // daba 1.42:1 — el estado «apagado» era casi invisible, WCAG 1.4.11).
     final Widget toggle = Semantics(
       toggled: value,
       enabled: onChanged != null,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onChanged == null ? null : () => onChanged!(!value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          width: 32,
-          height: 18,
-          decoration: BoxDecoration(
-            color: value ? scheme.primary : lineStrong,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: scheme.background,
-                  shape: BoxShape.circle,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              width: 32,
+              height: 18,
+              decoration: BoxDecoration(
+                color: value ? scheme.primary : scheme.mutedForeground,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                alignment: value
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: scheme.background,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -736,31 +748,38 @@ class VeCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    final bool dark = context.ve.brightness == Brightness.dark;
-    final Color lineStrong = dark
-        ? VeColors.lineStrongDark
-        : VeColors.lineStrongLight;
 
+    // v40 (VIS-3): golpe de 44×44 (el patrón v23.3 de VeIconBtn/VeChip) —
+    // marcar ítems de la Lista es la ACCIÓN principal y la casilla medía
+    // 18×18, bajo el piso del producto (§9). El visual sigue siendo 18.
+    // v40 (VIS-13): reposo con mutedForeground (la línea fuerte daba
+    // 1.48:1 sobre la tarjeta — WCAG 1.4.11 pide 3:1).
     return Semantics(
       checked: value,
       enabled: onChanged != null,
-      child: Material(
-        color: value ? scheme.primary : lineStrong,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onChanged,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 18,
-            height: 18,
-            child: Center(
-              // Marcado: check en tinta invertida sobre la píldora de tinta.
-              // El pop vive en _PopCheck (solo en la transición a marcado).
-              child: _PopCheck(
-                color: value ? scheme.background : Colors.transparent,
-                size: 12,
-                checked: value,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: Material(
+            color: value ? scheme.primary : scheme.mutedForeground,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onChanged,
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: Center(
+                  // Marcado: check en tinta invertida sobre la píldora de tinta.
+                  // El pop vive en _PopCheck (solo en la transición a marcado).
+                  child: _PopCheck(
+                    color: value ? scheme.background : Colors.transparent,
+                    size: 12,
+                    checked: value,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1060,7 +1079,6 @@ class VeInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
     final bool dark = context.ve.brightness == Brightness.dark;
-    final Color faint = dark ? VeColors.faintDark : VeColors.faintLight;
 
     return Semantics(
       label: semantic,
@@ -1089,10 +1107,13 @@ class VeInput extends StatelessWidget {
                 ),
             decoration: InputDecoration(
               hintText: placeholder,
+              // v40 (VIS-9): el placeholder es una instrucción REAL de
+              // entrada (WCAG 1.4.3) — faint daba 2.56:1/2.92:1; con
+              // mutedForeground pasa AA (4.83:1/5.71:1).
               hintStyle: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
-                color: faint,
+                color: scheme.mutedForeground,
               ),
               // v25 «HOJA»: input subrayado — línea 1 px en reposo, 2 px de
               // tinta al foco. Sin fill.
@@ -1210,8 +1231,6 @@ class VeSelect<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    final bool dark = context.ve.brightness == Brightness.dark;
-    final Color faint = dark ? VeColors.faintDark : VeColors.faintLight;
 
     String? selectedLabel;
     Widget? selectedLeading;
@@ -1239,7 +1258,7 @@ class VeSelect<T> extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
-                color: isPlaceholder ? faint : scheme.foreground,
+                color: isPlaceholder ? scheme.mutedForeground : scheme.foreground,
               ),
             ),
           ),
