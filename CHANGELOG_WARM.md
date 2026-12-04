@@ -1,6 +1,40 @@
 # Changelog
 
 
+## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
+
+Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
+se recicló y se perdió el clon de v35; se reconstruyó el entorno y se
+**reaplicaron los hallazgos Goldfish v35** (frescura de la Lista por
+`fetchedAt`, clipboard sin etiqueta duplicada, AA del nombre de tasa, pills
+sin salto, Sala sin rol duplicado, plurales) junto con F1..F12. Registro
+completo en `HALLAZGOS_v36.md`.
+
+- **F1 Botones y espaciado**: `VeStickyBar` sin papel muerto; Bienvenida 60
+  px; pies del producto simétricos; puntos acotados al hueco real.
+- **F2 Selector de tasas a una línea**: nombre + `1 BASE = N QUOTE` +
+  dirección si es puente + frescura; la Lista elimina «· Oficial».
+- **F3 Historial en Más**: ruta `/historial`, estado y back intactos.
+- **F4 Conversor**: teclas 50 px, selector a una línea, filas
+  `[De/A][divisa][símbolo][monto derecha]`, swap centrado; sin scroll.
+- **F5 Precisión**: «Redondeo» (2) / «Preciso» (todos), persistente.
+- **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
+  `docs/NOMENCLATURA_TASAS.md`.
+- **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
+- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques; hero del libro con productos, metas, sin stock y tiendas.
+- **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
+- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca; tarjeta con tile degradado y hairline.
+- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot, **iOS**
+  (`DarwinInitializationSettings` + permisos) y **alarma exacta** del
+  recordatorio con `flutter_timezone` + `SCHEDULE_EXACT_ALARM` (fallback a
+  WorkManager); `docs/NOTIFICACIONES.md`.
+- **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo
+  de código vacío; **hello como HMAC-SHA256(code|pin, roomId)** y relay con
+  `roomId` como clave (el relay no ve el código ni el PIN en uniones por
+  QR/anuncio); `docs/PROTOCOLO_SALA.md`.
+- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
+- Versión 1.18.0-beta+60 · visible 37.
+
 ## v34 — Ronda de errores del dueño: GUI honesta y código de colores
 
 Ciclo de corrección ordenado por el dueño («verifica que las hayas
@@ -279,30 +313,3 @@ método de pago sino como modo de cálculo:
   extracción del APK se hizo con unzip/strings). EGM se aplicó como
   SDD-lite: evidencia, diseño, revisión y drift.
 - Gates: analyze 0 · **325/325** tests · auditoría de prohibiciones VERDE.
-
-## v27.1 — REA del APK de CalculaYa 1.1.0: logos reales, titular y precisión BCV
-
-Se analizó el APK `CalculaYa-1.1.0.apks` (base + splits) con ingeniería
-inversa: unzip de assets, strings del AOT y revisión de los 27 PNG de
-`assets/banks/`. Hallazgos aplicados:
-
-- **Logos reales de los 27 bancos**: se copiaron y normalizaron a 128×128
-  sobre fondo blanco (`assets/banks/`), con el nombre exacto del catálogo.
-  La fila de cuentas y la hoja de Pago Móvil los usan; el monograma original
-  queda como respaldo si el PNG tarda en decodificar.
-- **Sistema de cuentas de CalculaYa**: además del alias y la cuenta
-  principal de v27, cada cuenta guarda el **titular** («Account holder» del
-  APK), banco, tipo, número, cédula y teléfono. El mensaje de cobro incluye
-  al titular; el alta la pide con etiqueta propia.
-- **Precisión BCV (REA)**: el APK alterna «Decimales» y «Redondear»; el modo
-  decimales usa todos los decimales de la tasa BCV. La app ahora arranca en
-  4 decimales (BCV publica 4) y el ajuste permite 2, 3 o 4. Se aplicó a la
-  tasa del Inicio, a las filas de Tasas y al resultado del conversor.
-- **Investigación de herramientas**: impeccable (lenguaje de diseño y
-  antipatrones), humanizer (patrones de escritura IA) y EGM (Google
-  Elephant-Goldfish Model: SDD con brief, design doc, review, drift). Se
-  aplicó el espíritu EGM: evidencia del repo, diseño por fases, revisión y
-  gate visual; REA MCP se usó de forma manual (unzip/strings) porque el
-  servidor no está instalado en el sandbox.
-- Gates: analyze 0 · **322/322** tests (más 2 capturas visuales del gate) ·
-  auditoría de prohibiciones VERDE.

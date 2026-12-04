@@ -1,5 +1,6 @@
-# CI · gates en cada push/PR: pub get → quality_gate.sh (analyze 0 + suite
-# verde + auditoría UI). El gate vive en scripts/quality_gate.sh (AGENT.md).
+# CI · gates en cada push/PR: quality_gate.sh (pub get + analyze 0 + suite
+# verde + auditoría del contrato). El gate vive en scripts/quality_gate.sh
+# (AGENT.md); el pub get explícito se retiró (el gate ya lo corre).
 # Flutter SIEMPRE última stable (decisión §4.16; el gate protege de roturas).
 name: CI
 
@@ -25,8 +26,5 @@ jobs:
           channel: stable
           flutter-version: 3.47.4
 
-      - name: pub get
-        run: flutter pub get
-
-      - name: Gate de Calidad (analyze + test + auditoría UI)
+      - name: Gate de Calidad (pub get + analyze + test + auditoría del contrato)
         run: bash scripts/quality_gate.sh

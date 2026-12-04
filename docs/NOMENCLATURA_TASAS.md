@@ -54,8 +54,9 @@ la API).
 Algunos pares no tienen una arista directa y se calculan en dos tramos. Por
 ejemplo `EUR → USD` usa `EUR → VES` (fuente EUR) y `USD → VES` (fuente VES).
 El selector muestra la fuente principal y, entre paréntesis, la dirección de
-esa fuente (`EUR → VES`); la hoja muestra **solo las fuentes del plan**
-(`plan.sourceIds`); el formato sigue siendo `1 EUR = N USD`.
+esa fuente (`EUR → VES`); la hoja muestra **todas las fuentes directas del
+par** (o de cada tramo del puente — `_sourcesForPair`, v37+); el formato
+sigue siendo `1 EUR = N USD`.
 
 ## 6. Accesibilidad
 

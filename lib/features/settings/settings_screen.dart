@@ -390,12 +390,15 @@ class _Precision extends ConsumerWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            for (final d in const [2, 3, 4]) ...[
+            for (final d in const [2, 3, 4, 6]) ...[
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: d == 4 ? 0 : 6),
+                  padding: EdgeInsets.only(right: d == 6 ? 0 : 6),
                   child: ChipTag(
-                    '$d decimales',
+                    // v40 (A-6 de v38, nunca aterrizado): el «Preciso» del
+                    // conversor son TODOS los decimales (6) — sin este chip,
+                    // Ajustes no marcaba NINGUNO tras usar «Preciso».
+                    d == 6 ? 'Completo' : '$d decimales',
                     selected: store.settings.precision == d,
                     onTap: () => store.setPrecision(d),
                   ),

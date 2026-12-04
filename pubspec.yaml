@@ -2,16 +2,15 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+59 · v36 — F1..F12 del dueño: selector de tasa a una línea,
-# conversor sin scroll con inputs jerárquicos y precisión Redondeo/Preciso,
-# fuentes solo del par con nomenclatura ISO 4217, Historial en Más, Lista
-# compacta, ficha de producto con acciones simétricas e insets de teclado,
-# Análisis con entrada evidente, Ajustes con repetición de eventos,
-# notificaciones con toque→módulo y Sala con código manual (QR sin código).
-# Recupera además los hallazgos Goldfish v35 (frescura de la Lista,
-# clipboard sin etiqueta, AA del nombre de tasa, pills sin salto, Sala sin
-# rol duplicado, plurales).
-version: 1.18.0-beta+62
+# 1.18.0-beta+63 · v40 — ronda Goldfish EGM (4 revisores, 85 hallazgos):
+# el roomId de la invitación LLEGA al join (P0), lista-sync como relay
+# puro con codeHash, relevo sin split-brain y con PIN, RNG seguro,
+# outbox §6, parches validados por el anfitrión; escritura es-VE al día
+# (tanda v38 B aterrizada + 29 nuevas); accesibilidad AA (toast 1.00:1,
+# QR inescaneable en oscuro, golpes 44, foco visible, contrastes);
+# rescates del kit (píldora de versión, KPI, tiles Cashea, Legal Ve);
+# PROTOCOLO_SALA/README/MVP-CRUD al día; skills-lock 67/67; CI limpio.
+version: 1.18.0-beta+63
 
 environment:
   sdk: ^3.9.2

@@ -6,6 +6,7 @@ Las skills se invocan **dentro** de los estados del flujo definido en `AGENT.md`
 
 - **Ubicación canónica:** `.agents/skills/<skill-name>/SKILL.md`.
 - **Procedencia:** `skills-lock.json` (fuente, commit y hash de cada skill). Si el repo ya contiene skills, verifica que estén en `.agents/skills/` (no dispersas). Si hay duplicados, consolida.
+- **Hash (v40):** para las skills de `sourceType: local`, `computedHash` es el SHA-256 de su `SKILL.md` (convención v40 — verificable con `sha256sum .agents/skills/<name>/SKILL.md`). Las entradas instaladas con `npx skills` conservan el hash que genera la herramienta.
 - **Instalación:** `npx skills add <owner/repo> --agent universal --yes` (mantiene `skills-lock.json`). Sin red npm disponible, clonar y copiar a `.agents/skills/<skill>/` (precedente TASK-13/23).
 - **Faltas:** si una skill requerida no está instalada, regístrala en `PROGRESS.md` y aplica sus principios manualmente.
 

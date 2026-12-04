@@ -24,7 +24,7 @@ teléfono.
 | Módulo | Qué hace |
 |---|---|
 | **Inicio** | la tasa del día con su fuente, cuatro acciones rápidas, tu mes y tu actividad reciente; la cotización completa vive en Tasas y los módulos secundarios en Más |
-| **Conversor** | teclado propio VeKeypad + redondeo, precisión de 2/3/4 decimales (BCV publica 4), puente USD + EUR visible, fecha histórica honesta, notas, recientes y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 27 bancos) |
+| **Conversor** | teclado propio VeKeypad, precisión Redondeo/Preciso (y 2/3/4/«Completo» en Ajustes), puente USD + EUR visible, fecha histórica honesta y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 27 bancos) |
 | **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
@@ -52,8 +52,8 @@ flutter build apk --release --split-per-abi \
   --obfuscate --split-debug-info=build/symbols/apk   # 3 APK, uno por ABI
 flutter build apk --release \
   --obfuscate --split-debug-info=build/symbols/apk   # universal (todo-en-uno)
-flutter build appbundle --release \
-  --obfuscate --split-debug-info=build/symbols/aab
+# (sin AAB desde v31: la distribución del proyecto es SOLO APK —
+# instalación directa + Release de GitHub, sin Google Play)
 ```
 
 ## Cómo hacer una release
@@ -71,10 +71,13 @@ con el keystore de secrets y ofuscados; sin AAB desde v31.
 | `VIBRATE` | háptica del escáner |
 | `POST_NOTIFICATIONS` | alertas locales de picos/metas/brecha (API 33+) |
 | `BLUETOOTH_SCAN/ADVERTISE/CONNECT` | sala P2P sin internet (API 31+) |
+| `BLUETOOTH` + `BLUETOOTH_ADMIN` (legados, API <31) | sala Bluetooth clásica en Androides antiguos |
 | `ACCESS_FINE_LOCATION` (API <31) | descubrimiento Nearby en dispositivos Android antiguos |
 | `NEARBY_WIFI_DEVICES` | sala por WiFi local (API 33+) |
+| `SCHEDULE_EXACT_ALARM` + `RECEIVE_BOOT_COMPLETED` | alarmas exactas de alertas/recordatorio que sobreviven al reinicio (ver NOTIFICACIONES §3) |
+| `REQUEST_INSTALL_PACKAGES` | instalar la actualización descargada desde Ajustes → Actualizaciones |
 
-Nada más. Sin FCM: las notificaciones son locales (canales
+Nada más fuera de la tabla. Sin FCM: las notificaciones son locales (canales
 `rate_alerts`, `price_targets`, `reminders`, `room_activity`, `default`).
 
 ## Documentación

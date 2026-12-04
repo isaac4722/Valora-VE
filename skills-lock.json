@@ -33,6 +33,26 @@
       "sourceType": "local",
       "computedHash": "8bf8664be67f485378175abca555c174d4ee3a0cf02c4de4034778227aab545d"
     },
+    "egm-draft": {
+      "source": "./.agents/skills/egm-draft",
+      "sourceType": "local",
+      "computedHash": "4e8dbe707a1dccbbb73c9d4a7d3e93548a8569fa3b2b09f3d59b5699d10364bc"
+    },
+    "egm-drift-report": {
+      "source": "./.agents/skills/egm-drift-report",
+      "sourceType": "local",
+      "computedHash": "c000ffe2e77a9fe74ee6915b314e1547337c95c79a19014c44fd976dc6511476"
+    },
+    "egm-lite": {
+      "source": "./.agents/skills/egm-lite",
+      "sourceType": "local",
+      "computedHash": "753e3aa8b4e578bfb55c8761ce00943d2b341ec92c0474c75acfd269ddbe14d1"
+    },
+    "egm-review": {
+      "source": "./.agents/skills/egm-review",
+      "sourceType": "local",
+      "computedHash": "b91cd455eb36ada50b00ba2aa2ab5b1ee2060f8a170687cc7e6fe19b38bec037"
+    },
     "flutter": {
       "source": "./.agents/skills/flutter",
       "sourceType": "local",
@@ -255,6 +275,11 @@
       "source": "./.agents/skills/imagegen-frontend-web",
       "sourceType": "local",
       "computedHash": "5494a06e7bd76130ffad8d1f36d26fe28cdd53f3ba27f2f9f4525e487dc1b1bd"
+    },
+    "impeccable-uxui": {
+      "source": "./.agents/skills/impeccable-uxui",
+      "sourceType": "local",
+      "computedHash": "f1b969a5f7df7ffb866e2600507c758c329f978b37c8d99f60d8e94aa662574a"
     },
     "minimalist-skill": {
       "source": "./.agents/skills/minimalist-skill",

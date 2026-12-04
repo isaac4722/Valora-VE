@@ -62,7 +62,7 @@ router único. El payload es el tag `valorave-<kind>`:
 | Payload | Ruta |
 |---|---|
 | `valorave-spike`, `valorave-daily`, `valorave-gap` | `/tasas` |
-| `valorave-target`, `valorave-reminder` | `/productos` |
+| `valorave-target`, `valorave-threshold`, `valorave-reminder` | `/productos` |
 | `valorave-test` | `/ajustes` |
 | otro | `/` |
 

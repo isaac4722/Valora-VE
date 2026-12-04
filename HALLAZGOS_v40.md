@@ -856,4 +856,44 @@ aceptadas por el dueño en v38 que quedaron pendientes de implementar. Verificad
 
 ## Verificación
 
-(Se completa al cierre de la ronda v40: analyze · suite · quality_gate.)
+- `flutter analyze` (Flutter 3.47.4 · Dart 3.13.3): **0 issues**.
+- Suite completa: **401/401 verdes** (393 + 8 tests nuevos de sala).
+- `quality_gate.sh`: **VERDE** — ahora con el paso 4/4 de drift de versión
+  (cabecera pubspec ↔ `version:` ↔ visible = build − 23), el freno que la
+  v38 declaró instalado y nunca existió.
+- Versión **1.18.0-beta+63 · visible 40**.
+
+### Aplicado por el Elephant (v40)
+
+- **A · código**: COD-1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 ·
+  13 · 14 · 15 · 16 · 17 · 18 · 19 · 20 — TODO aplicado (el servidor
+  reescrito como relay puro resuelve COD-2/9 y ZOO-3/5 de raíz).
+- **B · escritura**: ESC-1..29 — TODO aplicado (ESC-25 quedó absorbido por
+  la reescritura del README del servidor).
+- **C · visual**: VIS-1..7 · 9 · 13 · 14 · 15 · 17 · 18 aplicados +
+  rescates v38 **C-1 · C-2 · C-4 · C-5** aterrizados + chip «Completo»
+  (A-6, que era de la v38).
+- **D · zoom-out**: ZOO-1 · 2 (resuelto por restitución) · 3 · 4 · 5 · 6 ·
+  7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 · 16 aplicados.
+
+### Escalado al dueño (registrado, pendiente de orden)
+
+- **VIS-8 (P2)**: `VeBtn.sm` 36 visual sin caja de golpe 44 (46 sitios) —
+  necesita decisión de diseño: la caja 44 infla cabeceras compactas
+  (VeEyebrow.right). Propuesta v41: golpe 44 solo en hojas/diálogos, o sm
+  visual 40.
+- **VIS-12 (resto)**: 11.5 · 10.5 · 15 · 19 · 20 · 26 siguen fuera de la
+  escala canónica — normalizar con gate visual (los anclados a docs ya
+  subieron a 30: código de sala, PIN y cifras del keypad).
+- **C-3**: calendario de devaluación del kit (día dentro de la celda,
+  punto del peor día, toque→hoja) — la pieza más grande del rescate;
+  requiere gate visual con VLM antes de aterrizar.
+- **COD-1 (resto P2P)**: unirse por código A MANO en Cerca/WiFi necesita
+  una sonda `WHO` por hash del código en los hubs (mensaje nuevo en
+  lan_hub/nearby); Servidor ya resuelve por `codeHash` y BT entra por
+  sala avistada por diseño.
+- **ZOO-15**: el cierre usa el script del contrato (hot queda vacío tras
+  rotar; el último turno vive al final de WARM) — decidir si AGENT.md
+  adopta esa lectura como letra.
+- **ZOO-17**: `taste-skill-v1` y `gpt-tasteskill` conviven con
+  `taste-skill` — retirar las duplicadas requiere orden del dueño.

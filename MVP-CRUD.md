@@ -34,7 +34,6 @@ este documento con la orden del dueño.
 | `Product` + `PriceRecord` | libro de precios por producto/tienda | crear/editar/retirar producto; agregar/editar récord de precio; disponibilidad; meta (TARGET_EPS, metSince auto) |
 | `Purchase` + `PurchaseItem` | compra cerrada (asiento) | crear por checkout; filtrar/listar (pág. 20); exportar; anular |
 | `CartItem` | renglón del carrito vivo | agregar/editar/tachar (checked/checkedBy)/borrar |
-| `ShoppingTemplate` | plantilla de lista (máx. 20) | crear/aplicar/borrar |
 | `Transaction` | (LEGADO) transacciones del módulo Finanzas retirado | solo round-trip de respaldos viejos |
 | `RateEntry` / `RateBoard` | tasas por fuente con frescura | lectura del motor; manuales editables |
 | `Settings` / `Budget` / `ConverterState` | preferencias (15 claves AppData: 13 originales + `customRates` y `accounts` de v23) | editar; persistir |
@@ -164,8 +163,8 @@ evoluciona; no se reemplaza.**
 | Bienvenida | `welcome_screen` | 0+país+done; tutorial rejugable (13 pasos) |
 | Shell | `main_shell` | 8 rutas / móvil 5 tabs; tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
 | Inicio | `home_screen` | v23: héroe fresco + «vs ayer»; cotización + divisas del foco + tu mes a la vista; «TODO LO DEMÁS · Ver todo» (despliegue progresivo: alertas, tiendas, registros, herramientas, App Widgets); bloque «Libro» (Historial·Tickets·Ajustes) siempre visible al pie; tasas propias «TUS TASAS» con GapChip vs BCV (aplicar = mecanismo manual). v23.2: RateTile compacto (~50dp), Divisas del foco + Tu mes tras «Ver todo», estados offline/primera carga a una línea |
-| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla/Recientes fuera y Notas inline (v29); [Decimales\|Redondear] numMode persiste; puente visible, fecha histórica, notas (5000), recientes 10 |
-| Lista | `lista_screen` (+checkout, item_editor) | presupuesto, plantillas, vuelto, dividir cuenta, checkout con foto ticket, sala en vivo. v23.2: captura en 2 filas, héroe 48, frecuentes+totales+plantillas tras «Más» |
+| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso (2 ↔ todos los decimales, con chip «Completo» en Ajustes desde v40); puente USD + EUR visible, fecha histórica honesta |
+| Lista | `lista_screen` (+checkout, item_editor) | tope de gasto del mes (rebranding v39 del presupuesto), **Cálculo Cashea** en la barra (v39), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa) |
 | Productos | `products_screen` (+product_sheet) | libro de precios, sparklines, metas, CSV⇄, escáner. v23.2: chips de categoría en una línea deslizable |
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
@@ -178,7 +177,7 @@ evoluciona; no se reemplaza.**
 v23.3 · Chrome de hojas UNIFICADO: las 7 hojas que quedaban crudas
 (fuentes del Conversor, export×2, Pago Móvil, alta de tasa propia, alta
 de cuenta, calendario histórico, galería de App Widgets) usan
-`showVeSheet`/`showVeHalfSheet` — radio 14, asa, cabecera 48 + ✕, pie
+`showVeSheet`/`showVeHalfSheet` — radio 20 (v25), asa, cabecera 48 + ✕, pie
 con VeBtn. Targets táctiles: botones sueltos 44 (visual 32), steppers de
 fila 36.
 

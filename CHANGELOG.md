@@ -1,5 +1,49 @@
 # Changelog
 
+## v40 — Ronda Goldfish EGM: la v38 aterrizada, acceso y accesibilidad
+
+Revisión de 4 Goldfish EGM con contextos frescos (85 hallazgos: código ·
+escritura es-VE · visual/accesibilidad · zoom-out). Registro completo en
+`HALLAZGOS_v40.md`. Hallazgo estructural: la ronda v38 quedó FANTASMA
+(declaró ~40 correcciones que nunca llegaron al código) — esta ronda las
+recupera todas y blinda los frenos que solo existían en mensajes de
+commit.
+
+- **Sala · acceso (P0)**: el roomId de la invitación (QR/deep link) LLEGA
+  al `join` — antes se descartaba y NINGÚN transporte encontraba la sala
+  («No se encontró esa sala» siempre).
+- **Sala · servidor**: `lista-sync` reescrito como RELAY puro (un solo
+  protocolo: el del teléfono del anfitrión); unión manual por código con
+  `codeHash` (SHA-256 — el código jamás viaja al relay); `create_room`
+  sobre sala viva → `exists`; `ServerLink` lanza cuando el handshake
+  falla (sin salas fantasma «En vivo») y sin sockets zombis.
+- **Sala · continuidad**: el relevo ya no parte la sala con ≥2
+  co-propietarios (el `host_transfer` reinicia el reloj del vigilante) y
+  el PIN sobrevive al relevo; RNG seguro para códigos y PINs; el
+  anfitrión valida parches/listas ANTES de aplicar y retransmitir.
+- **Sala · UX**: circuito «escribiendo…» completo de punta a punta; el
+  visualizador no muta la Lista (la UI lo avisa); el outbox cumple §6
+  (el anfitrión encola sin enlace, sin fugas entre salas).
+- **Escritura es-VE**: la tanda v38 B (28 correcciones) aterrizada de
+  verdad + 29 hallazgos nuevos — plurales condicionales, «Agregar»,
+  «Pago Móvil», «Modo sin conexión», «p. ej.», controles reales citados.
+- **Accesibilidad AA**: el toast era invisible (icono y acción a 1.00:1);
+  el QR de la Sala Viva era inescaneable en oscuro (1.17:1); checkbox,
+  toggle y teclas del PIN con golpe de 44; foco de CodeCells visible;
+  danger, placeholders e ítems marcados a AA.
+- **GUI**: rescates del kit aterrizados (píldora de versión en Más,
+  divisores entre KPIs, tiles de cuotas en Cashea, Legal en lenguaje Ve
+  con los 4 transportes) + chip «Completo» en Ajustes (A-6) + el único
+  gradiente decorativo fuera.
+- **Docs y contrato**: PROTOCOLO_SALA a v40 (8 caracteres, PIN 3-4,
+  codeHash, continuidad), README (conversor sin notas/recientes, permisos
+  completos, sin AAB), MVP-CRUD §2/§9 a la realidad v39/v40, GUIA al día,
+  skills-lock 67/67 con convención de hash, CI sin pasos duplicados y el
+  **paso 4/4 del gate**: drift de versión (cabecera ↔ version: ↔
+  visible = build − 23).
+
+Versión 1.18.0-beta+63 · visible 40 · analyze 0 · 401/401 · gate VERDE
+
 ## v39 — Lista clara y Sala en vivo reconstruida
 
 Requerimientos de rediseño del dueño sobre la Lista (captura, cierre,
@@ -62,37 +106,3 @@ Ajustes ordenados por el dueño sobre el conversor. Registro en
   superficie + hairline + radio de la app.
 - Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
 - Versión 1.18.0-beta+61 · visible 38.
-
-## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
-
-Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
-se recicló y se perdió el clon de v35; se reconstruyó el entorno y se
-**reaplicaron los hallazgos Goldfish v35** (frescura de la Lista por
-`fetchedAt`, clipboard sin etiqueta duplicada, AA del nombre de tasa, pills
-sin salto, Sala sin rol duplicado, plurales) junto con F1..F12. Registro
-completo en `HALLAZGOS_v36.md`.
-
-- **F1 Botones y espaciado**: `VeStickyBar` sin papel muerto; Bienvenida 60
-  px; pies del producto simétricos; puntos acotados al hueco real.
-- **F2 Selector de tasas a una línea**: nombre + `1 BASE = N QUOTE` +
-  dirección si es puente + frescura; la Lista elimina «· Oficial».
-- **F3 Historial en Más**: ruta `/historial`, estado y back intactos.
-- **F4 Conversor**: teclas 50 px, selector a una línea, filas
-  `[De/A][divisa][símbolo][monto derecha]`, swap centrado; sin scroll.
-- **F5 Precisión**: «Redondeo» (2) / «Preciso» (todos), persistente.
-- **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
-  `docs/NOMENCLATURA_TASAS.md`.
-- **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
-- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques; hero del libro con productos, metas, sin stock y tiendas.
-- **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
-- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca; tarjeta con tile degradado y hairline.
-- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot, **iOS**
-  (`DarwinInitializationSettings` + permisos) y **alarma exacta** del
-  recordatorio con `flutter_timezone` + `SCHEDULE_EXACT_ALARM` (fallback a
-  WorkManager); `docs/NOTIFICACIONES.md`.
-- **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo
-  de código vacío; **hello como HMAC-SHA256(code|pin, roomId)** y relay con
-  `roomId` como clave (el relay no ve el código ni el PIN en uniones por
-  QR/anuncio); `docs/PROTOCOLO_SALA.md`.
-- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
-- Versión 1.18.0-beta+60 · visible 37.
