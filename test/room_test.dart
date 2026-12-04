@@ -18,6 +18,7 @@ import 'package:valorave/widgets/ui.dart'
     show VeInput;
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/features/room/pin_emoji.dart';
+import 'package:valorave/features/room/code_cells.dart';
 import 'package:valorave/features/room/room_screen.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
@@ -390,10 +391,52 @@ void main() {
     });
   });
 
+  group('CodeCells · entrada del código (v39)', () {
+    testWidgets('teclado directo: mayúsculas, solo A-Z 0-9, tope 8', (
+      tester,
+    ) async {
+      final ctrl = TextEditingController();
+      var completed = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Center(
+              child: CodeCells(
+                controller: ctrl,
+                onCompleted: () => completed++,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Escribir directo del teclado: minúsculas → MAYÚSCULAS.
+      await tester.enterText(find.byType(TextField), 'ab12cd34');
+      await tester.pump();
+      expect(ctrl.text, 'AB12CD34');
+      expect(completed, 1); // completó los 8 exactos
+
+      // 9 caracteres: el 9.º no entra (mínimo y máximo 8).
+      await tester.enterText(find.byType(TextField), 'AB12CD345');
+      await tester.pump();
+      expect(ctrl.text, hasLength(8));
+
+      // Símbolos y espacios filtrados: solo queda el alfanumérico.
+      await tester.enterText(find.byType(TextField), 'ab-1 2cd3');
+      await tester.pump();
+      expect(ctrl.text, 'AB12CD3');
+
+      // Las 8 celdas existen y pintan cada carácter.
+      expect(find.byType(AnimatedContainer), findsNWidgets(8));
+      ctrl.dispose();
+    });
+  });
+
   group('Buscar sala (UI del lobby · v19.4)', () {
-    // v29 (H-38): la búsqueda vive dentro del flujo CREAR (Key 'lobby-crear'
-    // — el lobby ya no tiene tarjetas: secciones con hairlines). El campo
-    // sigue siendo VeInput del kit Ve.
+    // v39: la búsqueda vive dentro del panel CREAR (Key 'lobby-crear' —
+    // el lobby reconstruido: ÚNETE centrado + CREA formulario, fijos). El
+    // campo sigue siendo VeInput del kit Ve.
     final searchField = find.byWidgetPredicate(
       (w) =>
           w is VeInput &&
@@ -430,20 +473,9 @@ void main() {
           child: MaterialApp(theme: AppTheme.light(), home: RoomScreen()),
         ),
       );
-      // v20 (orden del dueño): la búsqueda vive SOLO en el flujo CREAR —
-      // se elige la intención antes de buscar (scroll: el segmentado puede
-      // quedar bajo el doblez del viewport de prueba).
-      await tester.scrollUntilVisible(
-        find.text('Crear'),
-        300,
-        scrollable: lobbyScroll,
-      );
-      // Arrastre extra: el scroll mínimo deja el segmento al borde y el
-      // tap central pica fuera del viewport.
-      await tester.drag(lobbyScroll, const Offset(0, -140));
-      await tester.pump();
-      await tester.tap(find.text('Crear'));
-      await tester.pump();
+      // v39 (orden del dueño): el lobby reconstruido — ÚNETE y CREA son
+      // DOS paneles fijos y diferenciados; la búsqueda vive en CREA sin
+      // tocar nada (antes había que elegir la intención en un segmentado).
       await tester.scrollUntilVisible(
         searchField,
         300,
@@ -510,18 +542,7 @@ void main() {
           child: MaterialApp(theme: AppTheme.light(), home: RoomScreen()),
         ),
       );
-      // v20 (orden del dueño): la búsqueda vive SOLO en el flujo CREAR.
-      await tester.scrollUntilVisible(
-        find.text('Crear'),
-        300,
-        scrollable: lobbyScroll,
-      );
-      // Arrastre extra: el scroll mínimo deja el segmento al borde y el
-      // tap central pica fuera del viewport.
-      await tester.drag(lobbyScroll, const Offset(0, -140));
-      await tester.pump();
-      await tester.tap(find.text('Crear'));
-      await tester.pump();
+      // v39: la búsqueda vive FIJA en el panel CREA.
       await tester.scrollUntilVisible(
         searchField,
         300,
@@ -551,27 +572,23 @@ void main() {
       );
       expect(find.text('SALAS CERCANAS'), findsOneWidget);
       expect(find.text('Mercado del barrio'), findsAtLeastNWidgets(1));
-      // Y la búsqueda YA NO existe en el flujo Unirme: se vuelve arriba
-      // (a la intención) y el campo — vivo solo en CREAR — desaparece.
-      // Se regresa por el rótulo «TU INTENCIÓN»: «Unirme» queda bajo la
-      // cabecera fija del PushScreen (recortado) y scrollUntilVisible lo
-      // cree visible.
-      await tester.scrollUntilVisible(
-        find.text('TU INTENCIÓN'),
-        -300,
-        scrollable: lobbyScroll,
-      );
-      await tester.pump();
-      await tester.tap(find.text('Unirme'));
-      await tester.pump();
-      expect(searchField, findsNothing);
+      // v39: los paneles ÚNETE y CREA viven FIJOS — la sala avistada
+      // nunca aparece en ÚNETE (una intención, un panel) y la búsqueda
+      // sigue viva SOLO en CREA (se vuelve arriba: el ListView es
+      // perezoso y el campo salió del viewport al bajar).
       expect(
         find.descendant(
-          of: find.byKey(const Key('lobby-crear')),
+          of: find.byKey(const Key('lobby-unirse')),
           matching: find.text('Mercado del barrio'),
         ),
         findsNothing,
       );
+      await tester.scrollUntilVisible(
+        searchField,
+        -300,
+        scrollable: lobbyScroll,
+      );
+      expect(searchField, findsOneWidget);
     });
   });
 

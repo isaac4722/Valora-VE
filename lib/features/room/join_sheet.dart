@@ -1,43 +1,27 @@
-/// ─── Hoja de unirse (v19.8 → TASK-35 p4: diseño JoinSheet del prototipo) ───
-/// El flujo de ENTRADA a una sala en un solo lugar, por pasos (como el
-/// prototipo web): 1 · Conexión (chips) → 2 · Tu nombre (chips + propio) →
-/// 3 · Código de la sala (6 columnas con flechas) → PIN de 4 emojis si la
-/// sala lo pide. Barra de progreso al pie del título y botón principal en
-/// el pie de la hoja. TECHO: la hoja Ve nunca supera el 88 % útil.
+/// ─── Hoja de unirse por INVITACIÓN (v39 · reconstruida) ────────────────────
+/// La puerta de ENTRADA cuando hay contexto de invitación: QR escaneado
+/// dentro de la app, deep link del QR externo (valorave://sala?…) o una
+/// sala avistada en el escaneo. El código NUNCA viene en la invitación
+/// (v36/F12: el QR lleva la identidad pública, no la credencial): se
+/// escribe a mano en las 8 CELDAS de teclado directo. Si la sala pide
+/// PIN de emojis, aparece el teclado de emojis.
 ///
-/// Puertas que la abren: código manual · escáner in-app · salas cercanas ·
-/// deep link del QR (valorave://sala?c=…&m=…&p=1) desde la cámara.
+/// La entrada MANUAL por código vive en el panel ÚNETE del lobby; esta
+/// hoja es solo el flujo con invitación.
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../room/room_transport.dart'
-    show RoomAd, RoomMode, RoomModeX, RoomProtocol, SalaInvite;
+    show RoomAd, RoomProtocol, SalaInvite;
 import '../../widgets/ve/ve.dart';
+import 'code_cells.dart';
 import 'pin_emoji.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
-
-/// Formatea el código a mayúsculas mientras se escribe (v36/F12). El
-/// teclado escribe DIRECTO: A-Z y 0-9, sin selectores ni ruedas (v39).
-class _UpperFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final text = newValue.text.toUpperCase();
-    return TextEditingValue(
-      text: text,
-      selection: newValue.selection,
-      composing: TextRange.empty,
-    );
-  }
-}
 
 /// Abre la hoja de unirse. [invite] aporta la identidad de la sala (QR);
 /// [ad] entra al marcar una sala avistada (marca el host/puerto para el
@@ -67,18 +51,15 @@ class _JoinSheet extends ConsumerStatefulWidget {
 class _JoinSheetState extends ConsumerState<_JoinSheet> {
   late final TextEditingController _nameCtrl;
 
-  /// v36/F12: el código se ESCRIBE a mano. Nace vacío aunque venga de un
-  /// QR o de una sala avistada — el QR/anuncio nunca trae la credencial.
+  /// El código se ESCRIBE a mano en las celdas. Nace vacío aunque venga
+  /// de un QR o de una sala avistada — nunca se autocompleta (v36/F12 y
+  /// v39: nada de «auto-colocación» del código).
   late final TextEditingController _codeCtrl;
   String _pin = '';
   bool _askPin = false; // pide el teclado de emojis
   bool _pinError = false;
   String? _busyError;
   bool _connecting = false;
-  bool _customName = false;
-  bool _codeTouched = false;
-
-  String get _word => _codeCtrl.text.trim().toUpperCase();
 
   @override
   void initState() {
@@ -107,7 +88,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
     setState(() => _connecting = true);
     final err = await room.join(
       name: _nameCtrl.text,
-      code: _word,
+      code: _codeCtrl.text,
       ad: widget.ad,
       pin: _pin,
     );
@@ -133,13 +114,8 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   bool get _canTry =>
       !_connecting &&
       _nameCtrl.text.trim().isNotEmpty &&
-      _word.length == RoomProtocol.codeLength &&
+      RoomProtocol.isValidCode(_codeCtrl.text) &&
       (!_askPin || isValidPin(_pin)); // 3 o 4 emojis (v39)
-
-  /// Paso vivo (como el prototipo): 1 conexión · 2 nombre · 3 código.
-  /// El código cuenta cuando el invitado lo escribió (nace vacío).
-  int get _step =>
-      1 + (_nameCtrl.text.trim().isNotEmpty ? 1 : 0) + (_codeTouched ? 1 : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -158,37 +134,8 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Barra de progreso (h-1 del prototipo).
-        Container(
-          height: 4,
-          decoration: BoxDecoration(
-            color: scheme.muted,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: (_step / 3).clamp(0, 1),
-            child: Container(
-              decoration: BoxDecoration(
-                color: scheme.foreground,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Paso $_step de 3',
-          style: VeText.labelCaps(
-            11,
-            color: scheme.mutedForeground,
-            weight: FontWeight.w600,
-          ),
-        ),
-
         // Contexto de la invitación (QR/escáner): sala + anfitrión.
         if (isPrefilled) ...[
-          const SizedBox(height: 12),
           Row(
             children: [
               Icon(LucideIcons.qrCode, size: 14, color: scheme.foreground),
@@ -210,109 +157,44 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
         ],
 
-        // ── 1 · Conexión ──
-        const _StepEyebrow('1 · Conexión', top: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final m in RoomMode.values)
-              VeChip(
-                active: room.mode == m,
-                onTap: () => ref.read(roomControllerProvider).setMode(m),
-                child: Text(m.id == 'wifi' ? 'WiFi local' : m.label),
-              ),
-          ],
+        // ── Tu nombre ──
+        VeEyebrow(child: const Text('TU NOMBRE')),
+        VeInput(
+          controller: _nameCtrl,
+          autofocus: true,
+          placeholder: 'Tu nombre en la sala',
+          onChanged: (_) => setState(() {}),
+          semantic: 'Tu nombre en la sala',
         ),
 
-        // ── 2 · Tu nombre ──
-        const _StepEyebrow('2 · Tu nombre', top: 18),
-        Builder(
-          builder: (context) {
-            final chips = <String>{
-              if (room.myName.trim().isNotEmpty) room.myName.trim(),
-              'Casa',
-              'Mamá',
-              'Luis',
-            }.toList();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final n in chips)
-                      VeChip(
-                        active: !_customName && _nameCtrl.text.trim() == n,
-                        onTap: () {
-                          setState(() {
-                            _customName = false;
-                            _nameCtrl.text = n;
-                          });
-                        },
-                        child: Text(n),
-                      ),
-                    VeChip(
-                      dashed: true,
-                      active: _customName,
-                      onTap: () => setState(() {
-                        _customName = true;
-                        _nameCtrl.clear();
-                      }),
-                      child: const Text('Elegir otro'),
-                    ),
-                  ],
-                ),
-                if (_customName) ...[
-                  const SizedBox(height: 8),
-                  VeInput(
-                    controller: _nameCtrl,
-                    autofocus: true,
-                    placeholder: 'Tu nombre en la sala',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
-
-        // ── 3 · Código de la sala ──
-        const _StepEyebrow('3 · Código de la sala', top: 18),
+        // ── Código de la sala: 8 celdas, teclado directo ──
+        const SizedBox(height: 16),
+        VeEyebrow(child: const Text('CÓDIGO DE LA SALA')),
         Text(
           'Escribe los 8 caracteres que te dio el anfitrión. El QR no los '
           'trae.',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 11.5,
+            height: 1.35,
             color: scheme.mutedForeground,
           ),
         ),
-        const SizedBox(height: 8),
-        // v36/F12: campo VACÍO y de escritura manual — sin ruedas que
-        // nacían en «AAAAAA» (un código válido desde el inicio) y sin
-        // autocompletado desde el QR o el anuncio.
-        VeInput(
+        const SizedBox(height: 10),
+        CodeCells(
           controller: _codeCtrl,
-          autofocus: true,
-          placeholder: 'AB12CD34',
-          maxLength: RoomProtocol.codeLength,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
-            _UpperFormatter(),
-            LengthLimitingTextInputFormatter(RoomProtocol.codeLength),
-          ],
+          autofocus: false,
+          error: _pinError,
+          onChanged: (_) => setState(() {}),
           semantic: 'Código de la sala, 8 caracteres',
-          onChanged: (_) => setState(() {
-            _codeTouched = _word.isNotEmpty;
-          }),
         ),
 
-        // ── PIN de 4 emojis (si la sala lo pide) ──
-        const _StepEyebrow('PIN de 4 emojis (opcional)', top: 18),
+        // ── PIN de emojis (si la sala lo pide) ──
+        const SizedBox(height: 16),
+        VeEyebrow(child: const Text('PIN DE EMOJIS (SI LA SALA LO PIDE)')),
         if (!_askPin)
           Text(
             'Si el anfitrión pidió PIN, te lo pedirá al conectar.',
@@ -431,30 +313,6 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Rótulo de paso (eyebrow caps con aire propio, como el prototipo).
-class _StepEyebrow extends ConsumerWidget {
-  const _StepEyebrow(this.text, {this.top = 0});
-
-  final String text;
-  final double top;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = context.ve.colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(top: top, bottom: 8),
-      child: Text(
-        text,
-        style: VeText.labelCaps(
-          11,
-          color: scheme.mutedForeground,
-          weight: FontWeight.w600,
-        ),
-      ),
     );
   }
 }

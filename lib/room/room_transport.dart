@@ -411,7 +411,7 @@ class RoomProtocol {
   static String errorMessage(String reason) => switch (reason) {
     'not_found' => 'No existe esa sala',
     'bad_pin' =>
-      'PIN de emojis incorrecto: pídele al anfitrión los 4 emojis en orden',
+      'PIN de emojis incorrecto: pídele al anfitrión los emojis en orden',
     'room_full' => 'La sala está llena (10 personas)',
     'too_large' => 'El mensaje pesa más de 16 KB',
     'bad_item' => 'Ítem inválido',
