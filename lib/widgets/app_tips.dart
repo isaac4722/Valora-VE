@@ -106,10 +106,10 @@ final List<TipRule> kTipRules = <TipRule>[
   TipRule(
     id: 'lista.presupuesto',
     scope: 'lista',
-    title: 'Presupuesto en tu moneda',
+    title: 'Tope de gasto en tu moneda',
     body:
-        'Fija el presupuesto en la divisa que uses: elígela junto al '
-        'monto y la barra te dice cuánto llevas consumido.',
+        'Fija tu tope del mes en la divisa que uses: «Tope de gasto del '
+        'mes» te dice cuánto llevas y cuánto te queda.',
     when: (s) => s.data.budget.amount <= 0 && s.cart.length >= 3,
   ),
   TipRule(

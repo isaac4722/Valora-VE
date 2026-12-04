@@ -1,6 +1,6 @@
 /// ─── Lista / «Calculadora de compras» (§9.3 · TASK-34 lenguaje Ve) ──────────
-/// Hero total (odómetro) en TARJETA de superficie (v29 H-31) · presupuesto
-/// de UNA línea de estado (H-32) · sección propia «CÁLCULOS DE LA LISTA»
+/// Hero total (odómetro) en TARJETA de superficie (v29 H-31) · tope de
+/// gasto del mes con INPUT a la vista (v39, rebranding del presupuesto)
 /// con selector de tasa GRANDE (H-33) · captura por espacios lógicos
 /// QUÉ·CUÁNTO·DÓNDE (H-34) · sala en vivo como entrada propia bajo el
 /// título (H-37) · barra pegadiza en bottomNavigationBar (v30 V-1: jamás
@@ -696,10 +696,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               onCalcCurrency: (c) => store.setSetting('calcCurrency', c.code),
             ),
           ),
-          // ── 5 · Presupuesto de UNA línea de estado (v29 H-32).
+          // ── 5 · Tope de gasto del mes (v39: rebranding completo del
+          // «presupuesto» — input a la vista, función entendible).
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: _PanelPresupuesto(
+            child: _PanelTopeGasto(
               store: store,
               ctx: ctx,
               totalUsd: totals.usd,
@@ -1095,18 +1096,19 @@ class _CartRow extends ConsumerWidget {
   }
 }
 
-/// ─── Presupuesto de UNA línea de estado (v29 · H-32) ───────────────────────
-/// La tarjeta que fija el tope del mes:
-/// · Eyebrow «PRESUPUESTO DEL MES».
-/// · Barra de progreso h6 (tinta normal · warn > 80 % · neg excedido).
-/// · UNA línea de estado («Restan X» / «Excedido X» / «Tu tope de gasto —
-///   toca para fijarlo», con FittedBox anti-rotura) + el tope o «sin tope»
-///   a la derecha.
-/// · El pulso del carrito («En carrito…») en su propia línea.
-/// Tocar el cuerpo abre la hoja que fija el tope. La hoja explica SOLO lo
-/// necesario en dos líneas (qué hace + qué significan ámbar/rojo).
-class _PanelPresupuesto extends ConsumerWidget {
-  const _PanelPresupuesto({
+/// ─── Tope de gasto del mes (v39 · rebranding completo del «presupuesto») ───
+/// La sección se rebautiza como lo que ES — un TOPE — y pasa de tarjeta de
+/// solo lectura (eyebrow + barra + una línea que nadie entendía) a FUNCIÓN
+/// VISIBLE: el input vive AQUÍ mismo, sin hoja intermedia.
+/// · Pregunta directa («¿Cuánto puedes gastar este mes?»).
+/// · Fila de acción: monto (MoneyField con miles en vivo) + moneda +
+///   «Fijar tope» — siempre a la vista, siempre lista.
+/// · Chips de montos rápidos que llenan el input.
+/// · Con tope fijado: barra h6 (tinta · warn > 80 % · neg excedido) +
+///   estado «Te quedan X de Y» / «Excedido X» + «Quitar» + el pulso del
+///   carrito. NINGÚN texto se corta: FittedBox en cada línea larga.
+class _PanelTopeGasto extends ConsumerStatefulWidget {
+  const _PanelTopeGasto({
     required this.store,
     required this.ctx,
     required this.totalUsd,
@@ -1117,166 +1119,10 @@ class _PanelPresupuesto extends ConsumerWidget {
   final double totalUsd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final shad = context.ve;
-    final scheme = shad.colorScheme;
-    final VeInk ink = Theme.of(context).extension<VeInk>()!;
-    final budget = store.data.budget;
-    final bCur = CurrencyX.from(budget.currency);
-    final u = ctx.unitsPerUSD(bCur) ?? 0;
-    final budgetUsd = u > 0 ? budget.amount / u : 0.0;
-    final pct = budgetUsd > 0 ? (totalUsd / budgetUsd * 100) : 0.0;
-    final over = budgetUsd > 0 && totalUsd > budgetUsd;
-    final fill = over ? ink.neg : (pct > 80 ? ink.warn : scheme.foreground);
-    final hasTope = budget.amount > 0;
-
-    // «En carrito»: ítems marcados + su monto convertido.
-    var cartUsd = 0.0;
-    var cartCount = 0;
-    for (final it in store.cart.where((c) => c.checked)) {
-      cartCount++;
-      final iu = ctx.unitsPerUSD(CurrencyX.from(it.currency)) ?? 0;
-      if (iu > 0) cartUsd += it.price * it.quantity / iu;
-    }
-    final cartText = u > 0
-        ? 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
-              ' · ${fmtMoney(cartUsd * u, bCur)}'
-        : 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
-
-    final diffB = u > 0 ? (budgetUsd - totalUsd) * u : 0.0;
-
-    return VeCard(
-      onTap: () => _openBudgetSheet(context),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'PRESUPUESTO DEL MES',
-            style: VeText.labelCaps(11, color: scheme.mutedForeground),
-          ),
-          const SizedBox(height: 10),
-          // Barra h6 redondeada: pista subtle; tinta / warn / neg.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: SizedBox(
-              height: 6,
-              child: Stack(
-                children: [
-                  Container(color: scheme.muted),
-                  FractionallySizedBox(
-                    widthFactor: (pct / 100).clamp(0.0, 1.0),
-                    child: Container(color: fill),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // H-32: UNA línea de estado + el tope (o «sin tope») a la derecha.
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      text: hasTope ? (over ? 'Excedido ' : 'Restan ') : null,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13.5,
-                        color: scheme.mutedForeground,
-                      ),
-                      children: hasTope
-                          ? [
-                              TextSpan(
-                                text: u > 0 ? fmtMoney(diffB.abs(), bCur) : '—',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: over ? ink.neg : scheme.foreground,
-                                ),
-                              ),
-                            ]
-                          : [
-                              TextSpan(
-                                text: 'Tu tope de gasto — toca para fijarlo',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  color: scheme.mutedForeground,
-                                ),
-                              ),
-                            ],
-                    ),
-                    maxLines: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  hasTope
-                      ? 'tope ${fmtMoney(budget.amount, bCur)}'
-                      : 'sin tope',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: hasTope ? scheme.foreground : scheme.mutedForeground,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          // H-32: el pulso del carrito, en su propia línea.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              cartText,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: ink.pos,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _openBudgetSheet(BuildContext context) {
-    return showVeSheet(
-      context: context,
-      title: 'Presupuesto',
-      builder: (_) => _BudgetSheet(store: store),
-    );
-  }
+  ConsumerState<_PanelTopeGasto> createState() => _PanelTopeGastoState();
 }
 
-/// Editor del presupuesto (v19: MoneyField con miles en vivo; la MONEDA se
-/// elige y queda fija aunque aún no haya monto — bug del dueño). Cambiar la
-/// divisa conserva el monto vigente (o el tecleado si hay): setBudget ya
-/// NUNCA resetea la moneda.
-class _BudgetSheet extends ConsumerStatefulWidget {
-  const _BudgetSheet({required this.store});
-
-  final AppStore store;
-
-  @override
-  ConsumerState<_BudgetSheet> createState() => _BudgetSheetState();
-}
-
-class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
+class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
   final _ctrl = TextEditingController();
   late Currency _cur;
 
@@ -1292,13 +1138,8 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
     super.dispose();
   }
 
-  void _pickCurrency(Currency c) {
-    // Cambia la divisa conservando el monto vigente (o el tecleado si hay).
-    final v = parseLocaleNum(_ctrl.text) ?? widget.store.data.budget.amount;
-    widget.store.setBudget(v, c.code);
-    setState(() => _cur = c);
-  }
-
+  /// Fija el tope con el monto tecleado y la moneda elegida. La moneda se
+  /// conserva aunque no haya monto (v19: setBudget jamás la resetea).
   void _save() {
     final v = parseLocaleNum(_ctrl.text);
     if (v == null || v <= 0) {
@@ -1306,104 +1147,210 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       return;
     }
     widget.store.setBudget(v, _cur.code);
-    Navigator.of(context).pop();
+    _ctrl.clear();
+    FocusScope.of(context).unfocus();
   }
 
-  /// v20: quitar el tope (monto 0) conservando la moneda elegida —
-  /// setBudget(0) ya NO resetea la divisa (v19).
-  void _clear() {
-    widget.store.setBudget(0, _cur.code);
-    Navigator.of(context).pop();
-  }
+  /// v20: quitar el tope (monto 0) conservando la moneda elegida.
+  void _clear() => widget.store.setBudget(0, _cur.code);
 
   @override
   Widget build(BuildContext context) {
-    final budget = widget.store.data.budget;
     final scheme = context.ve.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // v29 (H-32): la hoja explica SOLO lo necesario en DOS líneas —
-        // qué hace el tope y qué significan ámbar/rojo.
-        Text(
-          'Es tu tope de gasto del mes: la barra de la Lista se llena con '
-          'el total del carrito.',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13.5,
-            height: 1.45,
-            color: scheme.mutedForeground,
+    final VeInk ink = Theme.of(context).extension<VeInk>()!;
+    final budget = widget.store.data.budget;
+    final u = widget.ctx.unitsPerUSD(_cur) ?? 0;
+    final budgetUsd = u > 0 ? budget.amount / u : 0.0;
+    final pct = budgetUsd > 0 ? (widget.totalUsd / budgetUsd * 100) : 0.0;
+    final over = budgetUsd > 0 && widget.totalUsd > budgetUsd;
+    final fill = over ? ink.neg : (pct > 80 ? ink.warn : scheme.foreground);
+    final hasTope = budget.amount > 0;
+
+    // «En carrito»: ítems marcados + su monto convertido.
+    var cartUsd = 0.0;
+    var cartCount = 0;
+    for (final it in widget.store.cart.where((c) => c.checked)) {
+      cartCount++;
+      final iu = widget.ctx.unitsPerUSD(CurrencyX.from(it.currency)) ?? 0;
+      if (iu > 0) cartUsd += it.price * it.quantity / iu;
+    }
+    final cartText = u > 0
+        ? 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
+              ' · ${fmtMoney(cartUsd * u, _cur)}'
+        : 'En carrito: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
+
+    final diffB = u > 0 ? (budgetUsd - widget.totalUsd) * u : 0.0;
+
+    return VeCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TOPE DE GASTO DEL MES',
+            style: VeText.labelCaps(11, color: scheme.mutedForeground),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Ámbar avisa que pasaste el 80 % del tope; rojo, que ya te '
-          'excediste.',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13.5,
-            height: 1.45,
-            color: scheme.mutedForeground,
+          const SizedBox(height: 10),
+          // Pregunta directa: qué hace la función, sin vocabulario de
+          // contabilidad.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '¿Cuánto puedes gastar este mes?',
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: scheme.foreground,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: VeField(
-                label: 'Tope del mes',
-                hint: 'La barra de la lista se calcula con este valor.',
+          const SizedBox(height: 4),
+          Text(
+            'Fija tu tope aquí y la Lista te dice cuánto te queda.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11.5,
+              height: 1.35,
+              color: scheme.mutedForeground,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Fila de acción: monto + moneda + fijar. El input es el
+          // protagonista — la función está a la vista, no escondida.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
                 child: MoneyField(
+                  key: const Key('lista-tope'),
                   controller: _ctrl,
+                  onSubmitted: (_) => _save(),
                   decoration: InputDecoration(
-                    hintText: budget.amount > 0
+                    hintText: hasTope
                         ? fmtMoney(budget.amount, _cur)
-                        : 'Presupuesto del mes',
+                        : 'Monto del tope',
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            CurrencySelect(value: _cur, onChanged: _pickCurrency),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final x in const [30, 60, 100, 200])
-              VeChip(
-                onTap: () => setState(() => _ctrl.text = '$x'),
-                child: Text('$x ${_cur.code}'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            if (budget.amount > 0) ...[
-              VeBtn(
-                variant: VeBtnVariant.ghost,
-                onPressed: _clear,
-                child: const Text('Quitar tope'),
-              ),
               const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: VeBtn(
+              CurrencySelect(value: _cur, onChanged: (c) => setState(() => _cur = c)),
+              const SizedBox(width: 8),
+              VeBtn(
                 variant: VeBtnVariant.primary,
-                expands: true,
+                size: VeBtnSize.sm,
                 icon: LucideIcons.check,
                 onPressed: _save,
-                child: const Text('Guardar'),
+                semantic: 'Fijar tope de gasto',
+                child: const Text('Fijar tope'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Montos rápidos: llenan el input; «Fijar tope» confirma.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final x in const [30, 60, 100, 200])
+                VeChip(
+                  onTap: () => setState(() => _ctrl.text = '$x'),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('$x ${_cur.code}'),
+                  ),
+                ),
+            ],
+          ),
+          if (hasTope) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: scheme.border),
+            const SizedBox(height: 12),
+            // Barra h6 redondeada: pista muted; tinta / warn / neg.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: SizedBox(
+                height: 6,
+                child: Stack(
+                  children: [
+                    Container(color: scheme.muted),
+                    FractionallySizedBox(
+                      widthFactor: (pct / 100).clamp(0.0, 1.0),
+                      child: Container(color: fill),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        text: over ? 'Excedido ' : 'Te quedan ',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          color: scheme.mutedForeground,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: u > 0 ? fmtMoney(diffB.abs(), _cur) : '—',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: over ? ink.neg : scheme.foreground,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' de ${u > 0 ? fmtMoney(budget.amount, _cur) : '—'}',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13.5,
+                              color: scheme.mutedForeground,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                VeBtn(
+                  variant: VeBtnVariant.ghost,
+                  size: VeBtnSize.sm,
+                  onPressed: _clear,
+                  child: const Text('Quitar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            // El pulso del carrito, en su propia línea.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                cartText,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: ink.pos,
+                ),
               ),
             ),
           ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
