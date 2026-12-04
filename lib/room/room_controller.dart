@@ -86,6 +86,13 @@ class RoomController extends ChangeNotifier {
 
   Timer? _pingTimer;
   Timer? _sweepTimer;
+
+  /// v39 · continuidad: el anfitrión emite `room_pulse` cada 10 s; el
+  /// co-propietario vigila y si el silencio pasa de [_staleMs] reclama la
+  /// sala (la sala NO cae con su dueño).
+  Timer? _pulseTimer;
+  Timer? _watchTimer;
+  int _lastPulseMs = 0;
   StreamSubscription<RoomEvent>? _sub;
   StreamSubscription<RoomStatus>? _statusSub;
 
@@ -156,6 +163,18 @@ class RoomController extends ChangeNotifier {
 
   /// v39: ¿soy el co-propietario (segundo al mando)?
   bool get isCoprop => _myRole == 'coprop';
+
+  /// v39: ¿hay un co-propietario en la sala (relevo posible)?
+  bool get hasCoprop => _members.any((m) => m.role == 'coprop');
+
+  /// v39: el co-propietario PRIMERO en la fila (único reclamante del
+  /// relevo: todos ven la misma lista y eligen a la misma persona).
+  RoomMember? get firstCoprop {
+    for (final m in _members) {
+      if (m.role == 'coprop') return m;
+    }
+    return null;
+  }
 
   /// El anfitrión administra (renombrar/cerrar/expulsar/roles).
   bool get canAdmin => _isHost;
@@ -481,6 +500,13 @@ class RoomController extends ChangeNotifier {
       case 'members':
         _applyMembers(ev.payload['members']);
 
+      case 'room_pulse':
+        // v39: el anfitrión está vivo — el vigilante reinicia su reloj.
+        _lastPulseMs = _nowMs;
+
+      case 'host_transfer':
+        _onHostTransfer(ev.payload);
+
       case 'room_renamed':
         final n = '${ev.payload['name'] ?? ''}'.trim();
         if (n.isNotEmpty) _roomName = n;
@@ -579,6 +605,56 @@ class RoomController extends ChangeNotifier {
         _lastError = RoomProtocol.errorMessage(reason);
     }
     notifyListeners();
+  }
+
+  /// v39: la sala cambia de dueño — o porque el anfitrión SALIÓ (traspaso
+  /// voluntario) o porque enmudeció y el co-propietario reclamó (relevo).
+  /// El nuevo anfitrión recibe la sala completa (miembros + ítems + PIN)
+  /// y la re-difunde; el resto actualiza su lista y sigue EN SALA.
+  void _onHostTransfer(Map<String, dynamic> p) {
+    final newHost = '${p['newHost'] ?? ''}';
+    if (newHost.isEmpty) return;
+    if (newHost == _myPeerId) {
+      // ¡El relevo es conmigo! Me convierto en anfitrión SIN cerrar la
+      // sala: sigo en la misma habitación con la misma lista.
+      _isHost = true;
+      _myRole = 'host';
+      // El candado sobrevive al traspaso: el PIN viene del anfitrión
+      // saliente (confianza de pares del propio protocolo).
+      _pinEmoji = '${p['pin'] ?? ''}';
+      _members
+        ..clear()
+        ..addAll(
+          ((p['members'] as List?) ?? const [])
+              .whereType<Map>()
+              .map((m) => RoomMember.fromMap(Map<String, dynamic>.from(m)))
+              .where((m) => m.id != _myPeerId && m.id != 'host'),
+        );
+      // La lista del anfitrión saliente es la verdad final: se aplica
+      // suprimida (sin eco) y el outbox local sale después (flush).
+      _suppress = true;
+      _store.applyRemoteRoomEvent('list_replace', {
+        'items': (p['items'] as List?) ?? const [],
+      });
+      _suppress = false;
+      _snapshot = _sanitizedCart();
+      _startTimers(); // rama anfitrión: barrido + pulso
+      unawaited(_broadcast('members', {'members': _allMembers()}));
+      unawaited(flushOutbox());
+      _store.pushNotification(
+        kind: NotifKind.info,
+        title: 'La sala es tuya',
+        body: '${p['newHostName'] ?? 'El anfitrión'} te entregó la sala.',
+      );
+    } else {
+      // Otro miembro lleva la sala ahora: actualizo y sigo como estaba.
+      _applyMembers(p['members']);
+      _store.pushNotification(
+        kind: NotifKind.info,
+        title: 'Nuevo anfitrión',
+        body: '${p['newHostName'] ?? 'El co-propietario'} lleva la sala ahora.',
+      );
+    }
   }
 
   /// Prueba HMAC-SHA256(code|pin, roomId) (v36/F12): el relay ve la prueba,
@@ -703,16 +779,97 @@ class RoomController extends ChangeNotifier {
   void _startTimers() {
     _pingTimer?.cancel();
     _sweepTimer?.cancel();
+    _pulseTimer?.cancel();
+    _watchTimer?.cancel();
     if (!_isHost) {
+      _lastPulseMs = _nowMs; // acaba de escuchar al anfitrión
       _pingTimer = Timer.periodic(const Duration(seconds: 8), (_) {
         if (connected) unawaited(_link?.send('ping', {}));
       });
+      // v39: vigilante del relevo — silencio del anfitrión + soy el primer
+      // co-propietario → la sala pasa a mis manos (jamás un limbo).
+      _watchTimer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => _watchdog(),
+      );
     } else {
       _lastSeenMs
         ..clear()
         ..['host'] = _nowMs;
       _sweepTimer = Timer.periodic(const Duration(seconds: 5), (_) => _sweep());
+      // v39: pulso de vida del anfitrión — cada 10 s, barato y suficiente.
+      _pulseTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+        if (connected) {
+          unawaited(_broadcast('room_pulse', {'t': _nowMs}));
+        }
+      });
     }
+  }
+
+  /// v39: vigilante del invitado — si el anfitrión enmudece (> [_staleMs])
+  /// y soy el PRIMER co-propietario, reclamo la sala.
+  void _watchdog() {
+    if (!connected || _isHost) return;
+    if (_nowMs - _lastPulseMs <= _staleMs) return;
+    final co = firstCoprop;
+    if (co == null || co.id != _myPeerId) return; // no me toca a mí
+    unawaited(_claimHost());
+  }
+
+  /// v39: RELEVO — me convierto en anfitrión y la sala completa viaja a
+  /// todos los demás (los datos quedan en espera hasta completar el envío).
+  Future<void> _claimHost() async {
+    if (!connected || _isHost) return;
+    _isHost = true;
+    _myRole = 'host';
+    // El viejo anfitrión se fue; yo salgo de la lista de miembros (paso a
+    // ser el 'host' de la lista) y me quedo con el resto tal cual.
+    _members.removeWhere((m) => m.id == _myPeerId || m.id == 'host');
+    _snapshot = _sanitizedCart();
+    _startTimers(); // rama anfitrión: barrido + pulso
+    final items = _sanitizedCart();
+    // Copia: cada send abre microtasks y la lista puede mutar.
+    for (final m in [..._members]) {
+      try {
+        await _link?.sendTo(m.id, 'host_transfer', {
+          'newHost': _myPeerId,
+          'newHostName': _myName,
+          'members': _allMembers(),
+          'items': items,
+        });
+      } catch (_) {
+        /* el relevo sigue con el resto */
+      }
+    }
+    _store.pushNotification(
+      kind: NotifKind.info,
+      title: 'La sala es tuya',
+      body: 'El anfitrión se desconectó y tú eres el nuevo anfitrión.',
+    );
+    notifyListeners();
+  }
+
+  /// v39: TRASPASO voluntario — el anfitrión que SALE (sin cerrar) entrega
+  /// la sala al co-propietario. Envía a TODOS y ESPERA cada envío: los
+  /// datos quedan en espera hasta completar la entrega.
+  Future<bool> _handoffToCoprop() async {
+    final co = firstCoprop;
+    if (co == null || _link == null || !connected) return false;
+    final items = _sanitizedCart();
+    for (final m in [..._members]) {
+      try {
+        await _link!.sendTo(m.id, 'host_transfer', {
+          'newHost': co.id,
+          'newHostName': co.name,
+          'members': _allMembers(),
+          'items': items,
+          'pin': _pinEmoji, // el candado sobrevive al traspaso
+        });
+      } catch (_) {
+        /* sigue con el resto */
+      }
+    }
+    return true;
   }
 
   /// Anfitrión: presencia (silencio > 30 s fuera) + typing agregado.
@@ -763,12 +920,14 @@ class RoomController extends ChangeNotifier {
   }
 
   /// Anfitrión: cierra la sala para todos (ellos vuelven solos a la Lista).
+  /// v39: cerrar es CERRAR — sin traspaso (el traspaso es para SALIR sin
+  /// cerrar, ver [leave]).
   Future<void> closeRoom({String reason = 'closed'}) async {
     if (!canAdmin || !connected) return;
     try {
       await _broadcast('room_closed', {'reason': reason});
     } finally {
-      await leave();
+      await leave(handoff: false);
     }
   }
 
@@ -973,6 +1132,18 @@ class RoomController extends ChangeNotifier {
   @visibleForTesting
   void debugInjectAd(Map<String, dynamic> ad) => _onAd(ad);
 
+  /// Seam de tests (v39 · continuidad): envejece el último pulso del
+  /// anfitrión más allá del umbral — el vigilante verá silencio.
+  @visibleForTesting
+  void debugPulseStale() {
+    _lastPulseMs = _nowMs - _staleMs - 1000;
+  }
+
+  /// Seam de tests (v39 · continuidad): dispara el vigilante a mano (sin
+  /// esperar el Timer de 5 s).
+  @visibleForTesting
+  void debugWatchdog() => _watchdog();
+
   void _pruneAds() {
     final before = _foundRooms.length;
     _foundRooms.removeWhere((r) => r.stale);
@@ -1033,11 +1204,21 @@ class RoomController extends ChangeNotifier {
     _store.persistOutbox();
   }
 
-  Future<void> leave() async {
+  /// Sale de la sala. v39: si el ANFITRIÓN sale con [handoff] y hay
+  /// co-propietario, la sala NO cae — se entrega completa (miembros +
+  /// ítems + PIN) y el co-propietario pasa a ser el anfitrión.
+  Future<void> leave({bool handoff = true}) async {
+    if (handoff && _isHost && connected) {
+      await _handoffToCoprop();
+    }
     _pingTimer?.cancel();
     _pingTimer = null;
     _sweepTimer?.cancel();
     _sweepTimer = null;
+    _pulseTimer?.cancel();
+    _pulseTimer = null;
+    _watchTimer?.cancel();
+    _watchTimer = null;
     _welcome = null;
     _store.removeListener(_onStoreChanged);
     await _teardown();
@@ -1075,6 +1256,8 @@ class RoomController extends ChangeNotifier {
   void dispose() {
     _pingTimer?.cancel();
     _sweepTimer?.cancel();
+    _pulseTimer?.cancel();
+    _watchTimer?.cancel();
     _scanTimer?.cancel();
     _btRescanTimer?.cancel();
     _store.removeListener(_onStoreChanged);
