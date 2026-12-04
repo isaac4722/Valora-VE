@@ -49,6 +49,13 @@ void main() {
     expect(find.byIcon(LucideIcons.chevronLeft), findsOneWidget);
     // SafeArea inferior protege la barra de navegación de Android.
     expect(find.byType(SafeArea), findsWidgets);
+    // v39: el lobby reconstruido pone ÚNETE y CREA primero — los modos
+    // viven ABAJO (configuración compartida): se scrollea hasta ellos.
+    await tester.scrollUntilVisible(
+      find.text('CÓMO SE CONECTAN'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     // Los 4 modos: tres P2P + SERVIDOR (orden del dueño: no se elimina).
     expect(find.text('Servidor'), findsOneWidget);
     expect(find.text('Cerca'), findsOneWidget);

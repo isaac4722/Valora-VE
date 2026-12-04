@@ -482,8 +482,18 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   const SizedBox(height: 8),
                   // Captura manual con detalle: nombre · cantidad ·
                   // escáner · precio + moneda · tienda (sugerencia).
-                  VeCard(
+                  // v39 (orden del dueño): los campos viven en una caja
+                  // CLARAMENTE DEFINIDA — superficie + hairline + radio 16,
+                  // la misma piel del héroe del total (VeCard sin onTap no
+                  // pinta borde: quedaba flotando sin contenedor).
+                  Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      border: Border.all(color: context.ve.colorScheme.border),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Column(
                       children: [
                         // v29 (H-34): captura por espacios lógicos — QUÉ
