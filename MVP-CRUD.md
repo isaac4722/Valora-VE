@@ -112,16 +112,31 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 15 claves.
 
 - **Sincronización:** operaciones granulares, LWW por timestamp, GC de
   ítems, presencia, typing; el que se une pierde su lista previa (por
-  diseño: la del anfitrión manda).
-- **Acceso:** código de sala + nombre; **PIN de 4 emojis** opcional
-  (paleta fija de 12, validación del anfitrión, reintento con mensaje
-  humano; v19.8).
-- **Invitación por QR:** `valorave://sala?c=CÓDIGO&m=MODO&p=0|1` — desde
-  la cámara/navegador abre la app (BROWSABLE) y prellena la hoja de
-  unirse; dentro de la app se escanea con el lector.
+  diseño: la del anfitrión manda). **v39 · misma base de caracteres:**
+  el nombre del ítem viaja EXACTO (sin trim ni transformaciones) — el
+  receptor ve carácter a carácter lo que el autor envió.
+- **Acceso (v39):** código de sala de EXACTAMENTE 8 caracteres
+  alfanuméricos (A-Z · 0-9, `RoomProtocol.isValidCode` como única
+  verdad, mismo alfabeto en el servidor lista-sync) + nombre; se escribe
+  DIRECTO del teclado en 8 celdas con avance automático (`CodeCells`),
+  sin selectores ni ruedas. **PIN de 3 o 4 emojis** opcional (paleta
+  fija de 12, longitud y generación —aleatoria o manual— las elige el
+  anfitrión; validación del anfitrión, reintento con mensaje humano).
+- **Roles (v39):** anfitrión · co-propietario · editor · visualizador
+  (`kRoomRoles`). El propietario expulsa y cambia rangos desde la hoja
+  de gobierno de cada persona en la Sala Viva.
+- **Continuidad (v39):** si el propietario SALE, la sala se ENTREGA al
+  co-propietario (traspaso con la sala completa: miembros + ítems + PIN,
+  esperando cada envío); si ENMUDECE (> 30 s sin pulso), el PRIMER
+  co-propietario reclama la sala automáticamente — la sala no cae.
+  Cerrar la sala (`closeRoom`) sigue siendo cierre explícito para todos.
+- **Invitación por QR:** `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=0|1` —
+  desde la cámara/navegador abre la app (BROWSABLE) y abre la hoja de
+  unirse con el contexto; el código NUNCA viaja en el QR.
 - **Offline:** outbox común; los cambios salen al reconectar.
-- **v19.9 — flujo de unión:** 1º config de conexión → 2º nombre →
-  3º código+PIN → botón unirse; escucha en tiempo real.
+- **v39 — lobby:** ÚNETE y CREA en dos paneles fijos y diferenciados;
+  la entrada manual por código vive en ÚNETE, la creación (pública ·
+  PIN · búsqueda) en CREA; modos de conexión y salas cercanas debajo.
 
 ## §7 · Alertas
 

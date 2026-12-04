@@ -21,8 +21,9 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 - **El texto nunca se corta ni se encoge ilegible**: la cifra grande reduce
   tamaño gradualmente antes de romper la línea (`FittedBox.scaleDown`
   solo en valores); los subtítulos ENVUELVEN a 13.5 px reales.
-- **Títulos/headers SOLOS**, con la separación requerida; las puertas
-  (Sala y Cachea) viven en filas delineadas gemelas; el Historial de compras vive en Más.
+- **Títulos/headers SOLOS**, con la separación requerida; la puerta de la
+  Sala vive en fila delineada y «Cálculo Cashea» en la barra inferior (v39);
+  el Historial de compras vive en Más.
 - **Iconos grandes y centrados**: `VeIconBtn` 36/17 por defecto; escáner
   40/18; «atrás» de pantallas internas 40/20.
 
@@ -34,7 +35,7 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | `/tasas` | Tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
 | `/conversor` | Conversión con fecha **Ayer · Hoy · Mañana · Fecha**; precisión Redondeo/Preciso en el conversor (y 2/3/4/«Completo» en Ajustes); panel de cobro (pago móvil, transferencia, Zelle) con Compartir (imagen) y Copiar (texto). |
 | `/lista` | Calculadora de compras: captura QUÉ·CUÁNTO·DÓNDE en tarjeta propia, total en tarjeta, **tope de gasto del mes** (input a la vista), cálculos de la lista, barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). |
-| `/sala-viva` | Lista sincronizada P2P sin internet: modos Cerca/WiFi/Bluetooth/Servidor, código de 6 letras (se comparte de palabra) + QR de identidad SIN código, roles anfitrión/editor/observador, PIN opcional de emojis. |
+| `/sala-viva` | Lista sincronizada P2P sin internet: modos Cerca/WiFi/Bluetooth/Servidor, código de 8 caracteres alfanuméricos (se comparte de palabra, 8 celdas de teclado directo) + QR de identidad SIN código, roles anfitrión/co-propietario/editor/visualizador, PIN opcional de 3 o 4 emojis; si el anfitrión se cae, el co-propietario se queda con la sala. |
 | `/analisis` | Divisas · Inflación · Canasta · Gastos (barra segmentada; rango de tiempo solo donde se usa). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |
 | `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): cuentas por tipo, tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia, respaldo, acerca de. |

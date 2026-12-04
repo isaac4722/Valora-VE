@@ -1,6 +1,170 @@
 # Changelog
 
 
+## v34 — Ronda de errores del dueño: GUI honesta y código de colores
+
+Ciclo de corrección ordenado por el dueño («verifica que las hayas
+aplicado bien, y corrige los errores que presenta la app»), con el
+registro de errores observados pantalla por pantalla. Registro detallado
+en `HALLAZGOS_v34.md`.
+
+- **Bienvenida reescrita (4 slides)**: la barra inferior es un Stack —
+  los puntos van CENTRADOS sobre el eje real de la pantalla y los
+  botones «Atrás/Siguiente» viven en cajas gemelas de 110 px (antes los
+  puntos flotaban en el hueco entre botones de distinto ancho y se veían
+  corridos en los CUATRO slides). Las opciones de tasas del tercer slide
+  (leyenda de colores) viven en filas propias separadas por hairlines.
+  «Global / USD» lleva la BANDERA DE ESTADOS UNIDOS — era el único chip
+  con un ícono suelto. Pilares del «Lo que hace» en tarjetas delineadas
+  con icono en tile tintado.
+- **Fix «hace 9 horas» (en todas partes)**: el indicador de
+  actualización ahora dice cuándo llegó el ÚLTIMO TABLERO
+  (`board.fetchedAt`), no cuándo publicó la API (`updatedAt` — BCV
+  publica 1 vez al día y el sello quedaba clavado aunque actualizaras a
+  mano). Aplicado en Inicio, Tasas, hoja de fuentes y Conversor; las
+  manuales conservan su propio reloj.
+- **Icono del interruptor de tema centrado (ambos modos)**: el `Row`
+  interno de `_VeRawButton` empaquetaba el glifo a la IZQUIERDA cuando
+  el ancho está forzado (`VeIconBtn` 40×40) — centrado explícito del
+  eje principal; arregla el descentrado en TODOS los botones de icono.
+- **Código de colores por tipo de tasa en TODA la UI** (verde oficial ·
+  rojo mercado/paralelo · naranja promedio · morado manual): el nombre
+  de la tasa se pinta con la tinta de su categoría en Inicio, hoja de
+  fuentes, Tasas (propias incluidas) y selector del Conversor; las
+  filas seleccionadas llevan un DIFUMINADO del color que se desvanece a
+  la derecha + barra de acento. **Etiquetas secundarias fuera**: el
+  sello queda solo en icono (la palabra vive en el lector de pantalla) y
+  el nombre va solo — «BCV», no «BCV · Oficial». `CategoryLegend`
+  reescrita como leyenda del código de colores.
+- **Conversor**: notas de conversión RETIRADAS (la pantalla es solo
+  cálculo); el selector muestra SOLO el nombre coloreado y la fecha de
+  actualización — fuera la línea «1 USD = X» que saturaba; el botón de
+  intercambio es un BOTÓN de verdad: caja circular delineada 44×44 con
+  superficie opaca (el hairline ya no lo «corta») y la rotación intacta.
+- **Inicio**: «Tu mes» y «Actividad reciente» en TARJETAS SEPARADAS con
+  la misma piel del héroe (superficie + hairline + radio 16), vacíos
+  centrados y jerarquía interna (título → cifra → detalle).
+- **Ajustes reescritos**: cada sección vive en su PROPIA tarjeta con
+  encabezado de icono en tile tintado + título + pista — la misma piel
+  de las tarjetas del Inicio. Lógica H-43 intacta.
+- **Sala en Vivo reescrita**: el lobby en tarjetas — «Cómo se conectan»,
+  «Tu intención» y «Salas cercanas» cada una en su caja delineada, con
+  el botón «Escuchar» en el encabezado de su sección.
+- **Lista rejerarquizada**: el total arriba, la CAPTURA justo debajo
+  (lo que se hace todos los días), la lista viva después, y la
+  configuración (cálculos · presupuesto · Cachea) y las puertas (Sala ·
+  Historial, agrupadas con hairline) al final.
+- Verificación: analyze 0 errores/avisos · suite al verde (gate local
+  con Flutter 3.50; los 72 infos de deprecación del SDK nuevo no
+  existen en el 3.47.4 del CI).
+
+## v33 — Revisión Goldfish de textos y documentación
+
+Ciclo de corrección ordenado por el dueño («busca cualquier error o mala
+escritura y arréglalo; verifica que todo esté completo; deja solo main y
+la dp4»). Cinco revisores sin contexto (EGM Goldfish) auditaron README,
+GUIA, contrato, verdad funcional, bitácoras, CHANGELOG completo y strings
+de la UI; el elefante verificó cada hallazgo contra el código y ejecutó.
+Registro detallado en `HALLAZGOS_v33.md`.
+
+- **UI (13 strings con errores)**: «Nombre y precio válidos» (×4),
+  «Zona de peligro», «desde hace más de 15 min» (banner de salud),
+  «Antiácido en pastillas» (semilla; «Antiacídico» no existe),
+  «Aparecen en Tasas con sus brechas», «Ya están en el libro» (×2); CSV
+  con encabezados con tilde — «Código», «Categoría», «Día» — e
+  importador que acepta AMBAS grafías (los CSV viejos sin tilde siguen
+  entrando; test de brecha actualizado en par con el código).
+- **README al día con la realidad v31/v32**: sin AAB (4 APK + ZIP con
+  LEEME y checksums), descarga enlazada a /latest (decía «Release
+  v1.0.2-beta»), CUATRO transportes de Sala (faltaba el Bluetooth
+  clásico), módulo Más sin buscador y con 5 destinos, Ajustes como una
+  pantalla por secciones, Conversor sin fichas 1-100.
+- **MVP-CRUD (verdad funcional) actualizado**: §4 con la política solo-APK
+  de v31 (antes ordenaba conservar el AAB), §4.10 con los 4 transportes,
+  §2 con las 15 claves AppData, §8 sin `shad_theme.dart` (el archivo no
+  existe) y sin RateTicker (retirado en v26), §9 al día (8 rutas del
+  shell, Análisis en 4 secciones, Ajustes v32, Conversor v29).
+- **AGENT.md y catálogo de skills**: 67 skills reales (decía 59), sin la
+  referencia fantasma a `shad_theme.dart`, skill en femenino consistente
+  («regístrala»/«instalarla»), flujo citando AGENT.md (el README de skills
+  citaba un WORKFLOW.md inexistente y una carpeta docs/ retirada) y
+  procedencia apuntando a `skills-lock.json`.
+- **GUIA_DE_LA_APP**: «sin nube» (decía «sin servidores», que chocaba con
+  el modo Servidor autoalojado), «antes de romper la línea», precisión
+  real del Conversor 2/3/4/«Completo».
+- **Bitácora al día**: entradas AÑADIDAS de v25 y v29–v32 (el trabajo
+  existía en git pero no en PROGRESS.md), TASK-35 cerrada (su alcance
+  quedó absorbido por v23–v32), rotación ejecutada (hot ≤10 líneas,
+  CHANGELOG hot 3 versiones) y ortografía de entradas previas
+  (APROBADOS, redirigidas, reverificada, CalculaYa).
+- **LICENSE**: «PROHIBICIONES EXPRESAS» (decía «EXPRESSAS», portugués) y
+  concordancia «incluidos».
+- Versión 1.18.0-beta+56 · visible 33.
+
+## v32 — GUI del dueño: soltar las esquinas
+
+Ciclo de GUI sobre el gate visual web 390×844 (orden del dueño: franja
+vacía, títulos solos, Cachea bien ubicada, sin lupa en Inicio, iconos
+grandes y centrados, Sala de nuevo, Ajustes refactor). Registro detallado
+en `HALLAZGOS_v32.md`.
+
+- **Barra pegadiza SIN franja vacía** (G-1): `VeStickyBar` abraza a la
+  barra de tabs — ~20 px de papel muerto eliminados en Lista/Productos/
+  Historial.
+- **Texto jamás microscópico** (G-2): `VeRow.sub` se envuelve en varias
+  líneas a 13.5 px reales (adiós FittedBox que encogía los modos de Sala).
+- **Títulos SOLOS** (G-3): Lista y Ajustes sin botones al lado del título;
+  Historial vive en su fila de entrada gemela de Sala en vivo.
+- **Modo Cachea BIEN UBICADO** (G-4): fila delineada a todo lo ancho bajo
+  el total — icono, título, explicación, chevron; ya no una píldora suelta.
+- **Header de Inicio SIN lupa** (G-5): avisos · tema · ajustes a 40/18,
+  centrados contra el saludo.
+- **Iconos que se ven** (G-6): `VeIconBtn` 36/17 por defecto; Escáner
+  (40/18), Atrás de PushScreen (40/20), Tasas (40/18), orden de divisas,
+  acciones de cuenta.
+- **Sala separada y centrada** (G-7): código de invitación centrado (mismo
+  eje que el QR) y puertas «Unirme/Escanear» gemelas.
+- **Ajustes refactor completo** (G-8): un encabezado solo por sección con
+  hint, filas planas del kit, switches Material → VeToggle, sliders con
+  rótulo completo, zona de peligro sin caja, «Acerca de» en VeGroup.
+  Lógica H-43 intacta.
+- Verificación: analyze 0 · **380/380 tests** · gate visual verde.
+
+## v31 — Revisión integral + exportación PDF/imágenes profesional + solo APKs
+
+Ciclo de revisión ordenado por el dueño («verifica todo desde la Fase 0,
+corrige, mejora PDF/imágenes, builds solo APK, documenta»). Registro
+detallado en `HALLAZGOS_v31.md`. Incluye la **recuperación de v29/v30**,
+cuyo código se perdió con el sandbox y nunca llegó al remoto.
+
+- **v29/v30 RECUPERADOS**: la punta de la rama estaba en v28; las Partes
+  3, 4 y 5 se reimplementaron desde su especificación con la suite como
+  gate (332 → 380 tests verdes). Detalle por hallazgo en
+  `HALLAZGOS_v31.md` (los `HALLAZGOS_v29/v30` originales se perdieron con
+  el sandbox; su especificación quedó reconstruida ahí).
+- **Exportación PDF/imágenes reconstruida** (`constancia_pdf.dart` +
+  `VePdfFonts` + `pdfFormat`): fuentes de marca Inter/SpaceGrotesk
+  embebidas (degradación honesta a Helvetica), encabezado de marca y pie
+  con «Página n» en TODAS las hojas, márgenes uniformes 44 pt, tabla con
+  cabecera repetida al saltar de página, y manejo de errores en tres
+  capas (generación / share / imprimir) con mensajes en cristiano.
+- **FIX CRÍTICO**: el PDF de la constancia estaba ROTO en producción —
+  `Row(crossAxisAlignment: stretch)` dentro de `MultiPage` mide altura
+  infinita y mataba `doc.save()`. Regresión cubierta por test.
+- **Convención única de rasterizado**: todo PNG compartible se compone a
+  360 px lógicos (tipografía real de la app) y se rasteriza ×3 → 1080 px.
+  Tarjetas de marca recompuestas (antes: 1080 lógicos con texto diminuto);
+  constancia a 4:5 EXACTO 1080×1350 con lienzo fijo; dimensiones medidas
+  del IHDR del PNG real en tests.
+- **UNA tubería de render** (`renderSharePng` → `renderOffstagePng`):
+  boundary a prueba de keys compuestas, espera de frames acotada y
+  overlay siempre retirado. `sharePdf` con MIME de documento.
+- **Builds SOLO APK**: job AAB retirado del CI — 1 universal +
+  arm64-v8a/armeabi-v7a/x86_64; paquete, LEEME, checksums y Release sin
+  ningún binario no instalable.
+- Tareas programadas revisadas (sin cambios necesarios para ValoraVE);
+  versión 1.18.0-beta+54 · visible 31.
+
 ## v29 — Parte 3 (Conversor) y Parte 4 (Lista) del dueño *(recuperado)*
 
 Reconstruido en v31 tras perderse el ciclo original. Conversor: título
@@ -142,188 +306,3 @@ inversa: unzip de assets, strings del AOT y revisión de los 27 PNG de
   servidor no está instalado en el sandbox.
 - Gates: analyze 0 · **322/322** tests (más 2 capturas visuales del gate) ·
   auditoría de prohibiciones VERDE.
-
-## v27 — GUI/UX reconstruida: Inicio de verdad, hub «Más», Ajustes en capas y precisión CalculaYa (orden del dueño)
-
-Encargo: «reconstruir las GUI/UX de la app móvil de la forma más completa
-posible, mantener el contexto, usar impeccable y humanizer, quitar ETH,
-usar los decimales de CalculaYa (REA), copiar su sistema de cuentas y
-facilitar el acceso a los módulos». Metodología EGM: lectura de evidencia
-del repo (v19–v26), auditoría doble pez→elefante (UX/visual + datos/
-textos) y gate visual con capturas reales a 390×844.
-
-- **Inicio de verdad (v27)**: una sola cifra protagonista (tasa activa +
-  fuente + frescura + chispa real de 14 días), cuatro acciones de uso
-  diario (Convertir · Lista · Precios · Cuentas), «Tu mes» con la cifra
-  gastada y su presupuesto, y «Actividad reciente». Se retiran del Inicio
-  el acordeón «Todo lo demás», la tabla de cotización, las divisas del
-  foco, las alertas, las tiendas, los registros, las herramientas, el
-  bloque «Libro» y la tarjeta de App Widgets. Nada se pierde: la
-  cotización completa vive en **Tasas**, las herramientas en **Más**, los
-  widgets en **Ajustes → General**, las alertas en **Productos** y las
-  tiendas en **Historial/Análisis**.
-- **Navegación lógica (5 pestañas)**: Inicio · Conversor · Lista ·
-  Análisis · **Más**. «Más» es un hub con buscador local que reúne
-  Productos, Historial, Tickets, Sala Viva, Cuentas, Ajustes,
-  Actualizaciones y Privacidad. Las rutas sin pestaña propia marcan
-  «Más» en la barra; el sidebar de escritorio conserva Productos en
-  «Libro». Paleta ⌘K y tour actualizados a las cinco pestañas.
-- **Ajustes reconstruido**: hub con seis grupos y el valor actual a la
-  vista; cada grupo abre su pantalla (General · Tasas · Cuentas ·
-  Apariencia · Datos y acerca de). General reúne país, **decimales
-  2/3/4**, modo sin red, intervalo y widgets; Tasas reúne fuentes,
-  manuales, tasas propias, alertas y diagnóstico; Cuentas es la pantalla
-  de cobro; Datos reúne respaldo, registros, actualizaciones, tutorial y
-  legal. Se acabó la lista interminable con secciones escondidas al final.
-- **Precisión decimal (REA CalculaYa)**: ajuste persistido 2/3/4
-  decimales (`Settings.precision`), aplicado a la tasa protagonista, a
-  las filas de Tasas y al resultado del conversor; `fmtRatePrecise` y
-  `fmtMoneyPrecise` con tests. La API de CalculaYa publica 4 decimales;
-  el usuario elige cuántos ver sin perder la cifra exacta.
-- **Cuentas de cobro (sistema CalculaYa)**: cada cuenta tiene alias
-  («Cuenta principal»), banco, tipo, número, CI, teléfono y una estrella
-  de **cuenta principal**; el Conversor abre el Pago Móvil con esa cuenta
-  por defecto. Se añaden insignias originales por banco (27 monogramas
-  sobre el color de marca, pintadas en Flutter) — no logos de terceros —
-  con fallback de monograma. Borrar la principal promueve a la siguiente.
-- **ETH retirado**: fuera del enum `Currency`, de las fuentes, del tema,
-  del painter de banderas, del welcome (rejilla 4+3) y de las pruebas.
-  Quedan 7 divisas: VES · USD · EUR · COP · BRL · MXN · USDT.
-- **Textos humanizados**: Inicio, navegación, Ajustes, Cuentas, Tasas,
-  Más, avisos y mensajes de cobro; menos párrafos, cero guiones largos en
-  la UI y una idea por línea. Se conserva el español venezolano y el
-  vocabulario local.
-- **APIs al servicio de la pantalla**: Tasas muestra qué proveedores
-  responden y cuáles no (`providers`/`degraded` del tablero); Ajustes
-  mantiene diagnóstico por región, GitHub Releases, biometría, SSE,
-  respaldo JSON y registros locales. Sin cifras inventadas.
-- Gates: analyze 0 · **322/322** tests (nuevos: precisión, cuentas
-  principales/alias, insignias, hub, tasas y navegación) · auditoría de
-  prohibiciones VERDE · gate visual 9 capturas a 390×844 (Inicio, Tasas,
-  Más, Ajustes, General, Cuentas, Datos y shell).
-
-## v26 — dispositivos nuevos: vertical y horizontal + noche limpia (orden del dueño)
-
-«Configura todo para vertical y horizontal en los móviles nuevos
-(plegables), quita la cinta del Inicio y sus configuraciones, que no se
-interrumpe la noche ni los botones de navegación de Android, arregla el
-área blanca sobre el teclado, y quita textos pequeños que el usuario ya
-sabe (el día)». Evaluación del aplanado v25 pedido por el dueño: lo
-esencial SIGUE TODO (grupos USD/EUR de la Cotización, TUS TASAS con
-brecha, hints de sección, stats de tiendas, GASTO ACUMULADO, pie del
-Historial, Libro al pie) — nada faltaba; lo que salió fue ruido.
-
-- **Responsivo de verdad (móvil girado · plegable · tablet ·
-  escritorio)**: orientación desbloqueada (portraitUp + landscapeLeft/Right;
-  sin portraitDown por la cámara) y shell adaptativo por AMBOS
-  ejes: en un móvil girado (alto útil < 500 px) la barra de pestañas se
-  conserva — el sidebar de 224 px se comería el paisaje —; el sidebar es
-  para pantallas holgadas (≥ 700 px de ancho Y alto ≥ 500: tablets,
-  plegables abiertos, escritorio). El SafeArea del shell en modo ancho
-  consume el inset inferior: en un móvil girado la barra de gestos queda
-  DEBAJO del contenido, no encima.
-- **Conversor a DOS PANELES en horizontal**: LayoutBuilder decide con el
-  espacio real (el sidebar ya descontó sus px) — si el lienzo es más
-  ancho que alto (≥ 560 px), cifras/fichas/secciones a la izquierda
-  (scroll) y acciones + VeKeypad como PANEL fijo a la derecha (340 px;
-  scrollea solo en paisajes comprimidos). En VERTICAL el patrón
-  calculadora v24.1a queda INTACTO (piso fijo permanente — cerrado). El
-  pad funciona igual en su panel: teclas → campo activo.
-- **No se interrumpe la noche + fin del «área blanca sobre el
-  teclado»**: el fondo de la ventana Android pasa de blanco heredado a
-  los colores EXACTOS del tema (values: #FAFAFA papel · values-night:
-  #08080A grafito) — al abrir el teclado y redimensionarse la vista, la
-  franja expuesta pinta la MISMA noche, no blanco puro. Edge-to-edge
-  (SystemUiMode.edgeToEdge): el papel pinta detrás de la barra de estado
-  y de la barra de navegación, sin franjas ajenas al tema; splash
-  alineado al papel/grafito exactos; corte de pantalla shortEdges
-  (notch y plegables también en horizontal).
-- **La cinta del Inicio SE RETIRA con todo su árbol** (no aportaba: las
-  tasas ya viven en la sección Cotización): fuera el RateTicker del
-  shell, fuera la sección «Personalización» de Ajustes (modo/tamaño/
-  velocidad) y fuera los campos tickerMode/tickerSize/tickerSpeed del
-  modelo. Los respaldos viejos que traigan esas claves cargan igual
-  (fromJson ignora lo extinto) — verificado por test de round-trip.
-- **El día ya lo sabe el usuario**: la línea «lun 24 nov · 14:30» sale
-  del héroe del Inicio (el reloj del sistema vive en la barra de
-  estado); el papel arranca con las acciones de cabecera a la derecha y
-  el saludo como titular, ahora a 24 px Space Grotesk.
-- Tests: **315/315** (nuevos: horizontal con pad-panel a la derecha y
-  teclas funcionando, cinta + configuración ausentes en Ajustes, fecha
-  fuera con saludo titular; reescrito el de fecha v19) · analyze 0 ·
-  auditoría de prohibiciones VERDE · web rebuilt y verificado en vivo a
-  390×844 y 844×390.
-
-## v24.1 — patrón calculadora cerrado + deep link web + pulido de posicionamiento (orden del dueño)
-
-Captura → corrección → recaptura sobre la v24.0d, con el encargo directo:
-«el conversor debe ser como tipo calculadora… si yo subo todo sube… hay
-elementos mal ubicados».
-
-- **Conversor = calculadora de verdad**: los dos campos de monto son de
-  SOLO LECTURA (`MoneyField.readOnly`) — el teclado del sistema JAMÁS
-  aparece (en el teléfono el IME comprimía todo el layout: «si yo subo,
-  todo sube»). La única vía de entrada es el VeKeypad, como una
-  calculadora; tocar un campo cambia el lado ACTIVO (símbolo de divisa en
-  tinta plena + cursor visible) y tocar el lado INACTIVO abre una entrada
-  NUEVA (no concatena sobre el valor pasivo).
-- **El pad es PISO FIJO permanente**: fuera el toggle «ocultar teclado» y
-  el AnimatedSize — el VeKeypad vive SIEMPRE abajo, SIEMPRE en el mismo
-  lugar; lo único que sube o baja es el contenido de arriba. El toggle ya
-  no tiene sentido: sin pad no habría vía de entrada.
-- **Deep link web arreglado (bug real desde v20.3)**: abrir/recargar
-  /conversor, /ajustes o /historial CAÍA EN INICIO. Diagnóstico con probes
-  de consola (boot → router → redirect): el histórico por defecto (hash)
-  reescribe la URL (/conversor → '/') durante el arranque del motor, antes
-  de que el router exista — Uri.base y defaultRouteName ya llegan tarde.
-  Fix: la ruta de entrada se CAPTURA en main() (primer renglón, `Uri.base`
-  todavía prístino), el router arranca con ella explícita +
-  `overridePlatformDefaultLocation` y el history.state de la sesión previa
-  se limpia en web/index.html. Verificado en vivo: /conversor /ajustes
-  /historial /analisis abren directo.
-- **Canal web que sirve builds frescos**: el preview server mandaba
-  `main.dart.js` con `max-age=3600` — tras cada rebuild los usuarios
-  navegaban hasta 1 h sobre el build VIEJO (y la auditoría con VLM leía
-  código desactualizado). Ahora `Cache-Control: no-cache` para todo
-  (main.dart.js no está fingerprinteado).
-- **Eje X del gráfico de Análisis con 4 anclas exactas**: los múltiplos de
-  intervalo de fl_chart no calzan con los extremos y fabricaban solapes al
-  borde («19/11 24/11» pegados). `baselineX: minX` ancla la rejilla de
-  títulos en las 4 anclas + filtro de anclas + `SideTitleFitInsideData`
-  (los de borde se meten dentro). Verificado en vivo: 09/10 · 24/10 ·
-  08/11 · 24/11.
-- **Welcome equilibrado**: el Wrap de divisas dejaba a ETH sola en una
-  segunda fila (7+1) — ahora rejilla 4+4 (VES USD EUR COP / BRL MXN USDT
-  ETH), un elemento mal ubicado a la vista.
-- **Inicio**: las barras de «Últimos 7 días» pasan de tinta fg (vigas
-  negras) al verde de marca con ancho adaptativo (18 px con 2-3 datos) y
-  esquinas 6; la chispa del héroe se muestra desde 3 puntos (con 2 era un
-  guion plano flotante).
-- **Test del conversor reescrito al patrón calculadora** (tap al campo +
-  teclas del pad, no enterText) y goldens regenerados (conversor, inicio
-  móvil y desktop).
-
-## 1.16.0-beta+49 · v24.0d — polish impeccable + gate visual al día (iconos con tinta, tooltips de marca, techo fiel)
-
-Vuelta de polish sobre el Material 3 nuevo con auditoría visual VLM de las
-6 capturas + zoom de evidencia (la metodología de v23.3):
-
-- **Iconos de botón con la tinta del texto (fix REAL de la auditoría)**: el
-  icono `leading` de VeBtn/VeIconBtn caía al negro del IconTheme de la app
-  y DESAPARECÍA sobre el botón primario (el «+» de Agregar producto era
-  casi invisible — el zoom lo confirmó). `IconTheme.merge` con la tinta
-  del texto, como la era shadcn.
-- **Tooltips de tinta invertida** en AppTheme (la piel de shadcn, en
-  Material puro): claro = tinta #09090B con texto blanco; oscuro =
-  superficie accent con texto claro; 450 ms de espera.
-- **Techo del sheet fiel al notch** (v24.0b): el 88 % se resuelve con el
-  MediaQuery del contexto que ABRE — el bottom sheet de useSafeArea exponía
-  padding cero y el techo se inflaba; el test del notch lo guarda.
-- **Gate visual regenerado** (6 capturas, Material 3 + fl_chart) y
-  auditado: 1 defecto real (el icono, corregido arriba); lecturas falsas
-  documentadas con zoom y medición (el sparkline mide SU caja exacta de
-  200 px; el ticker corta al borde porque es marquee; LIBRO vive bajo la
-  barra al hacer scroll; el sidebar muestra 2 decimales por diseño
-  compacto).
-
-Gates: analyze 0 · 313/313 · auditoría VERDE · visual gate 6/6.
