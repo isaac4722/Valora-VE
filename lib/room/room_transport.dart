@@ -363,7 +363,7 @@ class RoomProtocol {
 
   /// ¿Es un código válido? EXACTAMENTE 8 caracteres de A-Z o 0-9.
   static bool isValidCode(String code) =>
-      RegExp('^[A-Z0-9]{${codeLength}}\$').hasMatch(code);
+      RegExp('^[A-Z0-9]{$codeLength}\$').hasMatch(code);
 
   /// Nombre limpio ≤24 (cleanName del servidor).
   static String cleanName(String raw) {

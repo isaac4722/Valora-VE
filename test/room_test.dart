@@ -577,22 +577,31 @@ void main() {
 
   /// ─── v19.8 · PIN de emojis + QR deep link ────────────────────────────────
   group('Sala · PIN de emojis (v19.8)', () {
-    test('generatePinEmoji: 4 emojis de la paleta, sin repetir', () {
+    test('generatePinEmoji: 3 o 4 emojis de la paleta, sin repetir (v39)', () {
       var seed = 7;
-      final pin = generatePinEmoji((max) {
+      int rnd(int max) {
         seed = (seed * 1103515245 + 12345) % 2147483648;
         return seed % max;
-      });
-      expect(pin.characters.length, 4);
-      expect(isValidPin(pin), isTrue);
+      }
+
+      final pin4 = generatePinEmoji(nextInt: rnd);
+      expect(pin4.characters.length, 4);
+      expect(isValidPin(pin4), isTrue);
       // Sin repetir: el generador saca de la polla sin devolver.
-      expect(pin.characters.toSet().length, 4);
+      expect(pin4.characters.toSet().length, 4);
+
+      final pin3 = generatePinEmoji(length: 3, nextInt: rnd);
+      expect(pin3.characters.length, 3);
+      expect(isValidPin(pin3), isTrue);
+      expect(pin3.characters.toSet().length, 3);
     });
 
-    test('isValidPin: 4 de la paleta y exactamente 4', () {
+    test('isValidPin: 3 o 4 de la paleta, nada más (v39)', () {
       expect(isValidPin('🍎🍌🌵🐳'), isTrue);
+      expect(isValidPin('🍎🍌🌵'), isTrue); // 3 también vale (v39)
       expect(isValidPin('🍎🍎🌵🐳'), isTrue); // repetidos válidos si los marca
       expect(isValidPin('🍎🌵'), isFalse); // corto
+      expect(isValidPin('🍎🍌🌵'), isTrue);
       expect(isValidPin('🍎🍌🌵🐳⚡'), isFalse); // largo
       expect(isValidPin('abc🌵🐳⚡'), isFalse); // fuera de la paleta
       expect(isValidPin(''), isFalse);

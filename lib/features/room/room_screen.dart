@@ -530,6 +530,35 @@ class _FlujoCrearState extends ConsumerState<_FlujoCrear> {
   /// en blanco siempre. Se resetea al vaciar el campo.
   bool _scanKicked = false;
 
+  // ── PIN de emojis (v39): el anfitrión elige LONGITUD (3 o 4) y MODO
+  // (aleatorio o manual). _manualPin construye el string del modo manual.
+  int _pinLen = kPinMaxLength;
+  bool _pinManual = false;
+  String _manualPin = '';
+
+  /// Genera/renueva el PIN respetando la longitud elegida.
+  void _regenPin() {
+    final room = widget.room;
+    room.setPin(generatePinEmoji(length: _pinLen));
+    _manualPin = '';
+  }
+
+  /// Cambia la longitud: regenera (aleatorio) o pisa lo manual.
+  void _setPinLen(int len) {
+    setState(() {
+      _pinLen = len;
+      _manualPin = '';
+      if (widget.room.hasPin && !_pinManual) _regenPin();
+    });
+  }
+
+  /// Modo manual: cuando el string marcado completa la longitud, fija el
+  /// PIN del controlador (los invitados lo validan al unirse).
+  void _onManualPin(String v) {
+    setState(() => _manualPin = v);
+    if (v.characters.length == _pinLen) widget.room.setPin(v);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -612,26 +641,127 @@ class _FlujoCrearState extends ConsumerState<_FlujoCrear> {
             onChanged: room.setPublic,
           ),
           const SizedBox(height: 10),
-          // ── PIN de emojis (v19.8 · orden del dueño): el candado de la
-          // puerta — nadie se une por azar sin los 4 emojis.
+          // ── PIN de emojis (v19.8 · v39): verificación 2FA OPCIONAL —
+          // el candado de la puerta. El anfitrión elige longitud (3 o 4)
+          // y generación (aleatoria o manual).
           _ToggleRow(
-            label: 'Pedir PIN de emojis',
-            sub: 'Quien se une marca los 4 emojis que le muestres',
+            label: 'Pedir PIN de emojis (opcional)',
+            sub: 'Quien se une marca los emojis que le muestres en persona',
             value: room.hasPin,
-            onChanged: (v) => room.setPin(
-              v
-                  ? (room.pinEmoji.isNotEmpty
+            onChanged: (v) {
+              setState(() {
+                _manualPin = '';
+                if (v) {
+                  room.setPin(
+                    isValidPin(room.pinEmoji)
                         ? room.pinEmoji
-                        : generatePinEmoji())
-                  : '',
-            ),
+                        : generatePinEmoji(length: _pinLen),
+                  );
+                } else {
+                  room.setPin('');
+                }
+              });
+            },
           ),
           if (room.hasPin) ...[
             const SizedBox(height: 10),
-            PinShowCard(
-              pin: room.pinEmoji,
-              onRegenerate: () => room.setPin(generatePinEmoji()),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'LONGITUD',
+                        style: VeText.labelCaps(
+                          11,
+                          color: scheme.mutedForeground,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final n in const [3, 4])
+                            VeChip(
+                              active: _pinLen == n,
+                              onTap: () => _setPinLen(n),
+                              child: Text('$n emojis'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'GENERACIÓN',
+                        style: VeText.labelCaps(
+                          11,
+                          color: scheme.mutedForeground,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          VeChip(
+                            active: !_pinManual,
+                            onTap: () {
+                              setState(() => _pinManual = false);
+                              _regenPin();
+                            },
+                            child: const Text('Aleatorio'),
+                          ),
+                          VeChip(
+                            active: _pinManual,
+                            onTap: () => setState(() {
+                              _pinManual = true;
+                              _manualPin = '';
+                            }),
+                            child: const Text('Elegir yo'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            if (_pinManual) ...[
+              PinPickPad(
+                length: _pinLen,
+                entered: _manualPin,
+                onChanged: _onManualPin,
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _manualPin.characters.length < _pinLen
+                          ? 'Marca ${_pinLen - _manualPin.characters.length} '
+                                '${_pinLen - _manualPin.characters.length == 1 ? 'emoji' : 'emojis'} más'
+                          : 'PIN listo: muéstralo en persona a quien invites.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        height: 1.4,
+                        color: scheme.mutedForeground,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else
+              PinShowCard(
+                pin: room.pinEmoji,
+                onRegenerate: _regenPin,
+              ),
           ],
           const SizedBox(height: 12),
           VeBtn(

@@ -134,7 +134,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
       !_connecting &&
       _nameCtrl.text.trim().isNotEmpty &&
       _word.length == RoomProtocol.codeLength &&
-      (!_askPin || _pin.characters.length == kPinLength);
+      (!_askPin || isValidPin(_pin)); // 3 o 4 emojis (v39)
 
   /// Paso vivo (como el prototipo): 1 conexión · 2 nombre · 3 código.
   /// El código cuenta cuando el invitado lo escribió (nace vacío).
@@ -415,8 +415,8 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
           enabled: _canTry,
           onPressed: _canTry ? _connect : null,
           child: Text(
-            _askPin && _pin.characters.length < kPinLength
-                ? 'Marca el PIN (${_pin.characters.length}/$kPinLength)'
+            _askPin && !isValidPin(_pin)
+                ? 'Marca el PIN (3 o 4 emojis)'
                 : 'Unirme por ${room.modeLabel}',
           ),
         ),
