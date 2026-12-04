@@ -171,8 +171,6 @@ class RateSource {
     this.category = SourceCategory.official,
   });
 
-  /// Etiqueta natural de las aristas EUR («EUR Oficial a Bs»…).
-  String get edgeName => currency == Currency.eur ? 'EUR $label' : label;
 
   /// Nombre corto sin la dirección ambigua («Oficial a Bs» → «Oficial»,
   /// «a COP» → «COP»). v36 (F6): la dirección se escribe aparte con los
@@ -628,29 +626,3 @@ class RateContext {
     return out;
   }
 }
-
-/// Montos rápidos por divisa (chips del conversor, §1.10 QUICK_AMOUNTS).
-const Map<Currency, List<double>> quickAmounts = {
-  Currency.usd: [1, 5, 10, 20, 50, 100],
-  Currency.ves: [10, 50, 100, 500, 1000, 5000],
-  Currency.cop: [5000, 10000, 20000, 50000, 100000, 200000],
-  Currency.eur: [1, 5, 10, 20, 50, 100],
-  Currency.brl: [5, 10, 20, 50, 100, 200],
-  Currency.mxn: [20, 50, 100, 200, 500, 1000],
-  Currency.usdt: [10, 50, 100, 500, 1000, 5000],
-};
-
-/// Ajustes rápidos del monto del conversor.
-const List<({String label, double Function(double) apply})> quickAdjustments = [
-  // v18.0 (orden del dueño): ±10 % primero, ±100 después — los porcentuales
-  // son los ajustes de uso diario en el conversor.
-  (label: '+10 %', apply: _pct10),
-  (label: '−10 %', apply: _pct10down),
-  (label: '+100', apply: _plus100),
-  (label: '−100', apply: _minus100),
-];
-
-double _plus100(double v) => v + 100;
-double _minus100(double v) => v - 100;
-double _pct10(double v) => v * 1.10;
-double _pct10down(double v) => v / 1.10;
