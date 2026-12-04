@@ -14,6 +14,8 @@
 
 library;
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -51,8 +53,9 @@ String generatePinEmoji({
   int Function(int max)? nextInt,
 }) {
   assert(length >= kPinMinLength && length <= kPinMaxLength);
-  final rnd =
-      nextInt ?? (int max) => DateTime.now().microsecondsSinceEpoch % max;
+  // v40 (COD-10): RNG SEGURO por defecto — el de reloj era predecible (y en
+  // web, con precisión de milisegundos, elegía siempre el mismo emoji).
+  final rnd = nextInt ?? (int max) => Random.secure().nextInt(max);
   final pool = [...kPinEmojis];
   final out = <String>[];
   for (var i = 0; i < length; i++) {

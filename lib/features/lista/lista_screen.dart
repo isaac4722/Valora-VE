@@ -246,13 +246,18 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   }
 
   void _addItem(AppStore store) {
+    // v40 (COD-13): el visualizador no muta — la UI lo dice aquí.
+    if (_roomViewOnly) {
+      _warnViewer(context);
+      return;
+    }
     final name = _nameCtrl.text.trim();
     final price = parseLocaleNum(_priceCtrl.text) ?? 0;
     final qty = int.tryParse(_qtyCtrl.text) ?? 1;
     if (name.isEmpty || price <= 0) {
       showToast(
         context,
-        'Escribe nombre y precio válidos',
+        'Escribe nombre y precio válidos (> 0)',
         kind: ToastKind.warn,
       );
       return;
@@ -286,11 +291,29 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     }
   }
 
+  /// v40 (COD-13): visualizador en sala conectada — la UI no deja mutar
+  /// (antes el gate vivía solo en _emit: el cambio se aplicaba local, no
+  /// salía nunca y el próximo evento remoto lo pisaba: trabajo perdido).
+  bool get _roomViewOnly {
+    final room = ref.read(roomControllerProvider);
+    return room.connected && room.isViewer;
+  }
+
+  /// v40 (COD-13): el aviso del visualizador (una sola redacción).
+  void _warnViewer(BuildContext context) => showToast(
+        context,
+        'Eres visualizador: puedes VER la lista, pero no modificarla',
+        kind: ToastKind.warn,
+      );
+
   @override
   Widget build(BuildContext context) {
     final store = ref.watch(appStoreProvider);
     final scheme = Theme.of(context).colorScheme;
     final room = ref.watch(roomControllerProvider);
+    // v40 (COD-13): visualizador en sala — la fila entera avisa en vez de
+    // mutar en silencio.
+    final viewOnly = room.connected && room.isViewer;
     final ctx = store.contextOf(module: RateModule.calculator);
     final calcCur = CurrencyX.from(store.settings.calcCurrency);
     final totals = cartTotals(store.cart, ctx);
@@ -475,6 +498,34 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   VeEyebrow(child: const Text('AGREGAR PRODUCTO')),
+                  // v40 (COD-13): el visualizador VE la lista — el aviso
+                  // ocupa el puesto de la captura.
+                  if (viewOnly)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.eye,
+                            size: 13,
+                            color: context.ve.colorScheme.mutedForeground,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Eres visualizador: puedes VER la lista, pero '
+                              'no modificarla.',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11.5,
+                                height: 1.35,
+                                color: context.ve.colorScheme.mutedForeground,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   // v39 (orden del dueño): UN SOLO punto de entrada — la
                   // alta rápida por nombre se RETIRA (input redundante):
                   // quien busca el libro usa «Elegir de mis productos» o el
@@ -509,6 +560,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                 controller: _nameCtrl,
                                 placeholder: 'Producto',
                                 semantic: 'Nombre del producto',
+                                // v40 (COD-11): el circuito «escribiendo…»
+                                // nace aquí (el controlador hace throttle).
+                                onChanged: (_) => ref
+                                    .read(roomControllerProvider)
+                                    .sendTyping(),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -641,7 +697,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 right: VeBtn(
                   variant: VeBtnVariant.ghost,
                   size: VeBtnSize.sm,
-                  onPressed: () => store.clearCart(),
+                  onPressed: viewOnly ? null : () => store.clearCart(),
                   child: const Text('Vaciar'),
                 ),
                 child: const Text('EN LA LISTA'),
@@ -653,20 +709,28 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   _CartRow(
                     item: item,
                     ctx: ctx,
-                    onChecked: (v, by) => store.updateCartItem(
-                      item.id,
-                      item.copyWith(
-                        checked: v,
-                        checkedBy: v ? (by ?? '') : null,
-                        clearCheckedBy: !v,
-                      ),
-                    ),
-                    onQty: (q) => store.updateCartItem(
-                      item.id,
-                      item.copyWith(quantity: q.clamp(1, 999)),
-                    ),
-                    onRemove: () => store.removeFromCart(item.id),
-                    onEdit: () => _editCartItem(store, item),
+                    onChecked: (v, by) => viewOnly // v40 (COD-13)
+                        ? _warnViewer(context)
+                        : store.updateCartItem(
+                            item.id,
+                            item.copyWith(
+                              checked: v,
+                              checkedBy: v ? (by ?? '') : null,
+                              clearCheckedBy: !v,
+                            ),
+                          ),
+                    onQty: (q) => viewOnly // v40 (COD-13)
+                        ? _warnViewer(context)
+                        : store.updateCartItem(
+                            item.id,
+                            item.copyWith(quantity: q.clamp(1, 999)),
+                          ),
+                    onRemove: () => viewOnly // v40 (COD-13)
+                        ? _warnViewer(context)
+                        : store.removeFromCart(item.id),
+                    onEdit: () => viewOnly // v40 (COD-13)
+                        ? _warnViewer(context)
+                        : _editCartItem(store, item),
                   ),
               ],
             ),

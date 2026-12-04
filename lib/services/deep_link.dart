@@ -1,10 +1,13 @@
 /// ─── Deep link de la Sala (v19.8 · orden del dueño) ─────────────────────────
-/// El QR de una sala es un enlace `valorave://sala?c=CODE&m=MODE&p=0|1`.
-/// Escaneado con la CÁMARA del teléfono (cualquier app de escáner), el
-/// sistema ofrece abrir ValoraVE: la app arranca, el servicio recibe el
-/// enlace (inicial o en caliente), lo parsea a [SalaInvite] y navega al
-/// lobby de la Sala, que abre la hoja de unirse (modo · nombre · PIN) y
-/// conecta si la sala sigue activa.
+/// El QR de una sala es un enlace `valorave://sala?r=ROOMID&n=NAME&h=HOST&
+/// m=MODE&p=0|1` (formato v36/F12): lleva la identidad PÚBLICA de la sala
+/// (roomId), NUNCA el código — el código es un secreto que el invitado
+/// escribe a mano en las 8 celdas. Escaneado con la CÁMARA del teléfono
+/// (cualquier app de escáner), el sistema ofrece abrir ValoraVE: la app
+/// arranca, el servicio recibe el enlace (inicial o en caliente), lo
+/// parsea a [SalaInvite] y navega al lobby de la Sala, que abre la hoja
+/// de unirse (modo · nombre · código · PIN) y conecta si la sala sigue
+/// activa.
 ///
 /// Transporte: MethodChannel `valorave/deeplink` contra MainActivity.kt
 /// (initialIntent + onNewIntent). En web/tests el canal no existe y todo

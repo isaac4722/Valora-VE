@@ -31,9 +31,6 @@ const kBoxOutbox = 'valorave.outbox';
 /// Clave del snapshot único de estado (spec web: preciove-store).
 const _kDataKey = 'store';
 
-/// PRODUCTO semilla para tests/primera carga (no cifras de mercado).
-const kSeedBoardNote = 'Sin red: pega tu tasa manual en Ajustes.';
-
 /// Store observable con todas las acciones del web §2.
 class AppStore extends ChangeNotifier {
   AppData _data = const AppData();

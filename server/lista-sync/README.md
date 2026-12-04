@@ -1,8 +1,11 @@
-# lista-sync · sala de compras en vivo (ValoraVE)
+# lista-sync · relay de la Sala en vivo (ValoraVE)
 
-Mini servicio **Socket.io** del protocolo `lista-sync` (MVP-CRUD.md §6):
-salas efímeras en memoria para compartir la lista de compras en tiempo
-real. Sin persistencia, sin cuentas: sala vacía → GC inmediato.
+Mini servicio **Socket.io** del transporte «Servidor» de la Sala en vivo
+(MVP-CRUD.md §4.10/§6). **v40: RELAY PURO sin estado** — el protocolo
+(lista, roles, presencia, continuidad) lo corre el ANFITRIÓN en su
+teléfono, igual que en los otros tres transportes; este proceso solo
+agrupa sockets por sala y reenvía eventos. Sin persistencia, sin
+cuentas: sala vacía → GC inmediato.
 
 ## Ejecutar
 
@@ -12,29 +15,41 @@ npm install && npm start            # Node también funciona
 PORT=3030 bun run index.ts          # puerto fijo 3030 por defecto
 ```
 
-## Contrato
+## Contrato (v40 · espejo de `lib/room/room_transport.dart`)
 
 - `path: '/'` — NO cambiar (lo usa el proxy/gateway).
-- Código de sala: 6 caracteres de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`
-  (sin O/I, se confunden con 0/1).
-- Límites: 8 miembros · 120 ítems · 16 KB por payload.
-- Eventos cliente→servidor: `create_room{name}` · `join_room{code,name}` ·
-  `typing` · `item_add{item}` · `item_update{id,patch}` ·
-  `item_remove{id}` · `list_clear{}` · `list_replace{items}` ·
-  `leave_room` · `presence_ping` · `disconnect`.
-- Acks: `{type:'room_created',code,...}` · `{type:'room_joined',...}` ·
-  `{type:'ok'}` · `{type:'room_error',reason}` con razones `not_found`,
-  `room_full`, `too_large`, `bad_item`, `bad_update`, `bad_remove`,
-  `bad_items`, `list_full`, `not_in_room`.
-- Eventos servidor→todos (incluye el origen, eco idempotente):
-  `item_add` · `item_update{id,patch,byId}` · `item_remove{id,byId}` ·
-  `list_clear{byId}` · `list_replace{items,byId}` · `member_joined` ·
-  `member_left` · `presence{online[]}` · `typing{names}`.
-- Presencia: escáner cada 5 s, miembro obsoleto tras 35 s sin hablar;
-  emite `presence`/`typing` sólo cuando cambia la firma.
-- `item_update`: last-write-wins; `checkedBy:''` limpia la atribución.
+- Sala: claveada por su **identidad pública** (`roomId`, la del QR) e
+  indexada además por la **huella del código** (`codeHash` = SHA-256 del
+  código de 8). El código y el PIN **nunca** viajan al relay: dentro del
+  protocolo viajan como HMAC, extremo a extremo.
+- Código de sala: 8 caracteres alfanuméricos `A-Z` · `0-9` (v39), igual
+  en app y servidor.
+- Límites: 11 sockets por sala (anfitrión + 10 invitados, red de
+  seguridad — la autoridad del cupo es el anfitrión) · 16 KB por payload.
+- Cliente → servidor:
+  - anfitrión: `create_room {name, room: roomId, codeHash}` →
+    ack `{ok, id}` (o `{ok: false, reason: 'exists'}` si esa sala ya
+    está viva: nunca se pisa);
+  - invitado: `join_room {name, room: roomId}` (QR/deep link) o
+    `join_room {name, codeHash}` (código a mano) → ack `{ok, id}` o
+    `{ok: false, reason}` con `not_found` · `room_full` · `too_large` ·
+    `bad_room`;
+  - cualquiera: `room_event {type, ...payload}` → el relay lo reenvía a
+    LOS DEMÁS de la sala añadiendo `from: socketId` (sin eco al emisor);
+  - cualquiera: `room_event_to {to, type, ...payload}` → 1:1 al socket
+    `to`, solo si ambos viven en la misma sala;
+  - `leave_room` → sale de la sala.
+- Servidor → cliente: `room_event {type, ...payload, from}` — el resto
+  del protocolo (hello/welcome, items, miembros, roles, pulsos,
+  traspaso/relevo) viaja DENTRO de estos eventos y es asunto de los
+  teléfonos.
 
 La app Flutter se conecta con `socket_io_client` usando la URL que el
 usuario configura en Ajustes (transporte «Servidor»). El protocolo es
-idéntico en los tres transportes de la app (Servidor / Cerca / WiFi
-local): sólo cambia cómo viajan los bytes.
+idéntico en los **cuatro** transportes de la app (Servidor · Cerca ·
+WiFi local · Bluetooth): solo cambia cómo viajan los bytes.
+
+> Historial: hasta v39 este servidor era stateful (ítems y presencia
+> vivían aquí, diseño v13.3). La app de relay (v19+) y el servidor
+> hablaban dialectos distintos: el join moría en el `hello`. v40 unifica
+> — un solo protocolo, el del teléfono del anfitrión.

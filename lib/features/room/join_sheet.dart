@@ -90,6 +90,9 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
       name: _nameCtrl.text,
       code: _codeCtrl.text,
       ad: widget.ad,
+      // v40 (COD-1): la identidad pública del QR/deep link LLEGA al join —
+      // antes se descartaba y NINGÚN transporte encontraba la sala.
+      roomId: widget.invite?.roomId,
       pin: _pin,
     );
     if (!mounted) return;

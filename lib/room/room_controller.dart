@@ -55,9 +55,17 @@ class RoomController extends ChangeNotifier {
   /// PIN de 4 emojis que el anfitrión EXIGE a quien se une ('' = sin PIN).
   String _pinEmoji = '';
 
-  /// Invitación pendiente por deep link (QR escaneado con la cámara del
-  /// teléfono): la pantalla del lobby la toma al abrirse.
-  SalaInvite? pendingInvite;
+  /// v40 (COD-5): PIN con el que ESTE invitado entró — si la sala le pasa
+  /// por relevo, el candado sobrevive (paridad con el traspaso voluntario).
+  String _joinedPin = '';
+
+  /// v40 (COD-18): el controlador murió — nadie notifica después.
+  bool _disposed = false;
+
+  /// v40 (COD-11): throttle de «escribiendo…» (~1 evento/s) y el timer que
+  /// apaga la bandera del invitado si el anfitrión deja de difundir.
+  int _lastTypingSentMs = 0;
+  Timer? _typingClearTimer;
 
   /// Invitado: handshake hello→welcome en curso (null cuando no aplica).
   Completer<String?>? _welcome;
@@ -244,13 +252,6 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toma la invitación pendiente (deep link), si existe.
-  SalaInvite? consumePendingInvite() {
-    final inv = pendingInvite;
-    pendingInvite = null;
-    return inv;
-  }
-
   // ── Crear / Unirse (deterministas) ────────────────────────────────────────
 
   /// Crea la sala: el enlace arranca como ANFITRIÓN (rol explícito — nunca
@@ -276,6 +277,11 @@ class RoomController extends ChangeNotifier {
     // v36/F12: la identidad pública es un ID distinto del código. El
     // anuncio/QR lleva `_roomId`; el código solo se comparte de palabra.
     _roomId = RoomProtocol.newCode();
+    // v40 (COD-10): defensa en profundidad — identidad y credencial JAMÁS
+    // coinciden (el RNG ya es seguro, pero el invariant se blinda).
+    while (_roomId == _code) {
+      _roomId = RoomProtocol.newCode();
+    }
     _myPeerId = 'host';
     _myRole = 'host';
     _lastError = null;
@@ -297,9 +303,11 @@ class RoomController extends ChangeNotifier {
         isPublic: _isPublic,
       );
       // BT falla por stream (serverStart false → status error): se le da un
-      // instante para que llegue antes de declarar victoria.
+      // instante para que llegue antes de declarar victoria. v40 (COD-3):
+      // además del error explícito, SOLO hay victoria con el enlace VIVO —
+      // sin salas fantasma «En vivo» a las que nadie puede entrar.
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      if (_status == RoomStatus.error) {
+      if (_status != RoomStatus.connected) {
         final reason = _lastError ?? 'No se pudo crear la sala';
         await leave();
         return reason;
@@ -313,10 +321,8 @@ class RoomController extends ChangeNotifier {
     } catch (e) {
       await leave();
       VeLog.e('sala:crear', e);
-      _lastError = RoomProtocol.errorMessage(
-        e is Exception && '$e'.length < 40 ? '$e' : 'bt_connect',
-      );
-      // Mensaje humano si el Exception trae un reason conocido.
+      // Mensaje humano si el Exception trae un reason conocido (v40/COD-20:
+      // una sola asignación — la primera era código muerto).
       final raw = '$e'.replaceAll('Exception: ', '');
       _lastError = RoomProtocol.errorMessage(raw) == 'Error: $raw'
           ? 'No se pudo crear la sala: revisa Bluetooth/red'
@@ -326,13 +332,17 @@ class RoomController extends ChangeNotifier {
     }
   }
 
-  /// Se une a una sala por código (o a un anuncio del escaneo). Solo hay
-  /// éxito cuando el ANFITRIÓN contestó con `welcome` — sin salas fantasma.
+  /// Se une a una sala por código (o a un anuncio del escaneo / invitación
+  /// QR). Solo hay éxito cuando el ANFITRIÓN contestó con `welcome` — sin
+  /// salas fantasma. v40 (COD-1): [roomId] lleva la identidad pública de
+  /// la invitación (QR/deep link) hasta el dial — sin ella, NINGÚN
+  /// transporte podía resolver código→sala.
   Future<String?> join({
     required String name,
     required String code,
     RoomMode? mode,
     RoomAd? ad,
+    String? roomId,
     String pin = '',
   }) async {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
@@ -349,10 +359,12 @@ class RoomController extends ChangeNotifier {
     // v36/F12: el código es SOLO el que el invitado escribió. El anuncio
     // aporta la identidad pública (roomId), nunca la credencial.
     _code = c;
-    _roomId = ad?.roomId ?? '';
+    _roomId = ad?.roomId ??
+        (roomId != null && roomId.trim().isNotEmpty ? roomId.trim() : '');
     _roomName = ad?.roomName ?? '';
     _isPublic = true;
     _pinEmoji = '';
+    _joinedPin = pin; // v40 (COD-5): el candado viaja conmigo
     _myPeerId = '';
     _myRole = 'editor';
     _lastError = null;
@@ -491,6 +503,28 @@ class RoomController extends ChangeNotifier {
       case 'typing':
         if (_isHost && fromId.isNotEmpty) {
           _typingUntilMs[fromId] = _nowMs + _typingMs;
+          // v40 (COD-11): el anfitrión también VE quién escribe (Sala Viva).
+          final m = _members.where((x) => x.id == fromId).firstOrNull;
+          if (m != null && !m.typing) m.typing = true;
+        } else if (!_isHost) {
+          // v40 (COD-11): circuito cerrado — el anfitrión difunde quién
+          // escribe y los invitados lo ven en la Sala Viva.
+          final names = (ev.payload['names'] as List?) ?? const [];
+          for (final m in _members) {
+            m.typing = names.contains(m.name);
+          }
+          _typingClearTimer?.cancel();
+          _typingClearTimer = Timer(const Duration(seconds: 4), () {
+            _typingClearTimer = null;
+            var changed = false;
+            for (final m in _members) {
+              if (m.typing) {
+                m.typing = false;
+                changed = true;
+              }
+            }
+            if (changed && !_disposed) notifyListeners();
+          });
         }
 
       // ── Invitado: la sala existe ──
@@ -563,28 +597,87 @@ class RoomController extends ChangeNotifier {
           'item_remove' ||
           'list_clear' ||
           'list_replace':
-        _suppress = true;
-        _store.applyRemoteRoomEvent(ev.type, ev.payload);
-        _suppress = false;
-        // El anfitrión valida y retransmite al resto (rol de server).
+        // v40 (COD-7): el anfitrión es la autoridad — valida ANTES de
+        // aplicar y de retransmitir (un parche fuera de regla jamás entra
+        // al store ni se propaga). El invitado confía: ya pasó por el host.
         if (_isHost) {
-          if (ev.type == 'item_add') {
-            final item = RoomProtocol.sanitizeItem(
-              ev.payload['item'],
-              fromId.isNotEmpty ? fromId : 'host',
-            );
-            if (item == null) {
-              if (fromId.isNotEmpty) {
-                unawaited(
-                  _link?.sendTo(fromId, 'room_error', {'reason': 'bad_item'}),
-                );
+          final author = fromId.isNotEmpty ? fromId : 'host';
+          switch (ev.type) {
+            case 'item_add':
+              final item = RoomProtocol.sanitizeItem(
+                ev.payload['item'],
+                author,
+              );
+              if (item == null) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {'reason': 'bad_item'}),
+                  );
+                }
+                return;
               }
-              return;
-            }
-            _relay(ev.type, {'item': item, 'byId': fromId}, fromId);
-          } else {
-            _relay(ev.type, ev.payload, fromId);
+              _applyRemote(ev.type, {'item': item, 'byId': fromId});
+              _relay(ev.type, {'item': item, 'byId': fromId}, fromId);
+            case 'item_update':
+              final id = '${ev.payload['id'] ?? ''}';
+              final patch = RoomProtocol.sanitizePatch(ev.payload['patch']);
+              if (id.isEmpty || patch == null) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {
+                      'reason': 'bad_update',
+                    }),
+                  );
+                }
+                return;
+              }
+              _applyRemote(ev.type, {
+                'id': id,
+                'patch': patch,
+                'byId': fromId,
+              });
+              _relay(ev.type, {
+                'id': id,
+                'patch': patch,
+                'byId': fromId,
+              }, fromId);
+            case 'item_remove':
+              final id = '${ev.payload['id'] ?? ''}';
+              if (id.isEmpty) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {
+                      'reason': 'bad_remove',
+                    }),
+                  );
+                }
+                return;
+              }
+              _applyRemote(ev.type, ev.payload);
+              _relay(ev.type, ev.payload, fromId);
+            case 'list_replace':
+              final items = RoomProtocol.sanitizeItems(
+                ev.payload['items'],
+                author,
+              );
+              if (items == null) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {
+                      'reason': 'bad_items',
+                    }),
+                  );
+                }
+                return;
+              }
+              _applyRemote(ev.type, {'items': items, 'byId': fromId});
+              _relay(ev.type, {'items': items, 'byId': fromId}, fromId);
+            default: // list_clear: viaja liviano, sin payload que validar
+              _applyRemote(ev.type, ev.payload);
+              _relay(ev.type, ev.payload, fromId);
           }
+        } else {
+          _applyRemote(ev.type, ev.payload);
         }
 
       case 'member_left':
@@ -604,7 +697,7 @@ class RoomController extends ChangeNotifier {
         _status = RoomStatus.error;
         _lastError = RoomProtocol.errorMessage(reason);
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   /// v39: la sala cambia de dueño — o porque el anfitrión SALIÓ (traspaso
@@ -649,6 +742,11 @@ class RoomController extends ChangeNotifier {
     } else {
       // Otro miembro lleva la sala ahora: actualizo y sigo como estaba.
       _applyMembers(p['members']);
+      // v40 (COD-4): el reloj del vigilante NACE con el nuevo anfitrión —
+      // sin esto, el segundo co-propietario veía silencio «viejo» (>30 s
+      // del anfitrión MUERTO) y reclamaba de nuevo: split-brain con ≥2
+      // coprops. Ahora tiene el presupuesto completo de 30 s.
+      _lastPulseMs = _nowMs;
       _store.pushNotification(
         kind: NotifKind.info,
         title: 'Nuevo anfitrión',
@@ -743,6 +841,13 @@ class RoomController extends ChangeNotifier {
       );
   }
 
+  /// Aplica un evento remoto al store sin eco (guard de supresión). v40.
+  void _applyRemote(String type, Map<String, dynamic> payload) {
+    _suppress = true;
+    _store.applyRemoteRoomEvent(type, payload);
+    _suppress = false;
+  }
+
   /// Lista completa de miembros (anfitrión incluido) para difusión.
   List<Map<String, dynamic>> _allMembers() => [
     {'id': 'host', 'name': _myName, 'role': 'host', 'online': true},
@@ -822,6 +927,10 @@ class RoomController extends ChangeNotifier {
     if (!connected || _isHost) return;
     _isHost = true;
     _myRole = 'host';
+    // v40 (COD-5): el candado NO se pierde — el PIN con el que este
+    // miembro entró sigue siendo la llave de la puerta (paridad con el
+    // traspaso voluntario, que ya viajaba con 'pin').
+    _pinEmoji = _joinedPin;
     // El viejo anfitrión se fue; yo salgo de la lista de miembros (paso a
     // ser el 'host' de la lista) y me quedo con el resto tal cual.
     _members.removeWhere((m) => m.id == _myPeerId || m.id == 'host');
@@ -836,6 +945,7 @@ class RoomController extends ChangeNotifier {
           'newHostName': _myName,
           'members': _allMembers(),
           'items': items,
+          'pin': _pinEmoji, // v40 (COD-5): el candado sobrevive al relevo
         });
       } catch (_) {
         /* el relevo sigue con el resto */
@@ -886,7 +996,10 @@ class RoomController extends ChangeNotifier {
       } else {
         final online = m.online != false; // sigue vivo
         m.online = true;
-        if (!online) changed = true;
+        // v40 (COD-11): la bandera «escribe…» vive y muere con el stamp.
+        final wasTyping = m.typing;
+        m.typing = (_typingUntilMs[m.id] ?? 0) > now;
+        if (!online || wasTyping != m.typing) changed = true;
       }
     }
     final typing = <String>[
@@ -963,18 +1076,20 @@ class RoomController extends ChangeNotifier {
 
   // ── Acciones de la UI ─────────────────────────────────────────────────────
 
-  /// Señal «escribiendo…» (el anfitrión la agrega y difunde).
+  /// Señal «escribiendo…» — v40 (COD-11): el circuito completo. El
+  /// invitado se la manda al anfitrión (que la agrega y difunde); el
+  /// anfitrión difunde la suya directo. Throttle ~1 s (un evento por golpe
+  /// de teclado sería ruido).
   void sendTyping() {
     if (!connected) return;
-    unawaited(_link?.send('typing', {'name': _myName}));
-  }
-
-  /// Empuja la lista local completa a la sala (list_replace §6).
-  Future<void> pushMyList() async {
-    if (!connected || isViewer) return;
-    final items = _sanitizedCart();
-    await _emit('list_replace', {'items': items, 'byId': myId});
-    _snapshot = items;
+    final now = _nowMs;
+    if (now - _lastTypingSentMs < 900) return;
+    _lastTypingSentMs = now;
+    if (_isHost) {
+      unawaited(_broadcast('typing', {'names': [_myName]}));
+    } else {
+      unawaited(_link?.send('typing', {'name': _myName}));
+    }
   }
 
   Map<String, dynamic>? _itemToMap(CartItem c) => RoomProtocol.sanitizeItem({
@@ -994,7 +1109,12 @@ class RoomController extends ChangeNotifier {
   /// REMOTAS llegan suprimidas y solo refrescan el snapshot.
   void _onStoreChanged() {
     final now = _sanitizedCart();
-    final wasSuppressed = _suppress || !connected || _link == null;
+    // v40 (COD-6): §6 cumple — «los cambios salen al reconectar». El
+    // ANFITRIÓN cuya sala sigue viva (el enlace murió, la sala no) sigue
+    // difiriendo al outbox; el invitado sin enlace YA salió (host_lost),
+    // no tiene sala que reconstruir.
+    final wasSuppressed =
+        _suppress || (!_isHost && (!connected || _link == null));
     if (!wasSuppressed) {
       final prev = {for (final m in _snapshot) '${m['id']}': m};
       final next = {for (final m in now) '${m['id']}': m};
@@ -1090,7 +1210,7 @@ class RoomController extends ChangeNotifier {
     await _btScanner?.stopScan();
     if (_scanning) {
       _scanning = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners(); // v40 (COD-18)
     }
   }
 
@@ -1169,7 +1289,12 @@ class RoomController extends ChangeNotifier {
       _store.persistOutbox();
       return;
     }
-    if (RoomProtocol.tooLarge(payload)) return;
+    if (RoomProtocol.tooLarge(payload)) {
+      // v40 (COD-17): nada se descarta en silencio — el tope de 16 KB
+      // deja rastro en el log.
+      VeLog.w('sala', 'evento $type descartado (payload > 16 KB)');
+      return;
+    }
     await _link!.send(type, payload);
   }
 
@@ -1198,7 +1323,17 @@ class RoomController extends ChangeNotifier {
     if (!connected || _store.outbox.isEmpty || _link == null) return;
     final queue = [..._store.outbox];
     for (final msg in queue) {
-      await _link!.send('${msg['type']}', msg);
+      final type = '${msg['type']}';
+      // v40 (COD-6): un viewer degradado con cola residual no emite
+      // mutaciones (mismo gate que _emit).
+      if (isViewer &&
+          (type.startsWith('item_') ||
+              type == 'list_replace' ||
+              type == 'list_clear')) {
+        _store.outbox.remove(msg);
+        continue;
+      }
+      await _link!.send(type, msg);
       _store.outbox.remove(msg);
     }
     _store.persistOutbox();
@@ -1220,16 +1355,26 @@ class RoomController extends ChangeNotifier {
     _watchTimer?.cancel();
     _watchTimer = null;
     _welcome = null;
+    _typingClearTimer?.cancel();
+    _typingClearTimer = null;
     _store.removeListener(_onStoreChanged);
     await _teardown();
     _status = RoomStatus.disconnected;
     _members.clear();
     _myPeerId = '';
     _myRole = 'editor';
+    _isHost = false; // v40: sin anfitrión fantasma tras salir
     _pinEmoji = '';
+    _joinedPin = '';
     _lastSeenMs.clear();
     _typingUntilMs.clear();
     _snapshot = const [];
+    // v40 (COD-6): la cola es de ESTA sala — al salir no se arrastra nada
+    // a la próxima (fuga entre salas latente desde v19).
+    if (_store.outbox.isNotEmpty) {
+      _store.outbox.clear();
+      _store.persistOutbox();
+    }
     notifyListeners();
   }
 
@@ -1254,12 +1399,14 @@ class RoomController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true; // v40 (COD-18): nada notifica tras la muerte
     _pingTimer?.cancel();
     _sweepTimer?.cancel();
     _pulseTimer?.cancel();
     _watchTimer?.cancel();
     _scanTimer?.cancel();
     _btRescanTimer?.cancel();
+    _typingClearTimer?.cancel();
     _store.removeListener(_onStoreChanged);
     unawaited(stopScan());
     _sub?.cancel();

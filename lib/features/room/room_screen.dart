@@ -55,7 +55,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     // pendiente, abre la hoja de unirse con el contexto de la sala.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final inv = salaInviteRequest.value ?? room.consumePendingInvite();
+      final inv = salaInviteRequest.value; // v40 (COD-15): pendingInvite era un fallback muerto
       if (inv != null) {
         salaInviteRequest.value = null;
         showJoinSheet(context, invite: inv);
@@ -468,11 +468,13 @@ class _CrearPanelState extends ConsumerState<_CrearPanel> {
   }
 
   /// Cambia la longitud: regenera (aleatorio) o pisa lo manual.
+  /// v40 (COD-19): el PIN del controlador SIEMPRE queda sincronizado con
+  /// la longitud del chip — nunca «chip de 3 · sala que exige PIN de 4».
   void _setPinLen(int len) {
     setState(() {
       _pinLen = len;
       _manualPin = '';
-      if (ref.read(roomControllerProvider).hasPin && !_pinManual) _regenPin();
+      if (ref.read(roomControllerProvider).hasPin) _regenPin();
     });
   }
 
@@ -1361,11 +1363,13 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
           if (_guide) ...[
             const SizedBox(height: 10),
             Text(
-              '1. Instala Node.js y ejecuta: npm i socket.io\n'
-              '2. server.js mínimo: al recibir `join` mete el socket al room '
-              'del código y responde {ok: true, id: socket.id}; reenvía '
-              '`room_event` a los demás del room (añadiendo from: socket.id) '
-              'y `room_event_to` solo al destino.\n'
+              '1. Instala Node.js o Bun y ejecuta: npm i socket.io\n'
+              '2. Server mínimo: usa el del repo (server/lista-sync, relay '
+              'lista-sync puro) o escribe uno que al recibir `create_room`/'
+              '`join_room` meta el socket al room y responda '
+              '{ok: true, id: socket.id}; reenvía `room_event` a los demás '
+              'del room (añadiendo from: socket.id) y `room_event_to` solo '
+              'al destino.\n'
               '3. Abre la URL aquí y prueba la conexión. También puedes usar '
               'el modo WiFi local con este teléfono como servidor.',
               style: TextStyle(

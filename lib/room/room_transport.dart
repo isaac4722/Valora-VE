@@ -29,7 +29,9 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:socket_io_client/socket_io_client.dart' as sio;
 
 import '../services/bt_hub.dart';
@@ -350,10 +352,12 @@ class RoomProtocol {
   /// al validar (una sola verdad, sin transformaciones entre extremos).
   static const String codeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-  /// Código de 8 caracteres alfanuméricos (A-Z · 0-9).
+  /// Código de 8 caracteres alfanuméricos (A-Z · 0-9). v40: RNG SEGURO por
+  /// defecto — el de reloj era predecible y en web (precisión de
+  /// milisegundos) repetía código y roomId en la misma llamada a create().
+  /// Los tests siguen inyectando [nextInt].
   static String newCode([int Function(int max)? nextInt]) {
-    final rnd =
-        nextInt ?? ((max) => DateTime.now().microsecondsSinceEpoch % max);
+    final rnd = nextInt ?? _secureNextInt;
     var code = '';
     for (var i = 0; i < codeLength; i++) {
       code += codeAlphabet[rnd(codeAlphabet.length)];
@@ -364,6 +368,15 @@ class RoomProtocol {
   /// ¿Es un código válido? EXACTAMENTE 8 caracteres de A-Z o 0-9.
   static bool isValidCode(String code) =>
       RegExp('^[A-Z0-9]{$codeLength}\$').hasMatch(code);
+
+  static final Random _secure = Random.secure();
+  static int _secureNextInt(int max) => _secure.nextInt(max);
+
+  /// SHA-256 hex del código (en mayúsculas) — la HUELLA que viaja al relay
+  /// para indexar la sala en uniones manuales (v40). El código NUNCA sale
+  /// del teléfono: el relay solo ve su hash unidireccional.
+  static String codeHash(String code) =>
+      sha256.convert(utf8.encode(code.toUpperCase())).toString();
 
   /// Nombre limpio ≤24 (cleanName del servidor).
   static String cleanName(String raw) {
@@ -412,12 +425,68 @@ class RoomProtocol {
     return out;
   }
 
+  /// Sanea un parche de `item_update` (espejo de las reglas del antiguo
+  /// servidor v13.3, con la exactitud v39: el nombre se VALIDA sin
+  /// reescribir) — null si algún campo rompe la regla. v40 (COD-7): el
+  /// anfitrión valida los parches de los invitados ANTES de aplicarlos.
+  static Map<String, dynamic>? sanitizePatch(dynamic raw) {
+    if (raw is! Map) return null;
+    final r = Map<String, dynamic>.from(raw);
+    final out = <String, dynamic>{};
+    if (r['name'] != null) {
+      final n = '${r['name']}';
+      if (n.trim().isEmpty || n.length > 200) return null;
+      out['name'] = n; // v39: viaja EXACTO, sin trim
+    }
+    if (r['quantity'] != null) {
+      final q = (r['quantity'] as num?)?.toDouble();
+      if (q == null || q < 1 || q > 999) return null;
+      out['quantity'] = q.round();
+    }
+    if (r['price'] != null) {
+      final p = (r['price'] as num?)?.toDouble();
+      if (p == null || p < 0) return null;
+      out['price'] = p;
+    }
+    if (r['currency'] != null) {
+      final c = '${r['currency']}';
+      if (!RegExp(r'^[A-Z]{3}$').hasMatch(c)) return null;
+      out['currency'] = c;
+    }
+    if (r['checked'] != null) {
+      if (r['checked'] is! bool) return null;
+      out['checked'] = r['checked'];
+    }
+    if (r['checkedBy'] != null) {
+      if (r['checkedBy'] is! String) return null;
+      final cb = (r['checkedBy'] as String).trim();
+      if (cb.length > 24) return null;
+      out['checkedBy'] = cb; // '' limpia la atribución
+    }
+    return out.isNotEmpty ? out : null;
+  }
+
+  /// Sanea una lista completa (`list_replace`): todo o nada — null si
+  /// ALGUNO es inválido (la lista jamás entra a medias). v40 (COD-7).
+  static List<Map<String, dynamic>>? sanitizeItems(dynamic raw, String by) {
+    if (raw is! List) return null;
+    final out = <Map<String, dynamic>>[];
+    for (final e in raw) {
+      final item = sanitizeItem(e, by);
+      if (item == null) return null;
+      out.add(item);
+    }
+    return out;
+  }
+
   /// Errores humanos.
   static String errorMessage(String reason) => switch (reason) {
     'not_found' => 'No existe esa sala',
     'bad_pin' =>
       'PIN de emojis incorrecto: pídele al anfitrión los emojis en orden',
     'room_full' => 'La sala está llena (10 personas)',
+    'exists' => 'Esa sala ya está activa en el servidor',
+    'bad_room' => 'Identificador de sala inválido',
     'too_large' => 'El mensaje pesa más de 16 KB',
     'bad_item' => 'Ítem inválido',
     'bad_update' => 'Cambio inválido',
@@ -579,12 +648,16 @@ class SalaInvite {
 /// presencia) lo corre el RoomController en el teléfono del anfitrión —
 /// igual que en los modos P2P; el socket solo transporta eventos.
 ///
-/// Contrato del relay (server.js de referencia en la guía de la pantalla):
-/// · cliente emite `join` {code, name, host} → ack {ok, id} y entra al
-///   room `code`;
-/// · cliente emite `room_event` con `{type, payload}` → el relay lo reenvía
-///   a LOS DEMÁS del room con `{type, ...payload, from: socketId}`;
-/// · cliente emite `room_event_to` con `{to, type, payload}` → relay 1:1;
+/// Contrato del relay (v40 · `server/lista-sync/index.ts`, la referencia
+/// que vive en el repo — la guía de la pantalla enlaza aquí):
+/// · anfitrión emite `create_room` {name, room: roomId, codeHash} → ack
+///   {ok, id} y crea la sala socket.io `roomId`;
+/// · invitado emite `join_room` {name, room: roomId} (QR/deep link) o
+///   {name, codeHash} (código a mano: SOLO el SHA-256 del código viaja) →
+///   ack {ok, id} y entra al room;
+/// · cliente emite `room_event` con `{type, ...payload}` → el relay lo
+///   reenvía a LOS DEMÁS del room con `from: socketId`;
+/// · cliente emite `room_event_to` con `{to, type, ...payload}` → 1:1;
 /// · `room_event` recibido entra al stream [events] con fromId = from.
 class ServerLink implements RoomLink {
   ServerLink({required this.serverUrl, this.token = ''});
@@ -619,15 +692,24 @@ class ServerLink implements RoomLink {
         .setTransports(['websocket'])
         .setPath('/')
         .enableForceNew()
+        // v40 (COD-12): sin zombis — la reconexión automática cambiaba el
+        // socket.id y el relay dejaba de enrutar (sala «En vivo» que no
+        // sincroniza jamás). La caída es error honesto; el usuario decide.
+        .disableReconnection()
         .build(),
   );
 
-  Future<bool> _handshake({
+  /// Cierre MANUAL en curso: la caída del socket durante disconnect() no
+  /// es error (v40).
+  bool _closing = false;
+
+  Future<void> _handshake({
     required String roomId,
     required String roomCode,
     required String myName,
     required bool host,
   }) async {
+    _closing = false;
     _setStatus(RoomStatus.connecting);
     final connected = Completer<bool>();
     _socket = _connect()
@@ -637,6 +719,11 @@ class ServerLink implements RoomLink {
       ..onConnectError((e) {
         _setStatus(RoomStatus.error);
         if (!connected.isCompleted) connected.complete(false);
+      })
+      ..onDisconnect((_) {
+        // v40 (COD-12): caída a mitad de sala = error honesto (el invitado
+        // lo ve como host_lost; el anfitrión ve la sala caída y decide).
+        if (!_closing) _setStatus(RoomStatus.error);
       })
       ..on('room_event', (data) {
         if (data is! Map) return;
@@ -650,7 +737,8 @@ class ServerLink implements RoomLink {
     );
     if (!ok) {
       await disconnect();
-      return false;
+      // v40 (COD-3): sin salas fantasma — el fallo del handshake ES error.
+      throw Exception('Sin respuesta del servidor');
     }
     // v36/F12: el relay usa la identidad pública (roomId) como clave de
     // sala, no el código. El host crea la sala con su roomId; el invitado
@@ -661,11 +749,14 @@ class ServerLink implements RoomLink {
     final payload = <String, dynamic>{
       'name': myName,
       if (host) 'room': roomId,
+      // v40: la HUELLA del código (SHA-256) indexa la sala en el relay para
+      // uniones manuales — el código NUNCA viaja al servidor.
+      if (host) 'codeHash': RoomProtocol.codeHash(roomCode),
       if (!host)
         if (roomId.trim().isNotEmpty)
           'room': roomId.trim()
         else
-          'code': roomCode,
+          'codeHash': RoomProtocol.codeHash(roomCode),
       if (token.trim().isNotEmpty) 'token': token.trim(),
     };
     _socket!.emitWithAck(
@@ -684,12 +775,14 @@ class ServerLink implements RoomLink {
       onTimeout: () => null,
     );
     if (res == null || res['ok'] != true) {
+      final reason = res == null ? '' : '${res['reason'] ?? ''}';
       await disconnect();
-      return false;
+      // v40 (COD-3): el ack negativo (exists/not_found/room_full…) sube con
+      // su reason — create()/join() lo traducen a mensaje humano.
+      throw Exception(reason.isEmpty ? 'Sin respuesta del servidor' : reason);
     }
     _myId = '${res['id'] ?? _socket!.id ?? ''}';
     _setStatus(RoomStatus.connected);
-    return true;
   }
 
   @override
@@ -741,6 +834,7 @@ class ServerLink implements RoomLink {
   /// Prueba de conexión (6 s): null = OK, texto = error humano.
   Future<String?> probe() async {
     final done = Completer<String?>();
+    _closing = false;
     _socket = _connect()
       ..onConnect((_) {
         if (!done.isCompleted) done.complete(null);
@@ -758,6 +852,7 @@ class ServerLink implements RoomLink {
 
   @override
   Future<void> disconnect() async {
+    _closing = true; // cierre manual: onDisconnect no es error (v40)
     _socket?.dispose();
     _socket = null;
     _myId = '';
