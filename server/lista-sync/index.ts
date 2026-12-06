@@ -23,10 +23,15 @@
  *       viajan como HMAC dentro del protocolo, extremo a extremo).
  *   · invitado → `join_room` {name, room: roomId} (QR/deep link) o
  *     {name, codeHash} (código a mano) → ack {ok, id} · entra al room.
- *   · cualquiera → `room_event` {type, ...payload} → reenvío a LOS DEMÁS
- *     del room añadiendo `from: socketId` (el emisor no recibe su eco).
+ *   · cualquiera → `room_event` {type, ...payload} → SOLO el ANFITRIÓN de
+ *     la sala difunde a los demás (con `from: socketId`); un invitado que
+ *     difunde habla ÚNICAMENTE al anfitrión (v41/COD-1: la estrella del
+ *     protocolo §4.10 se reconstruye sobre el relay — nadie suplanta al
+ *     anfitrión con un mensaje fraguado).
  *   · cualquiera → `room_event_to` {to, type, ...payload} → 1:1 al socket
- *     `to`, SOLO si ambos están en la misma sala.
+ *     `to`, SOLO si ambos están en la misma sala; de invitado a invitado
+ *     únicamente `host_transfer` (el relevo legítimo — que además entrega
+ *     la titularidad del relay al `newHost`).
  *   · `leave_room` → sale (GC inmediato si la sala queda vacía).
  *
  * Todo vive EN MEMORIA: sala vacía → GC inmediato. Sin persistencia, sin
@@ -50,6 +55,10 @@ const io = new Server(httpServer, {
   },
   pingTimeout: 60000,
   pingInterval: 25000,
+  // v41 (DEPS-1): la app habla socket.io 2.x (engine.io v3); sin esta
+  // bandera el server 4.x rechaza el handshake («Unsupported protocol
+  // version») y el modo Servidor jamás conecta. Acepta 2.x y 3/4.x a la vez.
+  allowEIO3: true,
 })
 
 // ─── Modelo (en memoria): roomId → sockets · codeHash → roomId ────────────
@@ -57,6 +66,41 @@ const io = new Server(httpServer, {
 /** Sala = conjunto de socketIds + el índice por huella del código. */
 const rooms = new Map<string, Set<string>>()
 const byCodeHash = new Map<string, string>()
+
+/** v41 (COD-1): socket ANFITRIÓN de cada sala (quien la creó, o quien la
+ * heredó por `host_transfer`). Sobre el relay se reconstruye la estrella
+ * del protocolo: solo el titular difunde a todos; los invitados le
+ * hablan a él (que valida y reenvía 1:1). */
+const creators = new Map<string, string>()
+
+/** Revisión de diff de la ronda v41: reclamo de relevo EN ESPERA — un
+ * `host_transfer` de un invitado con el titular VIVO jamás se entrega ni
+ * migra (nadie destrona a un anfitrión vivo). Se guarda y se ejecuta
+ * cuando el titular cae: la titularidad pasa al newHost y el traspaso se
+ * re-difunde a TODA la sala (así el anfitrión «congelado» — socket vivo,
+ * app muda — también entrega su sala al morir el socket). */
+const pendingClaims = new Map<string, { data: Record<string, unknown>; from: string }>()
+
+function ejecutarRelevoPendiente(roomId: string): void {
+  const claim = pendingClaims.get(roomId)
+  if (!claim) return
+  pendingClaims.delete(roomId)
+  const members = rooms.get(roomId)
+  const newHost = claim.data.newHost
+  if (!members || typeof newHost !== 'string' || !newHost || !members.has(newHost)) {
+    return
+  }
+  creators.set(roomId, newHost)
+  log(`relevo en espera ejecutado en ${tag(roomId)} — titularidad → newHost`)
+  io.to(roomId).emit('room_event', { ...claim.data, from: claim.from })
+}
+
+/** Titular VIVO de la sala, o undefined si murió sin relevo. */
+function creatorOf(roomId: string): string | undefined {
+  const creator = creators.get(roomId)
+  if (!creator) return undefined
+  return io.sockets.sockets.has(creator) ? creator : undefined
+}
 
 /** Anfitrión + 10 invitados (RoomProtocol.maxMembers): red de seguridad
  * del relay — la autoridad real del cupo es el anfitrión en su teléfono. */
@@ -97,15 +141,22 @@ function leaveRoom(socket: Socket): void {
   if (!roomId) return
   const members = rooms.get(roomId)
   if (!members) return
+  const eraTitular = creators.get(roomId) === socket.id
   members.delete(socket.id)
   socket.leave(roomId)
   if (members.size === 0) {
     rooms.delete(roomId)
+    creators.delete(roomId)
+    pendingClaims.delete(roomId)
     for (const [hash, rid] of byCodeHash) {
       if (rid === roomId) byCodeHash.delete(hash)
     }
     log(`GC sala ${tag(roomId)} (vacía)`)
+    return
   }
+  // El titular cayó con sala viva: si hay un reclamo de relevo en
+  // espera, SE EJECUTA (revisión de diff de la ronda v41).
+  if (eraTitular) ejecutarRelevoPendiente(roomId)
 }
 
 /** ack de error normalizado: {ok: false, reason} — el cliente mapea el
@@ -132,6 +183,7 @@ io.on('connection', (socket) => {
     const codeHash =
       typeof d.codeHash === 'string' && d.codeHash.trim() ? d.codeHash.trim() : ''
     rooms.set(roomId, new Set([socket.id]))
+    creators.set(roomId, socket.id)
     if (codeHash) byCodeHash.set(codeHash, roomId)
     socket.data.room = roomId
     socket.join(roomId)
@@ -163,19 +215,73 @@ io.on('connection', (socket) => {
     log(`join_room ${tag(roomId)}`, `${room.size} sockets`)
   })
 
-  // ── Relay: difusión a los demás de la sala (sin eco al emisor) ──
+  // ── Relay: SOLO el titular difunde; un invitado habla al titular ──
+  // v41 (COD-1): antes cualquier miembro podía difundir a todos — un
+  // `room_event` fraguado (`kicked`/`host_transfer`/`role_change`…)
+  // vaciaba o secuestraba la sala sin conocer el código ni el PIN.
   socket.on('room_event', (data) => {
     const roomId = roomOf(socket)
     if (!roomId || tooLarge(data)) return
-    socket.to(roomId).emit('room_event', { ...(data as object), from: socket.id })
+    const creator = creatorOf(roomId)
+    if (creator === socket.id) {
+      socket
+        .to(roomId)
+        .emit('room_event', { ...(data as object), from: socket.id })
+    } else if (creator) {
+      // Estrella: el evento de un invitado llega SOLO al anfitrión (que
+      // valida con las reglas del protocolo y reenvía 1:1 a quien toca).
+      io.sockets.sockets
+        .get(creator)
+        ?.emit('room_event', { ...(data as object), from: socket.id })
+    } else {
+      log(`room_event sin anfitrión vivo en ${tag(roomId)} — descartado`)
+    }
   })
 
   // ── Relay 1:1: solo dentro de la MISMA sala ──
+  // v41 (COD-1): del anfitrión a cualquiera ✓ (protocolo); de invitado a
+  // invitado SOLO `host_transfer` (el relevo legítimo). Cualquier otra
+  // cosa de invitado a invitado (`kicked`, `members`…) es suplantación:
+  // se descarta. Revisión de diff: con el titular VIVO, ni siquiera el
+  // `host_transfer` se entrega — queda como reclamo en espera (arriba):
+  // sin ventana para destronar a un anfitrión vivo.
   socket.on('room_event_to', (data) => {
     const roomId = roomOf(socket)
     if (!roomId || tooLarge(data)) return
-    const d = (data ?? {}) as { to?: unknown }
+    const d = (data ?? {}) as { to?: unknown; type?: unknown; newHost?: unknown }
     if (typeof d.to !== 'string' || !d.to) return
+    const creator = creatorOf(roomId)
+    const senderIsHost = creator === socket.id
+    const targetIsHost = creator === d.to
+    if (!senderIsHost && !targetIsHost && d.type !== 'host_transfer') {
+      log(`room_event_to de invitado a invitado (${String(d.type)}) — descartado`)
+      return
+    }
+    const newHost = typeof d.newHost === 'string' ? d.newHost : ''
+    const newHostValido = newHost !== '' && rooms.get(roomId)?.has(newHost) === true
+    if (d.type === 'host_transfer' && !senderIsHost) {
+      // Relevo de un invitado: solo con el titular MUERTO se entrega y
+      // migra directo; con el titular vivo queda en espera (sin entrega).
+      if (!newHostValido) return
+      if (creator) {
+        pendingClaims.set(roomId, { data: data as Record<string, unknown>, from: socket.id })
+        log(`relevo en espera en ${tag(roomId)} — el titular sigue vivo`)
+        return
+      }
+      if (creators.get(roomId) !== newHost) {
+        creators.set(roomId, newHost)
+        pendingClaims.delete(roomId)
+        log(`relevo en ${tag(roomId)} — titularidad → newHost`)
+      }
+    } else if (d.type === 'host_transfer' && senderIsHost && newHostValido) {
+      // Traspaso VOLUNTARIO del propio titular: migra directo (y anula
+      // cualquier reclamo en espera de otra época).
+      if (creators.get(roomId) !== newHost) {
+        creators.set(roomId, newHost)
+        pendingClaims.delete(roomId)
+        log(`traspaso en ${tag(roomId)} — titularidad → newHost`)
+      }
+    }
     const target = io.sockets.sockets.get(d.to)
     if (!target || target.data.room !== roomId) return
     target.emit('room_event', { ...(data as object), from: socket.id })

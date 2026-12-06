@@ -6,9 +6,14 @@
   "type": "module",
   "scripts": {
     "start": "bun run index.ts",
-    "dev": "bun run --watch index.ts"
+    "dev": "bun run --watch index.ts",
+    "start:node": "node index.ts",
+    "smoke": "node smoke.mjs"
   },
   "dependencies": {
     "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "2.0.3+1"
   }
 }

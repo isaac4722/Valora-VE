@@ -11,7 +11,8 @@ cuentas: sala vacía → GC inmediato.
 
 ```bash
 bun install && bun run start        # Bun (recomendado)
-npm install && npm start            # Node también funciona
+npm install && npm run start:node   # Node ≥ 23.6 (ejecuta TS nativo)
+npm run smoke                       # smoke del contrato (v41: 9/9)
 PORT=3030 bun run index.ts          # puerto fijo 3030 por defecto
 ```
 
