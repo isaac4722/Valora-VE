@@ -3,10 +3,16 @@
 /// reales vía StatefulShellRoute y captura goldens con fuentes reales para
 /// auditar contra slop con VLM. BORRAR tras el gate (AGENT.md 3.5).
 ///
-/// Uso: flutter test scripts/visual_gate/visual_gate_test.dart
-/// Genera: goldens/vg_*.png (móvil 390×844 · escritorio 1280×860 · claro).
+/// Uso: flutter test scripts/visual_gate/visual_gate_test.dart --update-goldens
+/// Genera: goldens/vg_*.png (móvil 390×844 · escritorio 1280×860).
+/// v41 (VIS-27): claras Y oscuras (los P1 dark de v40 — QR, toast,
+/// contrastes — eran invisibles para este gate) + Sala Viva, Ajustes e
+/// Historial reales (antes stubs). La Sala Viva genera código/QR/PIN
+/// ALEATORIOS en cada corrida: su golden se REGENERAR SIEMPRE con
+/// --update-goldens y se audita con VLM (el pixel-compare no aplica).
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,12 +26,16 @@ import 'package:valorave/core/models.dart';
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
+import 'package:valorave/features/history/history_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/features/insights/insights_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
+import 'package:valorave/features/room/sala_viva.dart';
+import 'package:valorave/features/settings/settings_screen.dart';
 import 'package:valorave/features/shell/main_shell.dart';
 import 'package:valorave/room/room_controller.dart';
+import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
@@ -182,6 +192,74 @@ AppStore _storeConDatos() {
   );
 }
 
+/// v41 (VIS-27): enlace falso para capturar la Sala Viva VIVA — arranca
+/// conectado al instante (host) y permite inyectar eventos (hello), mismo
+/// seam que test/room_test.dart, sin radio ni red.
+class _FakeLinkHost implements RoomLink {
+  final _events = StreamController<RoomEvent>.broadcast();
+  final _statuses = StreamController<RoomStatus>.broadcast();
+
+  @override
+  RoomStatus status = RoomStatus.disconnected;
+
+  @override
+  String get modeId => 'wifi';
+
+  @override
+  Stream<RoomEvent> get events => _events.stream;
+  @override
+  Stream<RoomStatus> get statusStream => _statuses.stream;
+
+  void inject(String type, Map<String, dynamic> payload, [String fromId = '']) {
+    _events.add(
+      RoomEvent(type, {...payload, if (fromId.isNotEmpty) 'fromId': fromId}),
+    );
+  }
+
+  void _setStatus(RoomStatus s) {
+    status = s;
+    _statuses.add(s);
+  }
+
+  @override
+  Future<void> startHost({
+    required String roomId,
+    required String roomCode,
+    required String myName,
+    required String roomName,
+    required bool isPublic,
+  }) async {
+    _setStatus(RoomStatus.connected);
+  }
+
+  @override
+  Future<void> dial({
+    required String roomId,
+    required String roomCode,
+    required String myName,
+    String? host,
+    int? port,
+    String? endpointId,
+  }) async {
+    _setStatus(RoomStatus.connected);
+  }
+
+  @override
+  Future<void> send(String type, Map<String, dynamic> payload) async {}
+
+  @override
+  Future<void> sendTo(
+    String id,
+    String type,
+    Map<String, dynamic> payload,
+  ) async {}
+
+  @override
+  Future<void> disconnect() async {
+    _setStatus(RoomStatus.disconnected);
+  }
+}
+
 void main() {
   final Directory out = Directory('goldens')..createSync(recursive: true);
 
@@ -192,12 +270,23 @@ void main() {
     required String nombre,
     required Size size,
     required String ruta,
+    bool dark = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     final store = _storeConDatos();
+    // v41 (VIS-27): la Sala Viva necesita una sala VIVA — el enlace falso
+    // arranca conectado al instante (mismo seam que test/room_test.dart,
+    // sin radio). La sala se arranca TRAS montar la app (abajo): el create()
+    // interno espera 400 ms y en el reloj FALSO de testWidgets eso solo
+    // avanza con pumps.
+    final sala = ruta == '/sala-viva';
+    final linkHost = sala ? _FakeLinkHost() : null;
+    final room = sala
+        ? RoomController(store, linkFactory: (_) => linkHost!)
+        : RoomController(store);
     // Harness de captura manual (se corre con `flutter test scripts/…`):
     // llamada legítima a la API de pruebas fuera de test/ — falso positivo
     // del hint visibleForTesting en este archivo.
@@ -212,7 +301,8 @@ void main() {
     );
 
     final router = GoRouter(
-      initialLocation: ruta,
+      // Sala Viva: se monta sobre /lista y se captura DIRECTA (abajo).
+      initialLocation: ruta == '/sala-viva' ? '/lista' : ruta,
       routes: [
         StatefulShellRoute.indexedStack(
           builder: (_, _, shell) => MainShell(navigationShell: shell),
@@ -255,19 +345,28 @@ void main() {
               routes: [
                 GoRoute(
                   path: '/historial',
-                  builder: (_, _) => const SizedBox.shrink(),
+                  // v41 (VIS-27): real (antes stub — nunca se auditó).
+                  builder: (_, _) => const HistoryScreen(),
                 ),
               ],
             ),
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  // v41 (VIS-27): real (antes stub).
                   path: '/ajustes',
-                  builder: (_, _) => const SizedBox.shrink(),
+                  builder: (_, _) => const SettingsScreen(),
                 ),
               ],
             ),
           ],
+        ),
+        // /sala-viva es ruta de NIVEL SUPERIOR en la app real (app_router
+        // la empuja SOBRE el shell — v41/revisión de diff: como rama del
+        // shell su Scaffold anidado quedaba sin cuerpo visible).
+        GoRoute(
+          path: '/sala-viva',
+          builder: (_, _) => const SalaVivaScreen(),
         ),
       ],
     );
@@ -279,22 +378,70 @@ void main() {
           themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
           ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomControllerProvider.overrideWith((ref) => RoomController(store), disposeNotifier: false),
+          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
         ],
         child: MaterialApp.router(
                 // v20: sin banner DEBUG — la cinta diagonal roja
                 // ensuciaba los goldens (VLM la marcó como slop).
                 debugShowCheckedModeBanner: false,
-                theme: AppTheme.light(),
+                theme: dark ? AppTheme.dark() : AppTheme.light(),
                 routerConfig: router,
               ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 600));
+    if (!sala) {
+      await tester.pump(const Duration(milliseconds: 600));
+    } else {
+      // El create() del controlador espera 400 ms de handshake — en el
+      // reloj falso solo avanzan con pumps (colgaba con await directo).
+      final f = room.create(
+        name: 'Isa',
+        roomName: 'Compra del mes',
+        pin: '🍎🍌🌵',
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await f;
+      // Entra un invitado (con su PIN — la sala tiene candado).
+      linkHost!.inject('hello', {
+        'code': room.code,
+        'name': 'Ana',
+        'pin': '🍎🍌🌵',
+      }, 'g1');
+      await tester.pump(const Duration(milliseconds: 600));
+      // La Sala Viva se captura DIRECTA: en la app real es ruta de nivel
+      // superior (se empuja SOBRE el shell) y redirige a /lista sin sala
+      // viva — dentro del arnés del shell esa redirección peleaba con la
+      // captura. Home directo con la sala ya viva.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+            themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
+            ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+            home: const SalaVivaScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+    }
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('${out.path}/$nombre.png'),
     );
+    // v41: la sala viva deja timers vivos — se desmonta la pantalla ANTES
+    // de cerrar la sala (su listener redirige con context.go y sin app
+    // viva eso truena) y se cierra ANTES de acabar el test (testWidgets
+    // exige cero timers pendientes).
+    if (sala) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await room.leave(handoff: false);
+    }
   }
 
   testWidgets('VG móvil · inicio', (tester) async {
@@ -348,6 +495,66 @@ void main() {
       nombre: 'vg_movil_analisis',
       size: const Size(390, 844),
       ruta: '/analisis',
+    );
+  });
+
+  // v41 (VIS-27): el gate también ve OSCURO (los P1 dark de v40 eran
+  // invisibles para este gate) y las pantallas que faltaban.
+  testWidgets('VG móvil · inicio (oscuro)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_inicio_dark',
+      size: const Size(390, 844),
+      ruta: '/',
+      dark: true,
+    );
+  });
+
+  testWidgets('VG móvil · lista (oscuro)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_lista_dark',
+      size: const Size(390, 844),
+      ruta: '/lista',
+      dark: true,
+    );
+  });
+
+  testWidgets('VG móvil · conversor (oscuro)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_conversor_dark',
+      size: const Size(390, 844),
+      ruta: '/conversor',
+      dark: true,
+    );
+  });
+
+  testWidgets('VG móvil · sala viva (oscuro)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_sala_viva_dark',
+      size: const Size(390, 844),
+      ruta: '/sala-viva',
+      dark: true,
+    );
+  });
+
+  testWidgets('VG móvil · ajustes', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_ajustes',
+      size: const Size(390, 844),
+      ruta: '/ajustes',
+    );
+  });
+
+  testWidgets('VG móvil · historial', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_historial',
+      size: const Size(390, 844),
+      ruta: '/historial',
     );
   });
 }

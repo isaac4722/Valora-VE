@@ -312,11 +312,12 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                           ),
                           decoration: InputDecoration(
                             hintText: 'Busca pantallas, acciones o productos…',
+                            // v41 (VIS-25): la instrucción de entrada
+                            // también cumple AA — onSurfaceVariant pleno
+                            // (igual que VeInput), sin el alpha de 3.61:1.
                             hintStyle: TextStyle(
                               fontSize: 13.5,
-                              color: scheme.onSurfaceVariant.withValues(
-                                alpha: 0.85,
-                              ),
+                              color: scheme.onSurfaceVariant,
                             ),
                             border: InputBorder.none,
                             isDense: true,
@@ -453,7 +454,7 @@ class _PaletteRow extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 3),
             child: Text(
               groupLabel!.toUpperCase(),
-              // Eyebrow del prototipo: Inter 10.5 w600 con tracking ancho.
+              // Eyebrow del prototipo: Inter 11 w600 con tracking ancho.
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11,

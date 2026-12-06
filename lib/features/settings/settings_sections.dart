@@ -33,10 +33,12 @@ class _Pais extends ConsumerWidget {
           spacing: 6,
           children: [
             for (final c in Country.values)
-              ChipTag(
-                c.label,
-                selected: country == c,
+              VeChip(
+                // v41 (VIS-22): migrado de ChipTag (28 crudos, sin
+                // Semantics) al gemelo canónico del kit.
+                active: country == c,
                 onTap: () => store.setCountry(c),
+                child: Text(c.label),
               ),
           ],
         ),

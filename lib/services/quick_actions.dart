@@ -1,7 +1,8 @@
-/// ─── Shortcuts nativos (quick_actions) §12.2/§14 ────────────────────────────
-/// Los 4 shortcuts del manifest de la PWA, ahora en el launcher Android:
-/// Lista · Conversor · Escanear (abre la Lista y lanza el escáner) ·
-/// Tasa BCV (abre Inicio con el tablero fresco).
+/// ─── Shortcuts nativos (quick_actions) §12.1 ───────────────────────────────
+/// Los 4 shortcuts del launcher de Android: Lista · Conversor · Escanear
+/// (abre la Lista y lanza el escáner) · Tasa BCV (abre Inicio con el
+/// tablero fresco). La PWA tiene los suyos en web/manifest.json
+/// (`shortcuts`, v41 · DEPS-7).
 ///
 /// El transporte es el plugin oficial quick_actions; en hosts sin canal
 /// (tests) falla silencioso: ningún shortcut es crítico para arrancar.

@@ -75,6 +75,11 @@ const Map<String, int> kBankBadgeColors = <String, int>{
   'Sofitasa': 0xFF2E7D32,
 };
 
+/// Color de marca de Zelle para su monograma de Pago Móvil (v41 · VIS-28:
+/// el púrpura crudo vivía suelto en la pantalla — ahora es token del
+/// catálogo, junto a [kBankBadgeColors]).
+const int kZelleBrand = 0xFF6D1EDB;
+
 /// Insignias REALES por banco (v27.1 · REA del APK de CalculaYa 1.1.0):
 /// los 27 PNG originales, normalizados a 128×128 sobre fondo blanco para
 /// que la fila respire. La clave es el nombre EXACTO de [kVkBanks].

@@ -606,21 +606,31 @@ class _Dots extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (var i = 0; i < count; i++)
-          GestureDetector(
-            onTap: () => onTap(i),
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: kEaseVe,
-                width: i == index ? 18 : 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: i == index ? scheme.primary : scheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(999),
+          // v41 (VIS-24): punto inactivo en onSurfaceVariant (el
+          // outlineVariant daba 1.17:1 en claro — invisible), caja de golpe
+          // 44 (antes 22×22) y Semantics con el paso.
+          Semantics(
+            button: true,
+            label: 'Paso ${i + 1}',
+            child: GestureDetector(
+              onTap: () => onTap(i),
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: kEaseVe,
+                    width: i == index ? 18 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: i == index
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
                 ),
               ),
             ),

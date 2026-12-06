@@ -394,13 +394,15 @@ class _Precision extends ConsumerWidget {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: d == 6 ? 0 : 6),
-                  child: ChipTag(
+                  child: VeChip(
                     // v40 (A-6 de v38, nunca aterrizado): el «Preciso» del
                     // conversor son TODOS los decimales (6) — sin este chip,
                     // Ajustes no marcaba NINGUNO tras usar «Preciso».
-                    d == 6 ? 'Completo' : '$d decimales',
-                    selected: store.settings.precision == d,
+                    // v41 (VIS-22): migrado de ChipTag al gemelo del kit
+                    // (golpe 44 + Semantics).
+                    active: store.settings.precision == d,
                     onTap: () => store.setPrecision(d),
+                    child: Text(d == 6 ? 'Completo' : '$d decimales'),
                   ),
                 ),
               ),
@@ -525,13 +527,14 @@ class _DatosConexion extends ConsumerWidget {
                   runSpacing: 6,
                   children: [
                     for (final e in _intervalos.entries)
-                      ChipTag(
-                        e.value,
-                        selected: s.pollMinutes == e.key,
+                      VeChip(
+                        // v41 (VIS-22): del kit (golpe 44 + Semantics).
+                        active: s.pollMinutes == e.key,
                         onTap: () {
                           store.setPollMinutes(e.key);
                           poller.markActive(); // reprograma el ciclo
                         },
+                        child: Text(e.value),
                       ),
                   ],
                 ),

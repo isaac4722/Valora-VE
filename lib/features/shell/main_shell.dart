@@ -551,34 +551,41 @@ class _SidebarSearch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.ve.colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          // v25 «HOJA»: tonal muted SIN borde (píldora secundaria).
-          decoration: BoxDecoration(
-            color: scheme.muted,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            children: [
-              Icon(LucideIcons.search, size: 13, color: scheme.mutedForeground),
-              const SizedBox(width: 10),
-              Text(
-                'Buscar…',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  color: scheme.mutedForeground,
+    // v41 (VIS-26): la entrada a la búsqueda global se anuncia como botón;
+    // su texto lee AA en claro (tinta atenuada sobre el tonal — el
+    // mutedForeground daba 4.40:1).
+    return Semantics(
+      button: true,
+      label: 'Buscar',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            // v25 «HOJA»: tonal muted SIN borde (píldora secundaria).
+            decoration: BoxDecoration(
+              color: scheme.muted,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                Icon(LucideIcons.search, size: 13, color: scheme.mutedForeground),
+                const SizedBox(width: 10),
+                Text(
+                  'Buscar…',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    color: scheme.foreground.withValues(alpha: 0.78),
+                  ),
                 ),
-              ),
-              const Spacer(),
-              const VeKbd(label: '⌘K'),
-            ],
+                const Spacer(),
+                const VeKbd(label: '⌘K'),
+              ],
+            ),
           ),
         ),
       ),
@@ -763,7 +770,7 @@ class _TabSpec {
 }
 
 /// Barra inferior móvil del prototipo: 5 pestañas planas, icono 20 + label
-/// 10.5, activo en tinta / inactivo en faint, badge del carrito sobre el
+/// 11, activo en tinta / inactivo en faint, badge del carrito sobre el
 /// icono. Altura flexible por accesibilidad (fix a11y heredado).
 class _MobileTabs extends ConsumerWidget {
   const _MobileTabs({

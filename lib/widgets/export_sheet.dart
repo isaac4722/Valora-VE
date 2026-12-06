@@ -197,7 +197,7 @@ ExportFormat textFormat({
 /// archivo → Compartir/Guardar · texto → Copiar/Guardar).
 Future<void> showExportSheet(BuildContext context, ExportSpec spec) async {
   // v23.3 (pez 2-a P0-1): chrome unificado del kit (showVeHalfSheet —
-  // radio 14, asa, cabecera 48 + ✕).
+  // radio 20, asa, cabecera 48 + ✕).
   final fmt = await showVeHalfSheet<ExportFormat>(
     context: context,
     title: spec.title,

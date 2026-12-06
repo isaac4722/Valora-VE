@@ -182,17 +182,22 @@ Future<void> main() async {
       expect(picked, Currency.eur);
     });
 
-    testWidgets('SegmentedChips marca el activo y notifica', (tester) async {
+    testWidgets('VeChip marca el activo y notifica (v41 · VIS-22)', (tester) async {
       var value = 'a';
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
             body: StatefulBuilder(
-              builder: (context, setState) => SegmentedChips<String>(
-                options: const ['a', 'b'],
-                value: value,
-                onChanged: (v) => setState(() => value = v),
+              builder: (context, setState) => Wrap(
+                children: [
+                  for (final o in const ['a', 'b'])
+                    VeChip(
+                      active: o == value,
+                      onTap: () => setState(() => value = o),
+                      child: Text(o),
+                    ),
+                ],
               ),
             ),
           ),

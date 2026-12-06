@@ -865,20 +865,29 @@ class _PrecisionPill extends StatelessWidget {
       label: rounded
           ? 'Precisión: redondeo a 2 decimales. Toca para ver todos los decimales.'
           : 'Precisión: todos los decimales. Toca para redondear a 2 decimales.',
-      child: Material(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              rounded ? 'Redondeo' : 'Preciso',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
+      // v41 (VIS-20): el ÚNICO toggle de precisión medía ~22 px de golpe
+      // (WCAG 2.5.8 pide ≥ 24; el producto 44). Patrón del kit: caja de
+      // golpe 44 con GestureDetector opaco — la píldora visual intacta.
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Center(
+            widthFactor: 1,
+            child: Material(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  rounded ? 'Redondeo' : 'Preciso',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1050,7 +1059,9 @@ class _DualInput extends ConsumerWidget {
                 style: TextStyle(
                   fontFamily: 'SpaceGrotesk',
                   fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                  // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el
+                  // w600 renderizaba Bold en silencio (matching arriba).
+                  fontWeight: FontWeight.w700,
                   color: activo
                       ? scheme.onSurface
                       : scheme.onSurfaceVariant,

@@ -81,11 +81,12 @@ class _AlertasState extends ConsumerState<_Alertas> {
               spacing: 6,
               children: [
                 for (final e in spikeSensitivities.entries)
-                  ChipTag(
-                    '${e.key} (${e.value} %)',
-                    selected: store.settings.spikeThreshold == e.value,
+                  VeChip(
+                    // v41 (VIS-22): del kit (golpe 44 + Semantics).
+                    active: store.settings.spikeThreshold == e.value,
                     onTap: () =>
                         store.setSetting('spikeThreshold', e.value),
+                    child: Text('${e.key} (${e.value} %)'),
                   ),
               ],
             ),
@@ -158,14 +159,15 @@ class _AlertasState extends ConsumerState<_Alertas> {
               spacing: 6,
               children: [
                 for (final h in const [7, 8, 9, 12, 19, 21])
-                  ChipTag(
-                    '$h:00',
-                    selected: alerts.reminderHour == h,
+                  VeChip(
+                    // v41 (VIS-22): del kit (golpe 44 + Semantics).
+                    active: alerts.reminderHour == h,
                     onTap: () {
                       alerts.setReminderHour(h);
                       notifs.scheduleDailyReminder(hour: h);
                       setState(() {});
                     },
+                    child: Text('$h:00'),
                   ),
               ],
             ),

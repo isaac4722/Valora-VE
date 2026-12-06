@@ -178,7 +178,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 ),
                 // ── Chips de periodo (scroll horizontal como el prototipo).
                 SizedBox(
-                  height: 30,
+                  // v41 (VIS-23): alto 44 — el clamp de 30 px le robaba la
+                  // caja de golpe al VeChip (los chips idénticos de
+                  // Productos sí la tienen). La píldora visual sigue a 28.
+                  height: 44,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [

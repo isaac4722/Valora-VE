@@ -1,8 +1,10 @@
 /// ─── ValoraVE · Sistema de diseño «El Instrumento» (§8 + GUI dp4) ───────────
 /// Componentes firma: Stamp, ReadWindow, LedgerRow, RuleDouble, SourceSeal,
-/// TrendBadge, SectionTitle, PageHeader, EmptyState, CategoryIcon, StatCard,
-/// StoreAvatar, Flag, AnimatedNumber (odómetro), LiveDot, ChipTag,
-/// SegmentedChips, RateHealthBanner. (v26: RateTicker retirado con la
+/// TrendBadge, PageHeader, EmptyState, CategoryIcon, StatCard,
+/// StoreAvatar, Flag, AnimatedNumber (odómetro), LiveDot, RateHealthBanner.
+/// v41 (VIS-22/VIS-30): ChipTag, SegmentedChips, SectionTitle y SheetHeader
+/// retirados — muertos o duplicados del kit Ve (los chips viven en VeChip).
+/// (v26: RateTicker retirado con la
 /// cinta del Inicio por orden del dueño.)
 /// Motion: EASE [0.16,1,0.3,1] · tap 120 / state 200 / layout 300 / entrance
 /// 600 ms · TAP .96 · stagger 45 ms cap 350 · reducedMotion del sistema.
@@ -455,91 +457,6 @@ class TrendBadge extends StatelessWidget {
   }
 }
 
-/// Chip pequeño con tinte (ChipTag).
-class ChipTag extends StatelessWidget {
-  const ChipTag(
-    this.label, {
-    super.key,
-    this.color,
-    this.selected = false,
-    this.onTap,
-  });
-
-  final String label;
-  final Color? color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    // TASK-34 p10 · lenguaje Ve del prototipo: píldora 28 px (radio 999)
-    // superficie card + borde line-strong; seleccionada invierte la tinta
-    // (fondo fg / texto bg) — idéntico al VeChip del kit, misma API.
-    // v25 «HOJA»: píldora SIN borde — seleccionada = tinta sólida (tinte
-    // semántico o fg), sin seleccionar = tonal muted.
-    final activeBg = color ?? scheme.onSurface;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: selected ? activeBg : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-              color: selected
-                  ? scheme.surfaceContainerLowest
-                  : scheme.onSurface,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Grupo de chips segmentados (SegmentedChips).
-class SegmentedChips<T> extends StatelessWidget {
-  const SegmentedChips({
-    super.key,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-    this.labelOf,
-  });
-
-  final List<T> options;
-  final T value;
-  final ValueChanged<T> onChanged;
-  final String Function(T)? labelOf;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 6,
-      children: [
-        for (final o in options)
-          ChipTag(
-            labelOf?.call(o) ?? '$o',
-            selected: o == value,
-            onTap: () => onChanged(o),
-          ),
-      ],
-    );
-  }
-}
-
 /// Panel v25 «HOJA»: INVISIBLE — sin superficie, sin borde, sin radio
 /// (tarjetas 0). Conserva el ancestro Material transparente para que
 /// ListTiles/InkWell internos sigan funcionando.
@@ -554,80 +471,6 @@ class VePanelCard extends StatelessWidget {
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: Material(type: MaterialType.transparency, child: child),
-    );
-  }
-}
-
-/// Índice + rótulo técnico + acción derecha.
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(
-    this.title, {
-    super.key,
-    this.icon,
-    this.actionLabel,
-    this.onAction,
-    this.index,
-  });
-
-  final String title;
-  final IconData? icon;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  final int? index;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 10),
-      child: Row(
-        children: [
-          if (index != null) ...[
-            Text(
-              index!.toString().padLeft(2, '0'),
-              style: TextStyle(
-                fontFamily: 'SpaceGrotesk',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.primary.withValues(alpha: 0.8),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: scheme.primary),
-            const SizedBox(width: 6),
-          ],
-          Expanded(
-            child: Text(
-              title.toUpperCase(),
-              // TASK-33 Linear: rótulo de sección en tinta MUTE — las
-              // secciones no compiten con el contenido.
-              style: VeText.labelCaps(
-                11,
-                color: scheme.onSurfaceVariant,
-                weight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (actionLabel != null && onAction != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                actionLabel!,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }
@@ -2042,7 +1885,9 @@ class VeKeypad extends StatelessWidget {
                 // v40 (VIS-12): 30 — su propio doc dice «cifras… 30»
                 // (§9 canónico); 28 era un intermedio sin dueño.
                 fontSize: 30,
-                fontWeight: FontWeight.w600,
+                // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el w600
+                // renderizaba Bold en silencio (matching hacia arriba).
+                fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 color: isTool ? quiet : scheme.onSurface,
               ),
@@ -2157,7 +2002,10 @@ class RateHealthBanner extends StatelessWidget {
               onPressed: onRetry,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: Size.zero,
+                // v41 (VIS-21): el reintento es el CTA de recuperación de
+                // TODA la app — caja de golpe 44×44 (el fondo del botón es
+                // transparente: el visual sigue siendo el texto).
+                minimumSize: const Size(44, 44),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text('Reintentar', style: TextStyle(fontSize: 13.5)),
@@ -2327,7 +2175,9 @@ void showToast(
                 style: TextButton.styleFrom(
                   foregroundColor: infoInk,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: Size.zero,
+                  // v41 (VIS-21): la acción del toast («Ver historial»…) es
+                  // salida única del aviso — golpe 44×44, visual intacto.
+                  minimumSize: const Size(44, 44),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(actionLabel),
@@ -2416,7 +2266,7 @@ String fmtMesAno(DateTime d) => DateFormat.MMMM('es').format(d).substring(0, 3);
 // decisión del dueño: el actual manda, se integra lo que faltaba). Adaptados
 // a los tokens de ESTA rama (VeText/VeColors/SourceSeal) — sin segundas
 // bibliotecas. Botones (Primary/Ghost), MiniRateCard, SectionCard,
-// SheetHeader, Paginator, Settle y CategoryLegend.
+// Paginator, Settle y CategoryLegend.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Botón primario de la casa v25 «HOJA»: píldora de tinta sólida h44
@@ -2545,7 +2395,7 @@ class MiniRateCard extends StatelessWidget {
 }
 
 /// Tarjeta de sección con rótulo técnico y acciones a la derecha: reemplaza
-/// la pareja Card + SectionTitle manual cuando el bloque vive en un borde.
+/// la pareja Card + rótulo manual cuando el bloque vive en un borde.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -2592,40 +2442,6 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// Encabezado estándar de bottom sheet (título SpaceGrotesk + cerrar).
-class SheetHeader extends StatelessWidget {
-  const SheetHeader(this.title, {super.key});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 12, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontFamily: 'SpaceGrotesk',
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Cerrar',
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Paginador accesible (Anterior · «Página X de Y» liveRegion · Siguiente).
 /// Se oculta solo si hay una página o menos.
 class Paginator extends StatelessWidget {
@@ -2653,6 +2469,7 @@ class Paginator extends StatelessWidget {
             tooltip: 'Página anterior',
             onPressed: page > 1 ? () => onPage(page - 1) : null,
             icon: const Icon(Icons.chevron_left_rounded),
+            // craft: dismiss F6 el tooltip vive dos líneas arriba, en el mismo constructor
             style: IconButton.styleFrom(foregroundColor: scheme.primary),
           ),
           Semantics(
@@ -2677,6 +2494,7 @@ class Paginator extends StatelessWidget {
             tooltip: 'Página siguiente',
             onPressed: page < totalPages ? () => onPage(page + 1) : null,
             icon: const Icon(Icons.chevron_right_rounded),
+            // craft: dismiss F6 el tooltip vive dos líneas arriba, en el mismo constructor
             style: IconButton.styleFrom(foregroundColor: scheme.primary),
           ),
         ],

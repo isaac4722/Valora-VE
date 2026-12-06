@@ -1021,7 +1021,9 @@ class VeStepper extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el
+                    // w600 renderizaba Bold en silencio (matching arriba).
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     color: scheme.foreground,
                   ),
@@ -1345,7 +1347,7 @@ class VeSelect<T> extends StatelessWidget {
 
 // ──────────────────────────────────────────────────────────────── kbd ──────
 
-/// Tecla de atajo (kbd) v25 «HOJA»: SOLO texto — JetBrains Mono 10 px en
+/// Tecla de atajo (kbd) v25 «HOJA»: SOLO texto — JetBrains Mono 11 px en
 /// muted, sin caja ni borde.
 class VeKbd extends StatelessWidget {
   const VeKbd({super.key, required this.label});

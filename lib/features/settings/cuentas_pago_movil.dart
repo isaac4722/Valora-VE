@@ -525,7 +525,8 @@ class _ZelleBadge extends StatelessWidget {
           width: size,
           height: size,
           child: const ColoredBox(
-            color: Color(0xFF6D1EDB),
+            // v41 (VIS-28): token del catálogo (era un 0xFF… crudo aquí).
+            color: Color(kZelleBrand),
             child: Center(
               child: Text(
                 'Z',

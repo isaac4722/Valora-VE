@@ -456,7 +456,12 @@ class CanastaAnchor extends ConsumerWidget {
           children: [
             for (final p in store.products.take(8))
               if (!store.basket.any((b) => b.productId == p.id))
-                ChipTag(p.name, onTap: () => store.addToBasket(p.id, 1)),
+                VeChip(
+                  // v41 (VIS-22): del kit — golpe 44 + Semantics (el
+                  // ChipTag medía 28 crudos).
+                  onTap: () => store.addToBasket(p.id, 1),
+                  child: Text(p.name),
+                ),
           ],
         ),
       ],
@@ -484,6 +489,7 @@ class _QtyStepper extends ConsumerWidget {
       children: [
         _miniBtn(
           icon: Icons.remove,
+          tooltip: 'Restar uno (mantén pulsado para quitar)',
           onTap: () => onChanged(-1),
           onLongPress: onRemove,
           color: scheme.onSurfaceVariant,
@@ -496,7 +502,11 @@ class _QtyStepper extends ConsumerWidget {
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
         ),
-        _miniBtn(icon: Icons.add, onTap: () => onChanged(1)),
+        _miniBtn(
+          icon: Icons.add,
+          tooltip: 'Sumar uno',
+          onTap: () => onChanged(1),
+        ),
       ],
     );
   }
@@ -506,13 +516,17 @@ class _QtyStepper extends ConsumerWidget {
     required VoidCallback onTap,
     VoidCallback? onLongPress,
     Color? color,
+    String? tooltip,
   }) {
     return SizedBox(
       // v23.3 (pez 2-a P1-1): pista 36×36 — igual que VeStepper: filas
       // densas de la Canasta, AA holgado sin engordar la fila.
+      // v41 (F6 craftlint): tooltip SIEMPRE — el lector de pantalla
+      // anuncia qué hace cada golpe.
       width: 36,
       height: 36,
       child: IconButton(
+        tooltip: tooltip,
         padding: EdgeInsets.zero,
         visualDensity: VisualDensity.compact,
         iconSize: 16,
@@ -563,8 +577,8 @@ class GastosAnchor extends ConsumerWidget {
             icon: LucideIcons.receiptText,
             title: 'Sin compras en el rango',
             sub:
-                'Finaliza una compra en Lista (botón «Finalizar compra») y '
-                'este resumen se llena solo: total, tiendas y meses.',
+                'Cierra una compra en Lista (botón «Cerrar compra») y este '
+                'resumen se llena solo: total, tiendas y meses.',
             action: VeBtn(
               size: VeBtnSize.sm,
               variant: VeBtnVariant.secondary,

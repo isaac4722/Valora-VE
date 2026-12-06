@@ -262,7 +262,7 @@ Future<void> showRateSheet(
     }
   }
   // v23.3 (pez 2-a P0-1): chrome unificado del kit — showVeHalfSheet
-  // (radio 14, asa, cabecera 48 + ✕, cuerpo con el controlador de la hoja).
+  // (radio 20, asa, cabecera 48 + ✕, cuerpo con el controlador de la hoja).
   // Antes era un showModalBottomSheet crudo con radio 20, sin asa ni ✕ y
   // cabecera artesanal: el «mismo menú» con otra piel.
   final picked = await showVeHalfSheet<String>(
