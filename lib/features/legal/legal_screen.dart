@@ -37,7 +37,9 @@ class LegalScreen extends StatelessWidget {
                 'mensaje como texto plano: lo reciba quien lo reciba, lo lee.\n\n'
                 'Para las tasas, la app consulta en directo fuentes públicas '
                 '(ve.dolarapi.com, rates.dolarvzla.com, co.dolarapi.com, mx.dolarapi.com, '
-                'br.dolarapi.com y respaldos de datos.gov.co y AwesomeAPI). '
+                'br.dolarapi.com, api.frankfurter.dev (respaldo MX), api.coingecko.com '
+                '(tether) y el worker público de CalculaYa), con respaldos de '
+                'datos.gov.co y AwesomeAPI. '
                 'Esas consultas son anónimas: llevan la URL y nada más.',
           ),
           SizedBox(height: 12),

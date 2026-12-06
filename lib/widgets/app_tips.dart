@@ -99,7 +99,7 @@ final List<TipRule> kTipRules = <TipRule>[
     anchor: TourKeys.listaSala,
     title: 'Cierra la compra',
     body:
-        'Con la lista lista, «Finalizar compra» guarda tienda, monto y '
+        'Con la lista lista, «Cerrar compra» guarda tienda, monto y '
         'ticket en tu historial — y alimenta los gastos de Análisis.',
     when: (s) => s.cart.length >= 5,
   ),

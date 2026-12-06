@@ -1619,7 +1619,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     if (last == null) {
                       showToast(
                         context,
-                        'Regístrale precio primero',
+                        'Regístrale el precio primero',
                         kind: ToastKind.warn,
                       );
                       return;

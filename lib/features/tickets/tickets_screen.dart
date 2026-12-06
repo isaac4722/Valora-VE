@@ -275,7 +275,7 @@ class _NoTicketsYet extends ConsumerWidget {
       icon: LucideIcons.images,
       title: 'Sin tickets todavía',
       sub:
-          'Fotografía el recibo al cerrar una compra (Finalizar compra · '
+          'Fotografía el recibo al cerrar una compra (Cerrar compra · '
           'Foto del ticket) y aparecerá aquí, con su fecha y total.',
       action: onAdd == null
           ? VeBtn(
