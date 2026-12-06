@@ -7,7 +7,7 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v40 · Goldfish EGM: acceso de la sala de verdad,
-/// relay puro con codeHash, accesibilidad AA, la tanda v38 aterrizada y
-/// docs al día — HALLAZGOS_v40.md).
-const String kAppVersionVisible = '40';
+/// Versión visible (ronda v41 · Goldfish EGM: estrella sobre el relay,
+/// relevo honesto en P2P, outbox sellado, accesibilidad AA y gate visual
+/// oscuro — HALLAZGOS_v41.md).
+const String kAppVersionVisible = '41';

@@ -1,5 +1,57 @@
 # Changelog
 
+## v27.3 — Modo Cachea (Cashea) en la Lista + GUI: botones centrados, bordes y teclado
+
+Corrección del encargo anterior: el «Modo Caché» se retira. Lo que el dueño
+pedía era **Modo Cachea**, el esquema de compra con inicial + cuotas
+quincenales sin intereses que Cashea popularizó en Venezuela. Se implementa
+como **utilidad de cálculo**, no como método de pago:
+
+- **Modo Cachea** en la Lista (botón junto al total): total de la compra,
+  inicial 20/30/40/50 % y 3/6/9/12 cuotas; muestra inicial, valor de cada
+  cuota y total a pagar en la moneda de cálculo, con equivalente en USD y
+  bolívares. Aviso claro de que es informativo y no procesa pagos.
+- **Lógica pura** en `lib/core/cachea.dart` con tests de matemática y
+  bordes; hoja en `lib/features/lista/cachea_sheet.dart`.
+- **GUI**: texto centrado en todos los botones (antes los no expandidos
+  arrancaban a la izquierda); borde visible solo en botones secundarios y
+  en los accesos rápidos del Inicio (no en toda la UI). Ajustes vuelve a
+  la cabecera del Inicio como acceso directo, sin quitarlo de «Más».
+- **Teclado**: el shell deja de restar el IME dos veces; la barra inferior
+  se esconde mientras se escribe y el contenido queda pegado al teclado,
+  sin franja vacía. `resizeToAvoidBottomInset: false` + `AnimatedPadding`.
+- **Herramientas**: skills `impeccable-uxui`, `humanizer`, `egm-lite`,
+  `egm-draft`, `egm-review`, `egm-drift-report` instaladas en
+  `.agents/skills/`; REA CLI 6.10.1 verificada.
+- Gates: analyze 0 · **326/326** tests · auditoría de prohibiciones VERDE.
+
+## v27.2 — (RETIRADO en v27.3) Modo caché de cálculo + herramientas instaladas
+
+Investigación REA del APK 1.1.0: `RateCacheValidator`,
+`cached_rates_dolarvzla_v1`, `history_rates_cache_v3`, `isCacheValid`,
+«Invalidando cache y forzando actualización» y «Forzar actualización».
+CalculaYa congela la tasa para calcular con ella y la invalida cuando el
+usuario fuerza la actualización. Se aplicó el mismo concepto, **no** como
+método de pago sino como modo de cálculo:
+
+- **Modo caché**: ajuste persistido `Settings.cacheMode` que congela el
+  tablero (`setRateBoard` no pisa la tasa mientras está activo). Como
+  `contextOf()` alimenta todos los módulos, el conversor, la lista, los
+  productos y el análisis calculan con **la misma tasa congelada**.
+- **Aviso global** `CacheModeBanner` en el shell: «Modo caché · Tasa
+  congelada: hace X» con botón **Actualizar** (apaga el caché, refresca y
+  vuelve a congelar). También hay un chip **Caché** en la línea de fuente
+  del Conversor y un interruptor en Ajustes → General.
+- **Pull-to-refresh y Reintentar** respetan el modo: actualizan el caché
+  en vez de pisarlo.
+- **Herramientas instaladas y verificadas**: skills `impeccable-uxui`,
+  `humanizer`, `egm-lite`, `egm-draft`, `egm-review` y `egm-drift-report`
+  en `.agents/skills/`; CLI **REA 6.10.1** instalada con `npx` (el análisis
+  nativo requiere Ghidra/Hopper, no configurado en el sandbox; la
+  extracción del APK se hizo con unzip/strings). EGM se aplicó como
+  SDD-lite: evidencia, diseño, revisión y drift.
+- Gates: analyze 0 · **325/325** tests · auditoría de prohibiciones VERDE.
+
 ## v27.1 — REA del APK de CalculaYa 1.1.0: logos reales, titular y precisión BCV
 
 Se analizó el APK `CalculaYa-1.1.0.apks` (base + splits) con ingeniería

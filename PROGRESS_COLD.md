@@ -154,3 +154,11 @@ Solo se AÑADE; prohibido reescribir entradas.
 2026-12-04 · DONE · v39 lista input único + barra Cashea/Cerrar limpio · analyze 0 · suite verde · 9_CLOSE
 2026-12-04 · DONE · v39 tope de gasto (input a la vista) + rebranding Cálculo Cashea · analyze 0 · suite verde · 9_CLOSE
 2026-12-04 · DONE · v39 sala código 8 A-Z0-9 + PIN 3-4 aleatorio/manual · analyze 0 · room verde · 9_CLOSE
+2026-11-28 · DONE · v34 ronda de errores del dueño (bienvenida · conversor por tipo de tasa · tarjetas) · analyze 0 · 380/380 · 9_CLOSE
+2026-12-03 · DONE · v38 escritura es-VE + código muerto fuera (tanda A; B y C restituidas por v40) · analyze 0 · 383/383 · 9_CLOSE
+2026-12-04 · DONE · v39 sala lobby reconstruido (ÚNETE/CREA + CodeCells) · analyze 0 · room verde · 9_CLOSE
+2026-12-04 · DONE · v39 sala rangos coprop + continuidad (traspaso/relevo/pulso) · analyze 0 · room 36/36 · 9_CLOSE
+2026-12-04 · DONE · v39 sala viva reconstruida + caracteres exactos ida y vuelta · analyze 0 · room 38/38 · 9_CLOSE
+2026-12-04 · DONE · v39 docs (MVP-CRUD §6, GUIA, README, CHANGELOG) + bump 1.18.0-beta+62 · analyze 0 · suite verde · 9_CLOSE
+2026-12-04 · DONE · v40 goldfish sala (roomId al join · relay puro codeHash · relevo sin split-brain con PIN · RNG seguro · outbox §6) · analyze 0 · 401/401 · 9_CLOSE
+2026-12-04 · DONE · v40 escritura es-VE (tanda v38 B aterrizada + 29 hallazgos) · analyze 0 · 401/401 · 9_CLOSE

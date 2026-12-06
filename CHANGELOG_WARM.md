@@ -1,6 +1,51 @@
 # Changelog
 
 
+## v38 — Escritura es-VE y código muerto (ronda a medias, restituida)
+
+> Nota v41 (ZOO-1): esta sección se restituye — la ronda v38 declaró
+> ~40 correcciones pero solo la tanda A aterrizó; v40 recuperó el resto y
+> documentó el caso (HALLAZGOS_v40). Aquí queda lo que SÍ aplicó la ronda
+> y las tandas B/C tal como v40 las aterrizó de verdad.
+
+- **Escritura es-VE (tanda A · 28 hallazgos)**: plurales reales (1 ítem ·
+  1 persona), «vuelve a intentarlo», «Modo Cashea», «lista» no «carrito»,
+  «Pago Móvil», «Leídos», «p. ej.», «Regístrale el precio primero»,
+  «Buscando tasas…», Tickets con controles reales, «MONTO PAGADO
+  (OPCIONAL)», onboarding con nombres completos, nomenclatura unificada
+  (Agregar · Productos · EUR Oficial).
+- **Código**: guardia `mounted` tras IO; código muerto fuera (setNumMode,
+  quickAmounts, quickAdjustments, edgeName, kSeedBoardNote — el modelo
+  queda para round-trip de respaldos); chip «Completo» (6) en Ajustes;
+  fuera recientes/notas del Conversor.
+- **SSE y enlaces**: `normalizeSsePayload` (el tablero acepta el payload
+  real de cada proveedor); umbral de metas → `/productos`; deep link
+  `/sala-viva`; fallback del héroe del Inicio.
+
+Versión 1.18.0-beta+61 · visible 38 · analyze 0 · 383/383 (bump y cierre
+reales en el historial git de la ronda; el registro de bitácora faltante
+se restituye en v41)
+
+## v37 — Conversor: una línea, todas las tasas y compartir imagen
+
+Ajustes ordenados por el dueño sobre el conversor. Registro en
+`HALLAZGOS_v37.md`.
+
+- **Selector**: una sola línea — `BCV` a la izquierda y `hace instantes` a
+  la derecha; nada de conversión afuera. El resultado vive en los campos.
+- **«≈» fuera**: se eliminó la línea de cifra exacta y sus variables.
+- **Swap**: fila de 56 px; el botón 44×44 respira y no colisiona con los
+  inputs.
+- **Todas las tasas del par**: la hoja muestra BCV, Paralelo, Promedio y
+  Manual en USD→VES (antes solo la del plan); en puentes muestra las
+  fuentes de cada tramo.
+- **Precisión**: «Redondeo / Preciso» en la cabecera, junto al título.
+- **Compartir**: solo genera la imagen PNG; el texto queda en Copiar.
+- **Identidad visual**: selector, campos y swap comparten la piel
+  superficie + hairline + radio de la app.
+- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
+- Versión 1.18.0-beta+61 · visible 38.
+
 ## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
 
 Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
@@ -261,55 +306,3 @@ rama `v1.1.0-dp4-paridad`. Registro detallado en `HALLAZGOS_v28.md`.
   `tips_test` y `widgets_test` actualizados al contrato v28 (estructura
   nueva, intención protectora intacta). Gate visual web (Inicio, Tasas,
   Conversor) sin recortes ni overlays.
-
-## v27.3 — Modo Cachea (Cashea) en la Lista + GUI: botones centrados, bordes y teclado
-
-Corrección del encargo anterior: el «Modo Caché» se retira. Lo que el dueño
-pedía era **Modo Cachea**, el esquema de compra con inicial + cuotas
-quincenales sin intereses que Cashea popularizó en Venezuela. Se implementa
-como **utilidad de cálculo**, no como método de pago:
-
-- **Modo Cachea** en la Lista (botón junto al total): total de la compra,
-  inicial 20/30/40/50 % y 3/6/9/12 cuotas; muestra inicial, valor de cada
-  cuota y total a pagar en la moneda de cálculo, con equivalente en USD y
-  bolívares. Aviso claro de que es informativo y no procesa pagos.
-- **Lógica pura** en `lib/core/cachea.dart` con tests de matemática y
-  bordes; hoja en `lib/features/lista/cachea_sheet.dart`.
-- **GUI**: texto centrado en todos los botones (antes los no expandidos
-  arrancaban a la izquierda); borde visible solo en botones secundarios y
-  en los accesos rápidos del Inicio (no en toda la UI). Ajustes vuelve a
-  la cabecera del Inicio como acceso directo, sin quitarlo de «Más».
-- **Teclado**: el shell deja de restar el IME dos veces; la barra inferior
-  se esconde mientras se escribe y el contenido queda pegado al teclado,
-  sin franja vacía. `resizeToAvoidBottomInset: false` + `AnimatedPadding`.
-- **Herramientas**: skills `impeccable-uxui`, `humanizer`, `egm-lite`,
-  `egm-draft`, `egm-review`, `egm-drift-report` instaladas en
-  `.agents/skills/`; REA CLI 6.10.1 verificada.
-- Gates: analyze 0 · **326/326** tests · auditoría de prohibiciones VERDE.
-
-## v27.2 — (RETIRADO en v27.3) Modo caché de cálculo + herramientas instaladas
-
-Investigación REA del APK 1.1.0: `RateCacheValidator`,
-`cached_rates_dolarvzla_v1`, `history_rates_cache_v3`, `isCacheValid`,
-«Invalidando cache y forzando actualización» y «Forzar actualización».
-CalculaYa congela la tasa para calcular con ella y la invalida cuando el
-usuario fuerza la actualización. Se aplicó el mismo concepto, **no** como
-método de pago sino como modo de cálculo:
-
-- **Modo caché**: ajuste persistido `Settings.cacheMode` que congela el
-  tablero (`setRateBoard` no pisa la tasa mientras está activo). Como
-  `contextOf()` alimenta todos los módulos, el conversor, la lista, los
-  productos y el análisis calculan con **la misma tasa congelada**.
-- **Aviso global** `CacheModeBanner` en el shell: «Modo caché · Tasa
-  congelada: hace X» con botón **Actualizar** (apaga el caché, refresca y
-  vuelve a congelar). También hay un chip **Caché** en la línea de fuente
-  del Conversor y un interruptor en Ajustes → General.
-- **Pull-to-refresh y Reintentar** respetan el modo: actualizan el caché
-  en vez de pisarlo.
-- **Herramientas instaladas y verificadas**: skills `impeccable-uxui`,
-  `humanizer`, `egm-lite`, `egm-draft`, `egm-review` y `egm-drift-report`
-  en `.agents/skills/`; CLI **REA 6.10.1** instalada con `npx` (el análisis
-  nativo requiere Ghidra/Hopper, no configurado en el sandbox; la
-  extracción del APK se hizo con unzip/strings). EGM se aplicó como
-  SDD-lite: evidencia, diseño, revisión y drift.
-- Gates: analyze 0 · **325/325** tests · auditoría de prohibiciones VERDE.

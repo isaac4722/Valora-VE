@@ -30,12 +30,12 @@ teléfono.
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
 | **Análisis** | brecha BCV ↔ paralelo, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
 | **Tasas** | cotización completa por divisa, tus tasas con nombre, edición manual y el estado de cada fuente |
-| **Más** | Productos, Tickets, Ajustes, Actualizaciones y Privacidad (Análisis, Historial, Sala y Cuentas viven en sus sitios) |
+| **Más** | Productos, Tickets, Historial, Ajustes, Actualizaciones y Privacidad (Análisis, Sala y Cuentas viven en sus sitios) |
 | **Ajustes** | una pantalla por secciones: Cuentas y cobro, Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia, Respaldo y Acerca de |
 
 La sala en vivo tiene **cuatro transportes** con el mismo protocolo
 (`lista-sync`): un **servidor socket.io** que tú decides (viene en
-`server/lista-sync/`, listo para desplegar con Bun o Node), **Cerca**
+`server/lista-sync/`, listo para desplegar con Bun o Node ≥ 23.6), **Cerca**
 (Google Nearby Connections: WiFi-Direct/Bluetooth, sin internet),
 **Bluetooth clásico** (RFCOMM/SPP) y **WiFi local** (mismo SSID,
 descubrimiento por broadcast). Sin conexión, los cambios quedan en outbox
@@ -86,7 +86,11 @@ Nada más fuera de la tabla. Sin FCM: las notificaciones son locales (canales
 ## Privacidad
 Sin cuentas, sin telemetría, sin nube: todo vive en tu teléfono. Los
 respaldos son JSON tuyos. Fuentes de tasas: dolarapi.com (VE/CO/MX/BR),
-dolarvzla.com (respaldo BCV), datos.gov.co, AwesomeAPI — consultas anónimas directas.
+dolarvzla.com (respaldo BCV), datos.gov.co, AwesomeAPI,
+api.frankfurter.dev (respaldo MX), api.coingecko.com (tether) y el worker
+público de CalculaYa (USDT↔Bs y respaldo BCV) — consultas anónimas
+directas. iOS no es canal de soporte: la carpeta ios/ es plantilla sin
+mantenimiento (v41).
 
 ## Licencia
 Software **PROPIETARIO** — Copyright (c) 2026 isaac4722. Todos los

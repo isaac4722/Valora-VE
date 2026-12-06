@@ -2,15 +2,18 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+63 · v40 — ronda Goldfish EGM (4 revisores, 85 hallazgos):
-# el roomId de la invitación LLEGA al join (P0), lista-sync como relay
-# puro con codeHash, relevo sin split-brain y con PIN, RNG seguro,
-# outbox §6, parches validados por el anfitrión; escritura es-VE al día
-# (tanda v38 B aterrizada + 29 nuevas); accesibilidad AA (toast 1.00:1,
-# QR inescaneable en oscuro, golpes 44, foco visible, contrastes);
-# rescates del kit (píldora de versión, KPI, tiles Cashea, Legal Ve);
-# PROTOCOLO_SALA/README/MVP-CRUD al día; skills-lock 67/67; CI limpio.
-version: 1.18.0-beta+63
+# 1.18.0-beta+64 · v41 — ronda Goldfish EGM (5 revisores, 49 hallazgos):
+# estrella sobre el relay (nadie suplanta al anfitrión), relevo por
+# silencio honesto en P2P (solo Servidor re-enruta), outbox sellado por
+# sala, salas cercanas de Cerca viven de nuevo (roomId en el aviso),
+# socket.io 2.x conecta (allowEIO3); accesibilidad AA (golpes 44 del
+# toggle de precisión y CTAs de recuperación, chips del kit en 6 sitios,
+# puntos de bienvenida visibles, contrastes de la paleta y la búsqueda);
+# gate visual con MODO OSCURO + Sala Viva/Ajustes/Historial reales;
+# CI en 3.47.5, rama muerta 'safe/' fuera, jetifier fuera,
+# .gitattributes/dependabot; 7 assets muertos y cupertino_icons fuera;
+# bitácora v38/v34 restituida y endpoints completos en la divulgación.
+version: 1.18.0-beta+64
 
 environment:
   sdk: ^3.9.2
@@ -18,7 +21,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
+  # v41 (DEPS-2): cupertino_icons retirada — 0 imports en lib/, test/ y
+  # server/ (era la dependencia basura del template).
 
   # ── Estado / navegación ──────────────────────────────────────────────────
   flutter_riverpod: ^3.5.0          # estado + DI (patrón CalculaYa: notifiers
@@ -64,7 +68,7 @@ dependencies:
   flutter_image_compress: ^2.1.0    # re-encode JPEG de tickets viejos (v17.2)
   image_picker: ^1.1.2              # foto de ticket (1024px JPEG .72 nativo)
   mobile_scanner: ^5.2.3            # escáner continuo con zoom
-  quick_actions: ^1.1.1             # 4 shortcuts del launcher (manifest PWA)
+  quick_actions: ^1.1.1             # 4 shortcuts del launcher Android (§12.1); la PWA tiene los suyos en web/manifest.json (v41 · DEPS-7)
   nearby_connections: ^4.1.0        # sala P2P sin internet (WiFi-Direct/BT/BLE)
 
   # ── UI / visualización / documentos ────────────────────────────────────────
@@ -104,7 +108,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/brand/
     - assets/flags/
     - assets/banks/
 
@@ -133,6 +136,8 @@ flutter:
           weight: 500
 
 dependency_overrides:
-  # §trap 3: path_provider_android 2.3.x arrastra jni/NDK C++ (2.4 GB);
-  # 2.2.17 es Kotlin puro sin NDK.
+  # §trap 3: path_provider_android 2.3.x arrastra el paquete jni (binario
+  # C++/NDK en el grafo); 2.2.17 es Kotlin puro — el lock queda sin jni
+  # (verificado: 0 entradas). El NDK del build (app/build.gradle.kts) es
+  # otra cosa: lo piden los plugins, no este paquete (v41 · DEPS-8).
   path_provider_android: 2.2.17
