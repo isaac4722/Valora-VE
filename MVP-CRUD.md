@@ -57,7 +57,8 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 15 claves.
   CalculaYa (`calculaya-api.jalvarezgw19.workers.dev/tasas`, hallado por
   REA del APK 1.1.0; `usd` = BCV verificado al dígito en vivo) — el
   respaldo NUNCA pisa dato fresco. COP mercado → AwesomeAPI → remesas
-  CalculaYa. Cripto: USDT P2P desde CalculaYa; tether global desde
+  CalculaYa. MXN con respaldo en Frankfurter (`api.frankfurter.dev`) si
+  falta Banxico. Cripto: USDT P2P desde CalculaYa; tether global desde
   CoinGecko; si CalculaYa cae, Bs/USDT se DERIVA del paralelo × tether
   global (guard sanidad 0.2–2 USD; el sello sigue «Mercado»).
 - **Plan de conversión:** `RateContext.plan` devuelve la ruta VISIBLE
@@ -124,15 +125,19 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 15 claves.
 - **Roles (v39):** anfitrión · co-propietario · editor · visualizador
   (`kRoomRoles`). El propietario expulsa y cambia rangos desde la hoja
   de gobierno de cada persona en la Sala Viva.
-- **Continuidad (v39):** si el propietario SALE, la sala se ENTREGA al
+- **Continuidad (v39 · v41):** si el propietario SALE, la sala se ENTREGA al
   co-propietario (traspaso con la sala completa: miembros + ítems + PIN,
-  esperando cada envío); si ENMUDECE (> 30 s sin pulso), el PRIMER
-  co-propietario reclama la sala automáticamente — la sala no cae.
+  esperando cada envío); si ENMUDECE (> 30 s sin pulso) EN MODO SERVIDOR,
+  el PRIMER co-propietario reclama la sala automáticamente — el relay
+  re-enruta al nuevo anfitrión. v41: en Cerca/WiFi/Bluetooth la topología
+  estrella no permite relevo entre invitados — el silencio > 30 s cierra
+  con aviso honesto (`host_lost`).
   Cerrar la sala (`closeRoom`) sigue siendo cierre explícito para todos.
 - **Invitación por QR:** `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=0|1` —
   desde la cámara/navegador abre la app (BROWSABLE) y abre la hoja de
   unirse con el contexto; el código NUNCA viaja en el QR.
-- **Offline:** outbox común; los cambios salen al reconectar.
+- **Offline:** outbox común sellado con la sala (v41); los cambios salen al
+  reconectar a ESA sala — jamás a otra.
 - **v39 — lobby:** ÚNETE y CREA en dos paneles fijos y diferenciados;
   la entrada manual por código vive en ÚNETE, la creación (pública ·
   PIN · búsqueda) en CREA; modos de conexión y salas cercanas debajo.
@@ -170,7 +175,7 @@ evoluciona; no se reemplaza.**
 | Constancias | `statement_screen` | estado de cuenta exportable |
 | Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected) |
 | Sala | `room_*` + `sala_viva` + `join_sheet` + `pin_emoji` | lobby (conexión→nombre→código+PIN), sala viva, PIN emojis, QR |
-| Ajustes | `settings_*` | UNA pantalla por secciones (v32: 9 encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v23: «Cuentas y Pago Móvil» (máx 4, biométrico opt-in) y «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas de tasas/cuentas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
+| Ajustes | `settings_*` | UNA pantalla por secciones (v32: 9 encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v23: «Cuentas y cobro» (máx 4, biométrico opt-in — v41/ZOO-7: nombre real de la sección desde v30) y «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas de tasas/cuentas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |
 | Tickets | `tickets_screen` | foto de ticket 1024px ≤12MB, zoom 1–8× |
 

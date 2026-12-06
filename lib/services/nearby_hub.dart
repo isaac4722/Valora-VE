@@ -45,8 +45,10 @@ class NearbyHubImpl {
   Stream<RoomEvent> get events => _events.stream;
   Stream<RoomStatus> get statusStream => _statuses.stream;
 
-  /// Anuncios de salas vistas (escaneo): {via, code, endpointId, name, host,
-  /// emoji, pub}. Solo salas públicas llegan aquí con metadata completa.
+  /// Anuncios de salas vistas (escaneo): {via, r, endpointId, name, host,
+  /// pub}. Solo salas públicas llegan aquí con metadata completa — y la
+  /// identidad `r` (roomId) SIEMPRE viaja: sin ella el controlador
+  /// descarta el avistamiento (v41/ZOO-2).
   Stream<Map<String, dynamic>> get roomAds => _ads.stream;
 
   bool get isHost => _isHost;
@@ -99,7 +101,8 @@ class NearbyHubImpl {
   }
 
   /// Nombre del endpoint anfitrión: identidad + metadata de la sala.
-  /// «VALORAVE|{"c":CODE,"n":nombre,"e":emoji,"p":0|1,"h":anfitrión}»
+  /// «VALORAVE|{"r":ROOMID,"n":nombre,"p":0|1,"h":anfitrión}» — sin
+  /// código: el anuncio es PÚBLICO y la credencial jamás se difunde (§6).
   String _adName() {
     final meta = jsonEncode({
       'r': _roomId,
@@ -278,10 +281,13 @@ class NearbyHubImpl {
         _ads.add({
           'via': 'nearby',
           'endpointId': id,
-          'code': meta['c'],
+          // v41 (ZOO-2/COD-6): la identidad pública (r) es lo que el
+          // controlador necesita para armar el avistamiento — sin ella,
+          // «Salas cercanas» quedaba SIEMPRE vacío en Cerca. Las claves
+          // muertas `code`/`emoji` (vacías desde F12) se retiraron.
+          'r': meta['r'],
           'name': '${meta['n'] ?? ''}',
           'host': '${meta['h'] ?? 'Anfitrión'}',
-          'emoji': '${meta['e'] ?? ''}',
           'pub': meta['p'] == 1,
         });
       },

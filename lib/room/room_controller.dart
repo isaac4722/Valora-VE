@@ -286,6 +286,12 @@ class RoomController extends ChangeNotifier {
     _myRole = 'host';
     _lastError = null;
     _members.clear();
+    // v41 (COD-4): una sala NUEVA no hereda la cola de la anterior — el
+    // outbox es de la sesión que lo llenó.
+    if (_store.outbox.isNotEmpty) {
+      _store.outbox.clear();
+      _store.persistOutbox();
+    }
 
     final link = _linkFactory(_mode);
     await _teardown();
@@ -509,9 +515,12 @@ class RoomController extends ChangeNotifier {
         } else if (!_isHost) {
           // v40 (COD-11): circuito cerrado — el anfitrión difunde quién
           // escribe y los invitados lo ven en la Sala Viva.
-          final names = (ev.payload['names'] as List?) ?? const [];
+          // v41 (COD-7): el casamiento es por ID, no por nombre — dos
+          // «Comprador» en la sala ya no encienden juntos, y nadie se ve
+          // escribir a sí mismo.
+          final ids = (ev.payload['ids'] as List?) ?? const [];
           for (final m in _members) {
-            m.typing = names.contains(m.name);
+            m.typing = m.id != _myPeerId && ids.contains(m.id);
           }
           _typingClearTimer?.cancel();
           _typingClearTimer = Timer(const Duration(seconds: 4), () {
@@ -530,6 +539,24 @@ class RoomController extends ChangeNotifier {
       // ── Invitado: la sala existe ──
       case 'welcome':
         _onWelcome(ev.payload);
+
+      // v41 (COD-1): el anfitrión ES la autoridad — los eventos de gobierno
+      // (members · role_change · your_role · kicked · host_transfer ·
+      // room_closed · room_renamed) solo viajan DEL anfitrión a los
+      // miembros. Si le llegan a ÉL, son forjados o ecos: se ignoran con
+      // rastro en el log (un mensaje ya no vacía ni secuestra la sala).
+      case 'members' ||
+              'role_change' ||
+              'your_role' ||
+              'kicked' ||
+              'host_transfer' ||
+              'room_closed' ||
+              'room_renamed'
+          when _isHost:
+        VeLog.w(
+          'sala',
+          'evento de gobierno "${ev.type}" descartado: llegó al anfitrión',
+        );
 
       case 'members':
         _applyMembers(ev.payload['members']);
@@ -601,6 +628,18 @@ class RoomController extends ChangeNotifier {
         // aplicar y de retransmitir (un parche fuera de regla jamás entra
         // al store ni se propaga). El invitado confía: ya pasó por el host.
         if (_isHost) {
+          // v41 (COD-1): además de la regla, la PUERTA — el anfitrión solo
+          // obedece mutaciones de MIEMBROS (sockets que pasaron por
+          // hello→welcome). Un intruso con el roomId (que es público) ya
+          // no inyecta ítems en la lista de todos.
+          if (fromId.isEmpty || !_members.any((m) => m.id == fromId)) {
+            if (fromId.isNotEmpty) {
+              unawaited(
+                _link?.sendTo(fromId, 'room_error', {'reason': 'not_found'}),
+              );
+            }
+            return;
+          }
           final author = fromId.isNotEmpty ? fromId : 'host';
           switch (ev.type) {
             case 'item_add':
@@ -851,10 +890,10 @@ class RoomController extends ChangeNotifier {
   }
 
   /// Lista completa de miembros (anfitrión incluido) para difusión.
+  // v41 (COD-9): sin `online` — campo muerto (siempre true) retirado.
   List<Map<String, dynamic>> _allMembers() => [
-    {'id': 'host', 'name': _myName, 'role': 'host', 'online': true},
-    for (final m in _members)
-      {'id': m.id, 'name': m.name, 'role': m.role, 'online': m.online},
+    {'id': 'host', 'name': _myName, 'role': 'host'},
+    for (final m in _members) {'id': m.id, 'name': m.name, 'role': m.role},
   ];
 
   void _relay(String type, Map<String, dynamic> payload, String fromId) {
@@ -917,9 +956,27 @@ class RoomController extends ChangeNotifier {
 
   /// v39: vigilante del invitado — si el anfitrión enmudece (> [_staleMs])
   /// y soy el PRIMER co-propietario, reclamo la sala.
+  ///
+  /// v41 (COD-2): el relevo por silencio SOLO puede cumplirse en Servidor,
+  /// donde el relay re-enruta los mensajes del nuevo anfitrión. En los
+  /// modos P2P la topología es ESTRELLA: el invitado solo tiene enlace al
+  /// anfitrión, así que su `host_transfer` y sus pulsos jamás llegan a
+  /// los demás (los `emitTo` de invitado degradan a `emit`) — «la sala no
+  /// cae» se volvía «la sala se parte en silencio». En P2P el honesto es
+  /// cerrar con `host_lost`: el anfitrión enmudeció y sin él no hay sala.
   void _watchdog() {
     if (!connected || _isHost) return;
     if (_nowMs - _lastPulseMs <= _staleMs) return;
+    if (_mode != RoomMode.servidor) {
+      _lastError = RoomProtocol.errorMessage('host_lost');
+      _store.pushNotification(
+        kind: NotifKind.info,
+        title: 'Se perdió al anfitrión',
+        body: 'La sala se cerró. Vuelve a la lista.',
+      );
+      unawaited(leave());
+      return;
+    }
     final co = firstCoprop;
     if (co == null || co.id != _myPeerId) return; // no me toca a mí
     unawaited(_claimHost());
@@ -998,21 +1055,23 @@ class RoomController extends ChangeNotifier {
         _dropMember(m.id);
         changed = true;
       } else {
-        final online = m.online != false; // sigue vivo
-        m.online = true;
         // v40 (COD-11): la bandera «escribe…» vive y muere con el stamp.
+        // v41 (COD-9): el baile de `online` se retiró — era un campo
+        // perpetuamente true (los mudos se expulsan, nunca se marcan
+        // offline) que solo pesaba en cada difusión.
         final wasTyping = m.typing;
         m.typing = (_typingUntilMs[m.id] ?? 0) > now;
-        if (!online || wasTyping != m.typing) changed = true;
+        if (wasTyping != m.typing) changed = true;
       }
     }
     final typing = <String>[
       for (final m in _members)
-        if ((_typingUntilMs[m.id] ?? 0) > now) m.name,
+        if ((_typingUntilMs[m.id] ?? 0) > now) m.id,
     ];
     if (changed) _broadcast('members', {'members': _allMembers()});
     if (typing.isNotEmpty) {
-      _broadcast('typing', {'names': typing});
+      // v41 (COD-7): la difusión viaja por ID (mismo criterio del receptor).
+      _broadcast('typing', {'ids': typing});
     }
     notifyListeners();
   }
@@ -1090,9 +1149,13 @@ class RoomController extends ChangeNotifier {
     if (now - _lastTypingSentMs < 900) return;
     _lastTypingSentMs = now;
     if (_isHost) {
-      unawaited(_broadcast('typing', {'names': [_myName]}));
+      // v41 (COD-7): la identidad del anfitrión en la lista de los
+      // invitados es el id 'host' — así nadie se casa por nombre.
+      unawaited(_broadcast('typing', {'ids': ['host']}));
     } else {
-      unawaited(_link?.send('typing', {'name': _myName}));
+      // El transporte porta la identidad en `fromId` — el payload no
+      // necesita repetirla (revisión de diff v41: clave muerta fuera).
+      unawaited(_link?.send('typing', {}));
     }
   }
 
@@ -1289,6 +1352,9 @@ class RoomController extends ChangeNotifier {
         'type': type,
         ...payload,
         'queuedAt': DateTime.now().toIso8601String(),
+        // v41 (COD-4): la cola se sella con la sala que la creó — al
+        // reconectar SOLO sale lo de ESTA sala (jamás una ajena).
+        'roomId': _roomId,
       });
       _store.persistOutbox();
       return;
@@ -1322,9 +1388,23 @@ class RoomController extends ChangeNotifier {
     }
   }
 
-  /// Vacía el outbox al reconectar (contrato actual).
+  /// Vacía el outbox al reconectar (contrato actual). v41 (COD-4): la
+  /// cola pertenece a ESTA sala — lo que quedó de otra (o de una sesión
+  /// que murió sin salir) se descarta con rastro, jamás se dispara contra
+  /// una sala ajena.
   Future<void> flushOutbox() async {
     if (!connected || _store.outbox.isEmpty || _link == null) return;
+    var foreign = 0;
+    _store.outbox.removeWhere((m) {
+      if ('${m['roomId'] ?? ''}' == _roomId) return false;
+      foreign++;
+      return true;
+    });
+    if (foreign > 0) {
+      VeLog.w('sala', 'outbox: $foreign eventos de otra sala descartados');
+      _store.persistOutbox();
+    }
+    if (_store.outbox.isEmpty) return;
     final queue = [..._store.outbox];
     for (final msg in queue) {
       final type = '${msg['type']}';
@@ -1337,7 +1417,11 @@ class RoomController extends ChangeNotifier {
         _store.outbox.remove(msg);
         continue;
       }
-      await _link!.send(type, msg);
+      // roomId/queuedAt son metadatos de la cola: no viajan a los pares.
+      final out = Map<String, dynamic>.of(msg)
+        ..remove('roomId')
+        ..remove('queuedAt');
+      await _link!.send(type, out);
       _store.outbox.remove(msg);
     }
     _store.persistOutbox();

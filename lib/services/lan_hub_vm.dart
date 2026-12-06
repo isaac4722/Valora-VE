@@ -1,6 +1,7 @@
 /// ─── LanHub · sala por WiFi local (mismo SSID, sin internet) ────────────────
 /// Creador: ServerSocket TCP en 48130 + anuncio por broadcast UDP cada 2 s
-/// «VALORAVE2|{json}» (code, port, name, host, emoji, pub). Las salas
+/// «VALORAVE2|{json}» (r, port, name, host, pub — v41/ZOO-6: la clave es la
+/// identidad pública, nunca el código). Las salas
 /// PRIVADAS no se anuncian: solo responden a la sonda «VALORAVE2|WHO|CODE».
 /// Invitado: escucha broadcasts (o entra por IP:puerto directo) y conecta TCP.
 /// Protocolo: 1 JSON por línea, lista-sync idéntico al servidor socket.io;
@@ -49,7 +50,6 @@ class LanHubImpl {
   String _roomId = '';
   String _myName = 'Comprador';
   String _roomName = '';
-  final String _emoji = '';
   bool _roomPublic = true;
   String? _hostIp;
 
@@ -57,8 +57,11 @@ class LanHubImpl {
   Stream<RoomEvent> get events => _events.stream;
   Stream<RoomStatus> get statusStream => _statuses.stream;
 
-  /// Anuncios de salas vistas (escaneo): {via, code, ip, port, name, host,
-  /// emoji, pub}. Solo el consumidor (RoomController) filtra privadas.
+  /// Anuncios de salas vistas (escaneo): {via, r, ip, port, name, host,
+  /// pub}. Solo el consumidor (RoomController) filtra privadas. v41
+  /// (revisión de diff): la clave muerta `emoji` (siempre vacía) se
+  /// retiró del anuncio — nadie la consume (hermana de la limpieza de
+  /// Nearby).
   Stream<Map<String, dynamic>> get roomAds => _ads.stream;
 
   bool get isHost => _isHost;
@@ -201,7 +204,6 @@ class LanHubImpl {
     'port': kTcpPort,
     'name': _roomName,
     'host': _myName,
-    'emoji': _emoji,
     'pub': _roomPublic ? 1 : 0,
   };
 
@@ -318,7 +320,6 @@ class LanHubImpl {
             'port': (m['port'] as num?)?.toInt() ?? kTcpPort,
             'name': '${m['name'] ?? ''}',
             'host': '${m['host'] ?? 'Anfitrión'}',
-            'emoji': '${m['emoji'] ?? ''}',
             'pub': m['pub'] == 1 || m['pub'] == true || m['pub'] == '1',
           };
         }

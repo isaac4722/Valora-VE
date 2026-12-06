@@ -30,13 +30,19 @@ como `legacy` y el código se ignora.
 
 ## 3. Anuncio P2P
 
+Cada transporte anuncia con SU prefijo y SUS claves (v41 · ZOO-6 — el doc
+mezclaba el prefijo de LAN con claves de Nearby):
+
 ```
-VALORAVE2|{"r":"ROOMID","n":"NOMBRE","h":"ANFITRION","pub":1,"port":48130}
+Cerca (Nearby):  VALORAVE|{"r":"ROOMID","n":"NOMBRE","p":0|1,"h":"ANFITRION"}
+WiFi (LAN):      VALORAVE2|{"r":"ROOMID","port":48130,"name":"NOMBRE","host":"ANFITRION","pub":1}
 ```
 
 El anuncio solo lleva identidad y metadatos. El código nunca se difunde por
 broadcast, UDP, BLE ni Nearby. El descubrimiento lista `roomId`, nombre y
-anfitrión; al tocar una sala se abre la hoja con el código vacío.
+anfitrión; al tocar una sala se abre la hoja con el código vacío — en los
+CUATRO transportes, incluida Cerca (v41 · ZOO-2: el avistamiento de Nearby
+perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
 
 ## 4. Handshake
 
@@ -74,6 +80,7 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
 | Captura del anuncio | El anuncio no lleva el código. | El `roomId` es público por diseño. |
 | Relay malicioso (Servidor) | El `join_room` usa `roomId` (o `codeHash`) y el `hello` viaja como HMAC-SHA256(code\|pin, roomId); el relay no ve el código ni el PIN. | El operador del relay podría atacar el `codeHash` por fuerza bruta (36⁸ claves). Para máxima confidencialidad usa Cerca/WiFi/Bluetooth. |
 | BT emparejado | El emparejamiento es del sistema; la app no automatiza la conexión. | El usuario confirma el emparejamiento. |
+| Invitado malicioso en la sala (Servidor) | Estrella sobre el relay (v41 · COD-1 + revisión de diff pre-push): solo el TITULAR difunde a todos; un invitado solo le habla al titular, y con el titular VIVO ni siquiera el `host_transfer` se entrega — queda como reclamo EN ESPERA que solo se ejecuta cuando el titular cae (con re-difusión a toda la sala). El anfitrión ignora eventos de gobierno ajenos y no obedece mutaciones de no-miembros. | Quien tenga el `roomId` puede hablarle al anfitrión 1:1 (hello legítimo) y pre-registrar un reclamo que se ejecutará cuando el titular muera — primera llegada gana, el mismo nivel de confianza del relevo de la app. Firmar la identidad del anfitrión queda como evolución futura. |
 
 ## 6.5 Continuidad (v39 · blindada en v40)
 
@@ -81,6 +88,15 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
   > 30 s y siendo el PRIMER co-propietario → **relevo** (la sala no cae con
   su dueño). Solo hay un reclamante: la fila de co-propietarios es
   determinista en todos los teléfonos.
+- v41 (COD-2): el relevo por silencio es EXCLUSIVO del modo Servidor —
+  donde el relay puede re-enrutar al nuevo anfitrión. Con el titular
+  VIVO, el `host_transfer` de un invitado queda como reclamo EN ESPERA:
+  se ejecuta cuando el titular cae y se difunde a TODA la sala (el
+  anfitrión «congelado» — socket vivo, app muda — también entrega su
+  sala al morir el socket). En Cerca/WiFi/Bluetooth la
+  topología es estrella: sin anfitrión no hay sala, y el silencio > 30 s
+  cierra con `host_lost` honesto — nunca un relevo en solitario que nadie
+  recibiría (los `emitTo` de invitado degradan a `emit`).
 - El traspaso voluntario (el dueño sale sin cerrar) entrega la sala
   COMPLETA: miembros + ítems + PIN. Desde v40 el relevo también conserva el
   PIN (el candado sobrevive a ambos caminos).
@@ -89,6 +105,9 @@ anfitrión; al tocar una sala se abre la hoja con el código vacío.
   (split-brain) — v40.
 - El relay es un transporte sordo: la caída del socket es error honesto
   (sin reconexión automática que dejara la sala zombi) — v40.
+- v41 (COD-4): el outbox queda sellado con su `roomId` — al reconectar
+  solo sale lo de ESA sala; lo de otra (o de una sesión que murió sin
+  salir) se descarta con rastro, jamás se dispara contra una sala ajena.
 
 ## 7. Pruebas de aceptación
 

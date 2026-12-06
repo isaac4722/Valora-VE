@@ -721,6 +721,10 @@ void main() {
         final storeH = _store();
         final h = RoomController(storeH, linkFactory: (_) => linkH);
         await h.create(name: 'Isa');
+        // v41 (COD-1): g1 pasa por la puerta (hello→miembro) antes de que
+        // su ítem viaje — el anfitrión solo obedece a sus miembros.
+        linkH.inject('hello', {'code': h.code, 'name': 'Ana'}, 'g1');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
         linkH.inject(
           'item_add',
           Map<String, dynamic>.from(add.payload),
@@ -864,6 +868,9 @@ void main() {
       () async {
         final link = FakeLink('wifi');
         final c = RoomController(_store(), linkFactory: (_) => link);
+        // v41 (COD-2): el relevo por silencio es del modo Servidor (donde
+        // el relay re-enruta los mensajes del nuevo anfitrión).
+        c.setMode(RoomMode.servidor);
         final jf = c.join(name: 'Ana', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('welcome', {
@@ -904,6 +911,7 @@ void main() {
       () async {
         final link = FakeLink('wifi');
         final c = RoomController(_store(), linkFactory: (_) => link);
+        c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
         final jf = c.join(name: 'Beto', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('welcome', {
@@ -929,6 +937,7 @@ void main() {
     test('pulso del anfitrión: room_pulse reinicia el reloj del vigilante', () async {
       final link = FakeLink('wifi');
       final c = RoomController(_store(), linkFactory: (_) => link);
+      c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
       final jf = c.join(name: 'Ana', code: 'ABC23456');
       await Future<void>.delayed(const Duration(milliseconds: 20));
       link.inject('welcome', {
@@ -1186,6 +1195,7 @@ void main() {
       () async {
         final link = FakeLink('wifi');
         final c = RoomController(_store(), linkFactory: (_) => link);
+        c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
         final jf = c.join(name: 'Beto', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
         link.inject('welcome', {
@@ -1229,6 +1239,7 @@ void main() {
       final link = FakeLink('wifi');
       final c = RoomController(_store(), linkFactory: (_) => link);
       const pin = '🍕🍕🍕';
+      c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
       final jf = c.join(name: 'Ana', code: 'ABC23456', pin: pin);
       await Future<void>.delayed(const Duration(milliseconds: 20));
       link.inject('welcome', {
@@ -1268,6 +1279,10 @@ void main() {
       final link = FakeLink('wifi');
       final c = RoomController(s, linkFactory: (_) => link);
       await c.create(name: 'Isa', roomName: 'Compra');
+      // v41 (COD-1): la puerta del anfitrión exige miembro — g1 entra por
+      // hello→welcome antes de poder mutar la lista.
+      link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
       // Un invitado válido mete un ítem…
       link.inject(
         'item_add',
@@ -1311,6 +1326,9 @@ void main() {
       final link = FakeLink('wifi');
       final c = RoomController(s, linkFactory: (_) => link);
       await c.create(name: 'Isa', roomName: 'Compra');
+      // v41 (COD-1): g1 debe ser miembro (hello) antes de mutar la lista.
+      link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
       link.inject(
         'list_replace',
         {
@@ -1366,6 +1384,156 @@ void main() {
       // Al salir, la cola NO se arrastra a la próxima sala (fuga latente).
       await c.leave(handoff: false);
       expect(s.outbox, isEmpty);
+    });
+  });
+
+  /// ─── v41 · Estrella sobre el relay, relevo honesto y cola sellada ──────
+  group('v41 · sala: gobierno blindado y cola sellada (Goldfish)', () {
+    test(
+      'P2P: silencio del anfitrión → host_lost honesto, no relevo en solitario (COD-2)',
+      () async {
+        final link = FakeLink('wifi');
+        final c = RoomController(_store(), linkFactory: (_) => link);
+        // SIN setMode: modo P2P por defecto — la estrella no puede repartir
+        // el relevo (el host_transfer del reclamante no llega a nadie).
+        final jf = c.join(name: 'Ana', code: 'ABC23456');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        link.inject('welcome', {
+          'code': 'ABC23456',
+          'you': 'g1',
+          'yourRole': 'coprop',
+          'members': <dynamic>[
+            {'id': 'host', 'name': 'Isa', 'role': 'host'},
+            {'id': 'g1', 'name': 'Ana', 'role': 'coprop'},
+          ],
+          'items': const <dynamic>[],
+        });
+        await jf;
+        expect(c.connected, isTrue);
+        c.debugPulseStale();
+        c.debugWatchdog();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(c.isHost, isFalse, reason: 'en P2P nadie se corona solo');
+        expect(c.connected, isFalse, reason: 'la sala cierra honesta, no se parte');
+        expect(c.lastError, RoomProtocol.errorMessage('host_lost'));
+        expect(
+          link.sent.where((m) => m.type == 'host_transfer'),
+          isEmpty,
+          reason: 'jamás sale un host_transfer que nadie recibiría',
+        );
+      },
+    );
+
+    test('anfitrión: eventos de gobierno forjados se ignoran (COD-1)', () async {
+      final link = FakeLink('wifi');
+      final c = RoomController(_store(), linkFactory: (_) => link);
+      await c.create(name: 'Isa', roomName: 'Compra');
+      link.inject('hello', {'code': c.code, 'name': 'Ana'}, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      // 'kicked' fraguado dirigido al anfitrión: la sala NO se vacía.
+      link.inject('kicked', {}, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.connected, isTrue,
+          reason: 'el anfitrión no obedece "kicked" de un invitado');
+      // 'members' fraguado no pisa su lista.
+      link.inject('members', {
+        'members': <dynamic>[
+          {'id': 'mal', 'name': 'Malo', 'role': 'coprop'},
+        ],
+      }, 'g1');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.members.any((m) => m.id == 'mal'), isFalse,
+          reason: 'la lista de miembros es solo del anfitrión');
+      // Y un intruso SIN hello no muta la lista (v41: puerta de miembros).
+      link.inject(
+        'item_add',
+        {
+          'item': {
+            'id': 'ix',
+            'name': 'Veneno',
+            'quantity': 1,
+            'price': 1.0,
+            'currency': 'USD',
+          },
+        },
+        'intruso',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.members.any((m) => m.id == 'intruso'), isFalse);
+      final err = link.sent.firstWhere(
+        (m) => m.to == 'intruso' && m.type == 'room_error',
+      );
+      expect(err.payload['reason'], 'not_found');
+      await c.leave(handoff: false);
+    });
+
+    test('typing por ID: homónimos no encienden juntos (COD-7)', () async {
+      final link = FakeLink('wifi');
+      final c = RoomController(_store(), linkFactory: (_) => link);
+      final jf = c.join(name: 'Comprador', code: 'ABC23456');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      link.inject('welcome', {
+        'code': 'ABC23456',
+        'you': 'g1',
+        'yourRole': 'editor',
+        'members': <dynamic>[
+          {'id': 'host', 'name': 'Isa', 'role': 'host'},
+          {'id': 'g1', 'name': 'Comprador', 'role': 'editor'},
+          {'id': 'g2', 'name': 'Comprador', 'role': 'editor'},
+        ],
+        'items': const <dynamic>[],
+      });
+      await jf;
+      // El anfitrión difunde que g2 escribe: el homónimo g1 no se
+      // enciende, y aunque su propio id figurara, nadie se ve a sí mismo.
+      link.inject('typing', {'ids': ['g2', 'g1']});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final m1 = c.members.firstWhere((m) => m.id == 'g1');
+      final m2 = c.members.firstWhere((m) => m.id == 'g2');
+      expect(m2.typing, isTrue);
+      expect(m1.typing, isFalse, reason: 'el propio autor jamás se ve escribir');
+      await c.leave(handoff: false);
+    });
+
+    test('outbox sellado: la cola de otra sala no viaja a la nueva (COD-4)', () async {
+      final s = _store();
+      // Sesión 1: anfitrión de la sala A con el enlace caído → encola.
+      final linkA = FakeLink('wifi');
+      final cA = RoomController(s, linkFactory: (_) => linkA);
+      await cA.create(name: 'Isa', roomName: 'A');
+      linkA.setStatus(RoomStatus.error);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      s.addToCart(
+        CartItem(id: 'i1', name: 'Pan', quantity: 1, price: 1, currency: 'USD'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(s.outbox, isNotEmpty);
+      expect('${s.outbox.last['roomId']}', cA.roomId,
+          reason: 'la cola viaja sellada con su sala');
+      // La app muere SIN leave (la cola queda persistida — caso real).
+      cA.dispose();
+      // Sesión 2: se entra a OTRA sala → la cola vieja se descarta ahí.
+      final linkB = FakeLink('wifi');
+      final cB = RoomController(s, linkFactory: (_) => linkB);
+      final jf = cB.join(name: 'Beto', code: 'XYZ99887');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      linkB.inject('welcome', {
+        'code': 'XYZ99887',
+        'you': 'g2',
+        'yourRole': 'editor',
+        'members': <dynamic>[],
+        'items': const <dynamic>[],
+      });
+      await jf;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(s.outbox, isEmpty, reason: 'la cola de la sala A no viajó');
+      expect(
+        linkB.sent.where((m) => m.type.startsWith('item_')),
+        isEmpty,
+        reason: 'nada de la sala muerta se disparó contra la nueva',
+      );
+      expect(cB.connected, isTrue);
+      await cB.leave(handoff: false);
     });
   });
 }

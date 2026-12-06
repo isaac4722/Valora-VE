@@ -484,7 +484,7 @@ class RoomProtocol {
     'not_found' => 'No existe esa sala',
     'bad_pin' =>
       'PIN de emojis incorrecto: pídele al anfitrión los emojis en orden',
-    'room_full' => 'La sala está llena (10 personas)',
+    'room_full' => 'La sala está llena (10 invitados y el anfitrión)',
     'exists' => 'Esa sala ya está activa en el servidor',
     'bad_room' => 'Identificador de sala inválido',
     'too_large' => 'El mensaje pesa más de 16 KB',
@@ -507,35 +507,31 @@ class RoomProtocol {
   };
 }
 
-/// Miembro de la sala (rol: host | editor | viewer).
+/// Miembro de la sala (rol: host | coprop | editor | viewer).
 class RoomMember {
   RoomMember({
     required this.id,
     required this.name,
     this.role = 'editor',
-    this.online = true,
     this.typing = false,
   });
 
   final String id;
   final String name;
   String role;
-  bool online;
   bool typing;
+
+  // v41 (COD-9): el campo `online` se retiró — era perpetuamente true
+  // (los mudos se expulsan en el barrido, nunca se marcan offline) y solo
+  // pesaba en cada difusión de members.
 
   factory RoomMember.fromMap(Map<String, dynamic> m) => RoomMember(
     id: '${m['id'] ?? ''}',
     name: '${m['name'] ?? ''}',
     role: '${m['role'] ?? 'editor'}',
-    online: m['online'] is bool ? m['online'] as bool : true,
   );
 
-  Map<String, dynamic> toMap() => {
-    'id': id,
-    'name': name,
-    'role': role,
-    'online': online,
-  };
+  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'role': role};
 }
 
 /// Sala pública avistada cerca (escaneo del lobby).
@@ -655,9 +651,13 @@ class SalaInvite {
 /// · invitado emite `join_room` {name, room: roomId} (QR/deep link) o
 ///   {name, codeHash} (código a mano: SOLO el SHA-256 del código viaja) →
 ///   ack {ok, id} y entra al room;
-/// · cliente emite `room_event` con `{type, ...payload}` → el relay lo
-///   reenvía a LOS DEMÁS del room con `from: socketId`;
+/// · cliente emite `room_event` con `{type, ...payload}` → si es el
+///   ANFITRIÓN de la sala, el relay lo reenvía a LOS DEMÁS del room con
+///   `from: socketId`; si es un invitado, llega SOLO al anfitrión
+///   (estrella sobre el relay, v41/COD-1: nadie suplanta al anfitrión);
 /// · cliente emite `room_event_to` con `{to, type, ...payload}` → 1:1;
+///   de invitado a invitado solo se permite `host_transfer` (el relevo
+///   legítimo, que además entrega la titularidad del relay al `newHost`);
 /// · `room_event` recibido entra al stream [events] con fromId = from.
 class ServerLink implements RoomLink {
   ServerLink({required this.serverUrl, this.token = ''});
