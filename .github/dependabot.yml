@@ -1,0 +1,14 @@
+# v41 (CONF-10): aviso semanal de actualizaciones de las actions del CI
+# (checkout, setup-java, cache, upload/download-artifact, flutter-action,
+# gh-release). El repo las usa en sus mayores vigentes y conviene enterarse
+# cuando salen parches de seguridad.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(actions): "
+    labels:
+      - ci

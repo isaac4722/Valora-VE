@@ -4,7 +4,8 @@
 # artefactos de Actions (500 MB en repo privado) se llenó con 4,3 GB de
 # APKs viejos y los Upload de builds NUEVOS fallaban con
 # «Artifact storage quota has been hit» — los 4 APK se compilaban bien
-# pero nadie podía descargarlos (Regla 9 de AGENT.md rota).
+# pero nadie podía descargarlos (la entrega completa de las builds quedaba
+# rota).
 #
 # DESDE 2026-09-16 el repo es PÚBLICO (decisión del dueño): el storage
 # de artefactos es gratis e ilimitado, así que este workflow es ahora

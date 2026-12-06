@@ -37,3 +37,7 @@ Thumbs.db
 *.pfx
 secrets/
 
+
+# v41 (revisión de diff): dependencias del servidor lista-sync (el smoke
+# corre npm install localmente; solo el lockfile se commitea).
+node_modules/

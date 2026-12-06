@@ -6,7 +6,8 @@ plugins {
 }
 
 // Firma de release desde keystore.properties (generado en CI desde secrets,
-// NUNCA versionado — AGENT.md §5 y .gitignore).
+// NUNCA versionado — .gitignore; el archivo real vive en android/app/ — ver
+// keystore.properties.example, v41/CONF-10).
 import java.util.Properties
 import java.io.FileInputStream
 // Kotlin 2.3 eliminó el DSL viejo kotlinOptions (ahora es error): se

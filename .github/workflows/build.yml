@@ -12,7 +12,7 @@
 # en SU propio job (~11-13 min): cada uno entra holgado. La caché de Gradle
 # comparte fingerprints entre jobs del mismo SHA.
 #
-# v17.9 — CUALQUIER dispositivo (orden del dueño, AGENT.md Regla 9): la
+# v17.9 — CUALQUIER dispositivo (orden del dueño): la
 # matriz produce SIEMPRE armeabi-v7a (androids viejos), arm64-v8a
 # (nuevos), x86_64 (emuladores e Intel) y universal (todo-en-uno ~45 MB).
 # Nota técnica: Flutter no distribuye motor para x86 de 32 bits — ese ABI
@@ -27,12 +27,12 @@
 # intermedios de la matriz viven
 # 1 día (solo sirven para que `paquete` los junte); el ZIP y los símbolos
 # de ofuscación viven 30. Compiladores estándar: ubuntu-latest + temurin
-# 17 + Flutter estable fijado (3.47.4).
+# 17 + Flutter estable fijado (3.47.5, v41/CONF-1).
 name: Build
 
 on:
   push:
-    branches: [main, 'safe/v1.1.0-dp4-paridad', 'v1.1.0-dp4-paridad']
+    branches: [main, 'v1.1.0-dp4-paridad'] # v41/CONF-5: 'safe/…' ya no existe
     tags: ['v*']
 
 # Privilegio mínimo: solo escritura de contenidos (crear Release y subir
@@ -85,7 +85,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4
+          # v41 (CONF-1): 3.47.5 (parche de la línea 3.47, ver ci.yml).
+          flutter-version: 3.47.5
           cache: true
 
       - name: pub get

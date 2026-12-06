@@ -1,6 +1,6 @@
 /// ─── GitHub Releases del canal dev (v22.3) ──────────────────────────────────
 /// El canal de distribución del desarrollo ya vive en el propio repo: el job
-/// `release` de build.yml adjunta los 4 APK + el AAB a una Release en cada
+/// `release` de build.yml adjunta los 4 APK a una Release en cada
 /// tag «v*». Esta pieza es el OJO de la app hacia ese canal: consulta la API
 /// pública de Releases (anónima, 60/h por IP — de sobra para el dueño y sus
 /// teléfonos de prueba), compara versiones y entrega los enlaces de descarga.

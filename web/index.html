@@ -13,9 +13,11 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV y paralelo, conversor, lista en vivo, libro de precios y salas. Offline-first.">
 
-  <!-- Color de la UI del navegador (claro/oscuro, como la app) -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8F9">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121417">
+  <!-- Color de la UI del navegador (claro/oscuro, como la app). v41
+       (CONF-2): papel EXACTO del tema — #FAFAFA (bgLight) y #08080A
+       (bgDark), sin la paleta vieja del prototipo. -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08080A">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -42,7 +44,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      background: #F7F8F9;
+      background: #FAFAFA;
       color: #1A1D21;
       font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
       z-index: 9999;
@@ -59,7 +61,7 @@
       color: #5F6672;
     }
     @media (prefers-color-scheme: dark) {
-      #splash { background: #121417; color: #ECEEF1; }
+      #splash { background: #08080A; color: #ECEEF1; }
       #splash .marca b { color: #8FA7C4; }
       #splash .nota { color: #9AA1AB; }
     }

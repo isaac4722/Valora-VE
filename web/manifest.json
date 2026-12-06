@@ -3,7 +3,7 @@
     "short_name": "ValoraVE",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F7F8F9",
+    "background_color": "#FAFAFA",
     "theme_color": "#22354E",
     "description": "Tasas BCV y paralelo, conversor, lista en vivo, libro de precios y salas. Offline-first: tus datos viven solo en tu dispositivo.",
     "lang": "es-VE",
@@ -31,6 +31,36 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Lista",
+            "short_name": "Lista",
+            "description": "Tu lista de compras, con la sala en vivo",
+            "url": "/lista",
+            "icons": [{ "src": "icons/Icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Conversor",
+            "short_name": "Conversor",
+            "description": "Cuánto vale tu dinero",
+            "url": "/conversor",
+            "icons": [{ "src": "icons/Icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Tasas",
+            "short_name": "Tasas",
+            "description": "Cotización completa por divisa",
+            "url": "/tasas",
+            "icons": [{ "src": "icons/Icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Productos",
+            "short_name": "Productos",
+            "description": "Tu libro de precios",
+            "url": "/productos",
+            "icons": [{ "src": "icons/Icon-192.png", "sizes": "192x192" }]
         }
     ]
 }

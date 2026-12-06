@@ -11,27 +11,27 @@
     "brandkit": {
       "source": "./.agents/skills/brandkit",
       "sourceType": "local",
-      "computedHash": "c89a5763a53a705a6fb3a3af83796b10d2aa05faf7b8b8fe1db0589c454ba80e"
+      "computedHash": "b0c4837e1bd140ca816ae54948754ddd2ac1e2a4d3619363777a80caf00b2ede"
     },
     "brutalist-skill": {
       "source": "./.agents/skills/brutalist-skill",
       "sourceType": "local",
-      "computedHash": "5a181aaf5fcacff516dbc4773eca28d8cca472733b2b22687c9bf8d10ea73365"
+      "computedHash": "fffbaac8597f07679e9d87145533567658aedba3b5eca6f16a7075a333048caa"
     },
     "caveman": {
       "source": "./.agents/skills/caveman",
       "sourceType": "local",
-      "computedHash": "17aef4c2cde3ffde0d4fe1fea98c9bd8511398001ac3b5dccf96e71ce1cd2721"
+      "computedHash": "c4d7354b4b063d54601fcdd5097a5b1713d1a1a2e386ac39efa438aa1ffef8ce"
     },
     "dart-concurrency": {
       "source": "./.agents/skills/dart-concurrency",
       "sourceType": "local",
-      "computedHash": "ddecf5f1f846891104f7eb0f544f741d7571ed1f5a5a4dbab7b6697d643ba895"
+      "computedHash": "90b6a3305c53f1037faaa5248527af6ed9440cb351aced0afda54fd02b93d54d"
     },
     "dart-language": {
       "source": "./.agents/skills/dart-language",
       "sourceType": "local",
-      "computedHash": "8bf8664be67f485378175abca555c174d4ee3a0cf02c4de4034778227aab545d"
+      "computedHash": "30efcf7198e7b789f565ee14c0cb0a10d567b23d6bed8eb06e2ef1ceafc896cb"
     },
     "egm-draft": {
       "source": "./.agents/skills/egm-draft",
@@ -56,72 +56,72 @@
     "flutter": {
       "source": "./.agents/skills/flutter",
       "sourceType": "local",
-      "computedHash": "1adbcc1c84620d718824d55642cf66ecfae71d5ffcdcc8f2be7dfbf48e32a570"
+      "computedHash": "d001a89d0a76778dc99d62adf08d1e83d40226cd911494960e79c8e6f75013bb"
     },
     "flutter-accessibility": {
       "source": "./.agents/skills/flutter-accessibility",
       "sourceType": "local",
-      "computedHash": "b339c7a00a042e0402a138912bc7c44dd800024d3d56187d6fe64e69247e02ca"
+      "computedHash": "acd1e70a2d4400caf13b10e0074e479d96990b5335da7362e11b30323c27f4f5"
     },
     "flutter-ai-integration": {
       "source": "./.agents/skills/flutter-ai-integration",
       "sourceType": "local",
-      "computedHash": "07f9139e350e1e3b3e59ead277cdd745e30d7a38bcab26c4224099a143635712"
+      "computedHash": "2ca9f203584c9082db49b5204bc57b4933ab10271305f5c71f412dfe5a5ad9a5"
     },
     "flutter-animation": {
       "source": "./.agents/skills/flutter-animation",
       "sourceType": "local",
-      "computedHash": "5589c6a2a6252b4a45bc462c188f47e0f4083e3452f8957dc8baf8b4a47e87ab"
+      "computedHash": "7036fb08af975dea9129e96b655afbb526674e5a8d4a76272899f12e763b45df"
     },
     "flutter-app-workflow": {
       "source": "./.agents/skills/flutter-app-workflow",
       "sourceType": "local",
-      "computedHash": "5bbd42b4813d34789a91926eede9b9d866d79e8d5a7551fe63b4d68d31c6c55f"
+      "computedHash": "dadfd8c49b1b895b71149eda3fd5c9f018516c1fb0aa7b395ad47c55ccccb259"
     },
     "flutter-architecture": {
       "source": "./.agents/skills/flutter-architecture",
       "sourceType": "local",
-      "computedHash": "b45d50ef70650869ba83a83f3d4b72e555f776c8392f33df5ed3a4677fbbeec1"
+      "computedHash": "f895079de06ca6c4a799145757aff8696ea1bd918b81991f1175755971efe02f"
     },
     "flutter-authentication": {
       "source": "./.agents/skills/flutter-authentication",
       "sourceType": "local",
-      "computedHash": "843a60697b882a30c8364e80ce0ff60e2c98c1ed06e41d821577626528a2f093"
+      "computedHash": "23a1cfe72b6dcdcea01734068bac0eda9adb56d0ca3388612dfd7ef304ee983b"
     },
     "flutter-background-execution": {
       "source": "./.agents/skills/flutter-background-execution",
       "sourceType": "local",
-      "computedHash": "ac33ad17ca1383e14b338d896e38811700dbfd6b48cfd2b26b66ff2ff90c4015"
+      "computedHash": "e9cce5808dfbfa3462e84d9a0baa35f71a9c178fd91bd05c4f2cae08a4a3a4ed"
     },
     "flutter-build-release": {
       "source": "./.agents/skills/flutter-build-release",
       "sourceType": "local",
-      "computedHash": "1b186229a560ae1019910fbc8702a73dd730549db5cfc201013b0e220713d610"
+      "computedHash": "2cc429a584ab7a74199d89ba992caece886e5670a586f765c65e7b15cc0af62b"
     },
     "flutter-ci-cd": {
       "source": "./.agents/skills/flutter-ci-cd",
       "sourceType": "local",
-      "computedHash": "5ba705e5ac7b684eadfa376121e05b8128909bb8905c3936386e46b6151ffb1b"
+      "computedHash": "fbffad28e9f3aeb6ed92381dfff01c1935633d519aed2980c2257fea1d5b33ff"
     },
     "flutter-code-review": {
       "source": "./.agents/skills/flutter-code-review",
       "sourceType": "local",
-      "computedHash": "6e5b153bc3a8b5e17264368e984015131f8004b8dad9f70b28a5fbf58e34f094"
+      "computedHash": "2ba0a12675502a0aa7cb8d6a7981513c881d3f086204fc1ceb494ce5afa506bd"
     },
     "flutter-dependency-upgrades": {
       "source": "./.agents/skills/flutter-dependency-upgrades",
       "sourceType": "local",
-      "computedHash": "a49e0c42c7861b19408566f3f6d0ee3293a3c0711ad4a1974589ad4f8905465f"
+      "computedHash": "955546cf88d45acedf8c18f689145df36abe03f452657ccbd44d8d34faa3ea56"
     },
     "flutter-device-testing": {
       "source": "./.agents/skills/flutter-device-testing",
       "sourceType": "local",
-      "computedHash": "921d652316850bb28a102df94922bdb5dfd48ec57b185325028d61accaa57568"
+      "computedHash": "8ad272d28406c9a36718ef2f6004e51fc2cfcdcb731f37b95e1785f23a61f808"
     },
     "flutter-figma-workflow": {
       "source": "./.agents/skills/flutter-figma-workflow",
       "sourceType": "local",
-      "computedHash": "1c6ef2d243187b3a770171600f1b578f962cfb569b353d6b51b721eea611ba73"
+      "computedHash": "bb9dd725b4fa9f563cd704244b88ef46d70830b148603b5f2ebc3f264c9998be"
     },
     "flutter-frontend-design": {
       "source": "syeduzaif/flutter-frontend-design",
@@ -132,107 +132,107 @@
     "flutter-in-app-purchases": {
       "source": "./.agents/skills/flutter-in-app-purchases",
       "sourceType": "local",
-      "computedHash": "2fc19db363b3a49d960495965b1ecd2af0b67d768c948196b10e64cb291e53b1"
+      "computedHash": "81545cac1e5b562c289f4be6c82bde6fa883e2485087fc5cb66d3d6a1fe95fec"
     },
     "flutter-localization": {
       "source": "./.agents/skills/flutter-localization",
       "sourceType": "local",
-      "computedHash": "875433ff73d6e87a40cea33a2f239b67db9b07c9bac280aa5e88575f1f627570"
+      "computedHash": "e754294ab82220ce28583f99773672ab44f5a38789c46f01396fd2c31b05b1c1"
     },
     "flutter-navigation": {
       "source": "./.agents/skills/flutter-navigation",
       "sourceType": "local",
-      "computedHash": "24c6b3c80e2e19f38add5db8e02993fa94ee3e2b464635b22a73334f9470c154"
+      "computedHash": "ae20359a2f8dadc01d2cf977249c48b374ca85c429acccddd181aeb44b1828ca"
     },
     "flutter-networking": {
       "source": "./.agents/skills/flutter-networking",
       "sourceType": "local",
-      "computedHash": "96fbf3217ecc6a6d55c915d407373bf8b296c663f0894bb3ef47f494f0f71890"
+      "computedHash": "91ad267cb3ca85742a1e8c3f1f609415e2dc7d96097a99550291b69904cdaa9b"
     },
     "flutter-notifications": {
       "source": "./.agents/skills/flutter-notifications",
       "sourceType": "local",
-      "computedHash": "d68121ec61729cc3e0eba01141a07f334ef60ccba98dc2d9b15ef78fae502116"
+      "computedHash": "83109264b7df69ad1c29354bd20c926b7bbb2e82a7f3201ab50f0ffbf756bd8f"
     },
     "flutter-observability": {
       "source": "./.agents/skills/flutter-observability",
       "sourceType": "local",
-      "computedHash": "0e1386fa68d3d20bd422e37ff4ec146c1eecb0b4727e98e5eca9781253b7c2c7"
+      "computedHash": "44cfb63f68b185581917b5975294d515f6c1f629934240b7838c47158e93928e"
     },
     "flutter-openapi-client": {
       "source": "./.agents/skills/flutter-openapi-client",
       "sourceType": "local",
-      "computedHash": "2e528ef6bb5e0f020729610e15167fd177b46a13ac538fba9fa67268a60ca90b"
+      "computedHash": "20508080cdb0ce184823f2a19935284fbfa9bf90f7bcdf77c37523407d1a7129"
     },
     "flutter-package-development": {
       "source": "./.agents/skills/flutter-package-development",
       "sourceType": "local",
-      "computedHash": "baf84666e2e7fa197378aa07b80fa609df605fa888e7029dff4e906cb0550215"
+      "computedHash": "ee85cf908582d281ee9bd011c5b74f3c0dcb434c8719c4a9c5ec04673a14d22d"
     },
     "flutter-performance": {
       "source": "./.agents/skills/flutter-performance",
       "sourceType": "local",
-      "computedHash": "d604e8e834c1d6d2f0acc05dedebd3e98d8b781703efbce8cb9ad3393a33abbb"
+      "computedHash": "85a147c4dc222d52f56108de0ac1c371a7e70f906fc52436088e8a48bd5573e9"
     },
     "flutter-persistence": {
       "source": "./.agents/skills/flutter-persistence",
       "sourceType": "local",
-      "computedHash": "7c6c9786c772693b7bc64b0a4029cfab1dc0eba208e7787e893c5f7e3f70914b"
+      "computedHash": "62afdefb08813f0bb639e360854979c4c7f7cc9bc1f3cc1251ba356242f460de"
     },
     "flutter-platform-integration": {
       "source": "./.agents/skills/flutter-platform-integration",
       "sourceType": "local",
-      "computedHash": "e5197816e19236ee15086bdb056358a748bcd0719384f40d3b4d4b8b6365fcd9"
+      "computedHash": "8cfc729d1442688052f75afd62226d8571f83f488826751d131d2178acb5c29f"
     },
     "flutter-product-analytics": {
       "source": "./.agents/skills/flutter-product-analytics",
       "sourceType": "local",
-      "computedHash": "2b6021558bcf001ba954ecd6a17a3b0fa14411423f21fc52b557acc9994d8527"
+      "computedHash": "1343d357f09ef3771673d1565580afc56cdc0d200b5da4265628af4473a3d042"
     },
     "flutter-project-creater": {
       "source": "./.agents/skills/flutter-project-creater",
       "sourceType": "local",
-      "computedHash": "fd2d69c5ffb65cfa4b60ec0decda2270244c28901430d9dd421b8b68dd3784f3"
+      "computedHash": "8aef501e66082885dfbcb29823144e75377b283aafdf09c1b84fc736f203a856"
     },
     "flutter-responsive-layout": {
       "source": "./.agents/skills/flutter-responsive-layout",
       "sourceType": "local",
-      "computedHash": "3c008edd551a630bdc256d3eb4bd024ae82b29023ed0722b1f09b98fbce3e0e2"
+      "computedHash": "4efb9dad7c185d768541cde6d200a65c793d77bd0032252689958fc78cf00293"
     },
     "flutter-runtime-debugging": {
       "source": "./.agents/skills/flutter-runtime-debugging",
       "sourceType": "local",
-      "computedHash": "34b70209843eda822169c9522de9e7be967b93fc2173f9a584507c1badd91486"
+      "computedHash": "af82639e4ab912d5d0c563309ec67659a06896ccd9007476cad50d3d4615e722"
     },
     "flutter-security": {
       "source": "./.agents/skills/flutter-security",
       "sourceType": "local",
-      "computedHash": "c7954a00a4f9764cf38fb5423c9a69a78a5f6a8854fe35c0ccd9397ce1317ef7"
+      "computedHash": "751c470e93ce656c4ea297bff5c6550dfce8f05e8c58ce7700979c7539df6631"
     },
     "flutter-state-management": {
       "source": "./.agents/skills/flutter-state-management",
       "sourceType": "local",
-      "computedHash": "117387c56e793f6b1e3e590e9bedbe17e7270b16f1d7a240634c6b75ea34a6a8"
+      "computedHash": "45e34dcb9aa03486adca61a36ca12555c395ac3c05cba51ef20f4479b18511cc"
     },
     "flutter-testing": {
       "source": "./.agents/skills/flutter-testing",
       "sourceType": "local",
-      "computedHash": "61942c44058c33a38f94c452ee1618429330992ed5caf9b5a284f6836e697339"
+      "computedHash": "96ea3822a66fc498d9892eca3fbb428979823e4d324624680b81049d396993b5"
     },
     "flutter-text-rendering": {
       "source": "./.agents/skills/flutter-text-rendering",
       "sourceType": "local",
-      "computedHash": "923efabcd158f99ac651ad4c6aeeadfe8d61a2e0239ae5a5df3c6571da36a166"
+      "computedHash": "18905551d8231a3637f0030bc66a84c07a273c113a461f03ec2774d49493850e"
     },
     "flutter-ui-design": {
       "source": "./.agents/skills/flutter-ui-design",
       "sourceType": "local",
-      "computedHash": "00a722fcd0c383b6e67cdfb6737f27a40404a13803127dfb55db021379283d44"
+      "computedHash": "80a88adaa3d94ab923774a7b97054f489a413afba04b85a7d025ae03d79ead81"
     },
     "flutter-ui-patterns": {
       "source": "./.agents/skills/flutter-ui-patterns",
       "sourceType": "local",
-      "computedHash": "5262c5957bc7bd26e7385969eb9ed0a48d4f93c02f985cd37831694a2f3d5c9d"
+      "computedHash": "367122c89b1ef0ab8eb22998aaa7baa2d4f64ee1c46cd20d98480d1bc4b91c25"
     },
     "flutter-unslop": {
       "source": "MBotirjonDev/flutter-unslop",
@@ -244,37 +244,37 @@
     "flutter-visual-effects": {
       "source": "./.agents/skills/flutter-visual-effects",
       "sourceType": "local",
-      "computedHash": "61bcc4f1016c4b04ab6606080efea3dd5af4299741c9b1e7cd76c18ffb6dbb84"
+      "computedHash": "8bc311114ffd1456fdfb9b948f62cb6c7125f59f3db090acb57e16a8a57c244b"
     },
     "flutter-webview": {
       "source": "./.agents/skills/flutter-webview",
       "sourceType": "local",
-      "computedHash": "45633674aa2a0c14c4e7482d4a48401a3f1d82249570222abb2e7b6f7d0b1ab2"
+      "computedHash": "8d1212e61645a5d1f351f0fff83bba27af220a0dc88554d06403b949b6514622"
     },
     "gpt-tasteskill": {
       "source": "./.agents/skills/gpt-tasteskill",
       "sourceType": "local",
-      "computedHash": "f0eefce6ce80f76a3645e0ad4cecfd45ef185fed1311e45b1b467d3fedc7bf52"
+      "computedHash": "2e64c269953f2656c21bf5a0fa6b4568e82fe0c72b36e8f84758e090349966a5"
     },
     "humanizer": {
       "source": "./.agents/skills/humanizer",
       "sourceType": "local",
-      "computedHash": "249c78842e2a81a4e03ab68eff6f2aca6ed81aee560139baca259d5545d4a8f6"
+      "computedHash": "e8269e236bed06ed0fe4824c274112e54950b0cb46b0bafe5e1576ef7c9f93d5"
     },
     "image-to-code-skill": {
       "source": "./.agents/skills/image-to-code-skill",
       "sourceType": "local",
-      "computedHash": "95eb38f750f046fafe47f4c053f2a075ed07f2ae1925774a6f435c81f503fba8"
+      "computedHash": "4c060a8064a8b13380bc2ef3d6e6a1d0b1e316aa093cd9807d0ce9e4eeb037fa"
     },
     "imagegen-frontend-mobile": {
       "source": "./.agents/skills/imagegen-frontend-mobile",
       "sourceType": "local",
-      "computedHash": "bf3296b937c3fd58c9d1531983bb339ec86d612fe6db7eb5bb48935c838b27d3"
+      "computedHash": "8a33389979f3074fa0926678e266ad2eb9234624472254469fc1ad916b9caa24"
     },
     "imagegen-frontend-web": {
       "source": "./.agents/skills/imagegen-frontend-web",
       "sourceType": "local",
-      "computedHash": "5494a06e7bd76130ffad8d1f36d26fe28cdd53f3ba27f2f9f4525e487dc1b1bd"
+      "computedHash": "6b5c2256522fdba1e3313eafa3d743b960a7b13ec029d3e6586e04b23327c1f8"
     },
     "impeccable-uxui": {
       "source": "./.agents/skills/impeccable-uxui",
@@ -284,7 +284,7 @@
     "minimalist-skill": {
       "source": "./.agents/skills/minimalist-skill",
       "sourceType": "local",
-      "computedHash": "6fe7616c22141da6f52a9d7d55521d08c519d7de595f154d1d6358ecb988c9be"
+      "computedHash": "36bc7328f085405f43b476938e62460fa573bf7e984e949e072bcf014831a44c"
     },
     "mobile-design": {
       "source": "sickn33/agentic-awesome-skills",
@@ -295,42 +295,42 @@
     "output-skill": {
       "source": "./.agents/skills/output-skill",
       "sourceType": "local",
-      "computedHash": "9f39bf2e92322e91e2446f709b44537aaee222949dd5860c56eccb50d66331b3"
+      "computedHash": "e5bf48b1ae561511439cf71672209a10a88cee0968cc925909ff861dfa0a96a7"
     },
     "redesign-skill": {
       "source": "./.agents/skills/redesign-skill",
       "sourceType": "local",
-      "computedHash": "a462c359ad5d5d2d96d18f9c1d2abefdf08318a1ec78f7852660d51ae098be4f"
+      "computedHash": "98ad3e5b051bfb71b2795f7e8a6aa0d32b51ee095606c098a4b2822ac07926c9"
     },
     "rtk": {
       "source": "./.agents/skills/rtk",
       "sourceType": "local",
-      "computedHash": "eace0d8b0282dbf9f17bb3f153665486ea6373ae52aeb899b89da20f0670e400"
+      "computedHash": "e1993a0b30b523b19ffe211096537ae848092ad552b5680def7d93a4610d22ac"
     },
     "soft-skill": {
       "source": "./.agents/skills/soft-skill",
       "sourceType": "local",
-      "computedHash": "d5f1d07d14b1e72454e49c4de69adc65022f4eda0126e1902b84a2e0c3fec47b"
+      "computedHash": "e1e32f5e2d420872c6c7332b53d5ff7721946766b78c4822b424c2d512c8fdbc"
     },
     "stitch-skill": {
       "source": "./.agents/skills/stitch-skill",
       "sourceType": "local",
-      "computedHash": "b0fed0044377622a841738e7742bc99d5afbae288e9e0c0021707cc401bb63b1"
+      "computedHash": "46bdb08fee2dded38b6ba0a051230a502d6ac6e4044afd47592cb40c256028b5"
     },
     "taste-skill": {
       "source": "./.agents/skills/taste-skill",
       "sourceType": "local",
-      "computedHash": "44f5bbbf437a1d5d08f2540a3db55c2e930395cbdc029276819e942dc158217b"
+      "computedHash": "aa194351b246b8b4799099d4ed7b033d29eab6e6e3d58d8d2172978be7b3ec89"
     },
     "taste-skill-v1": {
       "source": "./.agents/skills/taste-skill-v1",
       "sourceType": "local",
-      "computedHash": "ee02c3e557cee17595d2e896de2e4e4e142dbc7c20fb7628534e352331634a0c"
+      "computedHash": "033d45af1ed23832730642f95f40ab49db7fb5222848489a6c5656144bfc6dae"
     },
     "ui-nice-skill": {
       "source": "./.agents/skills/ui-nice-skill",
       "sourceType": "local",
-      "computedHash": "a1e62f7f656ab2db02dffff0d392c1c06e49f62837592676a7fabe5c40462e88"
+      "computedHash": "fd0bb6dbd679ebfd056572296201b526e1c865739085f5d75312e12204b3b129"
     },
     "unbland": {
       "source": "yadavpatle/unbland",
@@ -342,7 +342,7 @@
     "vlm": {
       "source": "./.agents/skills/vlm",
       "sourceType": "local",
-      "computedHash": "3e4ec17a5f0e58d7271663dc49e218c6abec16bc894e7976ccb2283f4f534d54"
+      "computedHash": "62affc39961b648333406bf20448888745d5414117c24a86b55edbcf7f71918b"
     }
   }
 }

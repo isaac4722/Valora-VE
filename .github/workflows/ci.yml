@@ -1,14 +1,18 @@
 # CI · gates en cada push/PR: quality_gate.sh (pub get + analyze 0 + suite
 # verde + auditoría del contrato). El gate vive en scripts/quality_gate.sh
 # (AGENT.md); el pub get explícito se retiró (el gate ya lo corre).
-# Flutter SIEMPRE última stable (decisión §4.16; el gate protege de roturas).
+# Flutter PINNADO (v41/CONF-1): la stable del runner (3.50+) deprecó
+# material.dart y rompía el gate; se fija la última 3.47.x que lo pasa
+# (§4.16 evolucionada en el mismo commit). v41/CONF-5: la rama 'safe/…'
+# referenciada ya no existe en origin; los PR hacia la rama activa
+# también corren gates.
 name: CI
 
 on:
   push:
-    branches: [main, 'safe/v1.1.0-dp4-paridad', 'v1.1.0-dp4-paridad']
+    branches: [main, 'v1.1.0-dp4-paridad']
   pull_request:
-    branches: [main]
+    branches: [main, 'v1.1.0-dp4-paridad']
 
 jobs:
   gates:
@@ -24,7 +28,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.4
+          # v41 (CONF-1): 3.47.5 — parche sobre la 3.47.4 de esta rama (misma
+          # línea de Dart), portando la decisión que main ya había tomado
+          # (material.dart deprecado en 3.50 obligó a pinar la toolchain).
+          flutter-version: 3.47.5
 
       - name: Gate de Calidad (pub get + analyze + test + auditoría del contrato)
         run: bash scripts/quality_gate.sh

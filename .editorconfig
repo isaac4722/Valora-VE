@@ -1,0 +1,28 @@
+# v41 (CONF-10): misma forma de escribir en todos los editores del repo.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.dart]
+indent_style = space
+indent_size = 2
+
+[*.{yaml,yml}]
+indent_style = space
+indent_size = 2
+
+[*.{ts,json}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Los saltos de línea dobles son parte del formato Markdown del repo.
+trim_trailing_whitespace = false
+
+[*.sh]
+indent_style = space
+indent_size = 2
