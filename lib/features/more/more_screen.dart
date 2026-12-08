@@ -43,9 +43,15 @@ class MoreScreen extends StatelessWidget {
         route: '/historial',
       ),
       _ModuleItem(
+        icon: LucideIcons.wallet,
+        title: 'Cuentas',
+        body: 'Tus datos de cobro por país: VE · CO · MX · US.',
+        route: '/cuentas',
+      ),
+      _ModuleItem(
         icon: LucideIcons.settings,
         title: 'Ajustes',
-        body: 'Cuentas, tasas, conexión, apariencia y datos.',
+        body: 'Tasas, conexión, apariencia y datos.',
         route: '/ajustes',
       ),
       _ModuleItem(

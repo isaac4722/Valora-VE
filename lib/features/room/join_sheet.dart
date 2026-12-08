@@ -68,11 +68,9 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
     _nameCtrl = TextEditingController(text: room.myName);
     _codeCtrl = TextEditingController();
     _askPin = widget.invite?.hasPin ?? false;
-    if (widget.invite?.mode != null) {
-      room.setMode(widget.invite!.mode!);
-    } else if (widget.ad != null) {
-      room.setMode(widget.ad!.mode);
-    }
+    // v42 (Goldfish H-3): ya NO se muta el modo del controlador al abrir la
+    // hoja — el modo viaja como argumento a join(). Antes abrir una
+    // invitación cambiaba el lobby (y una sala viva) por efecto lateral.
   }
 
   @override
@@ -93,6 +91,12 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
       // v40 (COD-1): la identidad pública del QR/deep link LLEGA al join —
       // antes se descartaba y NINGÚN transporte encontraba la sala.
       roomId: widget.invite?.roomId,
+      // v42 (Goldfish M-10): el modo de la invitación manda sobre el del
+      // lobby; si el QR no lo trae, se usa el selector del lobby.
+      mode: widget.invite?.mode ?? widget.ad?.mode,
+      // v42 (Goldfish M-11): la IP:puerto del QR evita el broadcast.
+      host: widget.invite?.host,
+      port: widget.invite?.port == 0 ? null : widget.invite?.port,
       pin: _pin,
     );
     if (!mounted) return;

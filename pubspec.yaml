@@ -2,7 +2,7 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+64 · v41 — ronda Goldfish EGM (5 revisores, 49 hallazgos):
+# 1.18.0-beta+65 · v42 — ronda Goldfish EGM (5 revisores, 49 hallazgos):
 # estrella sobre el relay (nadie suplanta al anfitrión), relevo por
 # silencio honesto en P2P (solo Servidor re-enruta), outbox sellado por
 # sala, salas cercanas de Cerca viven de nuevo (roomId en el aviso),
@@ -13,7 +13,7 @@ publish_to: 'none'
 # CI en 3.47.5, rama muerta 'safe/' fuera, jetifier fuera,
 # .gitattributes/dependabot; 7 assets muertos y cupertino_icons fuera;
 # bitácora v38/v34 restituida y endpoints completos en la divulgación.
-version: 1.18.0-beta+64
+version: 1.18.0-beta+65
 
 environment:
   sdk: ^3.9.2

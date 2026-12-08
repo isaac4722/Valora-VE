@@ -1,5 +1,54 @@
 # Changelog
 
+## v42 — Corrección integral de la app: 16 pedidos del dueño
+
+Ronda de corrección sobre `v1.1.0-dp4-paridad` con revisión Goldfish EGM
+de entrada (código, sala P2P, divisas, cuentas, imágenes, GUI) y gate
+visual de contraste/accesibilidad. Todos los pedidos del dueño quedaron
+atendidos; los hallazgos y su reparación se resumen abajo.
+
+- **Imágenes para compartir (1)**: el conversor elige el formato según el
+  destino — chat 1:1 (1080×1080), estado/historia 9:16 (1080×1920) e
+  Instagram feed 1:1. Nueva `StoryConversionShareCard` con la misma marca;
+  `renderOffstagePng` acepta alto lógico.
+- **Espacios y contraste (2 · 3)**: `VeBtn` encoge su etiqueta en vez de
+  partir en dos líneas; la barra de Lista ya no deja bandas muertas;
+  tokens zinc con más separación papel/tarjeta y bordes de control
+  visibles; `VeCard` siempre pinta superficie + hairline (Presupuesto y
+  héroes ya no flotan como texto).
+- **Cuentas por país (4)**: Cuentas se muda a «Más» (ruta `/cuentas`,
+  deep link viejo redirige). El alta elige país (VE · CO · MX · US): banco
+  del catálogo local, campos y validaciones propios, insignia por color de
+  marca. `PayAccount.country` viaja en el respaldo.
+- **Errores y registros (5)**: `VeLog.install()` engancha
+  `FlutterError.onError`, `PlatformDispatcher.onError` y `runZonedGuarded`
+  en el arranque; los stacks ya no se pierden y el buffer se exporta como
+  texto para un reporte.
+- **Sala en vivo (6)**: `setMode` ya no muta una sala viva; el modo viaja
+  como argumento al `join`; `welcome` entrega `roomId` (el invitado vuelve
+  a tener QR), el QR lleva `IP:puerto` del anfitrión WiFi, `leave()` cierra
+  el saludo pendiente, `startScan` captura errores de plugin y el host
+  ignora `room_error` de peers. El lobby pone el modo ANTES de crear/unirse
+  y las hojas reservan el teclado.
+- **Historial (7)**: botones de exportación con etiqueta en una línea.
+- **Calendario y gráfica (8)**: cada día del heatmap lleva su número con
+  tinta según luminancia; la gráfica se pinta si CUALQUIERA de las dos
+  series tiene datos y la brecha tolera ±1 día (BCV no publica fines de
+  semana).
+- **Presupuesto (9)**: misma maquetación de tarjeta que agregar producto.
+- **Lista (10)**: el selector de moneda de cálculo sube junto al total.
+- **Cashea (11)**: chips compactos sin renglones vacíos y tiles de 100 px
+  con cifra de 15.
+- **Todas las conversiones (12)**: la matriz completa resuelve por arista
+  directa, cruce por USD o tasa manual de PAR («1 COP = X VES»); EUR tiene
+  arista manual propia y la manual USDT ya no rompe `unitsPerUSD`.
+- **Ver Tasas (13)**: héroe «Cualquier par» con dos divisas, tasa efectiva,
+  origen (directa/cruzada/manual) y editor simple de par; lista de tasas
+  propias de par.
+- **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
+- **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
+  principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.
+
 ## v41 — Ronda Goldfish EGM: la sala blindada y el gate visual con oscuro
 
 Revisión de 5 Goldfish EGM con contextos frescos (49 hallazgos: código ·

@@ -44,6 +44,22 @@ import 'package:valorave/core/ve_theme.dart';
 
 part 'converter_history.dart';
 
+/// Formatos de imagen del conversor (v42): cada destino tiene su proporción.
+enum _ShareFormat {
+  chat('Chat · 1:1 (1080×1080)'),
+  story('Estado / historia · 9:16 (1080×1920)'),
+  feed('Instagram feed · 1:1 (1080×1080)');
+
+  const _ShareFormat(this.label);
+  final String label;
+
+  IconData get icon => switch (this) {
+    _ShareFormat.chat => LucideIcons.messageCircle,
+    _ShareFormat.story => LucideIcons.circleDashed,
+    _ShareFormat.feed => LucideIcons.camera,
+  };
+}
+
 class ConverterScreen extends ConsumerStatefulWidget {
   const ConverterScreen({super.key});
 
@@ -354,7 +370,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     _ => DateTime.now(),
   };
 
-  Future<Uint8List?> _renderCard() async {
+  Future<Uint8List?> _renderCard({_ShareFormat format = _ShareFormat.chat}) async {
     final store = ref.read(appStoreProvider);
     final ctx = _context(store);
     final from = CurrencyX.from(store.data.converter.from);
@@ -368,30 +384,65 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         : ctx.sel(from);
     final src = RateSource.of(primaryId);
     final label = convSourceNames[primaryId] ?? src?.label ?? primaryId;
+    final rateLine =
+        '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code}';
+    // v36: sin etiqueta secundaria — la tarjeta dice solo el nombre.
+    if (format == _ShareFormat.story) {
+      return renderConversionStoryPng(
+        context,
+        from: from,
+        to: to,
+        inputAmount: amount,
+        resultAmount: result,
+        rateLine: rateLine,
+        sourceLabel: label,
+        date: _fechaActiva(),
+      );
+    }
     return renderConversionSharePng(
       context,
       from: from,
       to: to,
       inputAmount: amount,
       resultAmount: result,
-      rateLine:
-          '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code}',
-      // v36: sin etiqueta secundaria — la tarjeta dice solo el nombre.
+      rateLine: rateLine,
       sourceLabel: label,
       date: _fechaActiva(),
     );
   }
 
   Future<void> _shareCard() async {
-    // v36: el botón de compartir SOLO genera la imagen. El texto vive en
-    // el botón de copiar, que es su trabajo.
-    final png = await _renderCard();
+    // v42 (pedido del dueño): el motor de imágenes elige el FORMATO según
+    // el destino. Chat admite cuadrado; estados/historias recortan el
+    // cuadrado y feed de Instagram pide 4:5. Se pregunta una sola vez.
+    final formato = await showVeSheet<_ShareFormat>(
+      context: context,
+      title: 'Compartir como imagen',
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final f in _ShareFormat.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: VeBtn(
+                variant: VeBtnVariant.secondary,
+                expands: true,
+                icon: f.icon,
+                onPressed: () => Navigator.of(ctx).pop(f),
+                child: Text(f.label),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (formato == null || !mounted) return;
+    final png = await _renderCard(format: formato);
     if (!mounted) return;
     if (png == null) {
       showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);
       return;
     }
-    await sharePng(png, 'conversion-valorave.png');
+    await sharePng(png, 'conversion-valorave-${formato.name}.png');
   }
 
   void _copyResult() {

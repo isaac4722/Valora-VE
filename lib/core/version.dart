@@ -10,4 +10,4 @@ library;
 /// Versión visible (ronda v41 · Goldfish EGM: estrella sobre el relay,
 /// relevo honesto en P2P, outbox sellado, accesibilidad AA y gate visual
 /// oscuro — HALLAZGOS_v41.md).
-const String kAppVersionVisible = '41';
+const String kAppVersionVisible = '42';

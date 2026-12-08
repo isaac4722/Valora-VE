@@ -221,6 +221,13 @@ class RoomController extends ChangeNotifier {
   // ── Config del lobby ──────────────────────────────────────────────────────
 
   void setMode(RoomMode m) {
+    // v42 (Goldfish H-3): jamás cambia el modo de una sala VIVA. Antes el
+    // selector compartido (o abrir una invitación mientras se era anfitrión)
+    // dejaba el host en «Cerca» con la sala creada en WiFi: el QR mentía el
+    // modo, el timeout era el equivocado y la IP del host desaparecía.
+    if (_status == RoomStatus.connecting || _status == RoomStatus.connected) {
+      return;
+    }
     _mode = m;
     notifyListeners();
   }
@@ -264,6 +271,9 @@ class RoomController extends ChangeNotifier {
     String pin = '',
   }) async {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
+    if (_status == RoomStatus.connected) {
+      return 'Ya estás en una sala: sal primero para crear otra';
+    }
     if (name.trim().isEmpty) return 'Escribe tu nombre';
     await stopScan();
 
@@ -350,8 +360,13 @@ class RoomController extends ChangeNotifier {
     RoomAd? ad,
     String? roomId,
     String pin = '',
+    String? host,
+    int? port,
   }) async {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
+    if (_status == RoomStatus.connected) {
+      return 'Ya estás en una sala: sal primero para unirte a otra';
+    }
     if (name.trim().isEmpty) return 'Escribe tu nombre';
     final c = code.trim().toUpperCase();
     if (!RoomProtocol.isValidCode(c)) {
@@ -388,8 +403,8 @@ class RoomController extends ChangeNotifier {
         roomId: _roomId,
         roomCode: _code,
         myName: _myName,
-        host: ad?.host,
-        port: ad?.port,
+        host: ad?.host ?? host,
+        port: ad?.port ?? port,
         endpointId: ad?.endpointId,
       );
       // Enlace a nivel transporte (BT puede tardar por el emparejamiento).
@@ -398,7 +413,8 @@ class RoomController extends ChangeNotifier {
         await leave();
         return _mode == RoomMode.bt
             ? RoomProtocol.errorMessage('bt_timeout')
-            : 'No se encontró esa sala';
+            : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
+                  'creó en otro modo?';
       }
       // Handshake: hello → welcome. Sin respuesta del anfitrión no hay sala.
       // v36/F12: cuando se conoce la identidad pública (roomId), el código
@@ -455,6 +471,10 @@ class RoomController extends ChangeNotifier {
       if (s == RoomStatus.connected) {
         c.complete(true);
       } else if (s == RoomStatus.error) {
+        c.complete(false);
+      } else if (s == RoomStatus.disconnected) {
+        // v42 (Goldfish H-4): la desconexión explícita (cancelar) también
+        // corta la espera del dial.
         c.complete(false);
       }
     });
@@ -728,6 +748,10 @@ class RoomController extends ChangeNotifier {
         }
 
       case 'room_error':
+        // v42 (Goldfish M-8): solo el INVITADO reacciona. Antes un peer
+        // cualquiera podía tumbar el estado del anfitrión con un mensaje
+        // falsificado y la sala viva aparecía «con error».
+        if (_isHost) return;
         final reason = '${ev.payload['reason'] ?? 'error'}';
         if (_welcome != null && !_welcome!.isCompleted) {
           _welcome!.complete(RoomProtocol.errorMessage(reason));
@@ -838,6 +862,11 @@ class RoomController extends ChangeNotifier {
     _lastSeenMs[fromId] = _nowMs;
     await _link?.sendTo(fromId, 'welcome', {
       'roomName': _roomName,
+      // v42 (Goldfish M-6): el invitado necesita la identidad pública para
+      // volver a compartir el QR; sin ella la Sala Viva del invitado nacía
+      // sin QR ni forma de invitar a nadie más.
+      'roomId': _roomId,
+      'isPublic': _isPublic,
       'you': fromId,
       'yourRole': 'editor',
       'members': _allMembers(),
@@ -858,6 +887,10 @@ class RoomController extends ChangeNotifier {
     if (_isHost) return;
     _code = '${p['code'] ?? _code}';
     _roomName = '${p['roomName'] ?? ''}';
+    // v42 (Goldfish M-6): la identidad pública viaja en el welcome.
+    final rid = '${p['roomId'] ?? ''}'.trim();
+    if (rid.isNotEmpty) _roomId = rid;
+    if (p['isPublic'] != null) _isPublic = p['isPublic'] != false;
     final you = '${p['you'] ?? ''}';
     if (you.isNotEmpty) _myPeerId = you;
     _myRole = '${p['yourRole'] ?? 'editor'}';
@@ -1226,40 +1259,60 @@ class RoomController extends ChangeNotifier {
   /// Escanea salas del modo activo (públicas). BT re-descubre cada 12 s
   /// (Android corta el discovery solo).
   Future<void> startScan() async {
-    if (_scanning || connected || _status == RoomStatus.connecting) return;
+    if (connected || _status == RoomStatus.connecting) return;
+    // v42 (Goldfish M-9): si ya se escanea en OTRO modo, se corta antes de
+    // arrancar el nuevo — antes el guard `_scanning` ignoraba el cambio y
+    // el escáner viejo seguía bajo la etiqueta del modo nuevo.
+    if (_scanning && _scanMode != _mode) await stopScan();
+    if (_scanning) return;
     _scanning = true;
+    _scanMode = _mode;
     _foundRooms.clear();
     notifyListeners();
-    switch (_mode) {
-      case RoomMode.servidor:
-        // El relay no anuncia salas: se entra con el código de 8 caracteres.
-        _scanning = false;
-        notifyListeners();
-        return;
-      case RoomMode.cerca:
-        _nearScanner ??= NearbyHubImpl();
-        await _nearAdSub?.cancel();
-        _nearAdSub = _nearScanner!.roomAds.listen(_onAd);
-        await _nearScanner!.startScan();
-      case RoomMode.wifi:
-        _lanScanner ??= LanHubImpl();
-        await _lanAdSub?.cancel();
-        _lanAdSub = _lanScanner!.roomAds.listen(_onAd);
-        await _lanScanner!.startScan();
-      case RoomMode.bt:
-        _btScanner ??= BtHubImpl();
-        await _btAdSub?.cancel();
-        _btAdSub = _btScanner!.roomAds.listen(_onAd);
-        await _btScanner!.startScan();
-        _btRescanTimer?.cancel();
-        _btRescanTimer = Timer.periodic(
-          const Duration(seconds: 12),
-          (_) => _btScanner?.startDiscovery(),
-        );
+    try {
+      switch (_mode) {
+        case RoomMode.servidor:
+          // El relay no anuncia salas: se entra con el código de 8 caracteres.
+          _scanning = false;
+          notifyListeners();
+          return;
+        case RoomMode.cerca:
+          _nearScanner ??= NearbyHubImpl();
+          await _nearAdSub?.cancel();
+          _nearAdSub = _nearScanner!.roomAds.listen(_onAd);
+          await _nearScanner!.startScan();
+        case RoomMode.wifi:
+          _lanScanner ??= LanHubImpl();
+          await _lanAdSub?.cancel();
+          _lanAdSub = _lanScanner!.roomAds.listen(_onAd);
+          await _lanScanner!.startScan();
+        case RoomMode.bt:
+          _btScanner ??= BtHubImpl();
+          await _btAdSub?.cancel();
+          _btAdSub = _btScanner!.roomAds.listen(_onAd);
+          await _btScanner!.startScan();
+          _btRescanTimer?.cancel();
+          _btRescanTimer = Timer.periodic(
+            const Duration(seconds: 12),
+            (_) => _btScanner?.startDiscovery(),
+          );
+      }
+      _scanTimer?.cancel();
+      _scanTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pruneAds());
+    } catch (e, st) {
+      // v42 (Goldfish M-9): un plugin de red puede lanzar (permisos,
+      // Bluetooth apagado, hotspot sin MULTICAST). Antes la excepción se
+      // perdía en el fire-and-forget y la UI quedaba en «Buscando…» eterno.
+      _scanning = false;
+      VeLog.e('sala:scan', e, st);
+      _lastError = 'No se pudo buscar salas por ${_mode.label}: '
+          'revisa los permisos de red y Bluetooth.';
+      if (!_disposed) notifyListeners();
     }
-    _scanTimer?.cancel();
-    _scanTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pruneAds());
   }
+
+  /// Modo del escaneo en curso (v42): para no mezclar transports.
+  RoomMode? _scanMode;
 
   Future<void> stopScan() async {
     _scanTimer?.cancel();
@@ -1442,6 +1495,12 @@ class RoomController extends ChangeNotifier {
     _pulseTimer = null;
     _watchTimer?.cancel();
     _watchTimer = null;
+    // v42 (Goldfish H-4): cancelar también cierra el saludo pendiente —
+    // antes el join seguía esperando 10 s y terminaba con «El anfitrión no
+    // respondió» aunque el usuario ya hubiera cancelado.
+    if (_welcome != null && !_welcome!.isCompleted) {
+      _welcome!.complete('Cancelado');
+    }
     _welcome = null;
     _typingClearTimer?.cancel();
     _typingClearTimer = null;

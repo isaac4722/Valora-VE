@@ -362,7 +362,10 @@ class _TarjetaSala extends StatelessWidget {
                     '&n=${Uri.encodeComponent(room.roomName)}'
                     '&h=${Uri.encodeComponent(room.myName)}'
                     '&m=${room.mode.id}'
-                    '&p=${room.hasPin ? 1 : 0}',
+                    '&p=${room.hasPin ? 1 : 0}'
+                    // v42 (Goldfish M-11): la IP:puerto del anfitrión viaja
+                    // en el QR — el invitado ya no depende del broadcast.
+                    '&a=${Uri.encodeComponent(room.lanAddress)}',
                 version: QrVersions.auto,
                 size: 168,
                 backgroundColor: Colors.transparent,

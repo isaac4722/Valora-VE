@@ -147,12 +147,22 @@ class VeBtn extends StatelessWidget {
       // v28 · clicable identificable: secundario y ghost llevan hairline de
       // línea (ghost transparente + borde = botón delineado, nunca texto
       // plano); primario y danger son píldoras sólidas de tinta.
+      // v42 (Goldfish M-7): el borde pasa a `input` (línea fuerte) — con el
+      // borde normal (#E8E8EA) sobre papel #FAFAFA el botón secundario se
+      // leía como un fantasma de 1.12:1.
       borderColor:
           variant == VeBtnVariant.secondary || variant == VeBtnVariant.ghost
-          ? scheme.border
+          ? scheme.input
           : null,
       leading: icon == null ? null : Icon(icon, size: iconSize ?? isz),
-      child: child,
+      // v42 (Goldfish M-5): la etiqueta se ENCOGE antes que envolver en dos
+      // líneas — un botón de acción nunca parte su texto.
+      child: child is Text
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              child: child,
+            )
+          : child,
     );
 
     return Semantics(
@@ -458,6 +468,7 @@ class VeChip extends StatelessWidget {
     this.expands = false,
     this.icon,
     this.dense = false,
+    this.hitBox = 44,
   });
 
   final Widget child;
@@ -476,6 +487,10 @@ class VeChip extends StatelessWidget {
   /// Padding horizontal 6 en vez de 12 (v23.2: filas de fichas expandidas
   /// del piso de teclado — 7 slots por línea no dan para 24 px de aire).
   final bool dense;
+
+  /// Alto de la caja de golpe (v42): 44 por defecto (AA táctil); 36 en
+  /// filas densas donde el aire extra lee como un renglón vacío.
+  final double hitBox;
 
   @override
   Widget build(BuildContext context) {
@@ -528,7 +543,7 @@ class VeChip extends StatelessWidget {
     // la píldora (`widthFactor: 1`) — con widthFactor null, Center se
     // expandía al ancho entrante del Wrap (358) y CADA chip ocupaba su
     // propia fila centrada (la fila de fechas se apilaba verticalmente).
-    final double hit = 44;
+    final double hit = hitBox;
     return Semantics(
       button: onTap != null,
       child: SizedBox(

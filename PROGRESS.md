@@ -6,4 +6,4 @@ Máx ~10 líneas. Al cerrar el turno: las líneas bajan a `PROGRESS_WARM.md`
 justificaciones. Solo se AÑADE.
 Si no hay turno activo, el último cerrado está al final de `PROGRESS_WARM.md`.
 
-
+2026-12-08 · DONE · v42 corrección integral (16 pedidos + Goldfish) · gate VERDE · 7_PERSIST

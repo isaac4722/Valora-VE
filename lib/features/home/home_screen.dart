@@ -36,6 +36,15 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final poller = ref.watch(ratesPollerProvider);
     final scheme = Theme.of(context).colorScheme;
+    final store = ref.watch(appStoreProvider);
+    // v42 (personalización del dueño): la tarjeta principal del Inicio se
+    // elige en Ajustes → Apariencia. Las otras dos siguen abajo, en orden.
+    final String homeCard = store.settings.homeCard;
+    final Widget hero = switch (homeCard) {
+      'mes' => _HomeCard(child: _MonthSummary()),
+      'actividad' => _HomeCard(child: _RecentActivity()),
+      _ => _RateCard(poller: poller),
+    };
 
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
@@ -47,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
             const TipsTrigger(scope: 'home'),
             const _HomeHeader(),
             const SizedBox(height: 18),
-            _RateCard(poller: poller),
+            hero,
             const SizedBox(height: 22),
             const _QuickActions(),
             const SizedBox(height: 22),
@@ -55,9 +64,15 @@ class HomeScreen extends ConsumerWidget {
             // en TARJETAS SEPARADAS — misma piel del héroe (superficie +
             // hairline + radio 16) para que cada bloque se lea como su
             // propia unidad, con jerarquía y centrado internos.
-            _HomeCard(child: _MonthSummary()),
-            const SizedBox(height: 12),
-            _HomeCard(child: _RecentActivity()),
+            if (homeCard != 'mes') ...[
+              _HomeCard(child: _MonthSummary()),
+              const SizedBox(height: 12),
+            ],
+            if (homeCard != 'actividad') _HomeCard(child: _RecentActivity()),
+            if (homeCard != 'tasa') ...[
+              const SizedBox(height: 12),
+              _RateCard(poller: poller),
+            ],
           ],
         ),
       ),

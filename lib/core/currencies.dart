@@ -354,6 +354,20 @@ class RateSource {
       live: false,
       category: SourceCategory.manual,
     ),
+    // v42: EUR también tiene su arista manual. Antes el euro dependía de
+    // una arista VIVA emparejada (oficial/paralelo) y, sin red ni datos
+    // guardados, los 12 pares con EUR quedaban sin tasa. Con «1 EUR = X USD»
+    // el usuario completa el puente a mano y toda la matriz vuelve a rondar.
+    RateSource(
+      'eur-manual',
+      Currency.eur,
+      'Manual',
+      'Tu propia tasa en USD por EUR',
+      Currency.eur,
+      Currency.usd,
+      live: false,
+      category: SourceCategory.manual,
+    ),
   ];
 
   static final Map<String, RateSource> byId = {for (final s in all) s.id: s};
@@ -417,6 +431,7 @@ const Map<String, String> convSourceNames = {
   'usdt-ves': 'USDT',
   'usdt-usd': 'Tether global',
   'usdt-manual': 'Manual',
+  'eur-manual': 'Manual',
 };
 
 /// Plan de conversión (ConversionPlan del web v15): la tasa efectiva, la
@@ -443,7 +458,27 @@ class RateContext {
   final Map<String, double> rates; // por id de fuente
   final Map<Currency, String> selected;
 
-  const RateContext({required this.rates, required this.selected});
+  /// v42: tasas manuales de PAR («COP/VES» = 1 COP en VES). Se consultan
+  /// ANTES que las aristas vivas: si el usuario fijó un cruce, ese manda
+  /// para ese par (y su inverso se deriva).
+  final Map<String, double> manualPairs;
+
+  const RateContext({
+    required this.rates,
+    required this.selected,
+    this.manualPairs = const {},
+  });
+
+  /// Tasa manual del par [from]→[to], o su inversa si el usuario guardó
+  /// el cruce al revés. null = no hay manual para ese cruce.
+  double? manualPair(Currency from, Currency to) {
+    if (from == to) return null;
+    final d = manualPairs['${from.code}/${to.code}'];
+    if (d != null && d > 0) return d;
+    final i = manualPairs['${to.code}/${from.code}'];
+    if (i != null && i > 0) return 1 / i;
+    return null;
+  }
 
   double rate(String sourceId) => rates[sourceId] ?? 0;
   String sel(Currency c) => selected[c] ?? RateSource.defaultSource[c] ?? '';
@@ -487,6 +522,10 @@ class RateContext {
       if (def == null || def.base != Currency.eur) continue;
       final r = rate(def.id);
       if (r <= 0) continue;
+      // v42: la manual EUR→USD no necesita pareja: ella ES el puente.
+      if (def.quote == Currency.usd) {
+        return (eurPerUSD: r, edge: def, pairId: 'usd');
+      }
       final pairId = pairSource[def.id] ?? sel(def.quote);
       final pairDef = RateSource.of(pairId);
       if (pairDef == null ||
@@ -507,12 +546,23 @@ class RateContext {
     visited ??= {};
     if (visited.contains(c)) return null;
     visited.add(c);
+    // v42 (Goldfish R-3): un par manual con USD manda también en la
+    // normalización — antes el Conversor usaba la manual y la Lista seguía
+    // normalizando por la fuente viva (dos cifras distintas del mismo par).
+    final mpDirect = manualPair(Currency.usd, c);
+    if (mpDirect != null && mpDirect > 0) return mpDirect;
+    final mpInverse = manualPair(c, Currency.usd);
+    if (mpInverse != null && mpInverse > 0) return 1 / mpInverse;
     if (c == Currency.eur) return resolveEur()?.eurPerUSD;
     final def = RateSource.of(sel(c));
     if (def == null) return null;
     final r = rate(def.id);
     if (r <= 0) return null;
-    if (def.category == SourceCategory.manual) return r;
+    // v42: la fuente manual ya NO retorna `r` a ciegas. La anterior línea
+    // `if (def.category == manual) return r;` rompía USDT→USD (la manual
+    // «Bs por USDT» se leía como si fueran USD por USDT) y cualquier otra
+    // manual cuya base no fuera USD. La dirección real la resuelven las
+    // ramas de abajo: base USD → r; otra base → unitsPerUSD(quote)/r.
     if (def.id == 'ves-avg') {
       final a = avgVes();
       return a > 0 ? a : null;
@@ -532,6 +582,16 @@ class RateContext {
     // 100 Bs; la app jamás ofrece «VES → VES». Se devuelve null y la UI
     // garantiza pares distintos (setConverterPair + selects con swap).
     if (from == to) return null;
+    // 0) Par manual del usuario (v42): manda sobre cualquier arista viva.
+    final mp = manualPair(from, to);
+    if (mp != null) {
+      return ConversionPlan(
+        rate: mp,
+        path: [from, to],
+        sourceIds: ['${from.code}/${to.code}'],
+        direct: true,
+      );
+    }
     // 1) Arista directa definida por la fuente seleccionada de from/to.
     for (final c in [from, to]) {
       final def = RateSource.of(sel(c));

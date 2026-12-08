@@ -51,9 +51,19 @@ class _VeCardState extends State<VeCard> {
     Widget content = Padding(padding: widget.padding, child: widget.child);
 
     if (!interactive) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(kVeRadius),
+      // v42 (Goldfish M-8 · pedido del dueño): una VeCard SIEMPRE es una
+      // tarjeta — antes, sin onTap, no pintaba superficie ni borde y las
+      // secciones (Presupuesto, héroes) quedaban como texto flotante que se
+      // confundía con el papel. La piel es la misma del alta de producto:
+      // superficie + hairline + radio del sistema.
+      final scheme = context.ve.colorScheme;
+      return Container(
         clipBehavior: widget.clip ? Clip.antiAlias : Clip.none,
+        decoration: BoxDecoration(
+          color: scheme.card,
+          border: Border.all(color: scheme.border),
+          borderRadius: BorderRadius.circular(kVeRadius),
+        ),
         child: content,
       );
     }
@@ -427,8 +437,11 @@ Future<T?> showVeSheet<T>({
   // el modal bottom sheet con useSafeArea expone un MediaQuery sin padding
   // y el 88 % «útil» se inflaría sobre la barra de estado.
   final double ceiling =
-      (MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).top) *
-      0.88;
+      ((MediaQuery.sizeOf(context).height -
+                  MediaQuery.paddingOf(context).top -
+                  MediaQuery.viewInsetsOf(context).bottom) *
+              0.88)
+          .clamp(120.0, double.infinity);
 
   if (desktop) {
     return showDialog<T>(
@@ -459,26 +472,34 @@ Future<T?> showVeSheet<T>({
     barrierColor: barrier,
     isDismissible: dismissible,
     enableDrag: false,
-    // FIX CRÍTICO (TASK-35 · p3): el overlay posiciona el contenido suelto
-    // arriba-izquierda — sin este Align, la hoja «subía» hasta el notch.
-    // Alineado al borde inferior + ancho completo + techo del chrome: hoja
-    // de abajo hacia arriba CON techo del 88 % útil.
-    builder: (context) => Align(
-      alignment: Alignment.bottomCenter,
-      child: SizedBox(
-        width: double.infinity,
-        child: _VeSheetChrome(
-          title: title,
-          footer: footer,
-          trailing: trailing,
-          wide: wide,
-          dismissible: dismissible,
-          ceiling: ceiling,
-          body: builder(context),
-          bottomSheet: true,
+    // v42 (Goldfish H-1): el modal NO reserva el teclado por sí solo — sin
+    // este Padding los campos y el pie quedaban detrás del IME.
+    showDragHandle: false,
+    builder: (context) {
+      final double kb = MediaQuery.viewInsetsOf(context).bottom;
+      // v42 (Goldfish R-1): el techo se RECALCULA con el teclado abierto —
+      // si no, la hoja medía 0.88·H + IME y recortaba título y primeros campos.
+      final double liveCeiling = (ceiling - kb).clamp(120.0, double.infinity);
+      return Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            width: double.infinity,
+            child: _VeSheetChrome(
+              title: title,
+              footer: footer,
+              trailing: trailing,
+              wide: wide,
+              dismissible: dismissible,
+              ceiling: liveCeiling,
+              body: builder(context),
+              bottomSheet: true,
+            ),
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -523,7 +544,13 @@ Future<T?> showVeHalfSheet<T>({
     barrierColor: barrier,
     isDismissible: dismissible,
     enableDrag: true,
-    builder: (context) => DraggableScrollableSheet(
+    // v42 (Goldfish H-2): sin el asa duplicada del tema (48 px muertos).
+    showDragHandle: false,
+    builder: (context) {
+      final double kb = MediaQuery.viewInsetsOf(context).bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: DraggableScrollableSheet(
       expand: false,
       // Nace a la mitad; mínimo utilizable 0.30; techo casi total.
       initialChildSize: 0.5,
@@ -540,7 +567,9 @@ Future<T?> showVeHalfSheet<T>({
         scrollController: scrollController,
         body: builder(context),
       ),
-    ),
+      ),
+      );
+    },
   );
 }
 

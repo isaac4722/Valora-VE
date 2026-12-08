@@ -513,7 +513,6 @@ class _ProductRow extends ConsumerWidget {
         .map((r) => (r.store ?? '').trim())
         .where((s) => s.isNotEmpty)
         .toSet();
-    final hasSeries = product.records.length >= 2;
     final sub = last == null
         ? 'Sin precios registrados'
         : '${stores.isEmpty ? 1 : stores.length} '
@@ -522,86 +521,77 @@ class _ProductRow extends ConsumerWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      // v42 (pedido del dueño): cada producto es una CARD — antes las filas
+      // eran texto plano amontonado y la lista de registrados llevaba una
+      // gráfica por producto (satura y no aporta en la vista general).
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: scheme.card,
+          border: Border.all(color: shad.colorScheme.border),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          product.name,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w500,
-                            color: scheme.foreground,
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.foreground,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          sub,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                            color: scheme.mutedForeground,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: 6),
+                      VeBadge(tone: st.tone, child: Text(st.label)),
                     ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  last == null ? '—' : fmtUSD(last.price),
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: last == null
-                        ? scheme.mutedForeground
-                        : scheme.foreground,
-                  ),
-                ),
-              ],
-            ),
-            // v21 (GUI superior): sin registros NO hay fila inferior —
-            // «Sin precios registrados» + «—» ya lo dicen; el badge «Sin
-            // dato» repetía la misma información por triplicado.
-            if (last != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (hasSeries)
-                    SizedBox(
-                      width: 200,
-                      child: VeSparkline(
-                        data: product.records.map((r) => r.price).toList(),
-                        tone: st.spark,
-                        height: 32,
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      sub,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: scheme.mutedForeground,
                       ),
                     ),
-                  const Spacer(),
-                  VeBadge(tone: st.tone, child: Text(st.label)),
+                  ),
                 ],
               ),
-            ],
+            ),
+            const SizedBox(width: 12),
+            Text(
+              last == null ? '—' : fmtUSD(last.price),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: last == null
+                    ? scheme.mutedForeground
+                    : scheme.foreground,
+              ),
+            ),
           ],
         ),
       ),

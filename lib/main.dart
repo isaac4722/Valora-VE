@@ -30,6 +30,7 @@ import 'services/photo_compress.dart';
 import 'services/quick_actions.dart';
 import 'services/widget_service.dart';
 import 'services/workmanager_service.dart';
+import 'services/ve_log.dart';
 import 'state/app_state.dart';
 import 'widgets/app_router.dart';
 import 'widgets/app_tips.dart' show kSessionsKey;
@@ -38,6 +39,19 @@ import 'widgets/app_tips.dart' show kSessionsKey;
 /// resuelve el directorio); en tests/host se pasa un directorio temporal
 /// para que Hive hidrate sin canales de plataforma.
 Future<void> main({String? documentsDir}) async {
+  // v42: el registro de errores se engancha ANTES de cualquier await del
+  // arranque. Antes solo existía el visor: los errores del framework y los
+  // async no capturados nunca llegaban al buffer (el apartado era adorno).
+  VeLog.install();
+  return runZonedGuarded<Future<void>>(
+    () => bootstrap(documentsDir: documentsDir),
+    (error, stack) => VeLog.e('boot', error, stack),
+  );
+}
+
+/// Cuerpo real del arranque (v42): separado para que el zone-guarded de
+/// [main] cubra también la hidratación y los plugins previos a runApp.
+Future<void> bootstrap({String? documentsDir}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Deep link web (v20.3): con la estrategia por defecto la ruta inicial
   // llegaba como '/' y cualquier URL profunda (/conversor, /sala…) caía en

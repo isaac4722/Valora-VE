@@ -826,6 +826,9 @@ class Settings {
   // (todos los decimales reales, sin ceros de relleno).
   final int precision;
   final bool accountsBiometric; // v23: huella para ver Cuentas y Pago Móvil
+  /// v42: tarjeta principal del Inicio («tasa» · «mes» · «actividad»). El
+  /// dueño pidió poder decidir qué ve primero al abrir la app.
+  final String homeCard;
 
   const Settings({
     this.country = 'VE',
@@ -853,6 +856,7 @@ class Settings {
     this.numMode = 'decimales',
     this.precision = 4,
     this.accountsBiometric = false,
+    this.homeCard = 'tasa',
   });
 
   const Settings.defaults() : this._defaultC();
@@ -882,7 +886,8 @@ class Settings {
       currencyOrder = const [],
       numMode = 'decimales',
       precision = 4,
-      accountsBiometric = false;
+      accountsBiometric = false,
+      homeCard = 'tasa';
 
   Settings copyWith({
     String? country,
@@ -917,6 +922,7 @@ class Settings {
     String? numMode,
     int? precision,
     bool? accountsBiometric,
+    String? homeCard,
   }) => Settings(
     country: country ?? this.country,
     autoRefresh: autoRefresh ?? this.autoRefresh,
@@ -947,6 +953,7 @@ class Settings {
     numMode: numMode ?? this.numMode,
     precision: precision ?? this.precision,
     accountsBiometric: accountsBiometric ?? this.accountsBiometric,
+    homeCard: homeCard ?? this.homeCard,
   );
 
   Map<String, dynamic> toJson() => {
@@ -976,6 +983,7 @@ class Settings {
     'numMode': numMode,
     'precision': precision,
     'accountsBiometric': accountsBiometric,
+    'homeCard': homeCard,
   };
 
   /// Mapa de sueldo tolerante: el modo fijo usa amount; los modos variables
@@ -1073,6 +1081,9 @@ class Settings {
       // del clamp (con setPrecision y _patchSettings): «Completo» jamás rebota.
       precision: (iOf(j['precision'], 4)).clamp(2, 6),
       accountsBiometric: j['accountsBiometric'] == true,
+      homeCard: const {'tasa', 'mes', 'actividad'}.contains(sOf(j['homeCard']))
+          ? sOf(j['homeCard'])
+          : 'tasa',
     );
   }
 }
@@ -1304,6 +1315,7 @@ class PayAccount {
     this.phone = '',
     this.label = '',
     this.holderName = '',
+    this.country = 'VE',
     this.isDefault = false,
   });
 
@@ -1334,6 +1346,11 @@ class PayAccount {
 
   /// Teléfono vinculado al pago móvil — o el email/teléfono US del Zelle.
   final String phone;
+
+  /// País de la cuenta (v42): decide el catálogo de bancos y los campos
+  /// de registro («VE» · «CO» · «MX» · «US»). Las cuentas viejas sin el
+  /// campo migran como venezolanas.
+  final String country;
 
   /// Cuenta que el Conversor usa por defecto al armar un cobro (v27).
   final bool isDefault;
@@ -1416,6 +1433,7 @@ class PayAccount {
     String? docId,
     String? phone,
     String? holderName,
+    String? country,
   }) => PayAccount(
     id: id,
     kind: kind ?? this.kind,
@@ -1426,6 +1444,7 @@ class PayAccount {
     phone: phone ?? this.phone,
     label: label ?? this.label,
     holderName: holderName ?? this.holderName,
+    country: country ?? this.country,
     isDefault: isDefault ?? this.isDefault,
   );
 
@@ -1439,6 +1458,7 @@ class PayAccount {
     'phone': phone,
     'label': label,
     'holderName': holderName,
+    'country': country,
     'isDefault': isDefault,
   };
 
@@ -1479,6 +1499,7 @@ class PayAccount {
       phone: phone,
       label: sOf(j['label']).trim(),
       holderName: sOf(j['holderName']).trim(),
+      country: sOf(j['country'], 'VE').toUpperCase(),
       isDefault: j['isDefault'] == true,
     );
   }
@@ -1490,6 +1511,10 @@ class AppData {
   final RateBoard board;
   final Map<String, String> rateSource; // CurrencyCode → sourceId
   final Map<String, double> manualRates; // sourceId → valor
+  /// v42: tasas manuales de PAR («COP/VES» → 1 COP = X VES). El usuario
+  /// define el cruce que usa, sin derivar por USD; la clave se normaliza
+  /// siempre como `BASE/QUOTE` en orden canónico.
+  final Map<String, double> manualPairRates;
   final ConverterState converter;
   final List<Product> products;
   final List<Transaction> transactions;
@@ -1514,6 +1539,7 @@ class AppData {
       'MXN': 'mxn-banxico',
     },
     this.manualRates = const {},
+    this.manualPairRates = const {},
     this.converter = const ConverterState(),
     this.products = const [],
     this.transactions = const [],
@@ -1540,6 +1566,7 @@ class AppData {
     RateBoard? board,
     Map<String, String>? rateSource,
     Map<String, double>? manualRates,
+    Map<String, double>? manualPairRates,
     ConverterState? converter,
     List<Product>? products,
     List<Transaction>? transactions,
@@ -1556,6 +1583,7 @@ class AppData {
     board: board ?? this.board,
     rateSource: rateSource ?? this.rateSource,
     manualRates: manualRates ?? this.manualRates,
+    manualPairRates: manualPairRates ?? this.manualPairRates,
     converter: converter ?? this.converter,
     products: products ?? this.products,
     transactions: transactions ?? this.transactions,
@@ -1574,6 +1602,7 @@ class AppData {
     'board': board.toJson(),
     'rateSource': rateSource,
     'manualRates': manualRates,
+    'manualPairRates': manualPairRates,
     'converter': converter.toJson(),
     'products': products.map((e) => e.toJson()).toList(),
     'transactions': transactions.map((e) => e.toJson()).toList(),
@@ -1596,6 +1625,9 @@ class AppData {
       (k, v) => MapEntry(sOf(k).toUpperCase(), sOf(v)),
     ),
     manualRates: ((j['manualRates'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry(sOf(k), dOf(v)),
+    ),
+    manualPairRates: ((j['manualPairRates'] as Map?) ?? const {}).map(
       (k, v) => MapEntry(sOf(k), dOf(v)),
     ),
     converter: j['converter'] is Map

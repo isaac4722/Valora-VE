@@ -89,17 +89,9 @@ class SettingsScreen extends ConsumerWidget {
             const _AjustesGrupo('BÁSICO'),
             // ── v34: cada sección en su tarjeta — el índice le dice al
             // ojo dónde empieza y dónde termina cada grupo.
-            // 1 · Cuentas y cobro (H-42: PRIMERO — el deep link del
-            // Conversor e Inicio aterriza directo en esta sección).
-            _AjustesSeccion(
-              icono: LucideIcons.wallet,
-              titulo: 'Cuentas y cobro',
-              pista:
-                  'Guarda tus datos de cobro una vez y comparte el cobro '
-                  'desde el Conversor. Todo queda en este teléfono.',
-              child: const CuentasPagoMovil(),
-            ),
-            // 2 · Tasas y fuentes: monedas por módulo, manuales y propias.
+            // v42: Cuentas y cobro se mudó a «Más» (dato operativo, no
+            // preferencia); el deep link /ajustes/cuentas redirige allí.
+            // 1 · Tasas y fuentes: monedas por módulo, manuales y propias.
             _AjustesSeccion(
               icono: LucideIcons.arrowLeftRight,
               titulo: 'Tasas y fuentes',
@@ -108,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
                   'módulo, más tus tasas manuales.',
               child: _Monedas(store: store),
             ),
-            // 3 · Alertas: permiso + picos + metas + recordatorio.
+            // 2 · Alertas: permiso + picos + metas + recordatorio.
             _AjustesSeccion(
               icono: LucideIcons.bell,
               titulo: 'Alertas',

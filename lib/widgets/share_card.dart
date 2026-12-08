@@ -254,6 +254,173 @@ class _DateChip extends StatelessWidget {
   }
 }
 
+/// ─── Tarjeta de HISTORIA (v42 · 9:16) ───────────────────────────────────────
+/// Formato para WhatsApp Status / IG Stories: 360×640 lógicos → 1080×1920
+/// px. El cuadrado de chat se letterboxea en las historias; este formato
+/// ocupa la pantalla completa y deja la cifra en el centro seguro.
+class StoryConversionShareCard extends StatelessWidget {
+  const StoryConversionShareCard({
+    super.key,
+    required this.from,
+    required this.to,
+    required this.inputAmount,
+    required this.resultAmount,
+    required this.rateLine,
+    required this.sourceLabel,
+    required this.date,
+  });
+
+  final Currency from;
+  final Currency to;
+  final double inputAmount;
+  final double resultAmount;
+  final String rateLine;
+  final String sourceLabel;
+  final DateTime date;
+
+  static const double _w = 360;
+  static const double _h = 640;
+
+  @override
+  Widget build(BuildContext context) {
+    const meses = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    return Container(
+      width: _w,
+      height: _h,
+      color: _bg,
+      padding: const EdgeInsets.all(10),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _line),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text.rich(
+                  TextSpan(
+                    text: 'Valora',
+                    style: TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                    ),
+                    children: [
+                      TextSpan(text: ' VE', style: TextStyle(color: _accent)),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                _DateChip(
+                  text: '${date.day} ${meses[date.month - 1]} ${date.year}',
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              'CONVERSIÓN',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: _muted,
+                letterSpacing: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Flag(from, size: 22),
+                const SizedBox(width: 8),
+                Text(
+                  from.code,
+                  style: const TextStyle(
+                    fontFamily: 'SpaceGrotesk',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Icon(Icons.east_rounded, size: 18, color: _accent),
+                const SizedBox(width: 10),
+                Text(
+                  to.code,
+                  style: const TextStyle(
+                    fontFamily: 'SpaceGrotesk',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flag(to, size: 22),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'POR ${fmtNum(inputAmount, decimals: 2)} ${from.code}',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: _muted,
+                letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                fmtMoney(resultAmount, to),
+                style: const TextStyle(
+                  fontFamily: 'SpaceGrotesk',
+                  fontSize: 38,
+                  height: 1.02,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Container(height: 2, width: 56, color: _accent),
+            const SizedBox(height: 14),
+            Text(
+              rateLine,
+              style: const TextStyle(
+                fontFamily: 'SpaceGrotesk',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: _ink,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Fuente: $sourceLabel',
+              style: const TextStyle(fontSize: 12, color: _muted),
+            ),
+            const Spacer(),
+            Container(height: 0.5, color: _line),
+            const SizedBox(height: 12),
+            const Text(
+              'cuánto vale tu dinero · ValoraVE',
+              style: TextStyle(fontSize: 11, color: _muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// ─── Tarjeta de Pago Móvil (v29 · H-29, orden del dueño) ──────────────────
 /// El cobro comparte como IMAGEN de marca (regla global v28: Compartir es
 /// solo archivos): 360 lógico → PNG 1080×1080 (convención v31), misma
@@ -465,12 +632,14 @@ Future<Uint8List?> renderSharePng(
   WidgetBuilder builder, {
   int targetWidth = 1080,
   double width = 360,
+  double? height,
 }) =>
     renderOffstagePng(
       context,
       Builder(builder: builder),
       targetWidth: targetWidth,
       width: width,
+      height: height,
     );
 
 /// Convierte el resultado del conversor con la tarjeta de marca.
@@ -495,6 +664,32 @@ Future<Uint8List?> renderConversionSharePng(
         sourceLabel: sourceLabel,
         date: date,
       ),
+    );
+
+/// Variante 9:16 para estados/historias (v42): 1080×1920 px.
+Future<Uint8List?> renderConversionStoryPng(
+  BuildContext context, {
+  required Currency from,
+  required Currency to,
+  required double inputAmount,
+  required double resultAmount,
+  required String rateLine,
+  required String sourceLabel,
+  required DateTime date,
+}) =>
+    renderSharePng(
+      context,
+      (_) => StoryConversionShareCard(
+        from: from,
+        to: to,
+        inputAmount: inputAmount,
+        resultAmount: resultAmount,
+        rateLine: rateLine,
+        sourceLabel: sourceLabel,
+        date: date,
+      ),
+      width: 360,
+      height: 640,
     );
 
 /// Rasteriza la tarjeta de Pago Móvil offstage a PNG 1080×1080 (misma

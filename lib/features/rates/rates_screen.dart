@@ -13,6 +13,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../core/ve_theme.dart';
 import '../../data/rate_history.dart' show snapshotSeries;
 import '../../data/store.dart';
 import '../../widgets/rate_sheet.dart';
@@ -24,21 +25,373 @@ class RatesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(appStoreProvider);
+    final country = CountryX.from(store.settings.country);
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: const [
-            _RatesHeader(),
+          children: [
+            const _RatesHeader(),
+            // v42 (pedido del dueño): el conversor de CUALQUIER par manda en
+            // la pantalla — antes había que buscar la fila de la fuente y
+            // deducir el cruce. La tasa efectiva (directa, cruzada o manual)
+            // se lee de un vistazo y se puede fijar a mano.
+            _PairHero(initialFrom: country.currency, initialTo: Currency.usd),
+            const SizedBox(height: 22),
             RatesBoard(),
-            SizedBox(height: 18),
-            WeekSpark(),
-            SizedBox(height: 8),
-            _ProvidersLine(),
+            const SizedBox(height: 18),
+            const _ManualPairsSection(),
+            const SizedBox(height: 18),
+            const WeekSpark(),
+            const SizedBox(height: 8),
+            const _ProvidersLine(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Héroe de la pantalla (v42): dos divisas, su tasa efectiva y la puerta a
+/// la tasa manual del par. Es la respuesta directa a «¿cuánto es 1 COP en
+/// VES?» sin recorrer la lista de fuentes.
+class _PairHero extends ConsumerStatefulWidget {
+  const _PairHero({required this.initialFrom, required this.initialTo});
+
+  final Currency initialFrom;
+  final Currency initialTo;
+
+  @override
+  ConsumerState<_PairHero> createState() => _PairHeroState();
+}
+
+class _PairHeroState extends ConsumerState<_PairHero> {
+  late Currency _from = widget.initialFrom;
+  late Currency _to = widget.initialTo;
+
+  void _swap() => setState(() {
+    final f = _from;
+    _from = _to;
+    _to = f;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final store = ref.watch(appStoreProvider);
+    final ctx = store.contextOf();
+    final plan = ctx.plan(_from, _to);
+    final rate = plan?.rate ?? 0;
+    final manual = ctx.manualPair(_from, _to);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: context.ve.colorScheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'CUALQUIER PAR',
+            style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _PairSide(
+                  label: 'De',
+                  value: _from,
+                  // v42 (Goldfish R-4): elegir la misma divisa invierte el
+                  // par en vez de dejar «— USD» y un botón manual inválido.
+                  onChanged: (c) => setState(() {
+                    if (c == _to) {
+                      _from = _to;
+                      _to = _from;
+                    } else {
+                      _from = c;
+                    }
+                  }),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Invertir el par',
+                onPressed: _swap,
+                icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
+              ),
+              Expanded(
+                child: _PairSide(
+                  label: 'A',
+                  value: _to,
+                  onChanged: (c) => setState(() {
+                    if (c == _from) {
+                      _to = _from;
+                      _from = _to;
+                    } else {
+                      _to = c;
+                    }
+                  }),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            '1 ${_from.code} =',
+            style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              rate > 0
+                  ? '${fmtNum(rate, decimals: rate < 0.01 ? 6 : 4)} ${_to.code}'
+                  : '— ${_to.code}',
+              style: VeText.displayNum(
+                30,
+                color: rate > 0 ? scheme.onSurface : scheme.onSurfaceVariant,
+                weight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            manual != null
+                ? 'Tasa manual tuya · el inverso se calcula solo'
+                : (plan?.direct == true
+                      ? 'Tasa directa de la fuente'
+                      : 'Tasa cruzada por USD · el inverso se calcula solo'),
+            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  size: VeBtnSize.sm,
+                  icon: LucideIcons.pencil,
+                  enabled: _from != _to,
+                  onPressed: () => showManualPairEditor(
+                    context,
+                    ref: ref,
+                    from: _from,
+                    to: _to,
+                    current: manual,
+                  ),
+                  child: Text(manual != null ? 'Editar tasa manual' : 'Fijar tasa manual'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (manual != null)
+                VeBtn(
+                  variant: VeBtnVariant.ghost,
+                  size: VeBtnSize.sm,
+                  onPressed: () => store.setManualPairRate(_from, _to, 0),
+                  child: const Text('Quitar'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PairSide extends StatelessWidget {
+  const _PairSide({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final Currency value;
+  final ValueChanged<Currency> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: VeText.labelCaps(
+            11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        CurrencySelect(value: value, onChanged: onChanged),
+      ],
+    );
+  }
+}
+
+/// Editor simple de tasa de par: «1 COP = ___ VES». Sin pasos intermedios.
+Future<void> showManualPairEditor(
+  BuildContext context, {
+  required WidgetRef ref,
+  required Currency from,
+  required Currency to,
+  double? current,
+}) {
+  final ctrl = TextEditingController(
+    text: current == null ? '' : fmtNum(current, decimals: 6),
+  );
+  return showVeSheet<void>(
+    context: context,
+    title: 'Tasa manual del par',
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, _) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
+              style: TextStyle(
+                fontSize: 13.5,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text(
+                  '1 ${from.code} =',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MoneyField(
+                    controller: ctrl,
+                    autofocus: true,
+                    maxDecimals: 6,
+                    hintText: '0,00',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  to.code,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Se usa para este par y para su inverso (${from.code} ↔ ${to.code}). '
+              'Las demás conversiones siguen su fuente.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    footer: Builder(
+      builder: (sheetCtx) => Row(
+        children: [
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.secondary,
+              expands: true,
+              onPressed: () => Navigator.of(sheetCtx).pop(),
+              child: const Text('Cancelar'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.primary,
+              expands: true,
+              icon: LucideIcons.check,
+              onPressed: () {
+                final v = parseLocaleNum(ctrl.text);
+                if (v == null || v <= 0) {
+                  showToast(sheetCtx, 'Escribe una tasa mayor que 0');
+                  return;
+                }
+                ref.read(appStoreProvider).setManualPairRate(from, to, v);
+                Navigator.of(sheetCtx).pop();
+                showToast(
+                  sheetCtx,
+                  'Tasa guardada: 1 ${from.code} = '
+                      '${fmtNum(v, decimals: 4)} ${to.code}',
+                  kind: ToastKind.ok,
+                );
+              },
+              child: const Text('Guardar'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Lista de tasas de par guardadas (v42): cada fila dice el cruce y su
+/// valor; el icono la quita.
+class _ManualPairsSection extends ConsumerWidget {
+  const _ManualPairsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(appStoreProvider);
+    final pairs = store.data.manualPairRates;
+    if (pairs.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader('Tus tasas de par', hint: 'Las que fijaste a mano'),
+        const SizedBox(height: 6),
+        for (final e in pairs.entries)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '1 ${e.key.split('/').first} = '
+                  '${fmtNum(e.value, decimals: 4)} ${e.key.split('/').last}',
+                  style: TextStyle(fontSize: 13.5, color: scheme.onSurface),
+                ),
+              ),
+              VeIconBtn(
+                icon: LucideIcons.trash2,
+                size: 36,
+                iconSize: 15,
+                label: 'Quitar tasa ${e.key}',
+                onTap: () {
+                  final parts = e.key.split('/');
+                  if (parts.length != 2) return;
+                  store.setManualPairRate(
+                    CurrencyX.from(parts[0]),
+                    CurrencyX.from(parts[1]),
+                    0,
+                  );
+                },
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

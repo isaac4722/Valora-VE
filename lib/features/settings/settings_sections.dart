@@ -593,6 +593,31 @@ class _Apariencia extends ConsumerWidget {
             ref.read(sharedPreferencesProvider),
           ),
         ),
+        const SizedBox(height: 14),
+        // v42 (personalización del dueño): la tarjeta principal del Inicio.
+        VeField(
+          label: 'Tarjeta principal del Inicio',
+          child: VeSegmented<String>(
+            value: store.settings.homeCard,
+            height: 44,
+            onChanged: (v) => store.setSetting('homeCard', v),
+            segments: const [
+              VeSegment(value: 'tasa', label: 'Tasa'),
+              VeSegment(value: 'mes', label: 'Tu mes'),
+              VeSegment(value: 'actividad', label: 'Actividad'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Las otras dos tarjetas siguen abajo, en el mismo orden.',
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.35,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
         // Bloqueo biométrico (17.7): local_auth ya vivía como servicio;
         // ahora con toggle. Al activar verifica soporte real primero.
         _FilaSwitch(
@@ -924,6 +949,44 @@ class _Registros extends ConsumerWidget {
                 talker: veTalker,
                 appBarTitle: 'Registros de la app',
               ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        GhostButton(
+          'Exportar registros',
+          icon: Icons.ios_share,
+          // v42: el buffer ya se puede adjuntar a un reporte — antes el
+          // visor solo servía para mirar y el error se perdía al cerrar.
+          onPressed: () => showExportSheet(
+            context,
+            ExportSpec(
+              title: 'Registros de la app',
+              subtitle: 'Solo este teléfono · nada sale de aquí',
+              formats: [
+                ExportFormat(
+                  icon: Icons.text_snippet,
+                  label: 'Texto',
+                  hint: 'El buffer completo con fechas y stacks',
+                  kind: ExportKind.texto,
+                  run: (mode) async {
+                    final text = VeLog.exportText();
+                    if (text.trim().isEmpty) {
+                      return 'No hay registros todavía.';
+                    }
+                    if (mode == ExportMode.guardar) {
+                      final path = await downloadText(
+                        text,
+                        fileName: 'valorave-registros.txt',
+                      );
+                      return path == null
+                          ? 'No se pudo guardar el registro.'
+                          : 'Guardado en: $path';
+                    }
+                    return copiarTexto(text, 'Registros copiados');
+                  },
+                ),
+              ],
             ),
           ),
         ),

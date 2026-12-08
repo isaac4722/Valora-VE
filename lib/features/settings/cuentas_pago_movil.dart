@@ -118,7 +118,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
     final docCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     var kind = PayAccountKind.pagoMovil;
-    var bank = kVkBanks.first;
+    // v42: el país de la cuenta decide el catálogo de bancos y los campos.
+    // Nace con el país del tablero (si el usuario cambió de país, no tiene
+    // que volver a elegirlo) y se puede corregir en la hoja.
+    var country = store.settings.country.toUpperCase();
+    if (!kBankCatalogs.containsKey(country)) country = 'VE';
+    var bank = banksForCountry(country).first;
     var type = 'corriente';
 
     // La candidata EN VIVO de la hoja: solo los campos de su tipo.
@@ -127,6 +132,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       kind: kind,
       // R-30b: campos condicionados — el tipo decide qué existe.
       bank: kind == PayAccountKind.zelle ? '' : bank,
+      country: country,
       type: kind == PayAccountKind.transferencia ? type : 'corriente',
       number: kind == PayAccountKind.transferencia
           ? numberCtrl.text.trim()
@@ -165,13 +171,52 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     value: kind,
                     height: 44,
                     onChanged: (v) => setSheet(() => kind = v),
-                    segments: const [
-                      VeSegment(value: PayAccountKind.pagoMovil, label: 'Pago Móvil'),
-                      VeSegment(
+                    segments: [
+                      if (country == 'VE')
+                        const VeSegment(
+                          value: PayAccountKind.pagoMovil,
+                          label: 'Pago Móvil',
+                        ),
+                      const VeSegment(
                         value: PayAccountKind.transferencia,
                         label: 'Transferencia',
                       ),
-                      VeSegment(value: PayAccountKind.zelle, label: 'Zelle'),
+                      if (country == 'VE' || country == 'US')
+                        const VeSegment(
+                          value: PayAccountKind.zelle,
+                          label: 'Zelle',
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // v42: el país de la cuenta (catálogo + campos). El selector
+                // vive dentro del alta: el usuario define para qué país es
+                // la cuenta y la hoja muestra solo lo que ese país pide.
+                VeField(
+                  label: 'País de la cuenta',
+                  child: VeSegmented<String>(
+                    value: country,
+                    height: 44,
+                    onChanged: (v) => setSheet(() {
+                      country = v;
+                      bank = banksForCountry(v).first;
+                      // Fuera de VE el pago móvil no existe: se pasa a
+                      // transferencia (o Zelle en EE. UU.).
+                      if (v != 'VE' && kind == PayAccountKind.pagoMovil) {
+                        kind = v == 'US'
+                            ? PayAccountKind.zelle
+                            : PayAccountKind.transferencia;
+                      }
+                      if (v != 'US' && kind == PayAccountKind.zelle) {
+                        kind = PayAccountKind.transferencia;
+                      }
+                    }),
+                    segments: const [
+                      VeSegment(value: 'VE', label: 'VE'),
+                      VeSegment(value: 'CO', label: 'CO'),
+                      VeSegment(value: 'MX', label: 'MX'),
+                      VeSegment(value: 'US', label: 'US'),
                     ],
                   ),
                 ),
@@ -195,7 +240,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                       value: bank,
                       semantic: 'Banco',
                       options: [
-                        for (final b in kVkBanks)
+                        for (final b in banksForCountry(country))
                           VeSelectOption(
                             value: b,
                             label: b,
@@ -208,26 +253,32 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   const SizedBox(height: 10),
                 ],
                 if (kind == PayAccountKind.transferencia) ...[
-                  VeField(
-                    label: 'Tipo',
-                    child: VeSegmented<String>(
-                      value: type,
-                      onChanged: (v) => setSheet(() => type = v),
-                      segments: const [
-                        VeSegment(value: 'corriente', label: 'Corriente'),
-                        VeSegment(value: 'ahorro', label: 'Ahorro'),
-                      ],
+                  if (country != 'US') ...[
+                    VeField(
+                      label: 'Tipo',
+                      child: VeSegmented<String>(
+                        value: type,
+                        onChanged: (v) => setSheet(() => type = v),
+                        segments: const [
+                          VeSegment(value: 'corriente', label: 'Corriente'),
+                          VeSegment(value: 'ahorro', label: 'Ahorro'),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 10),
+                  ],
                   VeField(
-                    label: 'Número de cuenta',
-                    hint: 'Suele tener 20 dígitos',
+                    label: country == 'MX' ? 'CLABE' : 'Número de cuenta',
+                    hint: switch (country) {
+                      'MX' => '18 dígitos',
+                      'US' => 'Routing (9) + número de cuenta',
+                      _ => 'Suele tener 20 dígitos',
+                    },
                     child: VeInput(
                       controller: numberCtrl,
                       keyboardType: TextInputType.number,
-                      maxLength: 20,
-                      placeholder: '20 dígitos',
+                      maxLength: country == 'MX' ? 18 : 20,
+                      placeholder: country == 'MX' ? '18 dígitos' : '20 dígitos',
                       semantic: 'Número de cuenta',
                     ),
                   ),
@@ -245,14 +296,14 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   ),
                   const SizedBox(height: 10),
                 ],
-                if (kind != PayAccountKind.zelle) ...[
+                if (kind != PayAccountKind.zelle && country != 'US') ...[
                   VeField(
-                    label: 'Cédula',
+                    label: country == 'MX' ? 'RFC' : 'Cédula',
                     child: VeInput(
                       controller: docCtrl,
-                      maxLength: 10,
-                      placeholder: 'V12345678',
-                      semantic: 'Cédula',
+                      maxLength: country == 'MX' ? 13 : 10,
+                      placeholder: country == 'MX' ? 'XXXX000000XXX' : 'V12345678',
+                      semantic: country == 'MX' ? 'RFC' : 'Cédula',
                     ),
                   ),
                   const SizedBox(height: 10),

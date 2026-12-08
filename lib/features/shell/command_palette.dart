@@ -72,7 +72,7 @@ kSearchModules = <(String, String, IconData, String)>[
     'Cuentas',
     'Datos de cobro y Pago Móvil',
     LucideIcons.landmark,
-    '/ajustes/cuentas',
+    '/cuentas',
   ),
   ('Ajustes', 'País, tasas y apariencia', LucideIcons.settings, '/ajustes'),
   ('Más', 'Todos los módulos de la app', LucideIcons.layoutGrid, '/mas'),

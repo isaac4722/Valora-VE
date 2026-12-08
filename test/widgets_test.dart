@@ -552,9 +552,9 @@ Future<void> main() async {
       expect(find.textContaining('Cinta de cotizaciones'), findsNothing);
       expect(find.text('PERSONALIZACIÓN'), findsNothing);
       expect(find.text('Ajustes'), findsOneWidget);
-      // Cuentas y cobro PRIMERO (deep link del Conversor e Inicio).
-      // v34: cada sección vive en su tarjeta con título en caja normal.
-      expect(find.text('Cuentas y cobro'), findsOneWidget);
+      // v42: Cuentas vive en «Más» — Ajustes arranca en Tasas y fuentes.
+      expect(find.text('Cuentas y cobro'), findsNothing);
+      expect(find.text('Tasas y fuentes'), findsOneWidget);
       // La lista es perezosa: se baja hasta cada una para construirla.
       final lista = find.byType(Scrollable).first;
       // v34: la GUI se reescribió en tarjetas — un encabezado por caja

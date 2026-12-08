@@ -115,6 +115,7 @@ Future<Uint8List?> renderOffstagePng(
   Widget doc, {
   int targetWidth = 1080,
   double width = 360,
+  double? height,
 }) async {
   OverlayEntry? entry;
   final key = GlobalKey();
@@ -126,6 +127,7 @@ Future<Uint8List?> renderOffstagePng(
         left: -4000,
         top: 0,
         width: width,
+        height: height,
         child: RepaintBoundary(
           key: key,
           child: Material(type: MaterialType.transparency, child: doc),

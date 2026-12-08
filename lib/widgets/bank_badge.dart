@@ -18,7 +18,9 @@ class BankBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = kBankBadgeAssets[bank];
-    final color = Color(kBankBadgeColors[bank] ?? 0xFF09090B);
+    // v42: bancos de CO/MX/US también tienen color de marca propio; el
+    // monograma es su insignia (sin assets de terceros).
+    final color = Color(bankBrandColor(bank));
     final initials = bankInitials(bank);
     return Semantics(
       label: bank,

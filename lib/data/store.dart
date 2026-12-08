@@ -103,7 +103,11 @@ class AppStore extends ChangeNotifier {
         ? ((rates['ves-bcv']! + rates['ves-parallel']!) / 2)
         : 0.0;
     if (avg > 0) rates['ves-avg'] = avg;
-    return RateContext(rates: rates, selected: selected);
+    return RateContext(
+      rates: rates,
+      selected: selected,
+      manualPairs: _data.manualPairRates,
+    );
   }
 
   /// Fuente seleccionada de una divisa (validada con fallback default).
@@ -168,6 +172,29 @@ class AppStore extends ChangeNotifier {
     _data = _data.copyWith(manualRates: map);
     _persist();
   }
+
+  /// v42: fija una tasa manual de PAR (1 [base] = [value] [quote]).
+  /// La clave se guarda en orden canónico `BASE/QUOTE`; value <= 0 borra.
+  void setManualPairRate(Currency base, Currency quote, double value) {
+    if (base == quote) return;
+    final key = manualPairKey(base, quote);
+    final inverse = manualPairKey(quote, base);
+    final map = {..._data.manualPairRates};
+    // v42 (Goldfish R-2): el par es UNO solo en dos direcciones — al
+    // guardar o borrar se retira también la clave inversa, si existiera.
+    map.remove(inverse);
+    if (value > 0) {
+      map[key] = value;
+    } else {
+      map.remove(key);
+    }
+    _data = _data.copyWith(manualPairRates: map);
+    _persist();
+  }
+
+  /// Clave canónica del par manual («COP/VES»).
+  static String manualPairKey(Currency base, Currency quote) =>
+      '${base.code}/${quote.code}';
 
   // ─── 2.1b Tasas personalizadas con nombre (v23 · comparativa CalculaYa) ──
 
@@ -380,6 +407,12 @@ class AppStore extends ChangeNotifier {
         );
       case 'biometricLock':
         patched = s.copyWith(biometricLock: value == true);
+      case 'homeCard':
+        // v42: tarjeta principal del Inicio (tasa · mes · actividad).
+        final v = '$value';
+        patched = s.copyWith(
+          homeCard: v == 'mes' || v == 'actividad' ? v : 'tasa',
+        );
       case 'sseUrl':
         patched = s.copyWith(sseUrl: '$value'.trim());
       case 'onboarded':

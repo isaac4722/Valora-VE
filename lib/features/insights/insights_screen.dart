@@ -341,7 +341,11 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
     final gap = ctx.gapPct();
     final bcv = _bcv ?? const <HistPoint>[];
     final par = _parallel ?? const <HistPoint>[];
-    final ready = _bcv != null && _bcv!.length >= 2;
+    // v42 (Goldfish M-10): la gráfica vive si CUALQUIERA de las dos series
+    // tiene al menos dos puntos — antes exigía BCV y, con solo paralelo, la
+    // pantalla decía «Serie insuficiente» aunque hubiera datos que pintar.
+    final ready = bcv.length >= 2 || par.length >= 2;
+    final base = bcv.isNotEmpty ? bcv : par;
 
     // Cobertura REAL: se anuncia la serie paralelo (suele ser la más corta);
     // si no hay paralelo, la de BCV.
@@ -464,7 +468,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                   onScrub: (t) {
                     if (!mounted) return;
                     setState(() {
-                      _gapIdx = t == null ? null : _nearestIdx(bcv, t);
+                      _gapIdx = t == null ? null : _nearestIdx(base, t);
                     });
                   },
                   series: [
@@ -519,12 +523,16 @@ class _DayPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final ink = VeColors.of(context);
-    if (bcv.isEmpty) return const SizedBox.shrink();
-    final i = (index == null || index! < 0 || index! >= bcv.length)
-        ? bcv.length - 1
+    // v42: el panel se ancla en la serie que SÍ tiene datos (BCV o paralelo)
+    // — antes, sin BCV, el panel desaparecía aunque el paralelo existiera.
+    final base = bcv.isNotEmpty ? bcv : parallel;
+    if (base.isEmpty) return const SizedBox.shrink();
+    final i = (index == null || index! < 0 || index! >= base.length)
+        ? base.length - 1
         : index!;
-    final p = bcv[i];
-    final parPoint = parallel.where((x) => x.date == p.date).firstOrNull;
+    final p = base[i];
+    final parPoint = nearestPoint(parallel, DateTime.parse(p.date));
+    final bcvPoint = nearestPoint(bcv, DateTime.parse(p.date));
     final g = gapForDay(bcv, parallel, p.date);
     return Container(
       width: double.infinity,
@@ -557,8 +565,9 @@ class _DayPanel extends ConsumerWidget {
                 child: _dayCol(
                   context,
                   label: 'BCV',
-                  value: fmtRate(p.rate),
-                  color: ink.pos,
+                  value: bcvPoint == null ? 'sin dato' : fmtRate(bcvPoint.rate),
+                  color: bcvPoint == null ? scheme.onSurfaceVariant : ink.pos,
+                  dimmed: bcvPoint == null,
                 ),
               ),
               Expanded(

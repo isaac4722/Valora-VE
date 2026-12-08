@@ -253,7 +253,7 @@ class _CacheaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 92,
+      width: 100,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: context.ve.colorScheme.muted,
@@ -271,7 +271,7 @@ class _CacheaTile extends StatelessWidget {
             value,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 13.5,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()],
               color: scheme.onSurface,

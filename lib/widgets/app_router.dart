@@ -32,6 +32,7 @@ import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/legal/legal_screen.dart';
+import '../features/more/cuentas_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/lista/lista_screen.dart';
 import '../features/products/products_screen.dart';
@@ -69,6 +70,8 @@ const Set<String> kDeepLinkRoutes = <String>{
   // v38 (hallazgo Goldfish): /sala-viva ES ruta top-level (v18.0) pero
   // faltaba aquí — un deep link/recarga web a la sala viva caía a «/».
   '/sala-viva',
+  // v42: Cuentas vive en «Más».
+  '/cuentas',
 };
 
 /// v24.1 — Normaliza la ruta de entrada del motor a una ruta de la app:
@@ -209,8 +212,13 @@ GoRouter buildRouter({required AppStore store}) {
       // (general|tasas|apariencia|datos) redirigen arriba en el redirect.
       GoRoute(
         path: '/ajustes/cuentas',
+        redirect: (_, _) => '/cuentas',
+      ),
+      // v42: Cuentas vive en «Más» — ya no es un ajuste de la app.
+      GoRoute(
+        path: '/cuentas',
         pageBuilder: (context, s) =>
-            vePage(context, s, const SettingsScreen()),
+            vePage(context, s, const CuentasScreen()),
       ),
       GoRoute(
         path: '/legal',

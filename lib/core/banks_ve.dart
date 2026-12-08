@@ -135,3 +135,101 @@ String bankInitials(String bank) {
   if (RegExp(r'^[A-Z0-9%]{2,4}$').hasMatch(src.first)) return src.first;
   return src.take(3).map((w) => w[0].toUpperCase()).join();
 }
+
+/// ─── Bancos por país (v42 · pedido del dueño) ───────────────────────────────
+/// Además de Venezuela, el alta de cuentas ofrece Colombia, México y EE. UU.
+/// Los nombres son los bancos universales más usados para transferencias
+/// domestically; sin assets de terceros: la insignia es el monograma del
+/// [BankBadge] sobre el color de marca de [kBankBadgeColors].
+const List<String> kCoBanks = <String>[
+  'Bancolombia',
+  'Davivienda',
+  'Banco de Bogotá',
+  'BBVA Colombia',
+  'Banco Popular',
+  'Banco de Occidente',
+  'Banco AV Villas',
+  'Banco Caja Social',
+  'Banco Itaú',
+  'Banco Colpatria',
+  'Nequi',
+  'Daviplata',
+];
+
+const List<String> kMxBanks = <String>[
+  'BBVA México',
+  'Banorte',
+  'Santander México',
+  'Banamex',
+  'HSBC México',
+  'Scotiabank México',
+  'Inbursa',
+  'Banco Azteca',
+  'Banregio',
+  'Banorte XXI',
+];
+
+const List<String> kUsBanks = <String>[
+  'Chase',
+  'Bank of America',
+  'Wells Fargo',
+  'Citi',
+  'Capital One',
+  'PNC',
+  'TD Bank',
+  'Truist',
+  'U.S. Bank',
+  'Charles Schwab',
+];
+
+/// Catálogo de bancos por país (la clave es el código ISO del país).
+const Map<String, List<String>> kBankCatalogs = <String, List<String>>{
+  'VE': kVkBanks,
+  'CO': kCoBanks,
+  'MX': kMxBanks,
+  'US': kUsBanks,
+};
+
+/// Bancos del país (desconocido → Venezuela, que es el foco del producto).
+List<String> banksForCountry(String country) =>
+    kBankCatalogs[country.toUpperCase()] ?? kVkBanks;
+
+/// Colores de marca de los bancos no venezolanos (monograma).
+const Map<String, int> kBankBadgeColorsLatam = <String, int>{
+  'Bancolombia': 0xFF1F4E79,
+  'Davivienda': 0xFFC8102E,
+  'Banco de Bogotá': 0xFF003B7A,
+  'BBVA Colombia': 0xFF072146,
+  'Banco Popular': 0xFF00549F,
+  'Banco de Occidente': 0xFF0B6E4F,
+  'Banco AV Villas': 0xFF6A1B9A,
+  'Banco Caja Social': 0xFF00843D,
+  'Banco Itaú': 0xFF0033A0,
+  'Banco Colpatria': 0xFF0D47A1,
+  'Nequi': 0xFF3D0099,
+  'Daviplata': 0xFF009B3A,
+  'BBVA México': 0xFF072146,
+  'Banorte': 0xFFC60000,
+  'Santander México': 0xFFEC0000,
+  'Banamex': 0xFF00377B,
+  'HSBC México': 0xFFDB0011,
+  'Scotiabank México': 0xFFC60000,
+  'Inbursa': 0xFF6D1EDB,
+  'Banco Azteca': 0xFF00786F,
+  'Banregio': 0xFF006341,
+  'Banorte XXI': 0xFFC60000,
+  'Chase': 0xFF0F5CAD,
+  'Bank of America': 0xFF012169,
+  'Wells Fargo': 0xFFB31B1B,
+  'Citi': 0xFF003B70,
+  'Capital One': 0xFF004977,
+  'PNC': 0xFF0B3D2E,
+  'TD Bank': 0xFF008A00,
+  'Truist': 0xFF1A1A1A,
+  'U.S. Bank': 0xFF0C2074,
+  'Charles Schwab': 0xFF0090D0,
+};
+
+/// Color de marca de un banco (catálogo VE + catálogo internacional).
+int bankBrandColor(String bank) =>
+    kBankBadgeColors[bank] ?? kBankBadgeColorsLatam[bank] ?? 0xFF5E5E67;

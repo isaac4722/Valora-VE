@@ -427,10 +427,11 @@ Future<void> main() async {
 
       await tester.tap(find.text('Agregar cuenta'));
       await tester.pumpAndSettle();
-      // El picker del tipo es PRIMERO y es de 44 px (H-43).
+      // El picker del tipo es PRIMERO y es de 44 px (H-43). v42: el
+      // país de la cuenta añade un segundo segmentado de 44 px.
       expect(
         find.byWidgetPredicate((w) => w is VeSegmented && w.height == 44),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       // Pago móvil (default): banco + cédula + teléfono — sin número.
       expect(find.text('CÉDULA'), findsOneWidget);
@@ -463,12 +464,9 @@ Future<void> main() async {
       await tester.pumpWidget(_wrap(const SettingsScreen(), store: store));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
-      // La sección 1 vive ARRIBA de la 2 — el deep link del Conversor
-      // (→ /ajustes/cuentas) aterriza sin scrollear. v34: tarjetas con
-      // títulos en caja normal.
-      final cuentas = tester.getTopLeft(find.text('Cuentas y cobro'));
-      final tasas = tester.getTopLeft(find.text('Tasas y fuentes'));
-      expect(cuentas.dy, lessThan(tasas.dy));
+      // v42: Cuentas se mudó a «Más»; Ajustes arranca en Tasas y fuentes.
+      expect(find.text('Cuentas y cobro'), findsNothing);
+      expect(find.text('Tasas y fuentes'), findsOneWidget);
     });
 
     testWidgets(
@@ -512,7 +510,7 @@ Future<void> main() async {
             if (r is GoRoute) r.path,
         };
         expect(paths, isNot(contains('/escanear')));
-        expect(paths, contains('/ajustes/cuentas'));
+        expect(paths, contains('/cuentas'));
 
         // Las subpantallas viejas REDIRIGEN a la pantalla única.
         for (final vieja in [

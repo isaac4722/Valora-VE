@@ -111,8 +111,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               const SizedBox(height: 10),
             ],
 
-            // ── 1 · LA DECISIÓN: dos paneles que JAMÁS se confunden ──
+            // ── 1 · CÓMO SE CONECTAN (v42: SUBE al principio) ──
+            // El modo se elige ANTES de crear o unirse: abajo, el usuario
+            // llegaba a la acción sin saber que el modo mandaba en el par.
+            _ComoSeConectan(room: room),
+
+            // ── 2 · LA DECISIÓN: dos paneles que JAMÁS se confunden ──
             // ÚNETE (centrado, código en celdas) · CREA (formulario).
+            const SizedBox(height: 14),
             _UnirsePanel(busy: busy),
             const SizedBox(height: 14),
             _CrearPanel(
@@ -123,10 +129,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               onRun: _run,
               onCreating: (v) => setState(() => _creating = v),
             ),
-
-            // ── 2 · CÓMO SE CONECTAN (configuración compartida) ──
-            const SizedBox(height: 14),
-            _ComoSeConectan(room: room),
             if (room.mode == RoomMode.servidor) ...[
               const SizedBox(height: 10),
               const _SeccionServidor(),

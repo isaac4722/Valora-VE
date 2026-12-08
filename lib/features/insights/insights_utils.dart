@@ -202,15 +202,34 @@ List<({DateTime day, double cost, int items})> basketCostSeries(
   return out;
 }
 
+/// Punto más cercano a [day] dentro de un día de tolerancia (v42): BCV no
+/// publica fines de semana y el paralelo sí; exigir la MISMA fecha dejaba la
+/// brecha en «—» aunque las dos tasas existieran a un día de distancia.
+HistPoint? nearestPoint(List<HistPoint> pts, DateTime day) {
+  HistPoint? best;
+  var bestD = 1 << 62;
+  for (final p in pts) {
+    final d = DateTime.parse(p.date).difference(day).inDays.abs();
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return bestD <= 1 ? best : null;
+}
+
 /// Brecha % de un día (paralelo/BCV − 1). null si falta una de las dos tasas
-/// ese día o si alguna es ≤ 0 — NUNCA divide por cero.
+/// ese día (con tolerancia de ±1 día) o si alguna es ≤ 0 — NUNCA divide por
+/// cero.
 ({double bcv, double parallel, double pct})? gapForDay(
   List<HistPoint> bcv,
   List<HistPoint> parallel,
   String day,
 ) {
-  final b = bcv.where((p) => p.date == day).firstOrNull;
-  final p = parallel.where((x) => x.date == day).firstOrNull;
+  final t = DateTime.tryParse(day);
+  if (t == null) return null;
+  final b = nearestPoint(bcv, t);
+  final p = nearestPoint(parallel, t);
   if (b == null || p == null || b.rate <= 0 || p.rate <= 0) return null;
   return (bcv: b.rate, parallel: p.rate, pct: (p.rate / b.rate - 1) * 100);
 }

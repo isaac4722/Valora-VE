@@ -584,6 +584,8 @@ class SalaInvite {
     this.hasPin = false,
     this.roomName = '',
     this.hostName = '',
+    this.host = '',
+    this.port = 0,
     this.legacy = false,
   });
 
@@ -592,6 +594,12 @@ class SalaInvite {
   final bool hasPin;
   final String roomName;
   final String hostName;
+
+  /// v42 (Goldfish M-11): dirección directa del anfitrión (`IP:puerto`) para
+  /// WiFi. El QR anterior solo llevaba el nombre del anfitrión y el invitado
+  /// caía al broadcast UDP, que falla en redes con aislamiento de clientes.
+  final String host;
+  final int port;
 
   /// true cuando el QR venía en un formato antiguo que traía el código; se
   /// ignora el código y se pide a mano.
@@ -612,12 +620,18 @@ class SalaInvite {
       if (roomId.isEmpty && legacyCode.isEmpty) return null;
       final m = uri.queryParameters['m'] ?? '';
       final mode = RoomMode.values.where((v) => v.id == m).firstOrNull;
+      final addr = (uri.queryParameters['a'] ?? '').trim();
+      final colon = addr.lastIndexOf(':');
+      final host = colon > 0 ? addr.substring(0, colon) : addr;
+      final port = colon > 0 ? int.tryParse(addr.substring(colon + 1)) ?? 0 : 0;
       return SalaInvite(
         roomId: roomId,
         mode: mode,
         hasPin: uri.queryParameters['p'] == '1',
         roomName: uri.queryParameters['n'] ?? '',
         hostName: uri.queryParameters['h'] ?? '',
+        host: host,
+        port: port,
         legacy: roomId.isEmpty && legacyCode.isNotEmpty,
       );
     }

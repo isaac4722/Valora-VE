@@ -346,35 +346,34 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 // DENTRO del checkout. Misma talla lg que su gemela.
                 // FittedBox scaleDown: en pantallas angostas o textScale
                 // alto la etiqueta se REDUCE antes que desbordar.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: VeBtn(
-                    variant: VeBtnVariant.secondary,
-                    size: VeBtnSize.lg,
-                    icon: LucideIcons.calculator,
-                    onPressed: () => showCacheaSheet(
-                      context,
-                      ref: ref,
-                      totalInCalc: totalInCalc,
-                      calcCur: calcCur,
-                      totalUsd: totals.usd,
-                      ctx: ctx,
-                    ),
-                    child: const Text('Cálculo Cashea'),
+                // v42 (Goldfish M-6): sin FittedBox por fuera — el propio
+                // VeBtn encoge su etiqueta; el FittedBox externo reducía el
+                // botón a 45 px y dejaba bandas muertas sobre y bajo él.
+                VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  size: VeBtnSize.lg,
+                  expands: true,
+                  icon: LucideIcons.calculator,
+                  onPressed: () => showCacheaSheet(
+                    context,
+                    ref: ref,
+                    totalInCalc: totalInCalc,
+                    calcCur: calcCur,
+                    totalUsd: totals.usd,
+                    ctx: ctx,
                   ),
+                  child: const Text('Cálculo Cashea'),
                 ),
                 // v39 (orden del dueño): «Cerrar compra» LIMPIO y estático —
                 // sin monto ni cifra alguna; el total vive en el héroe de
                 // la pantalla. Misma talla lg que su gemela.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: VeBtn(
-                    variant: VeBtnVariant.primary,
-                    size: VeBtnSize.lg,
-                    icon: LucideIcons.wallet,
-                    onPressed: () => showCheckoutSheet(context),
-                    child: const Text('Cerrar compra'),
-                  ),
+                VeBtn(
+                  variant: VeBtnVariant.primary,
+                  size: VeBtnSize.lg,
+                  expands: true,
+                  icon: LucideIcons.wallet,
+                  onPressed: () => showCheckoutSheet(context),
+                  child: const Text('Cerrar compra'),
                 ),
               ],
             )
@@ -485,6 +484,17 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+          // ── 1.5 · Cálculos de la lista (v29 H-33 · v42: SUBE junto al
+          // total): la moneda en que se suma y la tasa que se usa se eligen
+          // ANTES de capturar — el dueño pidió el selector más arriba.
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _CalculosLista(
+              store: store,
+              calcCur: calcCur,
+              onCalcCurrency: (c) => store.setSetting('calcCurrency', c.code),
             ),
           ),
           // ── 2 · Zona de captura (ancla del tour v17.8) · v34: SUBE justo
@@ -760,16 +770,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 ),
               ),
           ],
-          // ── 4 · Cálculos de la lista (v29 H-33): en qué moneda se suma y
-          // con qué tasa. v34: vive tras la lista — es configuración.
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: _CalculosLista(
-              store: store,
-              calcCur: calcCur,
-              onCalcCurrency: (c) => store.setSetting('calcCurrency', c.code),
-            ),
-          ),
           // ── 5 · Tope de gasto del mes (v39: rebranding completo del
           // «presupuesto» — input a la vista, función entendible).
           Padding(

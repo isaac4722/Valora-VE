@@ -840,18 +840,23 @@ class HeatmapCalendar extends ConsumerWidget {
     ColorScheme scheme,
   ) {
     final pct = byDay[SnapshotPoint.dayKey(day)];
-    Color fill = scheme.surfaceContainerHighest;
+    // v42 (Goldfish H-3): el día vacío se distingue del papel — antes el
+    // «sin datos» era #F4F4F5 sobre #FAFAFA (1.03:1) y la cuadrícula
+    // desaparecía. Ahora usa la línea fuerte y el día lleva su número.
+    Color fill = scheme.outlineVariant;
     if (pct != null && maxAbs > 0) {
-      final t = (pct.abs() / maxAbs).clamp(0.18, 0.85);
+      final t = (pct.abs() / maxAbs).clamp(0.35, 0.85);
       fill = pct > 0
           ? ink.neg.withValues(alpha: t)
           : (pct < 0
                 ? ink.pos.withValues(alpha: t)
-                : scheme.surfaceContainerHighest);
+                : scheme.outlineVariant);
     }
     final label = pct == null
         ? '${day.day} ${fmtMesCorto(day.month)} sin datos'
         : '${day.day} ${fmtMesCorto(day.month)}: ${fmtPct(pct)}';
+    // Tinta legible según la luminancia del relleno (AA en ambos brillos).
+    final bool darkFill = fill.computeLuminance() < 0.45;
     return Semantics(
       label: label,
       // v25 «HOJA»: celda del heatmap SIN borde — el fill ES el dato
@@ -860,6 +865,20 @@ class HeatmapCalendar extends ConsumerWidget {
         decoration: BoxDecoration(
           color: fill,
           borderRadius: BorderRadius.circular(3),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '${day.day}',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            height: 1,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: darkFill
+                ? Colors.white
+                : scheme.onSurface.withValues(alpha: 0.72),
+          ),
         ),
       ),
     );

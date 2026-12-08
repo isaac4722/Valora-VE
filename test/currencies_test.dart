@@ -11,9 +11,10 @@ RateContext ctx({
 }) => RateContext(rates: rates ?? const {}, selected: selected ?? const {});
 
 void main() {
-  group('RateSource · 18 fuentes (v23.2 + cripto)', () {
+  group('RateSource · 19 fuentes (v23.2 + cripto + EUR manual v42)', () {
     test('catálogo exacto de fuentes', () {
-      expect(RateSource.all.length, 18);
+      expect(RateSource.all.length, 19);
+      expect(RateSource.byId['eur-manual']!.category, SourceCategory.manual);
       expect(RateSource.byId['ves-bcv']!.category, SourceCategory.official);
       expect(
         RateSource.byId['ves-parallel']!.category,
@@ -23,7 +24,7 @@ void main() {
       expect(RateSource.byId['ves-manual']!.category, SourceCategory.manual);
       expect(RateSource.sourcesFor(Currency.ves).length, 4);
       expect(RateSource.sourcesFor(Currency.cop).length, 3);
-      expect(RateSource.sourcesFor(Currency.eur).length, 4);
+      expect(RateSource.sourcesFor(Currency.eur).length, 5);
       // v23.2: USDT (P2P + global + manual).
       expect(RateSource.sourcesFor(Currency.usdt).length, 3);
       expect(RateSource.byId['usdt-ves']!.category, SourceCategory.parallel);
@@ -383,6 +384,51 @@ void main() {
       expect(CurrencyX.from(null), Currency.usd);
       expect(CountryX.from('CO'), Country.CO);
       expect(CountryX.from('zz'), Country.VE);
+    });
+  });
+
+  group('v42 · tasas de par y dirección manual', () {
+    test('un par manual manda sobre la fuente viva y su inverso se deriva', () {
+      final c = RateContext(
+        rates: const {'ves-bcv': 100},
+        selected: const {Currency.ves: 'ves-bcv'},
+        manualPairs: const {'COP/VES': 0.25},
+      );
+      expect(c.plan(Currency.cop, Currency.ves)!.rate, 0.25);
+      expect(c.plan(Currency.ves, Currency.cop)!.rate, 4);
+      // Con la manual del par, la arista viva no participa.
+      expect(c.plan(Currency.cop, Currency.ves)!.sourceIds, ['COP/VES']);
+    });
+
+    test('unitsPerUSD respeta un par manual con USD (misma cifra en Lista)', () {
+      final c = RateContext(
+        rates: const {'ves-bcv': 100},
+        selected: const {Currency.ves: 'ves-bcv'},
+        manualPairs: const {'USD/VES': 120},
+      );
+      expect(c.unitsPerUSD(Currency.ves), 120);
+      expect(c.toUSD(240, Currency.ves), 2);
+    });
+
+    test('usdt-manual (Bs por USDT) ya no se lee como USD por USDT', () {
+      final c = RateContext(
+        rates: const {'usdt-manual': 200, 'ves-bcv': 100},
+        selected: const {
+          Currency.usdt: 'usdt-manual',
+          Currency.ves: 'ves-bcv',
+        },
+      );
+      // 1 USDT = 200 Bs y 1 USD = 100 Bs → 1 USD = 0.5 USDT.
+      expect(c.plan(Currency.usd, Currency.usdt)!.rate, closeTo(0.5, 1e-9));
+    });
+
+    test('eur-manual resuelve el puente EUR sin aristas vivas', () {
+      final c = RateContext(
+        rates: const {'eur-manual': 1.1},
+        selected: const {Currency.eur: 'eur-manual'},
+      );
+      expect(c.unitsPerUSD(Currency.eur), closeTo(1.1, 1e-9));
+      expect(c.plan(Currency.eur, Currency.usd)!.rate, closeTo(1.1, 1e-9));
     });
   });
 }
