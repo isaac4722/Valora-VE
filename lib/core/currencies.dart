@@ -510,6 +510,9 @@ class RateContext {
       'eur-brl',
       'eur-cop',
       'eur-ves-paralelo',
+      // v43 (Goldfish P3): la manual del euro entra al fallback — sin
+      // selección explícita, sin red, la matriz EUR vuelve a rondar.
+      'eur-manual',
     ];
     const pairSource = {
       'eur-ves-oficial': 'ves-bcv',
@@ -624,7 +627,12 @@ class RateContext {
       if (eur != null && tU != null && tU > 0) {
         return ConversionPlan(
           rate: tU / eur.eurPerUSD,
-          path: [from, eur.edge.quote, Currency.usd, to],
+          // v43 (Goldfish P3): si la arista EUR es la manual (EUR→USD), el
+          // tramo local YA es el dólar — la ruta no repite la bandera USD.
+          path:
+              (eur.edge.quote == Currency.usd || eur.edge.quote == to)
+              ? [from, Currency.usd, to]
+              : [from, eur.edge.quote, Currency.usd, to],
           sourceIds: [eur.edge.id, eur.pairId, sel(to)],
         );
       }
@@ -635,7 +643,10 @@ class RateContext {
       if (eur != null && fU != null && fU > 0) {
         return ConversionPlan(
           rate: eur.eurPerUSD / fU,
-          path: [from, Currency.usd, eur.edge.quote, to],
+          path:
+              (eur.edge.quote == Currency.usd || eur.edge.quote == from)
+              ? [from, Currency.usd, to]
+              : [from, Currency.usd, eur.edge.quote, to],
           sourceIds: [sel(from), eur.pairId, eur.edge.id],
         );
       }

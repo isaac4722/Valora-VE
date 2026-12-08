@@ -217,6 +217,9 @@ BackupMergeResult mergeBackupData(AppData local, AppData incoming) {
     board: local.board,
     rateSource: local.rateSource,
     manualRates: local.manualRates,
+    // v43 (Goldfish P1): los pares manuales son locales como manualRates —
+    // sin esta línea el merge los borraba en silencio.
+    manualPairRates: local.manualPairRates,
     converter: local.converter,
     settings: local.settings,
     products: products.values.toList(),
@@ -288,6 +291,9 @@ BackupResult importBackup(AppData local, String raw, {required bool merge}) {
     board: local.board, // tablero vivo NUNCA del backup
     rateSource: rateSource,
     manualRates: incoming.manualRates,
+    // v43 (Goldfish P1): el replace restaura los pares manuales del
+    // respaldo (patrón v23.3 P0-1: sustitución COMPLETA del estado).
+    manualPairRates: incoming.manualPairRates,
     converter: incoming.converter,
     products: incoming.products,
     transactions: incoming.transactions,

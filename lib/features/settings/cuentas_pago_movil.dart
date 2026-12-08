@@ -621,12 +621,24 @@ List<String> accountSoftWarnings(PayAccount a) {
   switch (a.kind) {
     case PayAccountKind.transferencia:
       final nCuenta = digitos(a.number);
-      if (a.number.isNotEmpty && nCuenta != 20) {
+      // v43 (Goldfish P2): avisos por PAÍS — CLABE (MX) son 18 dígitos, y
+      // EE. UU. usa routing + cuenta sin cédula. Antes toda cuenta MX/US
+      // recibía falsos «no 20» y «cédula…» en cada alta.
+      final esperado = switch (a.country) {
+        'MX' => 18,
+        _ => 20,
+      };
+      // v43 (Goldfish final): en EE. UU. el número es routing (9) + cuenta
+      // variable — la longitud fija no aplica y el aviso era falso.
+      if (a.country != 'US' && a.number.isNotEmpty && nCuenta != esperado) {
         avisos.add(
-          'la cuenta tiene $nCuenta dígitos, no 20. Revisa que esté completa',
+          'la cuenta tiene $nCuenta dígitos, no $esperado. '
+          'Revisa que esté completa',
         );
       }
-      cedula(a.docId);
+      if (a.country != 'US') {
+        cedula(a.docId);
+      }
     case PayAccountKind.pagoMovil:
       cedula(a.docId);
       final nTel = digitos(a.phone);

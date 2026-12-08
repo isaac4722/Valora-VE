@@ -520,7 +520,11 @@ class PagoMovilShareCard extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              'COBRO POR PAGO MÓVIL',
+              // v43 (Goldfish P2): el encabezado dice el TIPO del cobro —
+              // con transferencia MX/CO/US el «Pago Móvil» mentía.
+              account.kind == PayAccountKind.transferencia
+                  ? 'COBRO POR TRANSFERENCIA'
+                  : 'COBRO POR PAGO MÓVIL',
               style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11,

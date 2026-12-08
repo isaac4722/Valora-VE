@@ -855,8 +855,11 @@ class HeatmapCalendar extends ConsumerWidget {
     final label = pct == null
         ? '${day.day} ${fmtMesCorto(day.month)} sin datos'
         : '${day.day} ${fmtMesCorto(day.month)}: ${fmtPct(pct)}';
-    // Tinta legible según la luminancia del relleno (AA en ambos brillos).
-    final bool darkFill = fill.computeLuminance() < 0.45;
+    // v43 (Goldfish P1): la luminancia se evalúa sobre el color COMPUESTO
+    // (fill + papel) — el alpha del tintado engañaba a computeLuminance y
+    // el texto blanco caía a ~1.8:1 en claro.
+    final bool darkFill =
+        Color.alphaBlend(fill, scheme.surface).computeLuminance() < 0.45;
     return Semantics(
       label: label,
       // v25 «HOJA»: celda del heatmap SIN borde — el fill ES el dato

@@ -6,6 +6,7 @@
 /// destino VES + hoja con datos).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -280,7 +281,8 @@ Future<void> main() async {
       );
       final msg = pagoMovilMessage(1234.5, a);
       // v29 (V-4): el símbolo va SIEMPRE tras el número.
-      expect(msg, startsWith('Pago Móvil · 1.234,50 Bs'));
+      // v43 (HALLAZGOS A-5): el encabezado dice el TIPO del cobro.
+      expect(msg, startsWith('Transferencia · 1.234,50 Bs'));
       expect(msg, isNot(contains('Bs 1.234,50')));
       expect(msg, contains('Banco: Banco de Venezuela (BDV)'));
       expect(msg, contains('Cuenta corriente: 01020000000000000000'));
@@ -347,7 +349,7 @@ Future<void> main() async {
         a,
         para: DateTime(2026, 9, 18),
       );
-      expect(msg, startsWith('Pago Móvil · 40,00 Bs'));
+      expect(msg, startsWith('Transferencia · 40,00 Bs'));
       expect(msg, contains('Fecha: 18/09 (mañana)'));
     });
   });
@@ -849,6 +851,55 @@ Future<void> main() async {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Agrega tu cuenta'), findsOneWidget);
       expect(find.text('Ir a Ajustes'), findsOneWidget);
+    });
+  });
+
+  group('v43 · pares manuales en el respaldo y país de la cuenta', () {
+    test('merge conserva los pares manuales LOCALES (no borra)', () {
+      final local = AppData(manualPairRates: const {'COP/VES': 0.25});
+      final incoming = AppData();
+      final res = mergeBackupData(local, incoming);
+      expect(res.data.manualPairRates, {'COP/VES': 0.25});
+    });
+
+    test('round-trip del respaldo conserva manualPairRates', () {
+      final incoming = AppData(manualPairRates: const {'COP/VES': 0.25});
+      final raw = exportBackupJson(incoming);
+      final map = const JsonDecoder().convert(raw) as Map;
+      final restored = AppData.fromJson(
+        Map<String, dynamic>.from(map['data'] as Map),
+      );
+      expect(restored.manualPairRates, {'COP/VES': 0.25});
+    });
+
+    test('transferencia US no exige cédula; CO sí', () {
+      const us = PayAccount(
+        id: 'us1',
+        kind: PayAccountKind.transferencia,
+        bank: 'Chase',
+        number: '000123456789',
+        country: 'US',
+      );
+      expect(us.missingFields, isEmpty);
+      const co = PayAccount(
+        id: 'co1',
+        kind: PayAccountKind.transferencia,
+        bank: 'Bancolombia',
+        number: '00012345678901234567',
+        country: 'CO',
+      );
+      expect(co.missingFields, contains('la cédula'));
+    });
+
+    test('tryParse clampea países desconocidos a VE', () {
+      final a = PayAccount.tryParse({
+        'id': 'x1',
+        'kind': 'transferencia',
+        'bank': 'Bancolombia',
+        'number': '00012345678901234567',
+        'country': 'XX',
+      });
+      expect(a?.country, 'VE');
     });
   });
 }

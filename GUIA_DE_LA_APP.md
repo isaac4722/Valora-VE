@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.18.0-beta (ronda v40)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.18.0-beta (ronda v43)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -32,13 +32,14 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | Pestaña / ruta | Qué hace |
 | --- | --- |
 | `/` Inicio | Equivalencia «1 USD = X Bs» de la fuente activa (BCV · Oficial por defecto), acciones del día, resumen del mes y actividad. Header sin lupa (avisos · tema · ajustes). |
-| `/tasas` | Tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
+| `/tasas` | Héroe «Cualquier par» (dos divisas y su tasa efectiva: directa, cruzada o manual de par «1 COP = X VES») + tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
 | `/conversor` | Conversión con fecha **Ayer · Hoy · Mañana · Fecha**; precisión Redondeo/Preciso en el conversor (y 2/3/4/«Completo» en Ajustes); panel de cobro (pago móvil, transferencia, Zelle) con Compartir (imagen) y Copiar (texto). |
 | `/lista` | Calculadora de compras: captura QUÉ·CUÁNTO·DÓNDE en tarjeta propia, total en tarjeta, **tope de gasto del mes** (input a la vista), cálculos de la lista, barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). |
 | `/sala-viva` | Lista sincronizada P2P sin internet: modos Cerca/WiFi/Bluetooth/Servidor, código de 8 caracteres alfanuméricos (se comparte de palabra, 8 celdas de teclado directo) + QR de identidad SIN código, roles anfitrión/co-propietario/editor/visualizador, PIN opcional de 3 o 4 emojis; si el anfitrión se cae en modo Servidor, el primer co-propietario reclama la sala (en Cerca/WiFi/Bluetooth la sala cierra con aviso honesto). |
 | `/analisis` | Divisas · Inflación · Canasta · Gastos (barra segmentada; rango de tiempo solo donde se usa). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |
-| `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): cuentas por tipo, tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia, respaldo, acerca de. |
+| `/cuentas` | Cuentas de cobro (v42: en «Más», fuera de Ajustes): pago móvil, transferencia y Zelle por país — VE · CO · MX · US con su catálogo de bancos y campos. |
+| `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia (tema + tarjeta principal del Inicio), respaldo, acerca de. |
 
 ## 4. Cuentas y cobro por tipo (H-43)
 

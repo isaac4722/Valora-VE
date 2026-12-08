@@ -49,7 +49,20 @@ la API).
 - **Tarjeta compartida / clipboard**: solo el nombre de la fuente; la
   tarjeta ya dice `1 BASE = N QUOTE`.
 
-## 5. Puentes
+## 5. Tasa manual de par (v42)
+
+Además de las fuentes por divisa, el usuario puede fijar una **tasa de
+par**: «1 COP = X VES» (o el cruce que use), sin pasar por el dólar.
+
+- Se guarda en `AppData.manualPairRates` con la clave canónica
+  `BASE/QUOTE` (`USD/VES`); el inverso se deriva (`1 X VES = Y COP`).
+- **Precedencia**: si existe par manual, manda sobre cualquier arista
+  viva para ese cruce (y su inverso) — `RateContext.plan()`.
+- Si el par involucra USD, también manda en la normalización
+  (`unitsPerUSD`): la Lista y el Conversor muestran la MISMA cifra.
+- Origen visible: «Tasa manual tuya» en el héroe de Tasas.
+
+## 5bis. Puentes
 
 Algunos pares no tienen una arista directa y se calculan en dos tramos. Por
 ejemplo `EUR → USD` usa `EUR → VES` (fuente EUR) y `USD → VES` (fuente VES).

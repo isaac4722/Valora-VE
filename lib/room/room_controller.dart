@@ -303,12 +303,20 @@ class RoomController extends ChangeNotifier {
       _store.persistOutbox();
     }
 
+    // v43 (Goldfish P3 · re-chequeo del Goldfish final): SIN awaits entre
+    // el check y «connecting» — antes el bloque iba tras _teardown/_wire y
+    // el perdedor del doble tap desconectaba el enlace del ganador.
+    if (_status == RoomStatus.connecting ||
+        _status == RoomStatus.connected) {
+      return 'Ya hay una conexión en curso';
+    }
+    _status = RoomStatus.connecting;
+    notifyListeners();
+
     final link = _linkFactory(_mode);
     await _teardown();
     _link = link;
     _wire(link);
-    _status = RoomStatus.connecting;
-    notifyListeners();
 
     try {
       await link.startHost(
@@ -391,12 +399,19 @@ class RoomController extends ChangeNotifier {
     _lastError = null;
     _members.clear();
 
+    // v43 (Goldfish P3 · re-chequeo del Goldfish final): mismo orden que en
+    // create — check y «connecting» sin awaits intermedios.
+    if (_status == RoomStatus.connecting ||
+        _status == RoomStatus.connected) {
+      return 'Ya hay una conexión en curso';
+    }
+    _status = RoomStatus.connecting;
+    notifyListeners();
+
     final link = _linkFactory(_mode);
     await _teardown();
     _link = link;
     _wire(link);
-    _status = RoomStatus.connecting;
-    notifyListeners();
 
     try {
       await link.dial(

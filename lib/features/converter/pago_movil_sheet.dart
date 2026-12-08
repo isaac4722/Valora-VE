@@ -35,8 +35,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// v28/v29: símbolo SIEMPRE tras el número («Pago Móvil · 1.234,50 Bs»).
 /// v29: con [para] (modo «Mañana»), el cobro viaja fechado.
 String pagoMovilMessage(double montoBs, PayAccount a, {DateTime? para}) {
+  // v43 (Goldfish P2): el mensaje dice el TIPO del cobro, no siempre
+  // «Pago Móvil» (una transferencia MX/CO/US no es pago móvil).
   final buf = StringBuffer(
-    'Pago Móvil · ${fmtNum(montoBs, decimals: 2)} Bs',
+    '${a.kind == PayAccountKind.transferencia ? 'Transferencia' : 'Pago Móvil'}'
+    ' · ${fmtNum(montoBs, decimals: 2)} Bs',
   );
   if (para != null) {
     buf.write(

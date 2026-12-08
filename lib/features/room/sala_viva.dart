@@ -396,7 +396,9 @@ class _TarjetaSala extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
+                // v43 (gate visual VLM): 6 px de aire entre el código y su
+                // rótulo — a 2 se leía pegado.
+                const SizedBox(height: 6),
                 Text(
                   'código de la sala · toca para copiar',
                   style: TextStyle(

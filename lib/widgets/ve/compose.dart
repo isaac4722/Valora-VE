@@ -20,9 +20,11 @@ BorderSide veHairline(BuildContext context) {
 
 // ──────────────────────────────────────────────────────────────── Card ─────
 
-/// «Tarjeta» v25 «HOJA»: contenedor INVISIBLE. Sin borde, sin fill, sin
-/// sombra — solo aire y, si es interactiva, Material transparente + InkWell
-/// con el asiento táctil 0.985. La jerarquía la pone el contenido.
+/// «Tarjeta» (v42, evolución de la v25 «HOJA»): UNA sola piel para todos
+/// los casos — superficie + hairline + radio del sistema (kVeRadius). La
+/// jerarquía interna la pone el contenido; si es interactiva, lleva además
+/// InkWell con el asiento táctil 0.985. Antes la no-interactiva pintaba
+/// «aire» y las secciones flotaban como texto sobre el papel.
 class VeCard extends StatefulWidget {
   const VeCard({
     super.key,
@@ -50,23 +52,22 @@ class _VeCardState extends State<VeCard> {
 
     Widget content = Padding(padding: widget.padding, child: widget.child);
 
-    if (!interactive) {
-      // v42 (Goldfish M-8 · pedido del dueño): una VeCard SIEMPRE es una
-      // tarjeta — antes, sin onTap, no pintaba superficie ni borde y las
-      // secciones (Presupuesto, héroes) quedaban como texto flotante que se
-      // confundía con el papel. La piel es la misma del alta de producto:
-      // superficie + hairline + radio del sistema.
-      final scheme = context.ve.colorScheme;
-      return Container(
-        clipBehavior: widget.clip ? Clip.antiAlias : Clip.none,
-        decoration: BoxDecoration(
-          color: scheme.card,
-          border: Border.all(color: scheme.border),
-          borderRadius: BorderRadius.circular(kVeRadius),
-        ),
-        child: content,
-      );
-    }
+    // v43 (Goldfish G-12): UNA sola piel — la tarjeta interactiva también
+    // pinta superficie + hairline; la no-interactiva no lleva InkWell.
+    final scheme = context.ve.colorScheme;
+    Widget card = Container(
+      clipBehavior: widget.clip ? Clip.antiAlias : Clip.none,
+      decoration: BoxDecoration(
+        color: scheme.card,
+        border: Border.all(color: scheme.border),
+        borderRadius: BorderRadius.circular(kVeRadius),
+      ),
+      child: interactive
+          ? Material(type: MaterialType.transparency, child: content)
+          : content,
+    );
+
+    if (!interactive) return card;
 
     return Semantics(
       button: true,
@@ -86,7 +87,7 @@ class _VeCardState extends State<VeCard> {
             scale: _press && !MediaQuery.disableAnimationsOf(context)
                 ? 0.985
                 : 1.0,
-            child: Material(type: MaterialType.transparency, child: content),
+            child: card,
           ),
         ),
       ),

@@ -411,6 +411,16 @@ class LanHubImpl {
       _scanSocket?.close();
     } catch (_) {}
     _scanSocket = null;
+    // v43 (Goldfish P3): el invitado cierra TAMBIÉN su socket UDP de
+    // descubrimiento — antes quedaba vivo toda la sesión (fd + puerto
+    // 48130) aunque solo hubiera escaneado sin unirse. El anfitrión
+    // conserva el suyo: lo usa para anunciar la sala.
+    if (!_isHost) {
+      try {
+        _udp?.close();
+      } catch (_) {}
+      _udp = null;
+    }
   }
 
   // ── Anfitrión: TCP por cliente ────────────────────────────────────────────

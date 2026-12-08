@@ -175,7 +175,8 @@ evoluciona; no se reemplaza.**
 | Constancias | `statement_screen` | estado de cuenta exportable |
 | Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected) |
 | Sala | `room_*` + `sala_viva` + `join_sheet` + `pin_emoji` | lobby (conexión→nombre→código+PIN), sala viva, PIN emojis, QR |
-| Ajustes | `settings_*` | UNA pantalla por secciones (v32: 9 encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v23: «Cuentas y cobro» (máx 4, biométrico opt-in — v41/ZOO-7: nombre real de la sección desde v30) y «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas de tasas/cuentas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
+| Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE·CO·MX·US) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
+| Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (VE · CO · MX · US): catálogo de bancos propio, campos por país (CLABE 18 en MX, sin cédula en US) y el deep link del Conversor aterriza aquí |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |
 | Tickets | `tickets_screen` | foto de ticket 1024px ≤12MB, zoom 1–8× |
 

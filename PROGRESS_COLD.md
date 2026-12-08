@@ -162,3 +162,5 @@ Solo se AÑADE; prohibido reescribir entradas.
 2026-12-04 · DONE · v39 docs (MVP-CRUD §6, GUIA, README, CHANGELOG) + bump 1.18.0-beta+62 · analyze 0 · suite verde · 9_CLOSE
 2026-12-04 · DONE · v40 goldfish sala (roomId al join · relay puro codeHash · relevo sin split-brain con PIN · RNG seguro · outbox §6) · analyze 0 · 401/401 · 9_CLOSE
 2026-12-04 · DONE · v40 escritura es-VE (tanda v38 B aterrizada + 29 hallazgos) · analyze 0 · 401/401 · 9_CLOSE
+2026-12-04 · DONE · v40 accesibilidad AA (toast · QR oscuro · golpes 44 · foco · contrastes) · analyze 0 · 401/401 · 9_CLOSE
+2026-12-04 · DONE · v40 rescates GUI v38 (píldora · KPI · tiles Cashea · Legal Ve · chip Completo) · analyze 0 · 401/401 · 9_CLOSE

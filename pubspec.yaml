@@ -2,18 +2,15 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+65 · v42 — ronda Goldfish EGM (5 revisores, 49 hallazgos):
-# estrella sobre el relay (nadie suplanta al anfitrión), relevo por
-# silencio honesto en P2P (solo Servidor re-enruta), outbox sellado por
-# sala, salas cercanas de Cerca viven de nuevo (roomId en el aviso),
-# socket.io 2.x conecta (allowEIO3); accesibilidad AA (golpes 44 del
-# toggle de precisión y CTAs de recuperación, chips del kit en 6 sitios,
-# puntos de bienvenida visibles, contrastes de la paleta y la búsqueda);
-# gate visual con MODO OSCURO + Sala Viva/Ajustes/Historial reales;
-# CI en 3.47.5, rama muerta 'safe/' fuera, jetifier fuera,
-# .gitattributes/dependabot; 7 assets muertos y cupertino_icons fuera;
-# bitácora v38/v34 restituida y endpoints completos en la divulgación.
-version: 1.18.0-beta+65
+# 1.18.0-beta+66 · v43 — ronda diaria Goldfish EGM (hallazgos en
+# HALLAZGOS_v43.md): pares manuales sobreviven al respaldo (merge/replace),
+# cédula condicional por país + avisos MX/US correctos, luminancia del
+# heatmap sobre color compuesto (AA real), swap del héroe de tasas sin
+# degenerar, EUR manual en el fallback y ruta sin USD repetido, socket UDP
+# del invitado cerrado tras escanear, TOCTOU cerrado en create/join, encabezado
+# de cobro por TIPO, VeCard con piel única, documentación al día
+# (README/MVP/GUIA/NOMENCLATURA + HALLAZGOS_v42 backfill).
+version: 1.18.0-beta+66
 
 environment:
   sdk: ^3.9.2

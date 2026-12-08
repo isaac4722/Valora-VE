@@ -112,8 +112,11 @@ class _PairHeroState extends ConsumerState<_PairHero> {
                   // par en vez de dejar «— USD» y un botón manual inválido.
                   onChanged: (c) => setState(() {
                     if (c == _to) {
+                      // v43 (Goldfish P1): invertir con temporal — sin él el
+                      // par degeneraba a X→X y se perdía la divisa original.
+                      final prev = _from;
                       _from = _to;
-                      _to = _from;
+                      _to = prev;
                     } else {
                       _from = c;
                     }
@@ -131,8 +134,9 @@ class _PairHeroState extends ConsumerState<_PairHero> {
                   value: _to,
                   onChanged: (c) => setState(() {
                     if (c == _from) {
-                      _to = _from;
+                      final prev = _from;
                       _from = _to;
+                      _to = prev;
                     } else {
                       _to = c;
                     }

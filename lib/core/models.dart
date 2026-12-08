@@ -1415,7 +1415,8 @@ class PayAccount {
     PayAccountKind.transferencia => [
       if (bank.trim().isEmpty) 'el banco',
       if (number.trim().isEmpty) 'el número de cuenta',
-      if (docId.trim().isEmpty) 'la cédula',
+      // v43 (Goldfish P1): EE. UU. no pide cédula — el alta ni la muestra.
+      if (country != 'US' && docId.trim().isEmpty) 'la cédula',
     ],
     PayAccountKind.zelle => [
       if (holderName.trim().isEmpty) 'el titular',
@@ -1499,7 +1500,11 @@ class PayAccount {
       phone: phone,
       label: sOf(j['label']).trim(),
       holderName: sOf(j['holderName']).trim(),
-      country: sOf(j['country'], 'VE').toUpperCase(),
+      country: const {'VE', 'CO', 'MX', 'US'}.contains(
+            sOf(j['country'], 'VE').toUpperCase(),
+          )
+          ? sOf(j['country'], 'VE').toUpperCase()
+          : 'VE',
       isDefault: j['isDefault'] == true,
     );
   }
