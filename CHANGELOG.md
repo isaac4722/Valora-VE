@@ -1,3 +1,41 @@
+## 1.18.0-beta+68 · visible 45 — Motor de imágenes + bancos + paleta (v44.1)
+
+### Motor de imágenes por destino
+- **Chat 1:1** (1080×1080): WhatsApp, Telegram, cualquier chat.
+- **Historia 9:16** (1080×1920): WhatsApp Status, Instagram Stories.
+- **Feed 4:5** (1080×1350): Instagram, Facebook, LinkedIn.
+- **Publicación 16:9** (1600×900): X, Threads, previews de enlaces.
+- Tarjeta de **CUENTA + DATOS** con QR: comparte los datos de cobro como
+  imagen escaneable (logo del banco, bandera del país, líneas exactas).
+
+### Bancos de Colombia, México y EE. UU. con logos reales
+- Catálogos actualizados (12 CO · 9 MX · 10 US) con logos de Wikimedia
+  Commons normalizados a 256×256. `BankBadge` con teja blanca + hairline.
+- **Routing ABA (9 dígitos)** en transferencias de EE. UU.; validación y
+  avisos suaves por país (CLABE 18 en MX, cédula 6-10 en CO, cuenta 20 en VE).
+- Cuentas **agrupadas por país** con bandera + nombre.
+
+### Cálculo Cashea con niveles reales
+- Niveles 1-6 de la FAQ oficial: 60/50/40 % inicial · 3-12 cuotas máximas.
+- Selector de nivel + chips de inicial/cuotas para cálculo manual.
+- Calendario de pagos (inicial + cuotas quincenales).
+
+### Ver Tasas sin barras
+- VeSparkline (línea) sustituye a VeBars — pedido del dueño.
+- Etiqueta «Ayer» con el DÍA real (v44 del remoto: ya no dice «ayer» a
+  una cifra de hace 2-4 días).
+
+### Análisis: selector BCV / Paralelo
+- Cuando las series NO comparten fechas, se ve UNA por vez con chips
+  BCV/Paralelo; «Ambas» solo cuando ambas tienen datos.
+
+### Paleta blanco + azul gris
+- Claro: fondo #F7F9FC, tarjetas #FFFFFF, tinta #111827,
+  primario #1F4E79 (azul-gris profundo), borde #D5DEE9.
+- Oscuro: grafito azulado (#0B0F17 / #111827 / #2A3850).
+- `primaryForeground` claro = blanco (el botón primario es azul, no tinta).
+
+---
 # Changelog
 
 ## v44 — Ronda diaria Goldfish EGM: el pago en Bs ya suma como Bs, no como dólares

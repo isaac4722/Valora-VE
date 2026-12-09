@@ -10,4 +10,4 @@ library;
 /// Versión visible (ronda v44 · Goldfish EGM diario: monto pagado en USD,
 /// tope del Home normalizado, hydrate blindado, AA de hojas/widget y
 /// escala tipográfica al día — HALLAZGOS_v44.md).
-const String kAppVersionVisible = '44';
+const String kAppVersionVisible = '45';
