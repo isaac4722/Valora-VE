@@ -156,13 +156,13 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       context: context,
       title: 'Nueva cuenta de cobro',
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+        // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
+        // el Padding interno duplicaba la franja muerta del teclado.
+        builder: (ctx, setSheet) => SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                 // ── El TIPO primero (H-43): picker de 44 px — el MISMO
                 // control segmentado de fecha del Conversor.
                 VeField(
@@ -333,7 +333,6 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
               ],
             ),
           ),
-        ),
       ),
       footer: Builder(
         builder: (sheetCtx) => Row(

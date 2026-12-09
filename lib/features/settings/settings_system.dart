@@ -213,6 +213,11 @@ class _Respaldo extends StatelessWidget {
             if (RateSource.of(e.value) != null) e.key: e.value,
         },
         manualRates: incoming.manualRates,
+        // v44 (Goldfish COD-1): el replace de esta UI duplica la
+        // construcción que ya hace importBackup — sin esta línea los pares
+        // manuales locales se borraban en silencio (el fix v43 A-2 solo
+        // tocó backup.dart).
+        manualPairRates: incoming.manualPairRates,
         converter: incoming.converter,
         products: incoming.products,
         transactions: incoming.transactions,

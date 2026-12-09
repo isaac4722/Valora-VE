@@ -267,14 +267,21 @@ class _CacheaTile extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: scheme.onSurface,
+          // v44 (Goldfish B-5): «110.400,00» a 15 partía el número en el
+          // tile de 100 — escala hacia abajo sin perder la cifra entera.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: scheme.onSurface,
+              ),
             ),
           ),
         ],

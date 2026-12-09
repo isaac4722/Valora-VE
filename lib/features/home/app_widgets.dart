@@ -327,7 +327,7 @@ class _AppWidgetPreview extends ConsumerWidget {
               ),
               Text(
                 hora,
-                style: const TextStyle(color: Color(0xFF5F6672), fontSize: 11),
+                style: const TextStyle(color: Color(0xFF8A909B), fontSize: 11),
               ),
             ],
           ),

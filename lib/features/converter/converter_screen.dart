@@ -83,6 +83,10 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   DateTime? _customDate;
   Map<String, double>? _historicRates;
   bool _historicLoading = false;
+  // v44 (Goldfish COD-4): token de generación — dos cargas históricas
+  // solapadas («Ayer» → «Fecha») resolvían en orden arbitrario y la vieja
+  // pisaba _historicRates con las tasas de otra fecha.
+  int _historicGen = 0;
   AppStore? _storeRef;
 
   /// Tecla del VeKeypad sobre el campo ACTIVO (driver v19: los dos lados
@@ -158,6 +162,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       _ => null,
     };
     setState(() {
+      _historicGen++; // invalida cualquier carga en vuelo
       _historicRates = null;
       if (target != null) {
         _historicLoading = true;
@@ -167,6 +172,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   }
 
   Future<void> _loadHistoric(DateTime date) async {
+    final gen = _historicGen;
     final store = ref.read(appStoreProvider);
     final offlineNet = ref.read(ratesPollerProvider).offlineNet;
     final base = store.contextOf(module: RateModule.converter);
@@ -242,7 +248,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     }
     final b = rates['ves-bcv'], p = rates['ves-parallel'];
     if (b != null && p != null) rates['ves-avg'] = (b + p) / 2;
-    if (mounted) {
+    if (mounted && gen == _historicGen) {
       setState(() {
         _historicRates = rates;
         _historicLoading = false;

@@ -660,34 +660,46 @@ class _CountryChip extends ConsumerWidget {
     // v25 «HOJA»: píldora SIN borde — seleccionada = tinta sólida (como el
     // VeChip del kit), resto = tonal muted. v34: 40 px de alto para que la
     // bandera de 16 respire y el toque sea cómodo.
+    // v44 (Goldfish B-6): el golpe se compensa a 44 (MVP-CRUD §9) con un
+    // Center widthFactor — la píldora visual sigue midiendo 40.
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: selected ? shad.primary : shad.muted,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Opacity(
-              opacity: selected ? 1 : 0.9,
-              child: Flag(country.currency, size: 16),
+      // v44 (Goldfish final H-2): SIN alignment en el contenedor — con
+      // alignment y ancho acotado el Container expandía al maxWidth y
+      // colapsaba el Wrap de chips en filas a todo lo ancho; el
+      // Center(widthFactor: 1) ya shrink-wrapea el ancho y llena los 44.
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          widthFactor: 1,
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: selected ? shad.primary : shad.muted,
             ),
-            const SizedBox(width: 8),
-            Text(
-              country.label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? shad.background : scheme.onSurface,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Opacity(
+                  opacity: selected ? 1 : 0.9,
+                  child: Flag(country.currency, size: 16),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  country.label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? shad.background : scheme.onSurface,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

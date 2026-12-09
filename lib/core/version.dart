@@ -7,7 +7,7 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v43 · Goldfish EGM diario: respaldo de pares
-/// manuales, avisos de cuentas por país, AA real del heatmap, EUR manual
-/// en el fallback y TOCTOU de sala cerrado — HALLAZGOS_v43.md).
-const String kAppVersionVisible = '43';
+/// Versión visible (ronda v44 · Goldfish EGM diario: monto pagado en USD,
+/// tope del Home normalizado, hydrate blindado, AA de hojas/widget y
+/// escala tipográfica al día — HALLAZGOS_v44.md).
+const String kAppVersionVisible = '44';

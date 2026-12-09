@@ -2,15 +2,16 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+66 · v43 — ronda diaria Goldfish EGM (hallazgos en
-# HALLAZGOS_v43.md): pares manuales sobreviven al respaldo (merge/replace),
-# cédula condicional por país + avisos MX/US correctos, luminancia del
-# heatmap sobre color compuesto (AA real), swap del héroe de tasas sin
-# degenerar, EUR manual en el fallback y ruta sin USD repetido, socket UDP
-# del invitado cerrado tras escanear, TOCTOU cerrado en create/join, encabezado
-# de cobro por TIPO, VeCard con piel única, documentación al día
-# (README/MVP/GUIA/NOMENCLATURA + HALLAZGOS_v42 backfill).
-version: 1.18.0-beta+66
+# 1.18.0-beta+67 · v44 — ronda diaria Goldfish EGM (hallazgos en
+# HALLAZGOS_v44.md): monto pagado normalizado a USD (legado VES convertido),
+# replace de Ajustes conserva pares manuales, barra del tope del Home en
+# USD, carrera del histórico del Conversor, hydrate blindado (ring corrupto
+# no deja la app en blanco), reintento rápido del poller sobrevive, HttpClient
+# del worker cerrado, etiqueta honesta del WeekSpark, ✕ de hojas con
+# Semantics/Tooltip, montos VES sin desborde, golpe 44 en chips de país,
+# escala tipográfica normalizada, widget con hora legible (AA) y duplicated
+# IME padding fuera; skills-lock al día + HALLAZGOS_v39 backfill.
+version: 1.18.0-beta+67
 
 environment:
   sdk: ^3.9.2

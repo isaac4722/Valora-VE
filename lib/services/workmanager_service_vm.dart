@@ -82,8 +82,11 @@ void callbackDispatcher() {
 /// Fetch mínimo en background (evita el árbol completo por tamaño).
 Future<Map<String, double>> fetchBoardSimple() async {
   final out = <String, double>{};
+  // v44 (Goldfish COD-7): el cliente se cierra SIEMPRE (try/finally) —
+  // cada ejecución horaria dejaba el HttpClient y sus sockets vivos.
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 8);
   try {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     final req = await client.getUrl(
       Uri.parse('https://ve.dolarapi.com/v1/dolares'),
     );
@@ -98,7 +101,10 @@ Future<Map<String, double>> fetchBoardSimple() async {
         if (fuente == 'paralelo' && rate > 0) out['ves-parallel'] = rate;
       }
     }
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    client.close(force: true);
+  }
   return out;
 }
 

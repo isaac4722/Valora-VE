@@ -220,7 +220,7 @@ class _AnchorIntro extends StatelessWidget {
                 Text(
                   info.$3,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     height: 1.35,
                     color: scheme.onSurfaceVariant,
                   ),

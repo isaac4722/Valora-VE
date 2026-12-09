@@ -1160,21 +1160,27 @@ class AppStore extends ChangeNotifier {
     } else {
       _data = const AppData();
     }
-    // Notificaciones.
+    // Notificaciones. v44 (Goldfish COD-5): mismo blindaje que snapshots/
+    // outbox — un ring corrupto lanzaba FormatException dentro de hydrate
+    // y la app quedaba en blanco tras el splash (contrato: nunca lanza).
     final ringRaw = await _boxNotifs!.get('ring');
-    notifs
-      ..clear()
-      ..addAll(
-        (ringRaw ?? '[]').toString().isNotEmpty
-            ? ((jsonDecode(ringRaw ?? '[]') as List?) ?? const [])
-                  .whereType<Map>()
-                  .map(
-                    (e) =>
-                        NotificationItem.fromJson(Map<String, dynamic>.from(e)),
-                  )
-                  .toList()
-            : <NotificationItem>[],
-      );
+    if (ringRaw != null && ringRaw.toString().isNotEmpty) {
+      try {
+        notifs
+          ..clear()
+          ..addAll(
+            ((jsonDecode(ringRaw) as List?) ?? const [])
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      NotificationItem.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .toList(),
+          );
+      } catch (_) {
+        notifs.clear();
+      }
+    }
     // Snapshots.
     final snapRaw = await _boxSnapshots!.get('points');
     if (snapRaw != null) {

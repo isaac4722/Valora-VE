@@ -290,7 +290,7 @@
       "source": "sickn33/agentic-awesome-skills",
       "sourceType": "github",
       "skillPath": "skills/mobile-design/SKILL.md",
-      "computedHash": ""
+      "computedHash": "f66841ab7e6e5f26f91d78d722955bd05caa3af6b8c88c3396a7ab1f1b352afb"
     },
     "output-skill": {
       "source": "./.agents/skills/output-skill",

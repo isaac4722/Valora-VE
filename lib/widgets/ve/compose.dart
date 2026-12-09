@@ -1066,15 +1066,26 @@ class _VeSheetCloseBtnState extends State<_VeSheetCloseBtn> {
             color: _hover ? scheme.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                width: 32,
-                height: 32,
-                child: Icon(
-                  LucideIcons.x,
-                  size: 15,
-                  color: _hover ? scheme.foreground : scheme.mutedForeground,
+            // v44 (Goldfish B-4): sin etiqueta TalkBack lo anunciaba
+            // «sin nombre» — mismo contrato que VeIconBtn.
+            child: Semantics(
+              button: true,
+              label: 'Cerrar',
+              child: Tooltip(
+                message: 'Cerrar',
+                child: InkWell(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 15,
+                      color: _hover
+                          ? scheme.foreground
+                          : scheme.mutedForeground,
+                    ),
+                  ),
                 ),
               ),
             ),

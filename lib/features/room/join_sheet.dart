@@ -185,7 +185,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
           'trae.',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 11.5,
+            fontSize: 11,
             height: 1.35,
             color: scheme.mutedForeground,
           ),

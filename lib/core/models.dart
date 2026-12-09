@@ -661,8 +661,12 @@ class Purchase {
   // v17.8: el campo booleano histórico de impuesto (v14, solo display —
   // el motor nunca lo aplicó) se retiró por orden del dueño. Los respaldos
   // viejos que lo traen simplemente lo ignoran al parsear: nada se pierde.
-  final double? paidTotal; // si ajustó total
+  final double? paidTotal; // si ajustó total (CRUDO, en paidCurrency)
   final String? paidCurrency; // default 1ª moneda del carrito
+  // v44 (Goldfish COD-2): el monto pagado NORMALIZADO a USD en el momento
+  // del checkout. Antes `paidUSD` devolvía el crudo (p. ej. «50.000» Bs) y
+  // Tu mes/Análisis/Tickets lo sumaban como si fueran dólares.
+  final double? paidTotalUSD;
   final String? ticketPhoto; // data URL comprimida ~200KB
   final String? notes;
 
@@ -677,12 +681,24 @@ class Purchase {
     this.rateSourceId,
     this.paidTotal,
     this.paidCurrency,
+    this.paidTotalUSD,
     this.ticketPhoto,
     this.notes,
   });
 
-  /// Total pagado efectivo (ajustado o total).
-  double get paidUSD => paidTotal ?? totalUSD;
+  /// Total pagado efectivo (ajustado o total), SIEMPRE en USD.
+  /// v44: usa la normalización del checkout; para registros LEGADOS
+  /// (pre-v44, sin paidTotalUSD) el pago en Bs se convierte con la tasa
+  /// guardada de la propia compra. Otras monedas de legado quedan tal
+  /// cual (ventana mínima: COP/MXN llegó en v42).
+  double get paidUSD {
+    final usd = paidTotalUSD;
+    if (usd != null) return usd;
+    final raw = paidTotal;
+    if (raw == null) return totalUSD;
+    if (paidCurrency == 'VES' && rate > 0) return raw / rate;
+    return raw;
+  }
 
   Purchase copyWith({
     String? id, // respaldado: addPurchase genera id para compras sin él
@@ -695,6 +711,7 @@ class Purchase {
     String? rateSourceId,
     double? paidTotal,
     String? paidCurrency,
+    double? paidTotalUSD,
     String? ticketPhoto,
     bool clearTicket = false,
     String? notes,
@@ -709,6 +726,7 @@ class Purchase {
     rateSourceId: rateSourceId ?? this.rateSourceId,
     paidTotal: paidTotal ?? this.paidTotal,
     paidCurrency: paidCurrency ?? this.paidCurrency,
+    paidTotalUSD: paidTotalUSD ?? this.paidTotalUSD,
     ticketPhoto: clearTicket ? null : (ticketPhoto ?? this.ticketPhoto),
     notes: notes ?? this.notes,
   );
@@ -724,6 +742,7 @@ class Purchase {
     'rateSourceId': rateSourceId,
     'paidTotal': paidTotal,
     'paidCurrency': paidCurrency,
+    'paidTotalUSD': paidTotalUSD,
     'ticketPhoto': ticketPhoto,
     'notes': notes,
   };
@@ -744,6 +763,7 @@ class Purchase {
     rateSourceId: j['rateSourceId'] as String?,
     paidTotal: (j['paidTotal'] as num?)?.toDouble(),
     paidCurrency: j['paidCurrency'] as String?,
+    paidTotalUSD: (j['paidTotalUSD'] as num?)?.toDouble(),
     ticketPhoto: j['ticketPhoto'] as String?,
     notes: j['notes'] as String?,
   );

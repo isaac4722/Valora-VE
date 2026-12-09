@@ -1,5 +1,49 @@
 # Changelog
 
+## v44 — Ronda diaria Goldfish EGM: el pago en Bs ya suma como Bs, no como dólares
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `9f179a9` (v43).
+Registro completo en `HALLAZGOS_v44.md`; la serie HALLAZGOS quedó
+completa con el backfill `HALLAZGOS_v39.md`.
+
+- **Monto pagado (P1 ×2)**: `paidUSD` devolvía el «MONTO PAGADO» crudo —
+  un ajuste de «50.000 Bs» inflaba a 50.000 $ en Tu mes, Análisis y
+  Tickets. Nuevo `Purchase.paidTotalUSD` normalizado al guardar; legados
+  VES se convierten con la tasa guardada de la compra (tests). Además el
+  REPLACE de Ajustes conservaba el bug v43 a medias: su copia de la
+  construcción borraba los pares manuales — fuera del duplicado ciego.
+- **Presupuesto (P2)**: la barra del tope del Home compara USD contra
+  USD (convierte el tope con la tasa viva, patrón de la Lista).
+- **Robustez (P3 ×4)**: carrera del histórico del Conversor cerrada con
+  token de generación; `hydrate` blindado contra un ring de notificaciones
+  corrupto (ya no queda la app en blanco); el reintento rápido de 60 s
+  sobrevive al callback del poller; el `HttpClient` del worker se cierra
+  siempre.
+- **Honestidad (P3)**: el WeekSpark etiqueta el DÍA real del punto
+  (Hoy/Ayer/Lun.) en vez de llamar «Ayer» a cualquier penúltimo dato.
+- **Accesibilidad (P2 ×3 + P3 ×2)**: el ✕ de las hojas anuncia «Cerrar»
+  (Semantics+Tooltip); montos VES con millones ya no parten la fila ni el
+  tile Cashea (FittedBox); golpe 44 en los chips de país de la
+  Bienvenida; Semantics de botón en la card de Productos y los recientes
+  del Inicio; padding de teclado duplicado fuera (editor de par y alta de
+  cuenta).
+- **Escala tipográfica (P3)**: 10.5/11.5 → 11 y 19/20 → 17; los 15 de
+  Cashea se conservan (agrandamiento v42 del dueño, excepción sancionada).
+- **Widget (P3)**: la línea de hora pasa AA en ambos temas (dark 5.75:1,
+  claro 4.83:1) y el preview replica el valor.
+- **Repo**: comentario del gate a Flutter 3.47.5, `computedHash` de
+  `mobile-design` en el lock, backfill `HALLAZGOS_v39.md`. Escalados
+  nuevos: ESC-4 (Release/tagging huérfanos desde v22.4 — decisión del
+  dueño) y ESC-5 (política de migración para legados COP/MXN).
+- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
+  defectos nuevos (los artefactos señalados son preexistentes y quedaron
+  verificados: scroll bajo barra fija y fuente emoji del entorno de
+  goldens). La revisión Goldfish final del diff rechazó la primera vuelta
+  y cazó dos bloqueantes introducidos por la propia ronda (el ciclo de
+  auto-refresco moría tras el primer fetch; los chips de país se
+  expandían a toda la línea) — corregidos antes del push.
+
 ## v43 — Ronda diaria Goldfish EGM: respaldo de pares manuales y cuentas por país al detalle
 
 Revisión diaria con 2 Goldfish EGM de contexto fresco (código/config y
@@ -80,67 +124,3 @@ atendidos; los hallazgos y su reparación se resumen abajo.
 - **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
 - **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
   principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.
-
-## v41 — Ronda Goldfish EGM: la sala blindada y el gate visual con oscuro
-
-Revisión de 5 Goldfish EGM con contextos frescos (49 hallazgos: código ·
-configuración · dependencias/permisos · visual/accesibilidad · zoom-out).
-Registro completo en `HALLAZGOS_v41.md`. Scanners del propio repo de
-entrada: flutter-unslop 37/100 · craftlint FAIL 80/WARN 54/REFLEX 1013.
-
-- **Sala · estrella sobre el relay (P1)**: el servidor lista-sync ya no
-  difunde `room_event` de cualquiera: solo el TITULAR difunde a todos; un
-  invitado le habla SOLO al anfitrión (que valida y reenvía 1:1) — y con
-  el anfitrión VIVO ni un `host_transfer` fraguado se entrega: queda como
-  reclamo en espera que solo se ejecuta cuando el titular cae (revisión
-  de diff pre-push: ataque reproducido y cerrado). El anfitrión ignora
-  eventos de gobierno forjados y no obedece mutaciones de no-miembros —
-  con el roomId (público) ya nadie vacía ni secuestra la sala.
-- **Sala · relevo honesto (P1)**: el relevo por silencio (> 30 s) pasa a
-  ser EXCLUSIVO del modo Servidor (donde el relay re-enruta y el
-  `host_transfer` entrega la titularidad); en Cerca/WiFi/Bluetooth la
-  topología estrella no puede repartirlo: la sala cierra con `host_lost`
-  honesto en vez de partirse en silencio.
-- **Sala · salas cercanas de Cerca viven (P1)**: el aviso de Nearby
-  recupera la identidad `r` (roomId) — desde v36/F12 la lista de salas
-  cercanas quedaba SIEMPRE vacía en Cerca.
-- **Sala · outbox sellado (P2)**: la cola viaja marcada con su roomId —
-  al reconectar solo sale lo de ESA sala; lo de otra se descarta con
-  rastro (antes: la cola de una sesión muerta se disparaba contra la
-  próxima sala). Typing por id (homónimos ya no encienden juntos);
-  `room_full` con el cupo real; `online` muerto fuera.
-- **Servidor**: `allowEIO3: true` — la app habla socket.io 2.x (engine.io
-  v3) y el handshake contra server 4.x moría «Unsupported protocol
-  version» (smoke 9/9 con el cliente real de la app); lockfile del
-  servidor + `start:node` para Node ≥ 23.6.
-- **Accesibilidad AA**: golpe 44 en el toggle de precisión del Conversor
-  (~22) y en los CTAs de recuperación (Reintentar del banner y acción del
-  toast, ~19); ChipTag retirado — sus 6 selectores migrados a VeChip del
-  kit (44 + Semantics); fila de periodos del Historial sin clamp de 30;
-  puntos de la Bienvenida visibles (1.17:1) con golpe 44 y Semantics;
-  placeholder de la paleta y texto del sidebar de búsqueda a AA.
-- **Gate visual (VIS-27)**: los goldens ya corren TAMBIÉN en oscuro (los
-  P1 dark de v40 eran invisibles para el gate) + Sala Viva, Ajustes e
-  Historial reales (antes stubs) — 12 capturas auditadas con VLM.
-- **Config/estándares**: CI y Build en Flutter 3.47.5 (portada la
-  decisión de main; §4.16 corregida: la stable 3.50 deprecó
-  material.dart), rama muerta «safe/» fuera de los workflows, PR hacia
-  la rama activa también corre gates; `enableJetifier` y wrapper `-all`
-  fuera; `.gitattributes` (LF determinista de los .sh), `.editorconfig`,
-  dependabot de actions; splash real de Android (drawable-v21) y web
-  con el papel EXACTO del tema (#FAFAFA/#08080A); iOS con sus llaves NS*
-  y «ValoraVE»; skills-lock 67/67 con hashes verificables (57
-  regenerados).
-- **Limpieza**: cupertino_icons (0 usos) y 7 assets muertos (~112 KB por
-  build) fuera; SpaceGrotesk w600→w700 en 3 sitios (renderizaba Bold en
-  silencio); tres componentes muertos del kit fuera (SectionTitle,
-  SegmentedChips, SheetHeader); tooltips en los steppers de la Canasta.
-- **Docs/bitácora**: la ronda v38 restituida (sección en CHANGELOG +
-  líneas v38/v34 en la bitácora — el ZOO-4 de v40 quedó a medias);
-  divulgación de endpoints COMPLETA (Frankfurter, CoinGecko, CalculaYa);
-  PROTOCOLO_SALA con los DOS formatos reales de anuncio + modelo de
-  amenaza con la estrella; MVP-CRUD §3/§6/§9 al día (relevo servidor,
-  outbox sellado, «Cuentas y cobro»).
-
-Versión 1.18.0-beta+64 · visible 41 · analyze 0 · 405/405 · gate VERDE
-(smoke del relay 10/10 · revisión de diff pre-push corregida)

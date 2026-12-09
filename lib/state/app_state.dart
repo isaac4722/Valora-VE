@@ -381,10 +381,18 @@ class RatesPoller extends ChangeNotifier {
         ? const Duration(seconds: 60)
         : Duration(minutes: mins);
     _timer = Timer(delay, () async {
+      // v44 (Goldfish final H-1): el timer que disparó este callback ya
+      // no vive — sin anularlo, `_timer == null` era SIEMPRE falso y el
+      // ciclo normal moría tras el primer fetch (el rápido quedaba vivo
+      // solo hasta su primer éxito).
+      _timer = null;
       await refreshNow();
       // v23.3: si stopAuto() llegó mientras el fetch estaba en vuelo,
       // la cancelación de arriba fue no-op — este guard cierra la fuga.
-      if (!_disposed && !_autoPaused) _scheduleNext();
+      // v44 (Goldfish COD-6): si el fallo ya armó el reintento rápido de
+      // 60 s, NO se pisa con el intervalo largo — el callback solo rearma
+      // el ciclo normal cuando refreshNow no dejó temporizador vivo.
+      if (!_disposed && !_autoPaused && _timer == null) _scheduleNext();
     });
   }
 

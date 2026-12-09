@@ -159,7 +159,7 @@ class _CodeCellsState extends State<CodeCells> {
                       i < code.length ? code[i] : '',
                       style: TextStyle(
                         fontFamily: 'JetBrainsMono',
-                        fontSize: 19,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: scheme.foreground,
                       ),

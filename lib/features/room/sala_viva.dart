@@ -293,7 +293,7 @@ class _TarjetaSala extends StatelessWidget {
                     maxLines: 1,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 20,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: scheme.foreground,
                     ),

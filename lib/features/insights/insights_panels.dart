@@ -874,7 +874,7 @@ class HeatmapCalendar extends ConsumerWidget {
           '${day.day}',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 10.5,
+            fontSize: 11,
             height: 1,
             fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],

@@ -1,5 +1,16 @@
 # Changelog
 
+## v29 — Parte 3 (Conversor) y Parte 4 (Lista) del dueño *(recuperado)*
+
+Reconstruido en v31 tras perderse el ciclo original. Conversor: título
+solo, fecha con protagonismo **Ayer · Hoy · Mañana · Fecha**, campos
+gemelos, selector de tasa obvio, atajos fuera, precisión UNA escala
+(X,XX · X,XXX · X,XXXX · Completo), swap con la regla del 0, Pago Móvil
+con Compartir-imagen/Copiar-texto y patrón sin scroll. Lista: barra
+pegadiza en `bottomNavigationBar` (antes tapaba los campos), tarjeta de
+valor con FittedBox, presupuesto de una línea, plantillas y toggle «más»
+eliminados, Sala en vivo reubicada y reconstruida.
+
 ## v30 — Parte 5 (Análisis · Más · Ajustes) del dueño *(recuperado)*
 
 Reconstruido en v31. Análisis en 4 secciones (Divisas · Inflación ·

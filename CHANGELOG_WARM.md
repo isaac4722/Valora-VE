@@ -1,6 +1,70 @@
 # Changelog
 
 
+## v41 — Ronda Goldfish EGM: la sala blindada y el gate visual con oscuro
+
+Revisión de 5 Goldfish EGM con contextos frescos (49 hallazgos: código ·
+configuración · dependencias/permisos · visual/accesibilidad · zoom-out).
+Registro completo en `HALLAZGOS_v41.md`. Scanners del propio repo de
+entrada: flutter-unslop 37/100 · craftlint FAIL 80/WARN 54/REFLEX 1013.
+
+- **Sala · estrella sobre el relay (P1)**: el servidor lista-sync ya no
+  difunde `room_event` de cualquiera: solo el TITULAR difunde a todos; un
+  invitado le habla SOLO al anfitrión (que valida y reenvía 1:1) — y con
+  el anfitrión VIVO ni un `host_transfer` fraguado se entrega: queda como
+  reclamo en espera que solo se ejecuta cuando el titular cae (revisión
+  de diff pre-push: ataque reproducido y cerrado). El anfitrión ignora
+  eventos de gobierno forjados y no obedece mutaciones de no-miembros —
+  con el roomId (público) ya nadie vacía ni secuestra la sala.
+- **Sala · relevo honesto (P1)**: el relevo por silencio (> 30 s) pasa a
+  ser EXCLUSIVO del modo Servidor (donde el relay re-enruta y el
+  `host_transfer` entrega la titularidad); en Cerca/WiFi/Bluetooth la
+  topología estrella no puede repartirlo: la sala cierra con `host_lost`
+  honesto en vez de partirse en silencio.
+- **Sala · salas cercanas de Cerca viven (P1)**: el aviso de Nearby
+  recupera la identidad `r` (roomId) — desde v36/F12 la lista de salas
+  cercanas quedaba SIEMPRE vacía en Cerca.
+- **Sala · outbox sellado (P2)**: la cola viaja marcada con su roomId —
+  al reconectar solo sale lo de ESA sala; lo de otra se descarta con
+  rastro (antes: la cola de una sesión muerta se disparaba contra la
+  próxima sala). Typing por id (homónimos ya no encienden juntos);
+  `room_full` con el cupo real; `online` muerto fuera.
+- **Servidor**: `allowEIO3: true` — la app habla socket.io 2.x (engine.io
+  v3) y el handshake contra server 4.x moría «Unsupported protocol
+  version» (smoke 9/9 con el cliente real de la app); lockfile del
+  servidor + `start:node` para Node ≥ 23.6.
+- **Accesibilidad AA**: golpe 44 en el toggle de precisión del Conversor
+  (~22) y en los CTAs de recuperación (Reintentar del banner y acción del
+  toast, ~19); ChipTag retirado — sus 6 selectores migrados a VeChip del
+  kit (44 + Semantics); fila de periodos del Historial sin clamp de 30;
+  puntos de la Bienvenida visibles (1.17:1) con golpe 44 y Semantics;
+  placeholder de la paleta y texto del sidebar de búsqueda a AA.
+- **Gate visual (VIS-27)**: los goldens ya corren TAMBIÉN en oscuro (los
+  P1 dark de v40 eran invisibles para el gate) + Sala Viva, Ajustes e
+  Historial reales (antes stubs) — 12 capturas auditadas con VLM.
+- **Config/estándares**: CI y Build en Flutter 3.47.5 (portada la
+  decisión de main; §4.16 corregida: la stable 3.50 deprecó
+  material.dart), rama muerta «safe/» fuera de los workflows, PR hacia
+  la rama activa también corre gates; `enableJetifier` y wrapper `-all`
+  fuera; `.gitattributes` (LF determinista de los .sh), `.editorconfig`,
+  dependabot de actions; splash real de Android (drawable-v21) y web
+  con el papel EXACTO del tema (#FAFAFA/#08080A); iOS con sus llaves NS*
+  y «ValoraVE»; skills-lock 67/67 con hashes verificables (57
+  regenerados).
+- **Limpieza**: cupertino_icons (0 usos) y 7 assets muertos (~112 KB por
+  build) fuera; SpaceGrotesk w600→w700 en 3 sitios (renderizaba Bold en
+  silencio); tres componentes muertos del kit fuera (SectionTitle,
+  SegmentedChips, SheetHeader); tooltips en los steppers de la Canasta.
+- **Docs/bitácora**: la ronda v38 restituida (sección en CHANGELOG +
+  líneas v38/v34 en la bitácora — el ZOO-4 de v40 quedó a medias);
+  divulgación de endpoints COMPLETA (Frankfurter, CoinGecko, CalculaYa);
+  PROTOCOLO_SALA con los DOS formatos reales de anuncio + modelo de
+  amenaza con la estrella; MVP-CRUD §3/§6/§9 al día (relevo servidor,
+  outbox sellado, «Cuentas y cobro»).
+
+Versión 1.18.0-beta+64 · visible 41 · analyze 0 · 405/405 · gate VERDE
+(smoke del relay 10/10 · revisión de diff pre-push corregida)
+
 ## v40 — Ronda Goldfish EGM: la v38 aterrizada, acceso y accesibilidad
 
 Revisión de 4 Goldfish EGM con contextos frescos (85 hallazgos: código ·
@@ -329,14 +393,3 @@ cuyo código se perdió con el sandbox y nunca llegó al remoto.
   ningún binario no instalable.
 - Tareas programadas revisadas (sin cambios necesarios para ValoraVE);
   versión 1.18.0-beta+54 · visible 31.
-
-## v29 — Parte 3 (Conversor) y Parte 4 (Lista) del dueño *(recuperado)*
-
-Reconstruido en v31 tras perderse el ciclo original. Conversor: título
-solo, fecha con protagonismo **Ayer · Hoy · Mañana · Fecha**, campos
-gemelos, selector de tasa obvio, atajos fuera, precisión UNA escala
-(X,XX · X,XXX · X,XXXX · Completo), swap con la regla del 0, Pago Móvil
-con Compartir-imagen/Copiar-texto y patrón sin scroll. Lista: barra
-pegadiza en `bottomNavigationBar` (antes tapaba los campos), tarjeta de
-valor con FittedBox, presupuesto de una línea, plantillas y toggle «más»
-eliminados, Sala en vivo reubicada y reconstruida.

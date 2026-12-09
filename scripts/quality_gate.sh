@@ -3,7 +3,7 @@
 # Contrato AGENT.md: pub get + analyze + test + auditoría de prohibiciones +
 # drift de versión, TODO verde antes de persistir (7_PERSIST). El CI
 # (.github/workflows/ci.yml) re-verifica estos pasos en ubuntu-latest +
-# Flutter 3.47.4 + Temurin 17.
+# Flutter 3.47.5 + Temurin 17.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

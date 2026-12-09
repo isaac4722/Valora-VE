@@ -518,13 +518,17 @@ class _ProductRow extends ConsumerWidget {
         : '${stores.isEmpty ? 1 : stores.length} '
               '${stores.length <= 1 ? 'tienda' : 'tiendas'} · última ${timeAgo(last.date)}';
 
+    // v44 (Goldfish B-10): la card es un botón para el lector de pantalla.
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      // v42 (pedido del dueño): cada producto es una CARD — antes las filas
-      // eran texto plano amontonado y la lista de registrados llevaba una
-      // gráfica por producto (satura y no aporta en la vista general).
-      child: Container(
+      child: Semantics(
+        button: true,
+        label: product.name,
+        // v42 (pedido del dueño): cada producto es una CARD — antes las
+        // filas eran texto plano amontonado y la lista de registrados llevaba
+        // una gráfica por producto (satura y no aporta en la vista general).
+        child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
@@ -594,6 +598,7 @@ class _ProductRow extends ConsumerWidget {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -644,7 +649,7 @@ class _LibroHero extends StatelessWidget {
                       ? 'producto guardado'
                       : 'productos guardados',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -710,7 +715,7 @@ class _HeroStat extends StatelessWidget {
         const SizedBox(height: 1),
         Text(
           label,
-          style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
         ),
       ],
     );

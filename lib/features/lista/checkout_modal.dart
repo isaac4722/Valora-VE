@@ -100,6 +100,17 @@ Purchase buildPurchase({
   String? notes,
 }) {
   final rate = ctx.unitsPerUSD(Currency.ves) ?? 0;
+  // v44 (Goldfish COD-2): el «MONTO PAGADO» se escribe en la moneda que el
+  // usuario eligió, pero el agregado (Tu mes, Análisis, Tickets) lee USD.
+  // Se guarda el monto normalizado a USD en paidTotalUSD — el crudo queda
+  // como metadata de display con su moneda.
+  double? paidUsd;
+  if (paidTotal != null) {
+    final pu = ctx.unitsPerUSD(
+      CurrencyX.from(paidCurrency ?? (cart.isNotEmpty ? cart.first.currency : 'VES')),
+    );
+    if (pu != null && pu > 0) paidUsd = paidTotal / pu;
+  }
   final items = cart.map((c) {
     final cur = CurrencyX.from(c.currency);
     final u = ctx.unitsPerUSD(cur) ?? 0;
@@ -125,6 +136,7 @@ Purchase buildPurchase({
     rate: rate,
     rateSourceId: ctx.sel(Currency.ves),
     paidTotal: paidTotal,
+    paidTotalUSD: paidUsd,
     paidCurrency:
         paidCurrency ?? (cart.isNotEmpty ? cart.first.currency : 'VES'),
     ticketPhoto: ticketPhoto,

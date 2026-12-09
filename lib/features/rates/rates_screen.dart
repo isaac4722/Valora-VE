@@ -172,7 +172,7 @@ class _PairHeroState extends ConsumerState<_PairHero> {
                 : (plan?.direct == true
                       ? 'Tasa directa de la fuente'
                       : 'Tasa cruzada por USD · el inverso se calcula solo'),
-            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           Row(
@@ -254,12 +254,12 @@ Future<void> showManualPairEditor(
     context: context,
     title: 'Tasa manual del par',
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, _) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
+      // el Padding interno duplicaba la franja muerta del teclado.
+      builder: (ctx, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             Text(
               'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
               style: TextStyle(
@@ -307,8 +307,7 @@ Future<void> showManualPairEditor(
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
-        ),
+        ],
       ),
     ),
     footer: Builder(
@@ -502,7 +501,22 @@ class WeekSpark extends ConsumerWidget {
     final pts = snapshotSeries(store.snapshots, activeId, 7);
     if (pts.length < 2) return const SizedBox.shrink();
     final values = pts.map((p) => p.rate).toList();
-    final ayer = pts[pts.length - 2].rate;
+    // v44 (Goldfish COD-8): la serie admite huecos (BCV no publica fines
+    // de semana) — el penúltimo punto puede ser de hace 2-4 días y no era
+    // «Ayer». La etiqueta sale del DÍA real del punto.
+    final prevPoint = pts[pts.length - 2];
+    final hoyKey = SnapshotPoint.dayKey(DateTime.now());
+    final ayerKey = SnapshotPoint.dayKey(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    final prevDay = DateTime.parse(prevPoint.day);
+    // v44 (Goldfish final H-3): las tres ramas con el MISMO separador y
+    // en mayúscula como el resto del panel (labelCaps + iniciales de barra).
+    final prevLabel = prevPoint.day == hoyKey
+        ? 'Hoy '
+        : prevPoint.day == ayerKey
+        ? 'Ayer '
+        : '${kDias[prevDay.weekday - 1].substring(0, 3).toUpperCase()}. ';
     // Inicial del día de cada snapshot («L», «M», «X»…).
     final labels = [
       for (final p in pts)
@@ -524,11 +538,11 @@ class WeekSpark extends ConsumerWidget {
                 ),
               ),
               Text(
-                'Ayer ',
+                prevLabel,
                 style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
               ),
               VeNum(
-                fmtRate(ayer),
+                fmtRate(prevPoint.rate),
                 style: VeText.displayNum(
                   13.5,
                   color: scheme.onSurface,

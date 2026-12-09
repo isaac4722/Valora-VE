@@ -512,7 +512,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           p.totalBS.toStringAsFixed(2),
           p.rate.toStringAsFixed(4),
           p.rateSourceId ?? '',
-          p.paidTotal?.toStringAsFixed(2) ?? '',
+          // v44 (COD-2): el pagado sale en USD (paidUSD) — el crudo vivía
+          // en la moneda del pago y el CSV no declara moneda.
+          p.paidUSD.toStringAsFixed(2),
           '${p.items.length}',
         ],
     ];

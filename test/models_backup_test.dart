@@ -71,14 +71,71 @@ void main() {
         rateSourceId: 'ves-parallel',
         paidTotal: 2.5,
         paidCurrency: 'USD',
+        paidTotalUSD: 2.5,
         notes: 'prueba',
       );
       final back = Purchase.fromJson(p.toJson());
       expect(back.items.first.priceUSD, 1.0);
       expect(back.items.first.originalPrice, 40);
       expect(back.paidTotal, 2.5);
+      expect(back.paidTotalUSD, 2.5);
       expect(back.rateSourceId, 'ves-parallel');
     });
+
+    // v44 (Goldfish COD-2): el «monto pagado» se normaliza a USD.
+    test(
+      'paidUSD: registro nuevo usa paidTotalUSD; legado VES se convierte con la tasa guardada',
+      () {
+        // Registro nuevo (v44): el checkout guardó el pago ya en USD.
+        final nuevo = Purchase(
+          id: 'c2',
+          date: DateTime(2026, 2, 1),
+          items: const [],
+          totalUSD: 100,
+          totalBS: 50000,
+          rate: 500,
+          paidTotal: 50000,
+          paidCurrency: 'VES',
+          paidTotalUSD: 100,
+        );
+        expect(nuevo.paidUSD, 100); // NO 50000
+        // Registro legado (pre-v44): el crudo era Bs y la compra guardó
+        // la tasa VES/USD del momento — el getter la usa.
+        final legado = Purchase(
+          id: 'c3',
+          date: DateTime(2026, 1, 1),
+          items: const [],
+          totalUSD: 100,
+          totalBS: 50000,
+          rate: 500,
+          paidTotal: 50000,
+          paidCurrency: 'VES',
+        );
+        expect(legado.paidUSD, 100);
+        // Sin ajuste de pago: cae al total de la compra (como siempre).
+        final sinAjuste = Purchase(
+          id: 'c4',
+          date: DateTime(2026, 1, 1),
+          items: const [],
+          totalUSD: 7.5,
+          totalBS: 3750,
+          rate: 500,
+        );
+        expect(sinAjuste.paidUSD, 7.5);
+        // Legado en USD: el crudo ya era dólares.
+        final legadoUsd = Purchase(
+          id: 'c5',
+          date: DateTime(2026, 1, 1),
+          items: const [],
+          totalUSD: 10,
+          totalBS: 5000,
+          rate: 500,
+          paidTotal: 12,
+          paidCurrency: 'USD',
+        );
+        expect(legadoUsd.paidUSD, 12);
+      },
+    );
 
     test(
       'respaldo VIEJO con clave de impuesto extinta (v17.8): parsea y descarta',

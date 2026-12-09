@@ -527,7 +527,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                               'no modificarla.',
                               style: TextStyle(
                                 fontFamily: 'Inter',
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 height: 1.35,
                                 color: context.ve.colorScheme.mutedForeground,
                               ),
@@ -1149,22 +1149,29 @@ class _CartRow extends ConsumerWidget {
             const SizedBox(width: 12),
             SizedBox(
               width: 68,
-              child: Text(
-                fmtMoney(item.price * item.quantity, c),
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  // v20: el TOTAL no se tacha — el monto sigue legible
-                  // (dato útil aunque el ítem ya esté comprado); solo se
-                  // atenúa. Antes el doble tachado ensuciaba la fila.
-                  // v40 (VIS-14): atenuación a mutedForeground pleno
-                  // (4.83:1) — al 0.6 daba 2.31:1, bajo AA.
-                  color: item.checked
-                      ? scheme.mutedForeground
-                      : scheme.foreground,
+              // v44 (Goldfish B-5): montos VES con millones desbordaban los
+              // 68 px y partían la fila — escala hacia abajo como el héroe.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  fmtMoney(item.price * item.quantity, c),
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    // v20: el TOTAL no se tacha — el monto sigue legible
+                    // (dato útil aunque el ítem ya esté comprado); solo se
+                    // atenúa. Antes el doble tachado ensuciaba la fila.
+                    // v40 (VIS-14): atenuación a mutedForeground pleno
+                    // (4.83:1) — al 0.6 daba 2.31:1, bajo AA.
+                    color: item.checked
+                        ? scheme.mutedForeground
+                        : scheme.foreground,
+                  ),
                 ),
               ),
             ),
@@ -1291,7 +1298,7 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
             'Fija tu tope aquí y la Lista te dice cuánto te queda.',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 11.5,
+              fontSize: 11,
               height: 1.35,
               color: scheme.mutedForeground,
             ),

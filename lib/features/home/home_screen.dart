@@ -617,6 +617,13 @@ class _MonthSummary extends ConsumerWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final budgetCurrency = CurrencyX.from(store.data.budget.currency);
     final budget = store.data.budget.amount;
+    // v44 (Goldfish COD-3): el gasto es USD y el tope vive en SU moneda
+    // (default VES) — la barra comparaba crudo contra crudo y quedaba en
+    // ~0%. Mismo patrón que la barra de Lista (budgetUsd con la tasa viva).
+    final budUnits = store
+        .contextOf(module: RateModule.calculator)
+        .unitsPerUSD(budgetCurrency);
+    final budgetUsd = (budUnits != null && budUnits > 0) ? budget / budUnits : 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -685,7 +692,9 @@ class _MonthSummary extends ConsumerWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
-                value: (spent / budget).clamp(0, 1),
+                value: budgetUsd > 0
+                    ? (spent / budgetUsd).clamp(0, 1)
+                    : 0.0,
                 minHeight: 4,
                 backgroundColor: context.ve.colorScheme.muted,
                 color: context.ve.colorScheme.foreground,
@@ -740,61 +749,68 @@ class _RecentActivity extends ConsumerWidget {
           )
         else
           for (final p in recents)
-            InkWell(
-              onTap: () => context.go('/historial'),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    StoreAvatar(
-                      (p.store ?? '').trim().isEmpty ? 'Sin tienda' : p.store!,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              (p.store ?? '').trim().isEmpty
-                                  ? 'Sin tienda'
-                                  : p.store!,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
+            // v44 (Goldfish B-10): anuncio de botón para TalkBack con el
+            // nombre real de la compra (tienda · fecha).
+            Semantics(
+              button: true,
+              label:
+                  '${(p.store ?? '').trim().isEmpty ? 'Sin tienda' : p.store} · ${fmtDate(p.date)}',
+              child: InkWell(
+                onTap: () => context.go('/historial'),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      StoreAvatar(
+                        (p.store ?? '').trim().isEmpty ? 'Sin tienda' : p.store!,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                (p.store ?? '').trim().isEmpty
+                                    ? 'Sin tienda'
+                                    : p.store!,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              '${fmtDate(p.date)} · ${p.items.length} '
-                              '${p.items.length == 1 ? 'artículo' : 'artículos'}',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: scheme.onSurfaceVariant,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${fmtDate(p.date)} · ${p.items.length} '
+                                '${p.items.length == 1 ? 'artículo' : 'artículos'}',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      fmtUSD(p.totalUSD),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                      Text(
+                        fmtUSD(p.totalUSD),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
