@@ -35,7 +35,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!store.settings.accountsBiometric || _abierta) ...[
-          for (final a in store.data.accounts) _AccountTile(account: a),
+          for (final c in const ['VE', 'CO', 'MX', 'US'])
+            if (store.data.accounts.any((a) => a.country == c)) ...[
+              _CountryHeader(country: c),
+              for (final a in store.data.accounts)
+                if (a.country == c) _AccountTile(account: a),
+            ],
           if (store.data.accounts.isEmpty)
             _EmptyAccounts(onAdd: () => _abrirAlta(context, store))
           else if (store.data.accounts.length < AppStore.kMaxAccounts)
@@ -117,6 +122,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
     final numberCtrl = TextEditingController();
     final docCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
+    final routingCtrl = TextEditingController();
     var kind = PayAccountKind.pagoMovil;
     // v42: el país de la cuenta decide el catálogo de bancos y los campos.
     // Nace con el país del tablero (si el usuario cambió de país, no tiene
@@ -136,6 +142,9 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       type: kind == PayAccountKind.transferencia ? type : 'corriente',
       number: kind == PayAccountKind.transferencia
           ? numberCtrl.text.trim()
+          : '',
+      routing: kind == PayAccountKind.transferencia && country == 'US'
+          ? routingCtrl.text.trim()
           : '',
       docId: kind == PayAccountKind.zelle
           ? ''
@@ -396,7 +405,39 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       numberCtrl.dispose();
       docCtrl.dispose();
       phoneCtrl.dispose();
+      routingCtrl.dispose();
     });
+  }
+}
+
+class _CountryHeader extends StatelessWidget {
+  const _CountryHeader({required this.country});
+  final String country;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final flag = switch (country) {
+      'CO' => 'assets/flags/co.png', 'MX' => 'assets/flags/mx.png',
+      'US' => 'assets/flags/us.png', _ => 'assets/flags/ve.png',
+    };
+    final name = switch (country) {
+      'CO' => 'Colombia', 'MX' => 'México',
+      'US' => 'Estados Unidos', _ => 'Venezuela',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 2),
+      child: Row(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: Image.asset(flag, width: 18, height: 13, fit: BoxFit.cover,
+            semanticLabel: name),
+        ),
+        const SizedBox(width: 8),
+        Text(name.toUpperCase(),
+          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant)),
+      ]),
+    );
   }
 }
 
@@ -470,7 +511,7 @@ class _AccountTile extends ConsumerWidget {
         children: [
           // Zelle no tiene banco: monograma propio (púrpura de la marca).
           account.kind == PayAccountKind.zelle
-              ? _ZelleBadge(size: 38)
+              ? ZelleBadge(size: 38)
               : BankBadge(bank: account.bank, size: 38),
           const SizedBox(width: 12),
           Expanded(
@@ -530,6 +571,24 @@ class _AccountTile extends ConsumerWidget {
           // botones de icono identificables al lado de la cuenta. v32: al
           // tamaño común del kit (36/17).
           VeIconBtn(
+            icon: LucideIcons.share2,
+            label: 'Compartir datos de la cuenta',
+            onTap: () async {
+              final format = await showShareFormatSheet(context);
+              if (format == null || !context.mounted) return;
+              final png = await renderAccountPng(
+                context, account: account, format: format);
+              if (!context.mounted) return;
+              if (png == null) {
+                showToast(context, 'No pude generar la tarjeta',
+                  kind: ToastKind.warn);
+                return;
+              }
+              await sharePng(png,
+                'cuenta-${account.country.toLowerCase()}-${account.id}.png');
+            },
+          ),
+          VeIconBtn(
             icon: Icons.copy_rounded,
             label: 'Copiar datos de la cuenta',
             onTap: () {
@@ -557,46 +616,6 @@ class _AccountTile extends ConsumerWidget {
   }
 }
 
-/// Monograma del Zelle (cuentas sin banco): la «Z» de la marca sobre
-/// púrpura, el mismo hueco que ocupa una insignia de banco.
-class _ZelleBadge extends StatelessWidget {
-  const _ZelleBadge({this.size = 32});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Zelle',
-      image: true,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.24),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: const ColoredBox(
-            // v41 (VIS-28): token del catálogo (era un 0xFF… crudo aquí).
-            color: Color(kZelleBrand),
-            child: Center(
-              child: Text(
-                'Z',
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Avisos SUAVES de datos de cobro POR TIPO (v30 · H-43, sustituye al shim
 /// `pagoMovilSoftWarnings`): transferencia → cuenta de 20 dígitos y cédula
 /// 5-9; pago móvil → cédula 5-9 y teléfono 11; Zelle → correo con dominio
@@ -607,36 +626,53 @@ List<String> accountSoftWarnings(PayAccount a) {
   int digitos(String s) => s.replaceAll(RegExp('[^0-9]'), '').length;
   final avisos = <String>[];
 
-  void cedula(String docId) {
+  void cedula(String docId, {int min = 5, int max = 9}) {
     final n = digitos(docId);
-    if (docId.isNotEmpty && (n < 5 || n > 9)) {
-      avisos.add(
-        'la cédula tiene $n dígitos, no entre 5 y 9. Revisa la letra y '
-        'el número',
-      );
+    if (docId.isNotEmpty && (n < min || n > max)) {
+      avisos.add('la cédula tiene $n dígitos, no entre $min y $max');
     }
   }
 
   switch (a.kind) {
     case PayAccountKind.transferencia:
-      final nCuenta = digitos(a.number);
-      // v43 (Goldfish P2): avisos por PAÍS — CLABE (MX) son 18 dígitos, y
-      // EE. UU. usa routing + cuenta sin cédula. Antes toda cuenta MX/US
-      // recibía falsos «no 20» y «cédula…» en cada alta.
-      final esperado = switch (a.country) {
-        'MX' => 18,
-        _ => 20,
-      };
-      // v43 (Goldfish final): en EE. UU. el número es routing (9) + cuenta
-      // variable — la longitud fija no aplica y el aviso era falso.
-      if (a.country != 'US' && a.number.isNotEmpty && nCuenta != esperado) {
-        avisos.add(
-          'la cuenta tiene $nCuenta dígitos, no $esperado. '
-          'Revisa que esté completa',
-        );
-      }
-      if (a.country != 'US') {
-        cedula(a.docId);
+      switch (a.country) {
+        case 'US':
+          final nRouting = digitos(a.routing);
+          if (a.routing.isNotEmpty && nRouting != 9) {
+            avisos.add('el routing tiene $nRouting dígitos, no 9');
+          }
+          final nCuenta = digitos(a.number);
+          if (a.number.isNotEmpty && (nCuenta < 4 || nCuenta > 17)) {
+            avisos.add(
+              'la cuenta tiene $nCuenta dígitos. Revisa que esté completa',
+            );
+          }
+        case 'MX':
+          final nClabe = digitos(a.number);
+          if (a.number.isNotEmpty && nClabe != 18) {
+            avisos.add('la CLABE tiene $nClabe dígitos, no 18');
+          }
+          final rfc = a.docId.trim();
+          if (rfc.isNotEmpty && (rfc.length < 12 || rfc.length > 13)) {
+            avisos.add('el RFC tiene ${rfc.length} caracteres, no 12 o 13');
+          }
+        case 'CO':
+          final nCuenta = digitos(a.number);
+          if (a.number.isNotEmpty && (nCuenta < 6 || nCuenta > 17)) {
+            avisos.add(
+              'la cuenta tiene $nCuenta dígitos. Revisa que esté completa',
+            );
+          }
+          cedula(a.docId, min: 6, max: 10);
+        default:
+          final nCuenta = digitos(a.number);
+          if (a.number.isNotEmpty && nCuenta != 20) {
+            avisos.add(
+              'la cuenta tiene $nCuenta dígitos, no 20. '
+              'Revisa que esté completa',
+            );
+          }
+          cedula(a.docId);
       }
     case PayAccountKind.pagoMovil:
       cedula(a.docId);
@@ -653,7 +689,6 @@ List<String> accountSoftWarnings(PayAccount a) {
           avisos.add('el correo no tiene dominio completo. Revísalo');
         }
       } else if (c.isNotEmpty) {
-        // Teléfono US: 10 dígitos (local) o 11 (con el +1 de país).
         final n = digitos(c);
         if (n != 10 && n != 11) {
           avisos.add(

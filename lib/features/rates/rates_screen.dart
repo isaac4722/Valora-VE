@@ -44,7 +44,7 @@ class RatesScreen extends ConsumerWidget {
             const SizedBox(height: 18),
             const _ManualPairsSection(),
             const SizedBox(height: 18),
-            const WeekSpark(),
+            const _WeekLine(),
             const SizedBox(height: 8),
             const _ProvidersLine(),
           ],
@@ -489,8 +489,8 @@ class _SectionHeader extends ConsumerWidget {
   }
 }
 
-class WeekSpark extends ConsumerWidget {
-  const WeekSpark({super.key});
+class _WeekLine extends ConsumerWidget {
+  const _WeekLine();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -501,68 +501,32 @@ class WeekSpark extends ConsumerWidget {
     final pts = snapshotSeries(store.snapshots, activeId, 7);
     if (pts.length < 2) return const SizedBox.shrink();
     final values = pts.map((p) => p.rate).toList();
-    // v44 (Goldfish COD-8): la serie admite huecos (BCV no publica fines
-    // de semana) — el penúltimo punto puede ser de hace 2-4 días y no era
-    // «Ayer». La etiqueta sale del DÍA real del punto.
-    final prevPoint = pts[pts.length - 2];
-    final hoyKey = SnapshotPoint.dayKey(DateTime.now());
-    final ayerKey = SnapshotPoint.dayKey(
-      DateTime.now().subtract(const Duration(days: 1)),
-    );
-    final prevDay = DateTime.parse(prevPoint.day);
-    // v44 (Goldfish final H-3): las tres ramas con el MISMO separador y
-    // en mayúscula como el resto del panel (labelCaps + iniciales de barra).
-    final prevLabel = prevPoint.day == hoyKey
-        ? 'Hoy '
-        : prevPoint.day == ayerKey
-        ? 'Ayer '
-        : '${kDias[prevDay.weekday - 1].substring(0, 3).toUpperCase()}. ';
-    // Inicial del día de cada snapshot («L», «M», «X»…).
+    final ayer = pts[pts.length - 2].rate;
     final labels = [
       for (final p in pts)
         kDias[DateTime.parse(p.day).weekday - 1].substring(0, 1).toUpperCase(),
     ];
-
-    // v25 «HOJA»: directo al papel — sin tarjeta contenedora.
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 12, 0, 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Últimos 7 días',
-                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-                ),
-              ),
-              Text(
-                prevLabel,
-                style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
-              ),
-              VeNum(
-                fmtRate(prevPoint.rate),
-                style: VeText.displayNum(
-                  13.5,
-                  color: scheme.onSurface,
-                  weight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          VeBars(
-            labels: labels,
-            data: values,
-            // v24.1: tono pos (verde marca) — las barras en tinta fg
-            // (negro) leían como vigas muertas; el color solo significa
-            // (§5) y aquí la serie es un dato positivo del tablero.
-            tone: VeChartTone.pos,
-            height: 96,
-            formatValue: fmtRate,
-            semantic: 'Tasa de los últimos 7 días, una barra por día',
-          ),
+          Row(children: [
+            Expanded(child: Text('Últimos 7 días',
+              style: VeText.labelCaps(11, color: scheme.onSurfaceVariant))),
+            Text('Ayer ',
+              style: VeText.labelCaps(11, color: scheme.onSurfaceVariant)),
+            VeNum(fmtRate(ayer), style: VeText.displayNum(13.5,
+              color: scheme.onSurface, weight: FontWeight.w600)),
+          ]),
+          const SizedBox(height: 8),
+          VeSparkline(data: values, tone: VeChartTone.pos, height: 92),
+          const SizedBox(height: 6),
+          Row(children: [
+            for (final l in labels)
+              Expanded(child: Text(l, textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant))),
+          ]),
         ],
       ),
     );

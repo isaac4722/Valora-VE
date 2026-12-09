@@ -48,7 +48,8 @@ part 'converter_history.dart';
 enum _ShareFormat {
   chat('Chat · 1:1 (1080×1080)'),
   story('Estado / historia · 9:16 (1080×1920)'),
-  feed('Instagram feed · 1:1 (1080×1080)');
+  feed('Instagram feed · 4:5 (1080×1350)'),
+  post('Publicación · 16:9 (1600×900)');
 
   const _ShareFormat(this.label);
   final String label;
@@ -57,6 +58,7 @@ enum _ShareFormat {
     _ShareFormat.chat => LucideIcons.messageCircle,
     _ShareFormat.story => LucideIcons.circleDashed,
     _ShareFormat.feed => LucideIcons.camera,
+    _ShareFormat.post => LucideIcons.megaphone,
   };
 }
 
@@ -421,28 +423,16 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // v42 (pedido del dueño): el motor de imágenes elige el FORMATO según
     // el destino. Chat admite cuadrado; estados/historias recortan el
     // cuadrado y feed de Instagram pide 4:5. Se pregunta una sola vez.
-    final formato = await showVeSheet<_ShareFormat>(
-      context: context,
-      title: 'Compartir como imagen',
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final f in _ShareFormat.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: VeBtn(
-                variant: VeBtnVariant.secondary,
-                expands: true,
-                icon: f.icon,
-                onPressed: () => Navigator.of(ctx).pop(f),
-                child: Text(f.label),
-              ),
-            ),
-        ],
-      ),
-    );
+    final formato = await showShareFormatSheet(context);
     if (formato == null || !mounted) return;
-    final png = await _renderCard(format: formato);
+    final png = await _renderCard(
+      format: switch (formato) {
+        ShareFormat.chat => _ShareFormat.chat,
+        ShareFormat.story => _ShareFormat.story,
+        ShareFormat.feed => _ShareFormat.feed,
+        ShareFormat.post => _ShareFormat.post,
+      },
+    );
     if (!mounted) return;
     if (png == null) {
       showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);

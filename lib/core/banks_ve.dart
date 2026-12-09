@@ -114,6 +114,47 @@ const Map<String, String> kBankBadgeAssets = <String, String>{
   'Sofitasa': 'assets/banks/sofitasa.png',
 };
 
+/// Logos REALES de CO/MX/US (v44 · pedido del dueño). Wikimedia Commons,
+/// normalizados a 256×256 sobre blanco; clave = nombre EXACTO del banco.
+const Map<String, String> kBankBadgeAssetsLatam = <String, String>{
+  'Bancolombia': 'assets/banks/co-bancolombia.png',
+  'Davivienda': 'assets/banks/co-davivienda.png',
+  'Banco de Bogotá': 'assets/banks/co-banco-de-bogota.png',
+  'BBVA Colombia': 'assets/banks/co-bbva.png',
+  'Banco Popular': 'assets/banks/co-banco-popular.png',
+  'Banco de Occidente': 'assets/banks/co-banco-de-occidente.png',
+  'Banco AV Villas': 'assets/banks/co-av-villas.png',
+  'Banco Caja Social': 'assets/banks/co-caja-social.png',
+  'Banco Itaú': 'assets/banks/co-itau.png',
+  'Banco Colpatria': 'assets/banks/co-colpatria.png',
+  'Nequi': 'assets/banks/co-nequi.png',
+  'Daviplata': 'assets/banks/co-daviplata.png',
+  'BBVA México': 'assets/banks/mx-bbva.png',
+  'Banorte': 'assets/banks/mx-banorte.png',
+  'Santander México': 'assets/banks/mx-santander.png',
+  'Banamex': 'assets/banks/mx-banamex.png',
+  'HSBC México': 'assets/banks/mx-hsbc.png',
+  'Scotiabank México': 'assets/banks/mx-scotiabank.png',
+  'Inbursa': 'assets/banks/mx-inbursa.png',
+  'Banco Azteca': 'assets/banks/mx-banco-azteca.png',
+  'Banregio': 'assets/banks/mx-banregio.png',
+  'Chase': 'assets/banks/us-chase.png',
+  'Bank of America': 'assets/banks/us-bank-of-america.png',
+  'Wells Fargo': 'assets/banks/us-wells-fargo.png',
+  'Citi': 'assets/banks/us-citi.png',
+  'Capital One': 'assets/banks/us-capital-one.png',
+  'PNC': 'assets/banks/us-pnc.png',
+  'TD Bank': 'assets/banks/us-td-bank.png',
+  'Truist': 'assets/banks/us-truist.png',
+  'U.S. Bank': 'assets/banks/us-us-bank.png',
+  'Charles Schwab': 'assets/banks/us-charles-schwab.png',
+};
+
+const String kZelleBadgeAsset = 'assets/banks/zelle.png';
+
+String? bankBadgeAsset(String bank) =>
+    kBankBadgeAssets[bank] ?? kBankBadgeAssetsLatam[bank];
+
 /// Iniciales cortas para el fallback sin asset (nunca debería pasar con el
 /// catálogo completo, pero la UI no puede depender de un PNG).
 String bankInitials(String bank) {
@@ -142,44 +183,19 @@ String bankInitials(String bank) {
 /// domestically; sin assets de terceros: la insignia es el monograma del
 /// [BankBadge] sobre el color de marca de [kBankBadgeColors].
 const List<String> kCoBanks = <String>[
-  'Bancolombia',
-  'Davivienda',
-  'Banco de Bogotá',
-  'BBVA Colombia',
-  'Banco Popular',
-  'Banco de Occidente',
-  'Banco AV Villas',
-  'Banco Caja Social',
-  'Banco Itaú',
-  'Banco Colpatria',
-  'Nequi',
-  'Daviplata',
+  'Bancolombia', 'Davivienda', 'Banco de Bogotá', 'BBVA Colombia',
+  'Banco Popular', 'Banco de Occidente', 'Banco AV Villas',
+  'Banco Caja Social', 'Banco Itaú', 'Banco Colpatria', 'Nequi', 'Daviplata',
 ];
 
 const List<String> kMxBanks = <String>[
-  'BBVA México',
-  'Banorte',
-  'Santander México',
-  'Banamex',
-  'HSBC México',
-  'Scotiabank México',
-  'Inbursa',
-  'Banco Azteca',
-  'Banregio',
-  'Banorte XXI',
+  'BBVA México', 'Banorte', 'Santander México', 'Banamex', 'HSBC México',
+  'Scotiabank México', 'Inbursa', 'Banco Azteca', 'Banregio',
 ];
 
 const List<String> kUsBanks = <String>[
-  'Chase',
-  'Bank of America',
-  'Wells Fargo',
-  'Citi',
-  'Capital One',
-  'PNC',
-  'TD Bank',
-  'Truist',
-  'U.S. Bank',
-  'Charles Schwab',
+  'Chase', 'Bank of America', 'Wells Fargo', 'Citi', 'Capital One', 'PNC',
+  'TD Bank', 'Truist', 'U.S. Bank', 'Charles Schwab',
 ];
 
 /// Catálogo de bancos por país (la clave es el código ISO del país).

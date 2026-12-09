@@ -247,7 +247,11 @@ class _DivisasAnchor extends ConsumerStatefulWidget {
   ConsumerState<_DivisasAnchor> createState() => _DivisasAnchorState();
 }
 
+enum _SeriesMode { both, bcv, parallel }
+
 class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
+  _SeriesMode _mode = _SeriesMode.both;
+
   List<HistPoint>? _bcv;
   List<HistPoint>? _parallel;
   String? _error;
@@ -414,7 +418,33 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
             padding: EdgeInsets.all(20),
             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
           )
-        else if (ready)
+        else if (ready) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(children: [
+              VeChip(active: _mode != _SeriesMode.parallel,
+                onTap: bcv.isEmpty ? null
+                    : () => setState(() => _mode = _mode == _SeriesMode.both
+                        ? _SeriesMode.bcv : _SeriesMode.both),
+                child: const Text('BCV')),
+              const SizedBox(width: 6),
+              VeChip(active: _mode != _SeriesMode.bcv,
+                onTap: par.isEmpty ? null
+                    : () => setState(() => _mode = _mode == _SeriesMode.both
+                        ? _SeriesMode.parallel : _SeriesMode.both),
+                child: const Text('Paralelo')),
+            ]),
+          ),
+          if (_mode == _SeriesMode.both && bcv.isNotEmpty && par.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Cuando una serie tiene menos historial, toca su chip para '
+                'verla sola: la comparación día a día exige ambas tasas.',
+                style: TextStyle(fontSize: 11.5, height: 1.35,
+                  color: scheme.onSurfaceVariant),
+              ),
+            ),
           PanelCard(
             title: 'BCV ↔ Paralelo',
             subtitle: coverageText(
@@ -472,17 +502,18 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                     });
                   },
                   series: [
-                    VeTimelineSeries(
-                      name: 'BCV',
-                      points: [
-                        for (final p in bcv)
-                          VeTimelinePoint(DateTime.parse(p.date), p.rate),
-                      ],
-                      color: ink.pos,
-                      area: true,
-                      format: (v) => fmtRate(v),
-                    ),
-                    if (par.isNotEmpty)
+                    if (bcv.isNotEmpty && _mode != _SeriesMode.parallel)
+                      VeTimelineSeries(
+                        name: 'BCV',
+                        points: [
+                          for (final p in bcv)
+                            VeTimelinePoint(DateTime.parse(p.date), p.rate),
+                        ],
+                        color: ink.pos,
+                        area: true,
+                        format: (v) => fmtRate(v),
+                      ),
+                    if (par.isNotEmpty && _mode != _SeriesMode.bcv)
                       VeTimelineSeries(
                         name: 'Paralelo',
                         points: [
@@ -500,6 +531,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
               ],
             ),
           ),
+        ],
       ],
     );
   }

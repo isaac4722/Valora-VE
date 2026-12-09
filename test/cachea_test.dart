@@ -33,7 +33,7 @@ void main() {
     });
 
     test('constantes del mercado: iniciales y cuotas', () {
-      expect(kCacheaInitials, [20, 30, 40, 50]);
+      expect(kCacheaLevels.map((l) => l.initialPct), [60, 50, 40, 40, 40, 40]);
       expect(kCacheaQuotas, [3, 6, 9, 12]);
     });
   });

@@ -24,7 +24,7 @@ void main() {
       expect(s.popoverForeground, VeColors.fgLight);
       expect(s.primary, VeColors.primaryLight);
       // Primario invertido del prototipo (bg fg / texto bg).
-      expect(s.primaryForeground, VeColors.bgLight);
+      expect(s.primaryForeground, Colors.white);
       expect(s.secondary, VeColors.mutedLight);
       expect(s.muted, VeColors.mutedLight);
       expect(s.mutedForeground, VeColors.mutedFgLight);
@@ -33,7 +33,7 @@ void main() {
       expect(s.input, VeColors.lineStrongLight);
       expect(s.ring, VeColors.primaryLight);
       expect(s.destructive, VeColors.destructiveLight);
-      expect(s.selection, const Color(0x3309090B));
+      expect(s.selection, const Color(0x331F4E79));
     });
 
     test('oscuro mapea 1:1 los tokens VeColors', () {
@@ -48,7 +48,7 @@ void main() {
       expect(s.border, VeColors.borderDark);
       expect(s.input, VeColors.lineStrongDark);
       expect(s.destructive, VeColors.destructiveDark);
-      expect(s.selection, const Color(0x4DF4F4F5));
+      expect(s.selection, const Color(0x4DE8EEF6));
     });
 
     test('alias Material apuntan a los tokens correctos', () {

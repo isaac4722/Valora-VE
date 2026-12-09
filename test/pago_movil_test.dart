@@ -878,6 +878,7 @@ Future<void> main() async {
         kind: PayAccountKind.transferencia,
         bank: 'Chase',
         number: '000123456789',
+        routing: '021000021',
         country: 'US',
       );
       expect(us.missingFields, isEmpty);

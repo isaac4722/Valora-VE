@@ -37,6 +37,7 @@ import '../../widgets/export_sheet.dart';
 import '../../widgets/bank_badge.dart';
 import '../../widgets/app_tour.dart';
 import '../../widgets/rate_sheet.dart';
+import '../../widgets/share_card.dart' show renderAccountPng, showShareFormatSheet;
 import '../../widgets/ui.dart';
 import '../../core/banks_ve.dart';
 import '../../core/version.dart';

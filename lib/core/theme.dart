@@ -41,35 +41,35 @@ class VeColors {
   const VeColors._();
 
   // ── Claro (zinc · `:root` del prototipo · v42 contraste) ──
-  static const Color bgLight = Color(0xFFF4F4F6); // --bg
+  static const Color bgLight = Color(0xFFF7F9FC); // --bg
   static const Color cardLight = Color(0xFFFFFFFF); // --surface
-  static const Color fgLight = Color(0xFF09090B); // --fg
-  static const Color mutedLight = Color(0xFFEBEBEE); // --subtle
-  static const Color mutedFgLight = Color(0xFF5E5E67); // --muted
-  static const Color primaryLight = fgLight; // botón invertido fg→bg
-  static const Color accentLight = Color(0xFFE8E8EB); // --hover
-  static const Color borderLight = Color(0xFFDFDFE3); // --line
-  static const Color destructiveLight = Color(0xFFD33A2C); // --neg
+  static const Color fgLight = Color(0xFF111827); // --fg
+  static const Color mutedLight = Color(0xFFEEF2F7); // --subtle
+  static const Color mutedFgLight = Color(0xFF5C6B80); // --muted
+  static const Color primaryLight = Color(0xFF1F4E79); // azul-gris profundo
+  static const Color accentLight = Color(0xFFE3EAF3); // --hover
+  static const Color borderLight = Color(0xFFD5DEE9); // --line
+  static const Color destructiveLight = Color(0xFFB42318); // --neg
 
   // ── Oscuro (grafito zinc · `.dark` del prototipo · v42 contraste) ──
-  static const Color bgDark = Color(0xFF08080A); // --bg
-  static const Color cardDark = Color(0xFF121216); // --surface
-  static const Color fgDark = Color(0xFFF4F4F5); // --fg
-  static const Color mutedDark = Color(0xFF1E1E24); // --subtle
-  static const Color mutedFgDark = Color(0xFFA3A3AE); // --muted
+  static const Color bgDark = Color(0xFF0B0F17); // --bg
+  static const Color cardDark = Color(0xFF111827); // --surface
+  static const Color fgDark = Color(0xFFE8EEF6); // --fg
+  static const Color mutedDark = Color(0xFF1B2534); // --subtle
+  static const Color mutedFgDark = Color(0xFF94A3B8); // --muted
   static const Color primaryDark = fgDark; // botón invertido fg→bg
-  static const Color onPrimaryDark = Color(0xFF08080A); // --bg
-  static const Color accentDark = Color(0xFF26262D); // --hover
-  static const Color borderDark = Color(0xFF30303A); // --line
+  static const Color onPrimaryDark = Color(0xFF0B0F17); // --bg
+  static const Color accentDark = Color(0xFF243246); // --hover
+  static const Color borderDark = Color(0xFF2A3850); // --line
   static const Color destructiveDark = Color(0xFFF0705F); // --neg
 
   // ── Bordes fuertes y texto terciario (inputs, chips, kbd) ──
   /// `--line-strong` claro: el borde de controles vivos (inputs, botones
   /// secundarios) — un punto más decidido que [borderLight].
-  static const Color lineStrongLight = Color(0xFFC9C9CF);
+  static const Color lineStrongLight = Color(0xFFB9C6D6);
 
   /// `--line-strong` oscuro.
-  static const Color lineStrongDark = Color(0xFF44444E);
+  static const Color lineStrongDark = Color(0xFF3B4A60);
 
   // ── Sombras cortas (elevación 1: píldoras activas del segmentado Ve) ──
   /// v23.3 (pez 2-a): la sombra de la píldora activa en claro — la tinta
@@ -80,15 +80,15 @@ class VeColors {
   static const Color shadowDark = Color(0x59000000);
 
   /// `--faint` claro: texto terciario (placeholders, hints, kbd).
-  static const Color faintLight = Color(0xFF8B8B95);
+  static const Color faintLight = Color(0xFF7A879B);
 
   /// `--faint` oscuro.
-  static const Color faintDark = Color(0xFF74747F);
+  static const Color faintDark = Color(0xFF7C8AA0);
 
   // ── Semánticas de dinero y tasas (light / dark · prototipo) ──
   static const Color posLight = Color(0xFF0E7A57); // --pos
   static const Color posDark = Color(0xFF3ECF9A);
-  static const Color negLight = Color(0xFFD33A2C); // --neg
+  static const Color negLight = Color(0xFFB42318); // --neg
   static const Color negDark = Color(0xFFF0705F);
   static const Color warnLight = Color(0xFFB45309); // --warn
   static const Color warnDark = Color(0xFFF0A560);
@@ -115,7 +115,7 @@ class VeColors {
   static const Color posBgDark = Color(0xFF0F2A21);
 
   /// `--neg-bg` claro.
-  static const Color negBgLight = Color(0xFFFCEBE9);
+  static const Color negBgLight = Color(0xFFFBEAE8);
 
   /// `--neg-bg` oscuro.
   static const Color negBgDark = Color(0xFF2D1411);

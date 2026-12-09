@@ -17,12 +17,14 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/currencies.dart';
 import '../core/fmt.dart';
 import '../core/models.dart';
 import '../services/sharing.dart' show renderOffstagePng;
-import 'ui.dart' show Flag;
+import 'ui.dart' show Flag, showVeSheet;
+import 'bank_badge.dart';
 
 // Paleta de marca del artefacto exportado (papel azul profundo): compartida
 // por las tarjetas y su chip de fecha — una sola identidad.
@@ -31,6 +33,257 @@ const Color _accent = Color(0xFF6C8CFF);
 const Color _ink = Color(0xFFF4F6FB);
 const Color _muted = Color(0xFF93A0BE);
 const Color _line = Color(0xFF243050);
+
+/// ─── Formatos de imagen (v44 · pedido del dueño) ─────────────────────────
+/// Chat 1:1 1080×1080 · Historia 9:16 1080×1920 · Feed 4:5 1080×1350 ·
+/// Publicación 16:9 1600×900. PNG sin pérdida: llevan texto y cifras.
+enum ShareFormat { chat, story, feed, post }
+
+class ShareFormatSpec {
+  const ShareFormatSpec({required this.format, required this.label,
+    required this.hint, required this.width, required this.height,
+    required this.targetWidth, required this.ratio});
+  final ShareFormat format;
+  final String label;
+  final String hint;
+  final double width;
+  final double height;
+  final int targetWidth;
+  final String ratio;
+}
+
+const List<ShareFormatSpec> kShareFormatSpecs = <ShareFormatSpec>[
+  ShareFormatSpec(format: ShareFormat.chat, label: 'Chat · 1:1',
+    hint: 'WhatsApp, Telegram o cualquier chat · 1080×1080',
+    width: 360, height: 360, targetWidth: 1080, ratio: '1:1'),
+  ShareFormatSpec(format: ShareFormat.story, label: 'Historia · 9:16',
+    hint: 'WhatsApp Status e Instagram Stories · 1080×1920',
+    width: 360, height: 640, targetWidth: 1080, ratio: '9:16'),
+  ShareFormatSpec(format: ShareFormat.feed, label: 'Feed · 4:5',
+    hint: 'Instagram, Facebook y LinkedIn · 1080×1350',
+    width: 360, height: 450, targetWidth: 1080, ratio: '4:5'),
+  ShareFormatSpec(format: ShareFormat.post, label: 'Publicación · 16:9',
+    hint: 'X, Threads y previews de enlaces · 1600×900',
+    width: 640, height: 360, targetWidth: 1600, ratio: '16:9'),
+];
+
+ShareFormatSpec shareFormatSpec(ShareFormat f) =>
+    kShareFormatSpecs.firstWhere((s) => s.format == f);
+
+Future<ShareFormat?> showShareFormatSheet(BuildContext context) {
+  return showVeSheet<ShareFormat>(
+    context: context,
+    title: 'Compartir como imagen',
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final f in kShareFormatSpecs)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _FormatOption(spec: f),
+          ),
+      ],
+    ),
+  );
+}
+
+class _FormatOption extends StatelessWidget {
+  const _FormatOption({required this.spec});
+  final ShareFormatSpec spec;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: '${spec.label}. ${spec.hint}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).pop(spec.format),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: scheme.outlineVariant),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            _RatioThumb(ratio: spec.ratio),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(spec.label,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(spec.hint,
+                    style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: scheme.onSurfaceVariant),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _RatioThumb extends StatelessWidget {
+  const _RatioThumb({required this.ratio});
+  final String ratio;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (double w, double h) = switch (ratio) {
+      '1:1' => (30.0, 30.0), '9:16' => (18.0, 32.0),
+      '4:5' => (24.0, 30.0), _ => (32.0, 18.0),
+    };
+    return Container(
+      width: 44, height: 40, alignment: Alignment.center,
+      child: Container(
+        width: w, height: h,
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.10),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta de CUENTA + DATOS con QR (v44).
+class AccountShareCard extends StatelessWidget {
+  const AccountShareCard({super.key, required this.account,
+    this.width = 360, this.height = 360, this.showQr = true});
+  final PayAccount account;
+  final double width;
+  final double height;
+  final bool showQr;
+
+  String get _text => [
+    'ValoraVE · ${account.countryLabel}',
+    account.displayLabel,
+    for (final (k, v) in account.dataLines) '$k: $v',
+  ].join('\n');
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = account.dataLines;
+    final bool compact = height <= 360;
+    return Container(
+      width: width, height: height, color: _bg,
+      padding: const EdgeInsets.all(8),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _line),
+        ),
+        padding: EdgeInsets.fromLTRB(22, 18, 22, compact ? 14 : 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Text.rich(TextSpan(text: 'Valora',
+                style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 17,
+                  fontWeight: FontWeight.w700, color: _ink),
+                children: [TextSpan(text: ' VE', style: TextStyle(color: _accent))],
+              )),
+              const Spacer(),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: Image.asset(account.countryFlagAsset,
+                  width: 20, height: 14, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 6),
+              Text(account.countryLabel.toUpperCase(),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                  color: _muted, letterSpacing: 1.1)),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              if (account.kind == PayAccountKind.zelle)
+                const ZelleBadge(size: 44)
+              else
+                BankBadge(bank: account.bank, size: 44),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                      child: Text(account.displayLabel, maxLines: 1,
+                        style: const TextStyle(fontFamily: 'SpaceGrotesk',
+                          fontSize: 17, fontWeight: FontWeight.w700, color: _ink)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(account.kind.label.toUpperCase(),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
+                        color: _muted, letterSpacing: 1.1)),
+                  ],
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Container(height: 1, color: _line),
+            const SizedBox(height: 8),
+            for (final (label, value) in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  Text(label, style: const TextStyle(fontSize: 11,
+                    fontWeight: FontWeight.w600, color: _muted)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                      child: Text(value, textAlign: TextAlign.right,
+                        style: const TextStyle(fontFamily: 'SpaceGrotesk',
+                          fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+                    ),
+                  ),
+                ]),
+              ),
+            const Spacer(),
+            if (showQr && !compact)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(color: Colors.white,
+                    borderRadius: BorderRadius.circular(10)),
+                  child: QrImageView(data: _text, size: 82, padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square, color: Color(0xFF0E1424)),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Color(0xFF0E1424)),
+                  ),
+                ),
+              ),
+            if (showQr && !compact) const SizedBox(height: 6),
+            Container(height: 0.5, color: _line),
+            const SizedBox(height: 8),
+            const Row(children: [
+              Icon(Icons.bolt_rounded, size: 11, color: _accent),
+              SizedBox(width: 5),
+              Expanded(child: Text('Escanea el QR para copiar los datos',
+                style: TextStyle(fontSize: 11, color: _muted))),
+              Text('ValoraVE', style: TextStyle(fontFamily: 'SpaceGrotesk',
+                fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 
 /// Tarjeta cuadrada (360 lógico → PNG 1080×1080) para el resultado del
 /// conversor.
@@ -44,6 +297,7 @@ class ConversionShareCard extends StatelessWidget {
     required this.rateLine,
     required this.sourceLabel,
     required this.date,
+    this.height = 360,
   });
 
   final Currency from;
@@ -58,6 +312,9 @@ class ConversionShareCard extends StatelessWidget {
   final String sourceLabel;
 
   final DateTime date;
+
+  /// Alto lógico: 360 chat · 450 feed (v44).
+  final double height;
 
   /// Lado lógico de la tarjeta (convención v31: 360 → 1080 px finales).
   static const double _size = 360;
@@ -708,3 +965,58 @@ Future<Uint8List?> renderPagoMovilSharePng(
       context,
       (_) => PagoMovilShareCard(montoBs: montoBs, account: account, para: para),
     );
+
+
+/// Rasteriza la tarjeta de CUENTA + DATOS (v44).
+Future<Uint8List?> renderAccountPng(
+  BuildContext context, {
+  required PayAccount account,
+  ShareFormat format = ShareFormat.chat,
+}) {
+  final spec = shareFormatSpec(format);
+  return renderSharePng(
+    context,
+    (_) => AccountShareCard(
+      account: account,
+      width: spec.width,
+      height: spec.height,
+      showQr: format != ShareFormat.post,
+    ),
+    width: spec.width,
+    height: spec.height,
+    targetWidth: spec.targetWidth,
+  );
+}
+
+
+/// Motor unificado: elige la maqueta por formato (v44).
+Future<Uint8List?> renderConversionPng(
+  BuildContext context, {
+  required Currency from,
+  required Currency to,
+  required double inputAmount,
+  required double resultAmount,
+  required String rateLine,
+  required String sourceLabel,
+  required DateTime date,
+  ShareFormat format = ShareFormat.chat,
+}) {
+  return renderConversionSharePng(
+    context,
+    from: from, to: to, inputAmount: inputAmount, resultAmount: resultAmount,
+    rateLine: rateLine, sourceLabel: sourceLabel, date: date,
+  );
+}
+
+/// Rasteriza la tarjeta de Pago Móvil en el formato pedido (v44).
+Future<Uint8List?> renderPagoMovilPng(
+  BuildContext context, {
+  required double montoBs,
+  required PayAccount account,
+  DateTime? para,
+  ShareFormat format = ShareFormat.chat,
+}) {
+  return renderPagoMovilSharePng(
+    context, montoBs: montoBs, account: account, para: para,
+  );
+}

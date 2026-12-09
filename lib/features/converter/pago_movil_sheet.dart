@@ -21,7 +21,7 @@ import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../services/sharing.dart' show sharePng;
-import '../../widgets/share_card.dart' show renderPagoMovilSharePng;
+import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/bank_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -289,7 +289,10 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
   /// Compartir = SOLO la imagen (v28/v29): la tarjeta de marca 1080×1080
   /// se rasteriza offstage y viaja por el share nativo sin texto adjunto.
   Future<void> _compartirTarjeta(PayAccount account) async {
-    final png = await renderPagoMovilSharePng(
+    final format = await showShareFormatSheet(context);
+    if (format == null || !mounted) return;
+    final png = await renderPagoMovilPng(
+      format: format,
       context,
       montoBs: widget.montoBs,
       account: account,

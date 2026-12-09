@@ -1336,6 +1336,7 @@ class PayAccount {
     this.label = '',
     this.holderName = '',
     this.country = 'VE',
+    this.routing = '',
     this.isDefault = false,
   });
 
@@ -1372,8 +1373,13 @@ class PayAccount {
   /// campo migran como venezolanas.
   final String country;
 
+  /// Routing ABA (9 dígitos) — SOLO transferencia en EE. UU.
+  final String routing;
+
   /// Cuenta que el Conversor usa por defecto al armar un cobro (v27).
   final bool isDefault;
+
+  /// Cuenta que el Conversor usa por defecto al armar un cobro (v27).
 
   bool get isSavings => type == 'ahorro';
 
@@ -1381,7 +1387,17 @@ class PayAccount {
 
   /// ¿Cobra en bolívares? (v30 · H-43): la hoja de Pago Móvil del
   /// Conversor solo arma cobros en Bs — el Zelle (USD) no entra.
-  bool get cobraEnBs => kind != PayAccountKind.zelle;
+  bool get cobraEnBs => country == 'VE' && kind != PayAccountKind.zelle;
+
+  String get countryLabel => switch (country) {
+    'CO' => 'Colombia', 'MX' => 'México', 'US' => 'Estados Unidos',
+    _ => 'Venezuela',
+  };
+
+  String get countryFlagAsset => switch (country) {
+    'CO' => 'assets/flags/co.png', 'MX' => 'assets/flags/mx.png',
+    'US' => 'assets/flags/us.png', _ => 'assets/flags/ve.png',
+  };
 
   /// Lo que se muestra como título: alias si existe; si no, la identidad
   /// natural del tipo.
@@ -1409,11 +1425,28 @@ class PayAccount {
         ('Cédula', docId),
         ('Teléfono', phone),
       ],
-      PayAccountKind.transferencia => [
-        ('Banco', bank),
-        ('Cuenta ${typeLabel.toLowerCase()}', number),
-        ('Cédula', docId),
-      ],
+      PayAccountKind.transferencia => switch (country) {
+        'US' => [
+          ('Banco', bank),
+          ('Routing', routing),
+          ('Cuenta $typeLabel', number),
+        ],
+        'MX' => [
+          ('Banco', bank),
+          ('CLABE', number),
+          ('RFC', docId),
+        ],
+        'CO' => [
+          ('Banco', bank),
+          ('Cuenta $typeLabel', number),
+          ('Cédula', docId),
+        ],
+        _ => [
+          ('Banco', bank),
+          ('Cuenta ${typeLabel.toLowerCase()}', number),
+          ('Cédula', docId),
+        ],
+      },
       PayAccountKind.zelle => [
         ('Titular', holderName.trim()),
         ('Zelle', phone),
@@ -1434,9 +1467,11 @@ class PayAccount {
     ],
     PayAccountKind.transferencia => [
       if (bank.trim().isEmpty) 'el banco',
-      if (number.trim().isEmpty) 'el número de cuenta',
-      // v43 (Goldfish P1): EE. UU. no pide cédula — el alta ni la muestra.
-      if (country != 'US' && docId.trim().isEmpty) 'la cédula',
+      if (country == 'US' && routing.trim().isEmpty) 'el routing (9 dígitos)',
+      if (number.trim().isEmpty)
+        country == 'MX' ? 'la CLABE (18 dígitos)' : 'el número de cuenta',
+      if (country != 'US' && country != 'MX' && docId.trim().isEmpty)
+        'la cédula',
     ],
     PayAccountKind.zelle => [
       if (holderName.trim().isEmpty) 'el titular',
@@ -1455,6 +1490,7 @@ class PayAccount {
     String? phone,
     String? holderName,
     String? country,
+    String? routing,
   }) => PayAccount(
     id: id,
     kind: kind ?? this.kind,
@@ -1466,6 +1502,7 @@ class PayAccount {
     label: label ?? this.label,
     holderName: holderName ?? this.holderName,
     country: country ?? this.country,
+    routing: routing ?? this.routing,
     isDefault: isDefault ?? this.isDefault,
   );
 
@@ -1480,6 +1517,7 @@ class PayAccount {
     'label': label,
     'holderName': holderName,
     'country': country,
+    'routing': routing,
     'isDefault': isDefault,
   };
 
@@ -1525,6 +1563,7 @@ class PayAccount {
           )
           ? sOf(j['country'], 'VE').toUpperCase()
           : 'VE',
+      routing: sOf(j['routing']).trim(),
       isDefault: j['isDefault'] == true,
     );
   }

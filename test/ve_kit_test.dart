@@ -75,7 +75,7 @@ void main() {
         of: find.byType(VeBtn),
         matching: find.byType(Material),
       ));
-      expect(mat.color, VeColors.fgLight);
+      expect(mat.color, VeColors.primaryLight);
       final dts = tester.widget<DefaultTextStyle>(find
           .descendant(
             of: find.byType(VeBtn),

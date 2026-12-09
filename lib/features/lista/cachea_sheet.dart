@@ -130,29 +130,38 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final p in kCacheaInitials)
-                VeChip(
-                  active: _initialPct == p,
-                  onTap: () => setState(() => _initialPct = p),
-                  child: Text('$p %'),
-                ),
-            ],
+                for (final l in kCacheaLevels)
+                  VeChip(
+                    active: _initialPct == l.initialPct && _quotas == l.maxQuotas,
+                    onTap: () => setState(() {
+                      _initialPct = l.initialPct;
+                      _quotas = l.maxQuotas;
+                    }),
+                    child: Text('${l.name}: ${l.initialPct}%·${l.maxQuotas}c'),
+                  ),
+                for (final p in [20, 25, 30, 40, 50, 60])
+                  VeChip(
+                    active: _initialPct == p,
+                    onTap: () => setState(() => _initialPct = p),
+                    child: Text('$p%'),
+                  ),
+              ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Text(
-            'CUOTAS QUINCENALES',
-            style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+            'Inicial: $_initialPct % · Cuotas: $_quotas (quincenales, sin interés)',
+            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final q in kCacheaQuotas)
-                VeChip(
-                  active: _quotas == q,
-                  onTap: () => setState(() => _quotas = q),
-                  child: Text('$q'),
+                for (final q in kCacheaQuotas)
+                  VeChip(
+                    active: _quotas == q,
+                    onTap: () => setState(() => _quotas = q),
+                    child: Text('$q cuotas'),
                 ),
             ],
           ),

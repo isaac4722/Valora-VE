@@ -81,7 +81,7 @@ class VeScheme {
     popover: VeColors.cardLight,
     popoverForeground: VeColors.fgLight,
     primary: VeColors.primaryLight,
-    primaryForeground: VeColors.bgLight,
+    primaryForeground: Colors.white,
     secondary: VeColors.mutedLight,
     secondaryForeground: VeColors.fgLight,
     muted: VeColors.mutedLight,
@@ -93,7 +93,7 @@ class VeScheme {
     border: VeColors.borderLight,
     input: VeColors.lineStrongLight,
     ring: VeColors.primaryLight,
-    selection: Color(0x3309090B),
+    selection: Color(0x331F4E79),
   );
 
   static const VeScheme dark = VeScheme(
@@ -116,7 +116,7 @@ class VeScheme {
     border: VeColors.borderDark,
     input: VeColors.lineStrongDark,
     ring: VeColors.primaryDark,
-    selection: Color(0x4DF4F4F5),
+    selection: Color(0x4DE8EEF6),
   );
 }
 
