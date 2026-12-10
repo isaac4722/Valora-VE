@@ -1,14 +1,15 @@
-/// ─── Bancos de Venezuela para Pago Móvil (v23 · comparativa CalculaYa) ──────
+/// ─── Bancos para cobro por país (v23 · v42 VE/CO/MX/US · v44.1 logos) ─────
 ///
-/// Nombres público-universales de los bancos con pago móvil del país, en el
-/// idioma coloquial con que la gente los nombra. SIN logos ni códigos: son
-/// marcas y activos de terceros (CalculaYa empaqueta 27 PNG; ValoraVE no
-/// engorda el APK con assets ajenos) y el mensaje de cobro se entiende con
-/// el nombre del banco + los datos que el usuario guarda.
+/// Catálogos por país: 27 bancos de Venezuela con pago móvil (procedencia:
+/// CalculaYa 1.1.0, verificados contra su APK) y los de CO · MX · US para
+/// transferencia/Zelle (kCoBanks · kMxBanks · kUsBanks).
 ///
-/// Procedencia: los mismos 27 bancos que CalculaYa 1.1.0 lista para pago
-/// móvil (verificados contra su APK — assets/banks), que es la lista real
-/// de bancos con pago móvil en Venezuela.
+/// v44.1 (orden del dueño): el `BankBadge` pinta el LOGO del banco desde
+/// assets/banks (27 PNG VE + 31 de Latam, Wikimedia Commons normalizados
+/// a 256×256; kBankBadgeAssets y kBankBadgeAssetsLatam) con fallback de
+/// monograma cuando el asset falta — la marca de terceros se muestra tal
+/// cual la muestra cualquier app bancaria, junto a los datos que el
+/// usuario guarda.
 library;
 
 const List<String> kVkBanks = <String>[

@@ -6,7 +6,7 @@
       "commit": "484f99edef59020e564cf28fdf77aaca27b32c3f",
       "sourceType": "github",
       "skillPath": "skills/anti-slop-design/SKILL.md",
-      "computedHash": "eb714eaa0d93508ba254128234676746329360ceeb5c143c51f379883a643244"
+      "computedHash": "c542cb0e922d1eb292f0b8a3a2c700f808a84ecd83ecb5cc6599f4de8762b402"
     },
     "brandkit": {
       "source": "./.agents/skills/brandkit",
@@ -127,7 +127,7 @@
       "source": "syeduzaif/flutter-frontend-design",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "fa818b43480823adc6313ad9e65a063220e1fe583c758f883ba98a2db947d723"
+      "computedHash": "70152002cc57b06d0ae573765436aff17c5184feaa6f09773a746bcf0d8a7504"
     },
     "flutter-in-app-purchases": {
       "source": "./.agents/skills/flutter-in-app-purchases",
@@ -239,7 +239,7 @@
       "commit": "51de15f18623676c63129a136c3fabf1e2d5a6ff",
       "sourceType": "github",
       "skillPath": "skills/flutter-unslop/SKILL.md",
-      "computedHash": "28ea91ffd0a35af3d64330bb6853f56e88f3319980ec09cfb8000a87cec8a458"
+      "computedHash": "77d992e8f4638f2b383c395e67e9eff62f4c1b013eb993cd033f08088d1e1b66"
     },
     "flutter-visual-effects": {
       "source": "./.agents/skills/flutter-visual-effects",
@@ -337,7 +337,7 @@
       "commit": "0c241129fe28a39c5b460b10025c62505faa007a",
       "sourceType": "github",
       "skillPath": "skills/unbland/SKILL.md",
-      "computedHash": "a291988dccd75edfd32a49dcecdf66ded687b67e416db7ec43117a997d85b12f"
+      "computedHash": "b4fc416ec73d88dd97f66fb8204b5d05baabc46377e1e30f68e5e007e4dcaffa"
     },
     "vlm": {
       "source": "./.agents/skills/vlm",
