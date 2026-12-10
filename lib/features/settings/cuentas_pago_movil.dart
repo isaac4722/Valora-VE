@@ -276,18 +276,39 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     ),
                     const SizedBox(height: 10),
                   ],
+                  // v45 (Goldfish): el routing ABA es OBLIGATORIO para una
+                  // transferencia de EE. UU. (missingFields del modelo) —
+                  // sin este campo el guard bloqueaba el alta para siempre.
+                  if (country == 'US') ...[
+                    VeField(
+                      label: 'Routing ABA',
+                      hint: '9 dígitos',
+                      child: VeInput(
+                        controller: routingCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 9,
+                        placeholder: '021000021',
+                        semantic: 'Routing ABA',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   VeField(
                     label: country == 'MX' ? 'CLABE' : 'Número de cuenta',
                     hint: switch (country) {
                       'MX' => '18 dígitos',
-                      'US' => 'Routing (9) + número de cuenta',
+                      'US' => 'El número de la cuenta en tu banco',
                       _ => 'Suele tener 20 dígitos',
                     },
                     child: VeInput(
                       controller: numberCtrl,
                       keyboardType: TextInputType.number,
                       maxLength: country == 'MX' ? 18 : 20,
-                      placeholder: country == 'MX' ? '18 dígitos' : '20 dígitos',
+                      placeholder: country == 'MX'
+                          ? '18 dígitos'
+                          : country == 'US'
+                          ? '1234567890'
+                          : '20 dígitos',
                       semantic: 'Número de cuenta',
                     ),
                   ),
