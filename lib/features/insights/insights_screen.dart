@@ -257,6 +257,10 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
   String? _error;
   bool _loading = true;
   int? _gapIdx; // punto tocado en la serie BCV (trackball)
+  // v45 (Goldfish): token de generación — dos cambios rápidos de rango
+  // resolvían fuera de orden y el viejo pisaba las series nuevas (misma
+  // clase que el histórico del Conversor, arreglado en v44).
+  int _loadGen = 0;
 
   // Trackball tap-friendly: divisor vertical PUNTEADO en el punto exacto +
   // burbujas de ambas series + marcador en el punto tocado (§ interactivas).
@@ -273,6 +277,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
   }
 
   Future<void> _load() async {
+    final gen = ++_loadGen;
     setState(() {
       _loading = true;
       _error = null;
@@ -281,14 +286,14 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
     try {
       final b = await veHistory(eur: false, paralelo: false, days: widget.days);
       final p = await veHistory(eur: false, paralelo: true, days: widget.days);
-      if (!mounted) return;
+      if (!mounted || gen != _loadGen) return;
       setState(() {
         _bcv = b.points;
         _parallel = p.points;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _loadGen) return;
       // Fallback honesto: snapshots locales (hasta 180 días reales).
       final store = ref.read(appStoreProvider);
       final localB = snapshotSeries(store.snapshots, 'ves-bcv', widget.days);
@@ -441,7 +446,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
               child: Text(
                 'Cuando una serie tiene menos historial, toca su chip para '
                 'verla sola: la comparación día a día exige ambas tasas.',
-                style: TextStyle(fontSize: 11.5, height: 1.35,
+                style: TextStyle(fontSize: 11, height: 1.35,
                   color: scheme.onSurfaceVariant),
               ),
             ),

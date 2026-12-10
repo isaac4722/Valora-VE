@@ -270,7 +270,14 @@ BackupResult importBackup(AppData local, String raw, {required bool merge}) {
   if (dataRaw is! Map) {
     return (ok: false, error: 'Estructura no válida', counts: null);
   }
-  final incoming = AppData.fromJson(Map<String, dynamic>.from(dataRaw));
+  // v45 (Goldfish): la construcción del AppData también bajo guard — un
+  // respaldo mal tipado moría sin mensaje (el try solo cubría el decode).
+  final AppData incoming;
+  try {
+    incoming = AppData.fromJson(Map<String, dynamic>.from(dataRaw));
+  } catch (_) {
+    return (ok: false, error: 'Estructura no válida', counts: null);
+  }
   // Guard duro del web: si no trae products[] no es un backup.
   if ((dataRaw['products'] as List?) == null) {
     return (ok: false, error: 'Estructura no válida', counts: null);

@@ -30,6 +30,11 @@ bool bOf(dynamic v, [bool fallback = false]) =>
 String sOf(dynamic v, [String fallback = '']) =>
     v is String ? v : (v == null ? fallback : '$v');
 
+/// String OPCIONAL tolerante (v45 · Goldfish): null si no es String —
+/// un `"store": 123` en un respaldo lanzaba TypeError fuera del
+/// contrato «fromJson NUNCA lanza» (los casts crudos `as String?`).
+String? sOfN(dynamic v) => v is String ? v : null;
+
 /// num opcional tolerante (null si no es número finito).
 double? numOrNull(dynamic v) {
   if (v is num) return v.isFinite ? v.toDouble() : null;
@@ -203,8 +208,8 @@ class PriceRecord {
     originalPrice: dOf(j['originalPrice']),
     currency: sOf(j['currency'], 'USD'),
     quantity: iOf(j['quantity'], 1),
-    store: j['store'] as String?,
-    notes: j['notes'] as String?,
+    store: sOfN(j['store']),
+    notes: sOfN(j['notes']),
     rate: dOf(j['rate']),
     sourceId: sOf(j['sourceId'], 'ves-bcv'),
     date: dtOf(j['date']) ?? DateTime.now(),
@@ -350,11 +355,11 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> j) => Product(
     id: sOf(j['id']),
     name: sOf(j['name']),
-    barcode: j['barcode'] as String?,
+    barcode: sOfN(j['barcode']),
     category: ProductCategoryX.from(sOf(j['category'], 'otros')),
     presentation: PresentationX.from(sOf(j['presentation'], 'unit')),
     size: dOf(j['size'], 1),
-    sizeUnit: j['sizeUnit'] as String?,
+    sizeUnit: sOfN(j['sizeUnit']),
     createdAt: dtOf(j['createdAt']) ?? DateTime.now(),
     records: () {
       final list = j['records'] is List
@@ -367,7 +372,7 @@ class Product {
       return list;
     }(),
     unavailableSince: dtOf(j['unavailableSince']),
-    targetPrice: (j['targetPrice'] as num?)?.toDouble(),
+    targetPrice: numOrNull(j['targetPrice']),
     targetCurrency: sOf(j['targetCurrency'], 'USD'),
     metSince: dtOf(j['metSince']),
   );
@@ -477,7 +482,7 @@ class Transaction {
     currency: sOf(j['currency'], 'USD'),
     amountUSD: dOf(j['amountUSD']),
     date: dtOf(j['date']) ?? DateTime.now(),
-    description: j['description'] as String?,
+    description: sOfN(j['description']),
   );
 }
 
@@ -563,17 +568,17 @@ class CartItem {
 
   factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(
     id: sOf(j['id']),
-    productId: j['productId'] as String?,
+    productId: sOfN(j['productId']),
     name: sOf(j['name']),
     quantity: iOf(j['quantity'], 1).clamp(1, 999),
     price: dOf(j['price']),
     currency: sOf(j['currency'], 'USD'),
-    barcode: j['barcode'] as String?,
+    barcode: sOfN(j['barcode']),
     checked: j['checked'] == true,
-    checkedBy: j['checkedBy'] as String?,
-    store: j['store'] as String?,
+    checkedBy: sOfN(j['checkedBy']),
+    store: sOfN(j['store']),
     size: j['size'] == null ? null : dOf(j['size']),
-    sizeUnit: j['sizeUnit'] as String?,
+    sizeUnit: sOfN(j['sizeUnit']),
   );
 }
 
@@ -642,10 +647,10 @@ class PurchaseItem {
     priceUSD: dOf(j['priceUSD']),
     originalPrice: dOf(j['originalPrice']),
     currency: sOf(j['currency'], 'USD'),
-    productId: j['productId'] as String?,
-    store: j['store'] as String?,
+    productId: sOfN(j['productId']),
+    store: sOfN(j['store']),
     size: j['size'] == null ? null : dOf(j['size']),
-    sizeUnit: j['sizeUnit'] as String?,
+    sizeUnit: sOfN(j['sizeUnit']),
   );
 }
 
@@ -750,7 +755,7 @@ class Purchase {
   factory Purchase.fromJson(Map<String, dynamic> j) => Purchase(
     id: sOf(j['id']),
     date: dtOf(j['date']) ?? DateTime.now(),
-    store: j['store'] as String?,
+    store: sOfN(j['store']),
     items: (j['items'] is List
         ? (j['items'] as List)
               .whereType<Map>()
@@ -760,12 +765,12 @@ class Purchase {
     totalUSD: dOf(j['totalUSD']),
     totalBS: dOf(j['totalBS']),
     rate: dOf(j['rate']),
-    rateSourceId: j['rateSourceId'] as String?,
-    paidTotal: (j['paidTotal'] as num?)?.toDouble(),
-    paidCurrency: j['paidCurrency'] as String?,
-    paidTotalUSD: (j['paidTotalUSD'] as num?)?.toDouble(),
-    ticketPhoto: j['ticketPhoto'] as String?,
-    notes: j['notes'] as String?,
+    rateSourceId: sOfN(j['rateSourceId']),
+    paidTotal: numOrNull(j['paidTotal']),
+    paidCurrency: sOfN(j['paidCurrency']),
+    paidTotalUSD: numOrNull(j['paidTotalUSD']),
+    ticketPhoto: sOfN(j['ticketPhoto']),
+    notes: sOfN(j['notes']),
   );
 }
 
@@ -1588,7 +1593,7 @@ class AppData {
   final List<BasketItem> basket;
   final List<String> stores;
   final Settings settings;
-  final List<CustomRate> customRates; // v23: tasas propias con nombre (máx 18)
+  final List<CustomRate> customRates; // v23: tasas propias con nombre (máx 8)
   final List<PayAccount> accounts; // v23: cuentas y Pago Móvil (máx 4)
 
   const AppData({

@@ -813,6 +813,11 @@ class AppStore extends ChangeNotifier {
         rateSourceId: patch.rateSourceId,
         paidTotal: patch.paidTotal,
         paidCurrency: patch.paidCurrency,
+        // v45 (Goldfish): el campo v44 NO puede perderse en una edición
+        // — sin esta línea, el primer patch futuro del monto pagado
+        // devolvía paidUSD al fallback de legado (el bug COD-2 v44 en
+        // nueva forma).
+        paidTotalUSD: patch.paidTotalUSD,
         ticketPhoto: patch.ticketPhoto,
         clearTicket: patch.ticketPhoto == null,
         notes: patch.notes,
