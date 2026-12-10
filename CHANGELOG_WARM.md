@@ -1,6 +1,87 @@
 # Changelog
 
 
+## v43 — Ronda diaria Goldfish EGM: respaldo de pares manuales y cuentas por país al detalle
+
+Revisión diaria con 2 Goldfish EGM de contexto fresco (código/config y
+GUI/drift) sobre el estado `24c3f79` (v42). Registro completo en
+`HALLAZGOS_v43.md`; la ronda v42 quedó documentada en `HALLAZGOS_v42.md`
+(backfill) además del CHANGELOG.
+
+- **Respaldo (P1 ×2)**: `mergeBackupData` borraba en silencio los pares
+  manuales locales y el REPLACE perdía los del respaldo — ambos caminos
+  conservan/restauran `manualPairRates` (tests).
+- **Cuentas por país (P1+P2)**: la transferencia US ya no exige cédula que
+  el alta no muestra; `accountSoftWarnings` respeta el país (CLABE MX = 18,
+  US sin check de cédula); `PayAccount.tryParse` clampea países raros a VE.
+- **Cobro compartido (P2)**: el encabezado/mensaje dice el TIPO del cobro —
+  «Transferencia» cuando la cuenta lo es, no siempre «Pago Móvil».
+- **GUI (P1 ×2 + P3)**: el swap del héroe «Cualquier par» ya no degenera el
+  par a X→X; el texto del heatmap evalúa la luminancia sobre el color
+  compuesto (AA real en claro); `VeCard` tiene UNA sola piel (la
+  interactiva también pinta superficie+hairline); aire entre el código de
+  sala y su rótulo (gate visual VLM).
+- **Motor de divisas (P3 ×2)**: `eur-manual` entra al fallback de
+  `resolveEur` (offline la matriz EUR vuelve a rondar) y la ruta EUR→X ya
+  no repite la bandera USD.
+- **Sala (P3 ×2)**: el socket UDP del invitado se cierra al dejar de
+  escanear; re-chequeo de estado antes de marcar `connecting` (doble tap).
+- **Documentación**: cabecera del pubspec y `version.dart` al día; README,
+  GUIA_DE_LA_APP (ronda v43 + `/cuentas`), MVP-CRUD §9 (fila «Más ·
+  Cuentas») y NOMENCLATURA_TASAS (tasa manual de par); `taste-llms.txt` a
+  su carpeta de skill.
+- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
+  defectos bloqueantes; hallazgos menores aplicados (aire del código).
+
+## v42 — Corrección integral de la app: 16 pedidos del dueño
+
+Ronda de corrección sobre `v1.1.0-dp4-paridad` con revisión Goldfish EGM
+de entrada (código, sala P2P, divisas, cuentas, imágenes, GUI) y gate
+visual de contraste/accesibilidad. Todos los pedidos del dueño quedaron
+atendidos; los hallazgos y su reparación se resumen abajo.
+
+- **Imágenes para compartir (1)**: el conversor elige el formato según el
+  destino — chat 1:1 (1080×1080), estado/historia 9:16 (1080×1920) e
+  Instagram feed 1:1. Nueva `StoryConversionShareCard` con la misma marca;
+  `renderOffstagePng` acepta alto lógico.
+- **Espacios y contraste (2 · 3)**: `VeBtn` encoge su etiqueta en vez de
+  partir en dos líneas; la barra de Lista ya no deja bandas muertas;
+  tokens zinc con más separación papel/tarjeta y bordes de control
+  visibles; `VeCard` siempre pinta superficie + hairline (Presupuesto y
+  héroes ya no flotan como texto).
+- **Cuentas por país (4)**: Cuentas se muda a «Más» (ruta `/cuentas`,
+  deep link viejo redirige). El alta elige país (VE · CO · MX · US): banco
+  del catálogo local, campos y validaciones propios, insignia por color de
+  marca. `PayAccount.country` viaja en el respaldo.
+- **Errores y registros (5)**: `VeLog.install()` engancha
+  `FlutterError.onError`, `PlatformDispatcher.onError` y `runZonedGuarded`
+  en el arranque; los stacks ya no se pierden y el buffer se exporta como
+  texto para un reporte.
+- **Sala en vivo (6)**: `setMode` ya no muta una sala viva; el modo viaja
+  como argumento al `join`; `welcome` entrega `roomId` (el invitado vuelve
+  a tener QR), el QR lleva `IP:puerto` del anfitrión WiFi, `leave()` cierra
+  el saludo pendiente, `startScan` captura errores de plugin y el host
+  ignora `room_error` de peers. El lobby pone el modo ANTES de crear/unirse
+  y las hojas reservan el teclado.
+- **Historial (7)**: botones de exportación con etiqueta en una línea.
+- **Calendario y gráfica (8)**: cada día del heatmap lleva su número con
+  tinta según luminancia; la gráfica se pinta si CUALQUIERA de las dos
+  series tiene datos y la brecha tolera ±1 día (BCV no publica fines de
+  semana).
+- **Presupuesto (9)**: misma maquetación de tarjeta que agregar producto.
+- **Lista (10)**: el selector de moneda de cálculo sube junto al total.
+- **Cashea (11)**: chips compactos sin renglones vacíos y tiles de 100 px
+  con cifra de 15.
+- **Todas las conversiones (12)**: la matriz completa resuelve por arista
+  directa, cruce por USD o tasa manual de PAR («1 COP = X VES»); EUR tiene
+  arista manual propia y la manual USDT ya no rompe `unitsPerUSD`.
+- **Ver Tasas (13)**: héroe «Cualquier par» con dos divisas, tasa efectiva,
+  origen (directa/cruzada/manual) y editor simple de par; lista de tasas
+  propias de par.
+- **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
+- **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
+  principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.
+
 ## v41 — Ronda Goldfish EGM: la sala blindada y el gate visual con oscuro
 
 Revisión de 5 Goldfish EGM con contextos frescos (49 hallazgos: código ·
@@ -329,67 +410,3 @@ Registro detallado en `HALLAZGOS_v33.md`.
 - **LICENSE**: «PROHIBICIONES EXPRESAS» (decía «EXPRESSAS», portugués) y
   concordancia «incluidos».
 - Versión 1.18.0-beta+56 · visible 33.
-
-## v32 — GUI del dueño: soltar las esquinas
-
-Ciclo de GUI sobre el gate visual web 390×844 (orden del dueño: franja
-vacía, títulos solos, Cachea bien ubicada, sin lupa en Inicio, iconos
-grandes y centrados, Sala de nuevo, Ajustes refactor). Registro detallado
-en `HALLAZGOS_v32.md`.
-
-- **Barra pegadiza SIN franja vacía** (G-1): `VeStickyBar` abraza a la
-  barra de tabs — ~20 px de papel muerto eliminados en Lista/Productos/
-  Historial.
-- **Texto jamás microscópico** (G-2): `VeRow.sub` se envuelve en varias
-  líneas a 13.5 px reales (adiós FittedBox que encogía los modos de Sala).
-- **Títulos SOLOS** (G-3): Lista y Ajustes sin botones al lado del título;
-  Historial vive en su fila de entrada gemela de Sala en vivo.
-- **Modo Cachea BIEN UBICADO** (G-4): fila delineada a todo lo ancho bajo
-  el total — icono, título, explicación, chevron; ya no una píldora suelta.
-- **Header de Inicio SIN lupa** (G-5): avisos · tema · ajustes a 40/18,
-  centrados contra el saludo.
-- **Iconos que se ven** (G-6): `VeIconBtn` 36/17 por defecto; Escáner
-  (40/18), Atrás de PushScreen (40/20), Tasas (40/18), orden de divisas,
-  acciones de cuenta.
-- **Sala separada y centrada** (G-7): código de invitación centrado (mismo
-  eje que el QR) y puertas «Unirme/Escanear» gemelas.
-- **Ajustes refactor completo** (G-8): un encabezado solo por sección con
-  hint, filas planas del kit, switches Material → VeToggle, sliders con
-  rótulo completo, zona de peligro sin caja, «Acerca de» en VeGroup.
-  Lógica H-43 intacta.
-- Verificación: analyze 0 · **380/380 tests** · gate visual verde.
-
-## v31 — Revisión integral + exportación PDF/imágenes profesional + solo APKs
-
-Ciclo de revisión ordenado por el dueño («verifica todo desde la Fase 0,
-corrige, mejora PDF/imágenes, builds solo APK, documenta»). Registro
-detallado en `HALLAZGOS_v31.md`. Incluye la **recuperación de v29/v30**,
-cuyo código se perdió con el sandbox y nunca llegó al remoto.
-
-- **v29/v30 RECUPERADOS**: la punta de la rama estaba en v28; las Partes
-  3, 4 y 5 se reimplementaron desde su especificación con la suite como
-  gate (332 → 380 tests verdes). Detalle por hallazgo en
-  `HALLAZGOS_v31.md` (los `HALLAZGOS_v29/v30` originales se perdieron con
-  el sandbox; su especificación quedó reconstruida ahí).
-- **Exportación PDF/imágenes reconstruida** (`constancia_pdf.dart` +
-  `VePdfFonts` + `pdfFormat`): fuentes de marca Inter/SpaceGrotesk
-  embebidas (degradación honesta a Helvetica), encabezado de marca y pie
-  con «Página n» en TODAS las hojas, márgenes uniformes 44 pt, tabla con
-  cabecera repetida al saltar de página, y manejo de errores en tres
-  capas (generación / share / imprimir) con mensajes en cristiano.
-- **FIX CRÍTICO**: el PDF de la constancia estaba ROTO en producción —
-  `Row(crossAxisAlignment: stretch)` dentro de `MultiPage` mide altura
-  infinita y mataba `doc.save()`. Regresión cubierta por test.
-- **Convención única de rasterizado**: todo PNG compartible se compone a
-  360 px lógicos (tipografía real de la app) y se rasteriza ×3 → 1080 px.
-  Tarjetas de marca recompuestas (antes: 1080 lógicos con texto diminuto);
-  constancia a 4:5 EXACTO 1080×1350 con lienzo fijo; dimensiones medidas
-  del IHDR del PNG real en tests.
-- **UNA tubería de render** (`renderSharePng` → `renderOffstagePng`):
-  boundary a prueba de keys compuestas, espera de frames acotada y
-  overlay siempre retirado. `sharePdf` con MIME de documento.
-- **Builds SOLO APK**: job AAB retirado del CI — 1 universal +
-  arm64-v8a/armeabi-v7a/x86_64; paquete, LEEME, checksums y Release sin
-  ningún binario no instalable.
-- Tareas programadas revisadas (sin cambios necesarios para ValoraVE);
-  versión 1.18.0-beta+54 · visible 31.

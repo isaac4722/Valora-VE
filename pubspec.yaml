@@ -2,15 +2,14 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+68 · v44.1 — motor de imágenes por destino (chat 1:1,
-# historia 9:16, feed 4:5, publicación 16:9), bancos CO/MX/US con logos
-# reales + routing ABA en US, Cashea con niveles reales (60/50/40% · 3-12
-# cuotas), Ver Tasas sin barras (línea), selector BCV/Paralelo en Análisis
-# cuando el historial no coincide, paleta blanco + azul gris (fondo claro
-# #F7F9FC, tinta #111827, primario #1F4E79), cuentas agrupadas por país con
-# compartir QR, y la ronda v44 del remoto (Bs suma como Bs, paidUSD
-# normalizado, presupuesto en USD real, carrera del histórico cerrada).
-version: 1.18.0-beta+68
+# 1.18.0-beta+69 · v45 — Goldfish diario: Routing ABA escrible en el alta
+# US (el guard ya no bloquea el alta), motor de imágenes que HONRA el
+# formato (cuenta, cobro y conversor en 1:1 · 9:16 · 4:5 · 16:9), «Ayer»
+# honesto de nuevo en Ver Tasas (regresión v44.1 cerrada), AA de verdad
+# (placeholders, heatmap, banner, chips selected), paleta v44.1 migrada
+# al nativo (splash · widgets · web) y robustez (paidTotalUSD en
+# updatePurchase, carrera de Análisis, fromJson tolerante).
+version: 1.18.0-beta+69
 
 environment:
   sdk: ^3.9.2
