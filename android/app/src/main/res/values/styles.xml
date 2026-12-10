@@ -12,11 +12,12 @@
          running.
 
          v26 (orden del dueño): el fondo de la ventana ES el papel de la app
-         (#FAFAFA = bgLight exacto). Antes heredaba ?android:colorBackground
+         (#F7F9FC = bgLight exacto; v45 sincroniza la paleta blanco+
+         azul-gris de v44.1). Antes heredaba ?android:colorBackground
          (blanco puro): al abrir el teclado y re-tamañarse la vista, la franja
          expuesta entre el contenido y el teclado se pintaba blanca — el
          «área blanca sobre el teclado» reportado por el dueño. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">#FAFAFA</item>
+        <item name="android:windowBackground">#F7F9FC</item>
     </style>
 </resources>

@@ -14,10 +14,10 @@
   <meta name="description" content="ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV y paralelo, conversor, lista en vivo, libro de precios y salas. Offline-first.">
 
   <!-- Color de la UI del navegador (claro/oscuro, como la app). v41
-       (CONF-2): papel EXACTO del tema — #FAFAFA (bgLight) y #08080A
-       (bgDark), sin la paleta vieja del prototipo. -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08080A">
+       (CONF-2): papel EXACTO del tema; v45 sincroniza la paleta blanco+
+       azul-gris de v44.1 — #F7F9FC (bgLight) y #0B0F17 (bgDark). -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F9FC">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0F17">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -44,8 +44,8 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      background: #FAFAFA;
-      color: #1A1D21;
+      background: #F7F9FC;
+      color: #111827;
       font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
       z-index: 9999;
       transition: opacity .28s ease;
@@ -55,15 +55,16 @@
       font-weight: 700;
       letter-spacing: -.02em;
     }
-    #splash .marca b { color: #22354E; font-weight: 700; }
+    #splash .marca b { color: #1F4E79; font-weight: 700; }
     #splash .nota {
       font-size: 12.5px;
-      color: #5F6672;
+      color: #5C6B80;
     }
     @media (prefers-color-scheme: dark) {
-      #splash { background: #08080A; color: #ECEEF1; }
-      #splash .marca b { color: #8FA7C4; }
-      #splash .nota { color: #9AA1AB; }
+      /* v45: paleta blanco+azul-gris v44.1 (bgDark/fgDark/primary/mutedFg). */
+      #splash { background: #0B0F17; color: #E8EEF6; }
+      #splash .marca b { color: #1F4E79; }
+      #splash .nota { color: #94A3B8; }
     }
     #splash.fuera { opacity: 0; pointer-events: none; }
   </style>

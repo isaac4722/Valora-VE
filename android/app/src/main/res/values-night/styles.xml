@@ -12,10 +12,11 @@
          running.
 
          v26 (orden del dueño): el fondo de la ventana ES el grafito de la
-         app (#08080A = bgDark exacto), no un negro genérico. Con la app en
+         app (#0B0F17 = bgDark exacto; v45 sincroniza la paleta v44.1),
+         no un negro genérico. Con la app en
          oscuro, la franja que expone el teclado al abrirse pinta la MISMA
          noche — nada de áreas blancas interrumpiendo. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">#08080A</item>
+        <item name="android:windowBackground">#0B0F17</item>
     </style>
 </resources>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Splash de marca ValoraVE (API 21+): fondo claro del tema             -->
-<!-- (#FAFAFA = bgLight de theme.dart, v41/CONF-2: la paleta vieja        -->
-<!-- #F7F8F9 saltaba al primer frame) + logo centrado desde drawable-nodpi.-->
+<!-- (#F7F9FC = bgLight exacto; v45 sincroniza la paleta blanco+azul-gris -->
+<!-- de v44.1) + logo centrado desde drawable-nodpi.                       -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#FAFAFA" />
+        <color android:color="#F7F9FC" />
     </item>
 
     <item

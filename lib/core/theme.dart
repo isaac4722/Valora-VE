@@ -40,7 +40,7 @@ abstract final class VeType {
 class VeColors {
   const VeColors._();
 
-  // ── Claro (zinc · `:root` del prototipo · v42 contraste) ──
+  // ── Claro (blanco + azul-gris · paleta v44.1 del dueño) ──
   static const Color bgLight = Color(0xFFF7F9FC); // --bg
   static const Color cardLight = Color(0xFFFFFFFF); // --surface
   static const Color fgLight = Color(0xFF111827); // --fg
@@ -51,7 +51,7 @@ class VeColors {
   static const Color borderLight = Color(0xFFD5DEE9); // --line
   static const Color destructiveLight = Color(0xFFB42318); // --neg
 
-  // ── Oscuro (grafito zinc · `.dark` del prototipo · v42 contraste) ──
+  // ── Oscuro (grafito azulado · paleta v44.1 del dueño) ──
   static const Color bgDark = Color(0xFF0B0F17); // --bg
   static const Color cardDark = Color(0xFF111827); // --surface
   static const Color fgDark = Color(0xFFE8EEF6); // --fg
@@ -451,7 +451,10 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: effPrimary, width: 2),
         ),
         hintStyle: TextStyle(
-          color: mutedFg.withValues(alpha: 0.75),
+          // v45 (Goldfish): al 75 % el placeholder caía a 3.23:1 en claro
+          // (AA 4.5) en los TextField crudos sin hintStyle propio — misma
+          // cifra plena que fijó VIS-9 (v40) para VeInput.
+          color: mutedFg,
           fontSize: 13.5,
         ),
       ),

@@ -9,7 +9,7 @@
 ///   widget nativo (título · cifra héroe · secundario · hora) y las tasas
 ///   vivas del tablero — lo que ves es lo que queda en el launcher.
 ///   Diseño adaptado de las tarjetas de referencia del dueño (fondo
-///   #121417, borde #3A4048, esquinas 18).
+///   #111827, borde #2A3850, esquinas 18).
 /// · AÑADIR en un toque: Android 8+ pide el pin al launcher
 ///   (requestPinAppWidget por el canal «valorave/widgets»); si el
 ///   launcher no lo soporta, sale la guía manual de 3 pasos.
@@ -303,9 +303,9 @@ class _AppWidgetPreview extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF121417),
+        color: const Color(0xFF111827), // cardDark
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF3A4048)),
+        border: Border.all(color: const Color(0xFF2A3850)), // borderDark
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +317,7 @@ class _AppWidgetPreview extends ConsumerWidget {
                   badge,
                   maxLines: 1,
                   style: const TextStyle(
-                    color: Color(0xFF8FA7C4),
+                    color: Color(0xFF94A3B8), // mutedFgDark
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     // ≈ letterSpacing 0.1 del layout nativo.
@@ -327,7 +327,7 @@ class _AppWidgetPreview extends ConsumerWidget {
               ),
               Text(
                 hora,
-                style: const TextStyle(color: Color(0xFF8A909B), fontSize: 11),
+                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
               ),
             ],
           ),
@@ -336,7 +336,7 @@ class _AppWidgetPreview extends ConsumerWidget {
             hero,
             maxLines: 1,
             style: const TextStyle(
-              color: Color(0xFFECEEF1),
+              color: Color(0xFFE8EEF6), // fgDark
               fontSize: 30,
               fontWeight: FontWeight.w700,
               height: 1.1,
@@ -346,7 +346,7 @@ class _AppWidgetPreview extends ConsumerWidget {
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
             secondary,
             maxLines: 1,
-            style: const TextStyle(color: Color(0xFF9AA1AB), fontSize: 11),
+            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
           )),
         ],
       ),
