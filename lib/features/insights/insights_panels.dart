@@ -878,9 +878,14 @@ class HeatmapCalendar extends ConsumerWidget {
             height: 1,
             fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
+            // v45 (Goldfish): el 0.72 SOLO para «sin datos» (sobre
+            // outlineVariant pasa AA); en celda CON dato el tenue caía a
+            // 3.79-4.20:1 en claro a 11 px — tinta plena (≥9.5:1).
             color: darkFill
                 ? Colors.white
-                : scheme.onSurface.withValues(alpha: 0.72),
+                : pct == null
+                ? scheme.onSurface.withValues(alpha: 0.72)
+                : scheme.onSurface,
           ),
         ),
       ),

@@ -150,7 +150,7 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
           const SizedBox(height: 6),
           Text(
             'Inicial: $_initialPct % · Cuotas: $_quotas (quincenales, sin interés)',
-            style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 6),
           Wrap(

@@ -412,9 +412,10 @@ class _CustomRates extends ConsumerWidget {
     final ok = await showVeSheet<bool>(
       context: context,
       title: 'Nueva tasa tuya',
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: Column(
+      // v45 (Goldfish): el Padding de IME interno sobraba — el chrome de
+      // showVeSheet YA reserva el teclado (v42); era la misma franja
+      // muerta que B-9 quitó en rates y cuentas (tercer sitio).
+      builder: (ctx) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -446,7 +447,6 @@ class _CustomRates extends ConsumerWidget {
             ),
           ],
         ),
-      ),
       footer: Builder(
         builder: (sheetCtx) => Row(
           children: [

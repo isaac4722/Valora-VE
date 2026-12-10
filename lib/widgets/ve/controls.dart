@@ -464,6 +464,7 @@ class VeChip extends StatelessWidget {
     required this.child,
     this.onTap,
     this.active = false,
+    this.selected,
     this.dashed = false,
     this.expands = false,
     this.icon,
@@ -474,6 +475,13 @@ class VeChip extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final bool active;
+
+  /// Estado de SELECCIÓN anunciado a TalkBack (v45 Goldfish): cuando el
+  /// chip es un selector real (BCV/Paralelo, niveles Cashea), el visual
+  /// depende de [active] pero la semántica debe decir «selected».
+  /// Null = hereda [active] (beneficio para todos los chips activos:
+  /// TalkBack ahora siempre sabe si el chip está seleccionado).
+  final bool? selected;
   final bool dashed;
 
   /// Ocupa todo el ancho disponible (fila de chips al mismo ancho — REQ 6
@@ -546,6 +554,9 @@ class VeChip extends StatelessWidget {
     final double hit = hitBox;
     return Semantics(
       button: onTap != null,
+      // v45 Goldfish: «selected» explícito en los chips-selección (el
+      // estándar del kit ya lo declara: VeSegmented hace lo propio).
+      selected: selected ?? active,
       child: SizedBox(
         width: expands ? double.infinity : null,
         height: hit,

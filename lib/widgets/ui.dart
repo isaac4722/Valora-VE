@@ -1972,9 +1972,9 @@ class RateHealthBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       // v25 «HOJA»: banner tonal PLANO — fill suave, sin borde.
       decoration: BoxDecoration(
-        color: netDown
-            ? sem.manual.withValues(alpha: 0.09)
-            : sem.warn.withValues(alpha: 0.09),
+        // v45 (Goldfish): tokens §8 con su fondo tenue de fábrica — el
+        // blend warn al 9 % dejaba el texto claro a 4.46:1 (AA 4.5).
+        color: netDown ? sem.infoBg : sem.warnBg,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
