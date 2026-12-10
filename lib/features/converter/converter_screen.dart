@@ -44,24 +44,6 @@ import 'package:valorave/core/ve_theme.dart';
 
 part 'converter_history.dart';
 
-/// Formatos de imagen del conversor (v42): cada destino tiene su proporción.
-enum _ShareFormat {
-  chat('Chat · 1:1 (1080×1080)'),
-  story('Estado / historia · 9:16 (1080×1920)'),
-  feed('Instagram feed · 4:5 (1080×1350)'),
-  post('Publicación · 16:9 (1600×900)');
-
-  const _ShareFormat(this.label);
-  final String label;
-
-  IconData get icon => switch (this) {
-    _ShareFormat.chat => LucideIcons.messageCircle,
-    _ShareFormat.story => LucideIcons.circleDashed,
-    _ShareFormat.feed => LucideIcons.camera,
-    _ShareFormat.post => LucideIcons.megaphone,
-  };
-}
-
 class ConverterScreen extends ConsumerStatefulWidget {
   const ConverterScreen({super.key});
 
@@ -378,7 +360,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     _ => DateTime.now(),
   };
 
-  Future<Uint8List?> _renderCard({_ShareFormat format = _ShareFormat.chat}) async {
+  Future<Uint8List?> _renderCard({ShareFormat format = ShareFormat.chat}) async {
     final store = ref.read(appStoreProvider);
     final ctx = _context(store);
     final from = CurrencyX.from(store.data.converter.from);
@@ -395,19 +377,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final rateLine =
         '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code}';
     // v36: sin etiqueta secundaria — la tarjeta dice solo el nombre.
-    if (format == _ShareFormat.story) {
-      return renderConversionStoryPng(
-        context,
-        from: from,
-        to: to,
-        inputAmount: amount,
-        resultAmount: result,
-        rateLine: rateLine,
-        sourceLabel: label,
-        date: _fechaActiva(),
-      );
-    }
-    return renderConversionSharePng(
+    // v45 (Goldfish): UNA sola vía — el motor elige maqueta y papel por
+    // el formato (antes feed/post caían al cuadrado en silencio).
+    return renderConversionPng(
       context,
       from: from,
       to: to,
@@ -416,6 +388,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       rateLine: rateLine,
       sourceLabel: label,
       date: _fechaActiva(),
+      format: format,
     );
   }
 
@@ -425,14 +398,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // cuadrado y feed de Instagram pide 4:5. Se pregunta una sola vez.
     final formato = await showShareFormatSheet(context);
     if (formato == null || !mounted) return;
-    final png = await _renderCard(
-      format: switch (formato) {
-        ShareFormat.chat => _ShareFormat.chat,
-        ShareFormat.story => _ShareFormat.story,
-        ShareFormat.feed => _ShareFormat.feed,
-        ShareFormat.post => _ShareFormat.post,
-      },
-    );
+    final png = await _renderCard(format: formato);
     if (!mounted) return;
     if (png == null) {
       showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);

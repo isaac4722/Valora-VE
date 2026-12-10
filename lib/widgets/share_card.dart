@@ -200,7 +200,7 @@ class AccountShareCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(account.countryLabel.toUpperCase(),
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
                   color: _muted, letterSpacing: 1.1)),
             ]),
             const SizedBox(height: 12),
@@ -222,7 +222,7 @@ class AccountShareCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(account.kind.label.toUpperCase(),
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                         color: _muted, letterSpacing: 1.1)),
                   ],
                 ),
@@ -243,7 +243,7 @@ class AccountShareCard extends StatelessWidget {
                       fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
                       child: Text(value, textAlign: TextAlign.right,
                         style: const TextStyle(fontFamily: 'SpaceGrotesk',
-                          fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+                          fontSize: 13.5, fontWeight: FontWeight.w700, color: _ink)),
                     ),
                   ),
                 ]),
@@ -269,12 +269,23 @@ class AccountShareCard extends StatelessWidget {
             if (showQr && !compact) const SizedBox(height: 6),
             Container(height: 0.5, color: _line),
             const SizedBox(height: 8),
-            const Row(children: [
-              Icon(Icons.bolt_rounded, size: 11, color: _accent),
-              SizedBox(width: 5),
-              Expanded(child: Text('Escanea el QR para copiar los datos',
-                style: TextStyle(fontSize: 11, color: _muted))),
-              Text('ValoraVE', style: TextStyle(fontFamily: 'SpaceGrotesk',
+            // v45 (Goldfish): el pie solo promete el QR cuando hay QR —
+            // en chat (compacto) y post el PNG salía sin QR pero decía
+            // «Escanea el QR», una promesa falsa en la imagen.
+            Row(children: [
+              if (showQr && !compact) ...[
+                const Icon(Icons.bolt_rounded, size: 11, color: _accent),
+                const SizedBox(width: 5),
+              ],
+              Expanded(
+                child: Text(
+                  showQr && !compact
+                      ? 'Escanea el QR para copiar los datos'
+                      : 'Comparte tus datos de cobro',
+                  style: const TextStyle(fontSize: 11, color: _muted),
+                ),
+              ),
+              const Text('ValoraVE', style: TextStyle(fontFamily: 'SpaceGrotesk',
                 fontSize: 11, fontWeight: FontWeight.w700, color: _muted)),
             ]),
           ],
@@ -297,6 +308,7 @@ class ConversionShareCard extends StatelessWidget {
     required this.rateLine,
     required this.sourceLabel,
     required this.date,
+    this.width = 360,
     this.height = 360,
   });
 
@@ -313,11 +325,13 @@ class ConversionShareCard extends StatelessWidget {
 
   final DateTime date;
 
-  /// Alto lógico: 360 chat · 450 feed (v44).
-  final double height;
+  /// Papel lógico (convención v31: 360 → 1080 px finales). v45: el alto
+  /// y el ancho VENEN del spec del formato — antes el parámetro era
+  /// muerto y feed/post salían siempre 1:1.
+  final double width;
 
-  /// Lado lógico de la tarjeta (convención v31: 360 → 1080 px finales).
-  static const double _size = 360;
+  /// Alto lógico: 360 chat · 450 feed · 360 post (v44/v45).
+  final double height;
 
   String _fecha() {
     const meses = [
@@ -340,8 +354,8 @@ class ConversionShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: _size,
-      height: _size,
+      width: width,
+      height: height,
       color: _bg,
       // Marco fino interior: tratamiento de borde firma (ReadWindow).
       padding: const EdgeInsets.all(8),
@@ -691,6 +705,8 @@ class PagoMovilShareCard extends StatelessWidget {
     required this.montoBs,
     required this.account,
     this.para,
+    this.width = 360,
+    this.height = 360,
   });
 
   /// Cifra a cobrar en bolívares.
@@ -702,8 +718,11 @@ class PagoMovilShareCard extends StatelessWidget {
   /// Cobro planificado (v29 · H-22 «Mañana»): la fecha del día siguiente.
   final DateTime? para;
 
-  /// Lado lógico de la tarjeta (convención v31: 360 → 1080 px finales).
-  static const double _size = 360;
+  /// Papel lógico (convención v31: 360 → 1080 px finales). v45: del spec
+  /// del formato — antes el parámetro era muerto y el Pago Móvil salía
+  /// siempre 1:1 aunque el dueño eligiera Historia 9:16.
+  final double width;
+  final double height;
 
   String _fecha() {
     const meses = [
@@ -740,8 +759,8 @@ class PagoMovilShareCard extends StatelessWidget {
     ];
 
     return Container(
-      width: _size,
-      height: _size,
+      width: width,
+      height: height,
       color: _bg,
       // Marco fino interior: tratamiento de borde firma (ReadWindow).
       padding: const EdgeInsets.all(8),
@@ -989,7 +1008,11 @@ Future<Uint8List?> renderAccountPng(
 }
 
 
-/// Motor unificado: elige la maqueta por formato (v44).
+/// Motor unificado: elige la maqueta y el papel por formato (v44 · v45).
+/// v45 (Goldfish): antes el parámetro [format] se descartaba y los 4
+/// formatos salían 1:1 en silencio; ahora Historia usa su maqueta 9:16
+/// propia (v42) y los demás re-maquetan la tarjeta al spec del formato
+/// (chat 1:1 · feed 4:5 · post 16:9) con su targetWidth real.
 Future<Uint8List?> renderConversionPng(
   BuildContext context, {
   required Currency from,
@@ -1001,14 +1024,39 @@ Future<Uint8List?> renderConversionPng(
   required DateTime date,
   ShareFormat format = ShareFormat.chat,
 }) {
-  return renderConversionSharePng(
+  final spec = shareFormatSpec(format);
+  return renderSharePng(
     context,
-    from: from, to: to, inputAmount: inputAmount, resultAmount: resultAmount,
-    rateLine: rateLine, sourceLabel: sourceLabel, date: date,
+    (_) => switch (format) {
+      ShareFormat.story => StoryConversionShareCard(
+        from: from,
+        to: to,
+        inputAmount: inputAmount,
+        resultAmount: resultAmount,
+        rateLine: rateLine,
+        sourceLabel: sourceLabel,
+        date: date,
+      ),
+      _ => ConversionShareCard(
+        from: from,
+        to: to,
+        inputAmount: inputAmount,
+        resultAmount: resultAmount,
+        rateLine: rateLine,
+        sourceLabel: sourceLabel,
+        date: date,
+        width: spec.width,
+        height: spec.height,
+      ),
+    },
+    width: spec.width,
+    height: spec.height,
+    targetWidth: spec.targetWidth,
   );
 }
 
-/// Rasteriza la tarjeta de Pago Móvil en el formato pedido (v44).
+/// Rasteriza la tarjeta de Pago Móvil en el formato pedido (v44 · v45):
+/// el papel y el targetWidth vienen del spec — antes salía siempre 1:1.
 Future<Uint8List?> renderPagoMovilPng(
   BuildContext context, {
   required double montoBs,
@@ -1016,7 +1064,18 @@ Future<Uint8List?> renderPagoMovilPng(
   DateTime? para,
   ShareFormat format = ShareFormat.chat,
 }) {
-  return renderPagoMovilSharePng(
-    context, montoBs: montoBs, account: account, para: para,
+  final spec = shareFormatSpec(format);
+  return renderSharePng(
+    context,
+    (_) => PagoMovilShareCard(
+      montoBs: montoBs,
+      account: account,
+      para: para,
+      width: spec.width,
+      height: spec.height,
+    ),
+    width: spec.width,
+    height: spec.height,
+    targetWidth: spec.targetWidth,
   );
 }

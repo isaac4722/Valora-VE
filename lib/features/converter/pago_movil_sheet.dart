@@ -305,7 +305,7 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
       return;
     }
     try {
-      await sharePng(png, 'pago-movil-valorave.png');
+      await sharePng(png, 'pago-movil-valorave-${format.name}.png');
     } catch (_) {
       // El share nativo falla (escritorio/pruebas): el cobro no se pierde —
       // el mensaje queda en el portapapeles como plan B honesto.
