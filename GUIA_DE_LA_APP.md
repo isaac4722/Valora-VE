@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.18.0-beta (ronda v43)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.18.0-beta (ronda v45)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -45,8 +45,8 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 
 | Tipo | Campos | Nota |
 | --- | --- | --- |
-| Pago Móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen 1080×1080, Copiar = texto |
-| Transferencia | banco · tipo (corriente/ahorro) · número (20) · cédula | sin teléfono — el tipo decide qué existe |
+| Pago Móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen en 4 formatos, Copiar = texto |
+| Transferencia | banco · tipo · número · cédula — en US: **routing ABA (9)** + número, sin cédula; en MX: CLABE 18 + RFC | sin teléfono — el tipo decide qué existe |
 | Zelle | titular · correo o teléfono US | validación suave de correo/teléfono |
 
 `PayAccount.dataLines` es la única fuente para fila, copiado, mensaje y
@@ -56,6 +56,10 @@ tarjeta; la migración de respaldos viejos no pierde datos.
 
 - Composición a **360 px lógicos** con la tipografía real (11 · 13.5 · 17 ·
   30) y rasterizado ×3 → 1080 px (constancia 4:5 exacto 1080×1350).
+- Compartir como imagen en **4 formatos** (v44.1): chat 1:1 (1080×1080),
+  historia 9:16 (1080×1920), feed 4:5 (1080×1350), publicación 16:9
+  (1600×900) — el Conversor, el cobro de Pago Móvil y la tarjeta
+  CUENTA+DATOS con QR honran el formato elegido.
 - PDF de constancia: fuentes de marca embebidas (Inter + Space Grotesk con
   degradación honesta), márgenes 44 pt, encabezado y pie en todas las hojas
   («Página n»), cabecera de tabla repetida.
@@ -87,7 +91,7 @@ cuentas.
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (solo infos de deprecación del SDK local).
-- Suite completa verde (401 tests en v40).
+- Suite completa verde (422 tests desde v45).
 - Gate visual web 390×844 (servir `build/web` y capturar pantallas).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
   Actions; ambos verdes antes de cerrar la ronda.

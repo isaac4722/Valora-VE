@@ -1,4 +1,45 @@
-## 1.18.0-beta+68 · visible 45 — Motor de imágenes + bancos + paleta (v44.1)
+# Changelog
+
+## v45 — Ronda diaria Goldfish EGM: el Routing ABA se puede escribir y el formato de imagen se honra de verdad
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `b73bae9`
+(v44.1). Registro completo en `HALLAZGOS_v45.md`.
+
+- **Alta US usable (P1)**: el Routing ABA era obligatorio para una
+  transferencia de EE. UU. pero la hoja de alta no mostraba el campo —
+  el guard bloqueaba el alta para siempre. Campo nuevo en la hoja
+  (tests: guarda y el guard sigue bloqueando sin routing).
+- **Motor de imágenes real (P2)**: los 4 formatos ahora producen su
+  papel — chat 1:1 · historia 9:16 · feed 4:5 · publicación 16:9 — en
+  el Conversor, el cobro de Pago Móvil y la tarjeta CUENTA+DATOS; antes
+  el parámetro se descartaba y todo salía 1:1 en silencio. El pie de la
+  tarjeta de cuenta ya no promete un QR que no lleva.
+- **Regresión cerrada (P2)**: v44.1 pisó el fix v44 al re-maquetar Ver
+  Tasas a línea — «Ayer» volvió a mentir con huecos de fin de semana;
+  restaurado el día real por `dayKey` y la línea lleva `Semantics` para
+  TalkBack.
+- **AA (P2 ×4)**: placeholders al contraste real (3.23:1 → 5.43:1),
+  heatmap con tinta plena en celdas con dato, banner de salud con sus
+  tokens §8 (4.46:1 → 4.51:1) y chips-selección anunciando «selected»
+  (BCV/Paralelo, niveles Cashea).
+- **Paleta al nativo (P2)**: splash, NormalTheme y widget_colors
+  migrados a la paleta blanco+azul-gris de v44.1 (la franja del
+  teclado vuelve a ser el papel) + preview del launcher espejo.
+- **Robustez (P3 ×3)**: `updatePurchase` conserva `paidTotalUSD`; la
+  carga de Análisis lleva token de generación; `AppData.fromJson` es
+  tolerante de verdad (18 casts crudos fuera) y `importBackup` falla
+  con mensaje en vez de morir.
+- **Drift (P3 ×8)**: goldens del gate regenerados en la paleta nueva y
+  auditados con VLM (12/12 sin slop nuevo); MVP-CRUD §3/§8/§9/§13,
+  GUIA y README al día; cabecera de `banks_ve` honesta con sus logos;
+  4 hashes del skills-lock recomputados; CHANGELOG con su H1 arriba;
+  cierre administrativo del turno v44.1.
+- **Versionado**: 1.18.0-beta+69 · visible 46 (= build − 23).
+
+---
+
+## v44.1 — Motor de imágenes por destino, bancos con logos y paleta blanco + azul gris (orden del dueño)
 
 ### Motor de imágenes por destino
 - **Chat 1:1** (1080×1080): WhatsApp, Telegram, cualquier chat.
@@ -36,8 +77,6 @@
 - `primaryForeground` claro = blanco (el botón primario es azul, no tinta).
 
 ---
-# Changelog
-
 ## v44 — Ronda diaria Goldfish EGM: el pago en Bs ya suma como Bs, no como dólares
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -81,84 +120,3 @@ completa con el backfill `HALLAZGOS_v39.md`.
   y cazó dos bloqueantes introducidos por la propia ronda (el ciclo de
   auto-refresco moría tras el primer fetch; los chips de país se
   expandían a toda la línea) — corregidos antes del push.
-
-## v43 — Ronda diaria Goldfish EGM: respaldo de pares manuales y cuentas por país al detalle
-
-Revisión diaria con 2 Goldfish EGM de contexto fresco (código/config y
-GUI/drift) sobre el estado `24c3f79` (v42). Registro completo en
-`HALLAZGOS_v43.md`; la ronda v42 quedó documentada en `HALLAZGOS_v42.md`
-(backfill) además del CHANGELOG.
-
-- **Respaldo (P1 ×2)**: `mergeBackupData` borraba en silencio los pares
-  manuales locales y el REPLACE perdía los del respaldo — ambos caminos
-  conservan/restauran `manualPairRates` (tests).
-- **Cuentas por país (P1+P2)**: la transferencia US ya no exige cédula que
-  el alta no muestra; `accountSoftWarnings` respeta el país (CLABE MX = 18,
-  US sin check de cédula); `PayAccount.tryParse` clampea países raros a VE.
-- **Cobro compartido (P2)**: el encabezado/mensaje dice el TIPO del cobro —
-  «Transferencia» cuando la cuenta lo es, no siempre «Pago Móvil».
-- **GUI (P1 ×2 + P3)**: el swap del héroe «Cualquier par» ya no degenera el
-  par a X→X; el texto del heatmap evalúa la luminancia sobre el color
-  compuesto (AA real en claro); `VeCard` tiene UNA sola piel (la
-  interactiva también pinta superficie+hairline); aire entre el código de
-  sala y su rótulo (gate visual VLM).
-- **Motor de divisas (P3 ×2)**: `eur-manual` entra al fallback de
-  `resolveEur` (offline la matriz EUR vuelve a rondar) y la ruta EUR→X ya
-  no repite la bandera USD.
-- **Sala (P3 ×2)**: el socket UDP del invitado se cierra al dejar de
-  escanear; re-chequeo de estado antes de marcar `connecting` (doble tap).
-- **Documentación**: cabecera del pubspec y `version.dart` al día; README,
-  GUIA_DE_LA_APP (ronda v43 + `/cuentas`), MVP-CRUD §9 (fila «Más ·
-  Cuentas») y NOMENCLATURA_TASAS (tasa manual de par); `taste-llms.txt` a
-  su carpeta de skill.
-- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
-  defectos bloqueantes; hallazgos menores aplicados (aire del código).
-
-## v42 — Corrección integral de la app: 16 pedidos del dueño
-
-Ronda de corrección sobre `v1.1.0-dp4-paridad` con revisión Goldfish EGM
-de entrada (código, sala P2P, divisas, cuentas, imágenes, GUI) y gate
-visual de contraste/accesibilidad. Todos los pedidos del dueño quedaron
-atendidos; los hallazgos y su reparación se resumen abajo.
-
-- **Imágenes para compartir (1)**: el conversor elige el formato según el
-  destino — chat 1:1 (1080×1080), estado/historia 9:16 (1080×1920) e
-  Instagram feed 1:1. Nueva `StoryConversionShareCard` con la misma marca;
-  `renderOffstagePng` acepta alto lógico.
-- **Espacios y contraste (2 · 3)**: `VeBtn` encoge su etiqueta en vez de
-  partir en dos líneas; la barra de Lista ya no deja bandas muertas;
-  tokens zinc con más separación papel/tarjeta y bordes de control
-  visibles; `VeCard` siempre pinta superficie + hairline (Presupuesto y
-  héroes ya no flotan como texto).
-- **Cuentas por país (4)**: Cuentas se muda a «Más» (ruta `/cuentas`,
-  deep link viejo redirige). El alta elige país (VE · CO · MX · US): banco
-  del catálogo local, campos y validaciones propios, insignia por color de
-  marca. `PayAccount.country` viaja en el respaldo.
-- **Errores y registros (5)**: `VeLog.install()` engancha
-  `FlutterError.onError`, `PlatformDispatcher.onError` y `runZonedGuarded`
-  en el arranque; los stacks ya no se pierden y el buffer se exporta como
-  texto para un reporte.
-- **Sala en vivo (6)**: `setMode` ya no muta una sala viva; el modo viaja
-  como argumento al `join`; `welcome` entrega `roomId` (el invitado vuelve
-  a tener QR), el QR lleva `IP:puerto` del anfitrión WiFi, `leave()` cierra
-  el saludo pendiente, `startScan` captura errores de plugin y el host
-  ignora `room_error` de peers. El lobby pone el modo ANTES de crear/unirse
-  y las hojas reservan el teclado.
-- **Historial (7)**: botones de exportación con etiqueta en una línea.
-- **Calendario y gráfica (8)**: cada día del heatmap lleva su número con
-  tinta según luminancia; la gráfica se pinta si CUALQUIERA de las dos
-  series tiene datos y la brecha tolera ±1 día (BCV no publica fines de
-  semana).
-- **Presupuesto (9)**: misma maquetación de tarjeta que agregar producto.
-- **Lista (10)**: el selector de moneda de cálculo sube junto al total.
-- **Cashea (11)**: chips compactos sin renglones vacíos y tiles de 100 px
-  con cifra de 15.
-- **Todas las conversiones (12)**: la matriz completa resuelve por arista
-  directa, cruce por USD o tasa manual de PAR («1 COP = X VES»); EUR tiene
-  arista manual propia y la manual USDT ya no rompe `unitsPerUSD`.
-- **Ver Tasas (13)**: héroe «Cualquier par» con dos divisas, tasa efectiva,
-  origen (directa/cruzada/manual) y editor simple de par; lista de tasas
-  propias de par.
-- **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
-- **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
-  principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.

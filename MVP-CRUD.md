@@ -68,9 +68,11 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 15 claves.
   día sin dato = «sin dato», no relleno.
 - **Ingesta:** polling + SSE opcional (`sse_stream.dart`) comparten
   pipeline.
-- **Cálculo Cashea (v27.3 · v39, antes «Modo Cachea»):** simulador de
-  compra con inicial + cuotas quincenales sin intereses (3 · 6 · 9 · 12)
-  en la Lista. Es un cálculo, no un método de pago (BNPL de referencia:
+- **Cálculo Cashea (v27.3 · v39 · v44.1, antes «Modo Cachea»):** simulador
+  de compra con inicial + cuotas quincenales sin interés en la Lista, con
+  los NIVELES REALES 1-6 de la FAQ oficial (inicial 60/50/40 % · máximo
+  de cuotas 3-12 según nivel) y selector de nivel con chips de inicial y
+  cuotas. Es un cálculo, no un método de pago (BNPL de referencia:
   Cashea — compra ahora, paga después, con pago inicial y cuotas
   quincenales sin interés): `lib/core/cachea.dart` y `cachea_sheet.dart`.
 
@@ -154,8 +156,9 @@ WorkManager ±1 h). Motor: `lib/services/alerts.dart` +
 
 Fuente canónica de tokens y firmas: `lib/core/theme.dart` +
 `lib/widgets/ui.dart`. Resumen operativo:
-papel-tinta (claro canónico, grafito oscuro), Inter cuerpo / Space
-Grotesk display con cifras tabulares, borde `border` SIEMPRE 100 %,
+papel blanco + azul-gris (v44.1 · orden del dueño: claro #F7F9FC con
+tarjeta blanca y primario #1F4E79; oscuro grafito azulado #0B0F17),
+Inter cuerpo / Space Grotesk display con cifras tabulares, borde `border` SIEMPRE 100 %,
 sin gradientes ni tricolor, `label-caps` para rótulos técnicos,
 componentes firma (ReadWindow, Stamp, LedgerRow, SkeletonPaper;
 RateTicker se retiró en v26 con la cinta del Inicio). **El sistema se
@@ -168,15 +171,15 @@ evoluciona; no se reemplaza.**
 | Bienvenida | `welcome_screen` | 0+país+done; tutorial rejugable (13 pasos) |
 | Shell | `main_shell` | 8 rutas / móvil 5 tabs; tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
 | Inicio | `home_screen` | v23: héroe fresco + «vs ayer»; cotización + divisas del foco + tu mes a la vista; «TODO LO DEMÁS · Ver todo» (despliegue progresivo: alertas, tiendas, registros, herramientas, App Widgets); bloque «Libro» (Historial·Tickets·Ajustes) siempre visible al pie; tasas propias «TUS TASAS» con GapChip vs BCV (aplicar = mecanismo manual). v23.2: RateTile compacto (~50dp), Divisas del foco + Tu mes tras «Ver todo», estados offline/primera carga a una línea |
-| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso (2 ↔ todos los decimales, con chip «Completo» en Ajustes desde v40); puente USD + EUR visible, fecha histórica honesta |
+| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso (2 ↔ todos los decimales, con chip «Completo» en Ajustes desde v40); puente USD + EUR visible, fecha histórica honesta; v44.1: compartir como imagen en 4 FORMATOS — chat 1:1 · historia 9:16 · feed 4:5 · publicación 16:9 (el papel lo manda el spec, `shareFormatSpec`) |
 | Lista | `lista_screen` (+checkout, item_editor) | tope de gasto del mes (rebranding v39 del presupuesto), **Cálculo Cashea** en la barra (v39), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa) |
 | Productos | `products_screen` (+product_sheet) | libro de precios, sparklines, metas, CSV⇄, escáner. v23.2: chips de categoría en una línea deslizable |
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
-| Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected) |
+| Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected); v44.1: selector BCV/Paralelo cuando las series no comparten fechas (una a la vez, «Ambas» solo con datos) |
 | Sala | `room_*` + `sala_viva` + `join_sheet` + `pin_emoji` | lobby (conexión→nombre→código+PIN), sala viva, PIN emojis, QR |
 | Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE·CO·MX·US) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
-| Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (VE · CO · MX · US): catálogo de bancos propio, campos por país (CLABE 18 en MX, sin cédula en US) y el deep link del Conversor aterriza aquí |
+| Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (VE · CO · MX · US): catálogo de bancos propio con LOGO por banco (`BankBadge`, assets Wikimedia), campos por país (CLABE 18 en MX, ROUTING ABA de 9 dígitos en transferencia US, sin cédula en US) y el deep link del Conversor aterriza aquí |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |
 | Tickets | `tickets_screen` | foto de ticket 1024px ≤12MB, zoom 1–8× |
 
@@ -217,8 +220,9 @@ agrega a la lista con precio vigente. QR de sala: §6.
 
 Todo módulo exporta por el componente unificado `export_sheet.dart`
 (ExportSpec: formato → compartir|guardar): CSV de compras, CSV de
-movimientos, constancias, PNG del conversor, JSON de respaldo,
-exportaciones de Análisis. Foto 1024px comprimida ≤12MB; print nativo.
+movimientos, constancias, PNG del conversor y del cobro en 4 formatos
+(chat 1:1 · historia 9:16 · feed 4:5 · publicación 16:9) más la tarjeta
+CUENTA+DATOS con QR, JSON de respaldo, exportaciones de Análisis. Foto 1024px comprimida ≤12MB; print nativo.
 
 ## §14 · Matriz de paridad
 

@@ -24,7 +24,7 @@ teléfono.
 | Módulo | Qué hace |
 |---|---|
 | **Inicio** | la tasa del día con su fuente, cuatro acciones rápidas, tu mes y tu actividad reciente; la cotización completa vive en Tasas y los módulos secundarios en Más |
-| **Conversor** | teclado propio VeKeypad, precisión Redondeo/Preciso (y 2/3/4/«Completo» en Ajustes), puente USD + EUR visible, fecha histórica honesta y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 27 bancos) |
+| **Conversor** | teclado propio VeKeypad, precisión Redondeo/Preciso (y 2/3/4/«Completo» en Ajustes), puente USD + EUR visible, fecha histórica honesta y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 58 bancos — VE · CO · MX · US) |
 | **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
