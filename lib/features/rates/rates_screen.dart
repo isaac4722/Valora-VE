@@ -501,7 +501,22 @@ class _WeekLine extends ConsumerWidget {
     final pts = snapshotSeries(store.snapshots, activeId, 7);
     if (pts.length < 2) return const SizedBox.shrink();
     final values = pts.map((p) => p.rate).toList();
-    final ayer = pts[pts.length - 2].rate;
+    // v45 (Goldfish): restaurado el fix v44 (COD-8/H-3) que v44.1 pisó al
+    // re-maquetar WeekSpark a línea — el penúltimo punto de una serie con
+    // huecos puede ser de hace 2-4 días y «Ayer» mentía.
+    final prevPoint = pts[pts.length - 2];
+    final hoyKey = SnapshotPoint.dayKey(DateTime.now());
+    final ayerKey = SnapshotPoint.dayKey(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    final prevDay = DateTime.parse(prevPoint.day);
+    // Las tres ramas con el MISMO separador y en mayúscula como el resto
+    // del panel (labelCaps + iniciales de barra).
+    final prevLabel = prevPoint.day == hoyKey
+        ? 'Hoy '
+        : prevPoint.day == ayerKey
+        ? 'Ayer '
+        : '${kDias[prevDay.weekday - 1].substring(0, 3).toUpperCase()}. ';
     final labels = [
       for (final p in pts)
         kDias[DateTime.parse(p.day).weekday - 1].substring(0, 1).toUpperCase(),
@@ -514,13 +529,18 @@ class _WeekLine extends ConsumerWidget {
           Row(children: [
             Expanded(child: Text('Últimos 7 días',
               style: VeText.labelCaps(11, color: scheme.onSurfaceVariant))),
-            Text('Ayer ',
+            Text(prevLabel,
               style: VeText.labelCaps(11, color: scheme.onSurfaceVariant)),
-            VeNum(fmtRate(ayer), style: VeText.displayNum(13.5,
+            VeNum(fmtRate(prevPoint.rate), style: VeText.displayNum(13.5,
               color: scheme.onSurface, weight: FontWeight.w600)),
           ]),
           const SizedBox(height: 8),
-          VeSparkline(data: values, tone: VeChartTone.pos, height: 92),
+          // v45 (Goldfish): la línea es CustomPaint mudo para TalkBack —
+          // mismo contrato Semantics que VeBars y VeTimelineChart.
+          Semantics(
+            label: 'Tasa de los últimos 7 días',
+            child: VeSparkline(data: values, tone: VeChartTone.pos, height: 92),
+          ),
           const SizedBox(height: 6),
           Row(children: [
             for (final l in labels)
