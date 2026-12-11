@@ -1,5 +1,48 @@
 # Changelog
 
+## v33 — Revisión Goldfish de textos y documentación
+
+Ciclo de corrección ordenado por el dueño («busca cualquier error o mala
+escritura y arréglalo; verifica que todo esté completo; deja solo main y
+la dp4»). Cinco revisores sin contexto (EGM Goldfish) auditaron README,
+GUIA, contrato, verdad funcional, bitácoras, CHANGELOG completo y strings
+de la UI; el elefante verificó cada hallazgo contra el código y ejecutó.
+Registro detallado en `HALLAZGOS_v33.md`.
+
+- **UI (13 strings con errores)**: «Nombre y precio válidos» (×4),
+  «Zona de peligro», «desde hace más de 15 min» (banner de salud),
+  «Antiácido en pastillas» (semilla; «Antiacídico» no existe),
+  «Aparecen en Tasas con sus brechas», «Ya están en el libro» (×2); CSV
+  con encabezados con tilde — «Código», «Categoría», «Día» — e
+  importador que acepta AMBAS grafías (los CSV viejos sin tilde siguen
+  entrando; test de brecha actualizado en par con el código).
+- **README al día con la realidad v31/v32**: sin AAB (4 APK + ZIP con
+  LEEME y checksums), descarga enlazada a /latest (decía «Release
+  v1.0.2-beta»), CUATRO transportes de Sala (faltaba el Bluetooth
+  clásico), módulo Más sin buscador y con 5 destinos, Ajustes como una
+  pantalla por secciones, Conversor sin fichas 1-100.
+- **MVP-CRUD (verdad funcional) actualizado**: §4 con la política solo-APK
+  de v31 (antes ordenaba conservar el AAB), §4.10 con los 4 transportes,
+  §2 con las 15 claves AppData, §8 sin `shad_theme.dart` (el archivo no
+  existe) y sin RateTicker (retirado en v26), §9 al día (8 rutas del
+  shell, Análisis en 4 secciones, Ajustes v32, Conversor v29).
+- **AGENT.md y catálogo de skills**: 67 skills reales (decía 59), sin la
+  referencia fantasma a `shad_theme.dart`, skill en femenino consistente
+  («regístrala»/«instalarla»), flujo citando AGENT.md (el README de skills
+  citaba un WORKFLOW.md inexistente y una carpeta docs/ retirada) y
+  procedencia apuntando a `skills-lock.json`.
+- **GUIA_DE_LA_APP**: «sin nube» (decía «sin servidores», que chocaba con
+  el modo Servidor autoalojado), «antes de romper la línea», precisión
+  real del Conversor 2/3/4/«Completo».
+- **Bitácora al día**: entradas AÑADIDAS de v25 y v29–v32 (el trabajo
+  existía en git pero no en PROGRESS.md), TASK-35 cerrada (su alcance
+  quedó absorbido por v23–v32), rotación ejecutada (hot ≤10 líneas,
+  CHANGELOG hot 3 versiones) y ortografía de entradas previas
+  (APROBADOS, redirigidas, reverificada, CalculaYa).
+- **LICENSE**: «PROHIBICIONES EXPRESAS» (decía «EXPRESSAS», portugués) y
+  concordancia «incluidos».
+- Versión 1.18.0-beta+56 · visible 33.
+
 ## v32 — GUI del dueño: soltar las esquinas
 
 Ciclo de GUI sobre el gate visual web 390×844 (orden del dueño: franja

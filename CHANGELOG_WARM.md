@@ -1,6 +1,50 @@
 # Changelog
 
 
+## v44 — Ronda diaria Goldfish EGM: el pago en Bs ya suma como Bs, no como dólares
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `9f179a9` (v43).
+Registro completo en `HALLAZGOS_v44.md`; la serie HALLAZGOS quedó
+completa con el backfill `HALLAZGOS_v39.md`.
+
+- **Monto pagado (P1 ×2)**: `paidUSD` devolvía el «MONTO PAGADO» crudo —
+  un ajuste de «50.000 Bs» inflaba a 50.000 $ en Tu mes, Análisis y
+  Tickets. Nuevo `Purchase.paidTotalUSD` normalizado al guardar; legados
+  VES se convierten con la tasa guardada de la compra (tests). Además el
+  REPLACE de Ajustes conservaba el bug v43 a medias: su copia de la
+  construcción borraba los pares manuales — fuera del duplicado ciego.
+- **Presupuesto (P2)**: la barra del tope del Home compara USD contra
+  USD (convierte el tope con la tasa viva, patrón de la Lista).
+- **Robustez (P3 ×4)**: carrera del histórico del Conversor cerrada con
+  token de generación; `hydrate` blindado contra un ring de notificaciones
+  corrupto (ya no queda la app en blanco); el reintento rápido de 60 s
+  sobrevive al callback del poller; el `HttpClient` del worker se cierra
+  siempre.
+- **Honestidad (P3)**: el WeekSpark etiqueta el DÍA real del punto
+  (Hoy/Ayer/Lun.) en vez de llamar «Ayer» a cualquier penúltimo dato.
+- **Accesibilidad (P2 ×3 + P3 ×2)**: el ✕ de las hojas anuncia «Cerrar»
+  (Semantics+Tooltip); montos VES con millones ya no parten la fila ni el
+  tile Cashea (FittedBox); golpe 44 en los chips de país de la
+  Bienvenida; Semantics de botón en la card de Productos y los recientes
+  del Inicio; padding de teclado duplicado fuera (editor de par y alta de
+  cuenta).
+- **Escala tipográfica (P3)**: 10.5/11.5 → 11 y 19/20 → 17; los 15 de
+  Cashea se conservan (agrandamiento v42 del dueño, excepción sancionada).
+- **Widget (P3)**: la línea de hora pasa AA en ambos temas (dark 5.75:1,
+  claro 4.83:1) y el preview replica el valor.
+- **Repo**: comentario del gate a Flutter 3.47.5, `computedHash` de
+  `mobile-design` en el lock, backfill `HALLAZGOS_v39.md`. Escalados
+  nuevos: ESC-4 (Release/tagging huérfanos desde v22.4 — decisión del
+  dueño) y ESC-5 (política de migración para legados COP/MXN).
+- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
+  defectos nuevos (los artefactos señalados son preexistentes y quedaron
+  verificados: scroll bajo barra fija y fuente emoji del entorno de
+  goldens). La revisión Goldfish final del diff rechazó la primera vuelta
+  y cazó dos bloqueantes introducidos por la propia ronda (el ciclo de
+  auto-refresco moría tras el primer fetch; los chips de país se
+  expandían a toda la línea) — corregidos antes del push.
+
 ## v43 — Ronda diaria Goldfish EGM: respaldo de pares manuales y cuentas por país al detalle
 
 Revisión diaria con 2 Goldfish EGM de contexto fresco (código/config y
@@ -367,46 +411,3 @@ en `HALLAZGOS_v34.md`.
 - Verificación: analyze 0 errores/avisos · suite al verde (gate local
   con Flutter 3.50; los 72 infos de deprecación del SDK nuevo no
   existen en el 3.47.4 del CI).
-
-## v33 — Revisión Goldfish de textos y documentación
-
-Ciclo de corrección ordenado por el dueño («busca cualquier error o mala
-escritura y arréglalo; verifica que todo esté completo; deja solo main y
-la dp4»). Cinco revisores sin contexto (EGM Goldfish) auditaron README,
-GUIA, contrato, verdad funcional, bitácoras, CHANGELOG completo y strings
-de la UI; el elefante verificó cada hallazgo contra el código y ejecutó.
-Registro detallado en `HALLAZGOS_v33.md`.
-
-- **UI (13 strings con errores)**: «Nombre y precio válidos» (×4),
-  «Zona de peligro», «desde hace más de 15 min» (banner de salud),
-  «Antiácido en pastillas» (semilla; «Antiacídico» no existe),
-  «Aparecen en Tasas con sus brechas», «Ya están en el libro» (×2); CSV
-  con encabezados con tilde — «Código», «Categoría», «Día» — e
-  importador que acepta AMBAS grafías (los CSV viejos sin tilde siguen
-  entrando; test de brecha actualizado en par con el código).
-- **README al día con la realidad v31/v32**: sin AAB (4 APK + ZIP con
-  LEEME y checksums), descarga enlazada a /latest (decía «Release
-  v1.0.2-beta»), CUATRO transportes de Sala (faltaba el Bluetooth
-  clásico), módulo Más sin buscador y con 5 destinos, Ajustes como una
-  pantalla por secciones, Conversor sin fichas 1-100.
-- **MVP-CRUD (verdad funcional) actualizado**: §4 con la política solo-APK
-  de v31 (antes ordenaba conservar el AAB), §4.10 con los 4 transportes,
-  §2 con las 15 claves AppData, §8 sin `shad_theme.dart` (el archivo no
-  existe) y sin RateTicker (retirado en v26), §9 al día (8 rutas del
-  shell, Análisis en 4 secciones, Ajustes v32, Conversor v29).
-- **AGENT.md y catálogo de skills**: 67 skills reales (decía 59), sin la
-  referencia fantasma a `shad_theme.dart`, skill en femenino consistente
-  («regístrala»/«instalarla»), flujo citando AGENT.md (el README de skills
-  citaba un WORKFLOW.md inexistente y una carpeta docs/ retirada) y
-  procedencia apuntando a `skills-lock.json`.
-- **GUIA_DE_LA_APP**: «sin nube» (decía «sin servidores», que chocaba con
-  el modo Servidor autoalojado), «antes de romper la línea», precisión
-  real del Conversor 2/3/4/«Completo».
-- **Bitácora al día**: entradas AÑADIDAS de v25 y v29–v32 (el trabajo
-  existía en git pero no en PROGRESS.md), TASK-35 cerrada (su alcance
-  quedó absorbido por v23–v32), rotación ejecutada (hot ≤10 líneas,
-  CHANGELOG hot 3 versiones) y ortografía de entradas previas
-  (APROBADOS, redirigidas, reverificada, CalculaYa).
-- **LICENSE**: «PROHIBICIONES EXPRESAS» (decía «EXPRESSAS», portugués) y
-  concordancia «incluidos».
-- Versión 1.18.0-beta+56 · visible 33.
