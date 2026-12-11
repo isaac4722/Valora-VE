@@ -24,9 +24,6 @@ double dOf(dynamic v, [double fallback = 0]) {
 
 int iOf(dynamic v, [int fallback = 0]) => dOf(v, fallback.toDouble()).round();
 
-bool bOf(dynamic v, [bool fallback = false]) =>
-    v is bool ? v : (fallback && v != null ? v == true : v == true);
-
 String sOf(dynamic v, [String fallback = '']) =>
     v is String ? v : (v == null ? fallback : '$v');
 
@@ -1384,8 +1381,6 @@ class PayAccount {
   /// Cuenta que el Conversor usa por defecto al armar un cobro (v27).
   final bool isDefault;
 
-  /// Cuenta que el Conversor usa por defecto al armar un cobro (v27).
-
   bool get isSavings => type == 'ahorro';
 
   String get typeLabel => isSavings ? 'Ahorro' : 'Corriente';
@@ -1395,13 +1390,17 @@ class PayAccount {
   bool get cobraEnBs => country == 'VE' && kind != PayAccountKind.zelle;
 
   String get countryLabel => switch (country) {
-    'CO' => 'Colombia', 'MX' => 'México', 'US' => 'Estados Unidos',
+    'CO' => 'Colombia',
+    'MX' => 'México',
+    'US' => 'Estados Unidos',
     _ => 'Venezuela',
   };
 
   String get countryFlagAsset => switch (country) {
-    'CO' => 'assets/flags/co.png', 'MX' => 'assets/flags/mx.png',
-    'US' => 'assets/flags/us.png', _ => 'assets/flags/ve.png',
+    'CO' => 'assets/flags/co.png',
+    'MX' => 'assets/flags/mx.png',
+    'US' => 'assets/flags/us.png',
+    _ => 'assets/flags/ve.png',
   };
 
   /// Lo que se muestra como título: alias si existe; si no, la identidad
@@ -1436,11 +1435,7 @@ class PayAccount {
           ('Routing', routing),
           ('Cuenta $typeLabel', number),
         ],
-        'MX' => [
-          ('Banco', bank),
-          ('CLABE', number),
-          ('RFC', docId),
-        ],
+        'MX' => [('Banco', bank), ('CLABE', number), ('RFC', docId)],
         'CO' => [
           ('Banco', bank),
           ('Cuenta $typeLabel', number),
@@ -1563,9 +1558,13 @@ class PayAccount {
       phone: phone,
       label: sOf(j['label']).trim(),
       holderName: sOf(j['holderName']).trim(),
-      country: const {'VE', 'CO', 'MX', 'US'}.contains(
-            sOf(j['country'], 'VE').toUpperCase(),
-          )
+      country:
+          const {
+            'VE',
+            'CO',
+            'MX',
+            'US',
+          }.contains(sOf(j['country'], 'VE').toUpperCase())
           ? sOf(j['country'], 'VE').toUpperCase()
           : 'VE',
       routing: sOf(j['routing']).trim(),
