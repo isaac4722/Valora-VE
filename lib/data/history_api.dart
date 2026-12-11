@@ -75,7 +75,14 @@ Future<HistoryResult> veHistory({
     final f = '${row['fuente'] ?? ''}';
     final fecha = '${row['fecha'] ?? ''}';
     if (f != fuente || !_isIsoDate(fecha)) continue;
-    final rate = ((row['promedio'] as num?) ?? 0).toDouble();
+    // v46 (COD-A2): parseo tolerante — un 'promedio' como String ya no
+    // aborta la serie entera (el punto mal tipado simplemente no entra).
+    final rawRate = row['promedio'];
+    final rate =
+        (rawRate is num
+                ? rawRate.toDouble()
+                : (num.tryParse('${rawRate ?? ''}') ?? 0))
+            .toDouble();
     if (_ok(rate)) points.add(HistPoint(date: fecha, rate: rate));
   }
   if (points.isEmpty) throw Exception('serie vacía');
@@ -131,9 +138,9 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
         final rate = num.tryParse('${row['bid']}');
         final ts = num.tryParse('${row['timestamp']}')?.toDouble();
         if (!_ok(rate) || ts == null || ts <= 0) continue;
-        final date = DateTime.fromMillisecondsSinceEpoch(
-          (ts * 1000).round(),
-        ).toIso8601String().substring(0, 10);
+        final date = DateTime.fromMillisecondsSinceEpoch((ts * 1000).round())
+            .toIso8601String()
+            .substring(0, 10);
         points.add(HistPoint(date: date, rate: rate!.toDouble()));
       }
       if (points.isNotEmpty) {
@@ -160,7 +167,10 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
   if (byDate is! Map) throw Exception('sin datos');
   final points = <HistPoint>[];
   byDate.forEach((date, rates) {
-    final rate = rates is Map ? (rates[pair] as num?) : null;
+    // v46 (COD-2): parseo tolerante — el par de Frankfurter ya no aborta
+    // la serie entera si un día llega mal tipado (el punto no entra).
+    final raw = rates is Map ? rates[pair] : null;
+    final rate = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
     if (_isIsoDate('$date') && _ok(rate)) {
       points.add(HistPoint(date: '$date', rate: rate!.toDouble()));
     }

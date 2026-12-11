@@ -110,8 +110,10 @@ class SourceEntryX {
 /// Punto medio compra/venta (o fix/valor/promedio).
 double _mid(dynamic q) {
   if (q is! Map) return 0;
-  double n(String k) =>
-      ((q[k] as num?) ?? num.tryParse('${q[k]}') ?? 0).toDouble();
+  // v46 (COD-A2): parseo tolerante del borde de red — un proveedor que mande
+  // el valor como String ya no aborta el bloque entero (ves-bcv y
+  // ves-parallel se perdían JUNTAS por un cast crudo `as num?`).
+  double n(String k) => (numOrNull(q[k]) ?? 0).toDouble();
   final compra = n('compra') > 0 ? n('compra') : n('compraDolar');
   final venta = n('venta') > 0 ? n('venta') : n('ventaDolar');
   if (compra > 0 && venta > 0) return (compra + venta) / 2;
@@ -185,7 +187,9 @@ RateEntry? parseDolarVzlaBcv(dynamic v, {required bool euro}) {
   if (v is! Map) return null;
   final current = v['current'];
   if (current is! Map) return null;
-  final rate = (current[euro ? 'eur' : 'usd'] as num?)?.toDouble();
+  // v46 (COD-2): numOrNull tolerante — el CDN que mande String no mata el
+  // respaldo del BCV (el cast crudo `as num?` lanzaba TypeError).
+  final rate = numOrNull(current[euro ? 'eur' : 'usd']);
   if (rate == null || !rate.isFinite || rate <= 0) return null;
   return RateEntry(
     rate: rate,
@@ -313,8 +317,8 @@ Future<RegionBlock> _veBlock() async {
       for (final row in dolares.whereType<Map>()) {
         final fuente = '${row['fuente'] ?? ''}';
         final e = SourceEntryX.entry(
-          row['promedio'] as num?,
-          row['fechaActualizacion'] as String?,
+          numOrNull(row['promedio']),
+          sOfN(row['fechaActualizacion']),
         );
         if (fuente == 'oficial' && e != null) sources['ves-bcv'] = e;
         if (fuente == 'paralelo' && e != null) sources['ves-parallel'] = e;
@@ -356,8 +360,8 @@ Future<RegionBlock> _veBlock() async {
       for (final row in euros.whereType<Map>()) {
         final fuente = '${row['fuente'] ?? ''}';
         final e = SourceEntryX.entry(
-          row['promedio'] as num?,
-          row['fechaActualizacion'] as String?,
+          numOrNull(row['promedio']),
+          sOfN(row['fechaActualizacion']),
         );
         if (fuente == 'oficial' && e != null) sources['eur-ves-oficial'] = e;
         if (fuente == 'paralelo' && e != null) sources['eur-ves-paralelo'] = e;
@@ -402,8 +406,8 @@ Future<RegionBlock> _coBlock() async {
   try {
     final v = await _fetchJson(Uri.parse('https://co.dolarapi.com/v1/trm'));
     final e = SourceEntryX.entry(
-      v is Map ? (v['valor'] as num?) : null,
-      v is Map ? v['fechaActualizacion'] as String? : null,
+      v is Map ? numOrNull(v['valor']) : null,
+      v is Map ? sOfN(v['fechaActualizacion']) : null,
     );
     if (e != null) {
       sources['cop-trm'] = e;
@@ -435,7 +439,7 @@ Future<RegionBlock> _coBlock() async {
     );
     for (final q in rows) {
       final code = '${q['moneda'] ?? ''}';
-      final e = SourceEntryX.entry(_mid(q), q['fechaActualizacion'] as String?);
+      final e = SourceEntryX.entry(_mid(q), sOfN(q['fechaActualizacion']));
       if (e == null) continue;
       if (code == 'USD') {
         sources['cop-market'] = e;
@@ -531,7 +535,7 @@ Future<RegionBlock> _mxBlock() async {
       Uri.parse('https://mx.dolarapi.com/v1/cotizaciones/usd'),
     );
     final q = _asList(v).firstOrNull;
-    final e = SourceEntryX.entry(_mid(q), q?['fechaActualizacion'] as String?);
+    final e = SourceEntryX.entry(_mid(q), sOfN(q?['fechaActualizacion']));
     if (e != null) {
       sources['mxn-banxico'] = e;
       providers.add('dolarapi.com');
@@ -571,7 +575,7 @@ Future<RegionBlock> _brBlock() async {
       final code = '${q['moeda'] ?? q['moneda'] ?? ''}';
       final e = SourceEntryX.entry(
         _mid(q),
-        (q['dataAtualizacao'] ?? q['fechaActualizacion']) as String?,
+        sOfN(q['dataAtualizacao'] ?? q['fechaActualizacion']),
       );
       if (e == null) continue;
       if (code == 'USD') {

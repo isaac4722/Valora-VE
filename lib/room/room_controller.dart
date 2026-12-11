@@ -52,7 +52,8 @@ class RoomController extends ChangeNotifier {
   String _myPeerId = '';
   String _myRole = 'editor';
 
-  /// PIN de 4 emojis que el anfitrión EXIGE a quien se une ('' = sin PIN).
+  /// PIN de 3 o 4 emojis que el anfitrión EXIGE a quien se une ('' = sin
+  /// PIN) — la longitud la elige el anfitrión (v39, MVP §6).
   String _pinEmoji = '';
 
   /// v40 (COD-5): PIN con el que ESTE invitado entró — si la sala le pasa
@@ -306,8 +307,7 @@ class RoomController extends ChangeNotifier {
     // v43 (Goldfish P3 · re-chequeo del Goldfish final): SIN awaits entre
     // el check y «connecting» — antes el bloque iba tras _teardown/_wire y
     // el perdedor del doble tap desconectaba el enlace del ganador.
-    if (_status == RoomStatus.connecting ||
-        _status == RoomStatus.connected) {
+    if (_status == RoomStatus.connecting || _status == RoomStatus.connected) {
       return 'Ya hay una conexión en curso';
     }
     _status = RoomStatus.connecting;
@@ -388,7 +388,8 @@ class RoomController extends ChangeNotifier {
     // v36/F12: el código es SOLO el que el invitado escribió. El anuncio
     // aporta la identidad pública (roomId), nunca la credencial.
     _code = c;
-    _roomId = ad?.roomId ??
+    _roomId =
+        ad?.roomId ??
         (roomId != null && roomId.trim().isNotEmpty ? roomId.trim() : '');
     _roomName = ad?.roomName ?? '';
     _isPublic = true;
@@ -401,8 +402,7 @@ class RoomController extends ChangeNotifier {
 
     // v43 (Goldfish P3 · re-chequeo del Goldfish final): mismo orden que en
     // create — check y «connecting» sin awaits intermedios.
-    if (_status == RoomStatus.connecting ||
-        _status == RoomStatus.connected) {
+    if (_status == RoomStatus.connecting || _status == RoomStatus.connected) {
       return 'Ya hay una conexión en curso';
     }
     _status = RoomStatus.connecting;
@@ -505,7 +505,22 @@ class RoomController extends ChangeNotifier {
   // ── Cableado del enlace ───────────────────────────────────────────────────
 
   void _wire(RoomLink link) {
-    _sub = link.events.listen(_onEvent);
+    // v46 (COD-A1): el listener lleva onError — cualquier sorpresa futura del
+    // borde de red muere con rastro (room_error honesto al usuario), no en
+    // silencio en el zone guard de main.dart.
+    _sub = link.events.listen(
+      _onEvent,
+      onError: (Object e) {
+        VeLog.e('sala:evento', e);
+        // Sorpresa del borde de red con rastro: el estado refleja el fallo
+        // honesto (misma ruta que room_error), no muere en el zone guard.
+        _lastError = RoomProtocol.errorMessage('bad_update');
+        if (_status == RoomStatus.connected && !_disposed) {
+          _status = RoomStatus.error;
+          notifyListeners();
+        }
+      },
+    );
     _statusSub = link.statusStream.listen((s) {
       if (s == RoomStatus.error &&
           _status == RoomStatus.connected &&
@@ -705,11 +720,7 @@ class RoomController extends ChangeNotifier {
                 }
                 return;
               }
-              _applyRemote(ev.type, {
-                'id': id,
-                'patch': patch,
-                'byId': fromId,
-              });
+              _applyRemote(ev.type, {'id': id, 'patch': patch, 'byId': fromId});
               _relay(ev.type, {
                 'id': id,
                 'patch': patch,
@@ -1199,7 +1210,11 @@ class RoomController extends ChangeNotifier {
     if (_isHost) {
       // v41 (COD-7): la identidad del anfitrión en la lista de los
       // invitados es el id 'host' — así nadie se casa por nombre.
-      unawaited(_broadcast('typing', {'ids': ['host']}));
+      unawaited(
+        _broadcast('typing', {
+          'ids': ['host'],
+        }),
+      );
     } else {
       // El transporte porta la identidad en `fromId` — el payload no
       // necesita repetirla (revisión de diff v41: clave muerta fuera).
@@ -1313,14 +1328,18 @@ class RoomController extends ChangeNotifier {
           );
       }
       _scanTimer?.cancel();
-      _scanTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pruneAds());
+      _scanTimer = Timer.periodic(
+        const Duration(seconds: 4),
+        (_) => _pruneAds(),
+      );
     } catch (e, st) {
       // v42 (Goldfish M-9): un plugin de red puede lanzar (permisos,
       // Bluetooth apagado, hotspot sin MULTICAST). Antes la excepción se
       // perdía en el fire-and-forget y la UI quedaba en «Buscando…» eterno.
       _scanning = false;
       VeLog.e('sala:scan', e, st);
-      _lastError = 'No se pudo buscar salas por ${_mode.label}: '
+      _lastError =
+          'No se pudo buscar salas por ${_mode.label}: '
           'revisa los permisos de red y Bluetooth.';
       if (!_disposed) notifyListeners();
     }
@@ -1368,7 +1387,11 @@ class RoomController extends ChangeNotifier {
       isPublic: true,
       seen: DateTime.now(),
       host: '${ad['ip'] ?? ad['address'] ?? ''}',
-      port: (ad['port'] as num?)?.toInt() ?? LanHubImpl.kTcpPort,
+      // v46 (COD-1): puerto tolerante del anuncio — String de un par
+      // forjador ya no lanza TypeError (cae al puerto del kit).
+      port: ad['port'] is num
+          ? (ad['port'] as num).toInt()
+          : int.tryParse('${ad['port'] ?? ''}') ?? LanHubImpl.kTcpPort,
       endpointId: '${ad['endpointId'] ?? ''}',
     );
     final idx = _foundRooms.indexWhere((r) => r.key == built.key);

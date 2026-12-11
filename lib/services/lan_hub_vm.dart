@@ -45,6 +45,7 @@ class LanHubImpl {
   bool _isHost = false;
   bool _joining = false;
   bool _scanning = false;
+
   /// Identidad pública de la sala (v36/F12): viaja en el anuncio; NO es el
   /// código. El código solo va en el handshake `hello`.
   String _roomId = '';
@@ -315,9 +316,15 @@ class LanHubImpl {
       if (raw.startsWith(kAdPrefix)) {
         final m = jsonDecode(raw.substring(kAdPrefix.length));
         if (m is Map && m['r'] is String && (m['r'] as String).isNotEmpty) {
+          // v46 (COD-1): puerto tolerante — un par forjador con
+          // 'port': "6150" ya no tumba el anuncio entero (TypeError).
+          final rawPort = m['port'];
+          final port = rawPort is num
+              ? rawPort.toInt()
+              : int.tryParse('${rawPort ?? ''}');
           return {
             'r': m['r'],
-            'port': (m['port'] as num?)?.toInt() ?? kTcpPort,
+            'port': port ?? kTcpPort,
             'name': '${m['name'] ?? ''}',
             'host': '${m['host'] ?? 'Anfitrión'}',
             'pub': m['pub'] == 1 || m['pub'] == true || m['pub'] == '1',

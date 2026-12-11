@@ -18,8 +18,8 @@
 /// PROTOCOLO (determinista, sin bailes):
 ///  · El anfitrión ES la sala: valida, asigna roles y retransmite (estrella).
 ///  · Invitado: dial → hello{code,name} → espera welcome (10 s) — solo
-///    entonces está «en sala». Sin PIN/emoji: el código de 6 letras ES el
-///    secreto de una lista de compras.
+///    entonces está «en sala». Sin PIN/emoji: el código de 8 caracteres
+///    alfanuméricos ES el secreto de una lista de compras (v39).
 ///  · Items: item_add/item_update/item_remove/list_replace con suppress
 ///    local (los remotos aplican al store y nunca se re-emiten).
 ///  · Presencia: ping cada 8 s; el anfitrión barre cada 5 s y dropped a los
@@ -295,11 +295,7 @@ class BtLink implements RoomLink {
     required String myName,
     required String roomName,
     required bool isPublic,
-  }) => hub.connect(
-    roomId: roomId,
-    roomCode: roomCode,
-    myName: myName,
-  ); // BT: connect = host
+  }) => hub.connect(roomId: roomId, roomCode: roomCode, myName: myName); // BT: connect = host
 
   @override
   Future<void> dial({
@@ -384,6 +380,14 @@ class RoomProtocol {
     return s.isEmpty ? 'Comprador' : (s.length > 24 ? s.substring(0, 24) : s);
   }
 
+  /// Número tolerante del borde de red (v46 · COD-A1): un par remoto puede
+  /// mandar 'quantity': "3" (cliente defectuoso o par forjador). Un cast
+  /// crudo `as num?` lanzaba TypeError y el evento moría en silencio — el
+  /// contrato de los saneadores es «null si inválido», jamás excepción.
+  /// Acepta num real o String parseable; cualquier otra cosa → null.
+  static num? _numOf(dynamic v) =>
+      v is num ? v : (v is String ? num.tryParse(v.trim()) : null);
+
   /// Sanea ítem entrante (sanitizeItem del servidor) — null si inválido.
   static Map<String, dynamic>? sanitizeItem(dynamic raw, String by) {
     if (raw is! Map) return null;
@@ -395,8 +399,8 @@ class RoomProtocol {
     // Solo se VALIDA (contra blanco puro / tope de longitud), jamás se
     // reescribe.
     final name = '${m['name'] ?? ''}';
-    final qty = (m['quantity'] as num?)?.toDouble() ?? -1;
-    final price = (m['price'] as num?)?.toDouble() ?? -1;
+    final qty = _numOf(m['quantity'])?.toDouble() ?? -1;
+    final price = _numOf(m['price'])?.toDouble() ?? -1;
     final currency = '${m['currency'] ?? ''}';
     final validId = id is String && id.isNotEmpty && id.length <= 64;
     final validCur = RegExp(r'^[A-Z]{3}$').hasMatch(currency);
@@ -439,12 +443,12 @@ class RoomProtocol {
       out['name'] = n; // v39: viaja EXACTO, sin trim
     }
     if (r['quantity'] != null) {
-      final q = (r['quantity'] as num?)?.toDouble();
+      final q = _numOf(r['quantity'])?.toDouble();
       if (q == null || q < 1 || q > 999) return null;
       out['quantity'] = q.round();
     }
     if (r['price'] != null) {
-      final p = (r['price'] as num?)?.toDouble();
+      final p = _numOf(r['price'])?.toDouble();
       if (p == null || p < 0) return null;
       out['price'] = p;
     }

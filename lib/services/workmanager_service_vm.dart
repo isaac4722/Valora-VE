@@ -84,8 +84,7 @@ Future<Map<String, double>> fetchBoardSimple() async {
   final out = <String, double>{};
   // v44 (Goldfish COD-7): el cliente se cierra SIEMPRE (try/finally) —
   // cada ejecución horaria dejaba el HttpClient y sus sockets vivos.
-  final client = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 8);
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   try {
     final req = await client.getUrl(
       Uri.parse('https://ve.dolarapi.com/v1/dolares'),
@@ -96,12 +95,20 @@ Future<Map<String, double>> fetchBoardSimple() async {
       final rows = jsonDecode(body) as List;
       for (final row in rows.whereType<Map>()) {
         final fuente = '${row['fuente'] ?? ''}';
-        final rate = (row['promedio'] as num?)?.toDouble() ?? 0;
+        // v46 (COD-A2): parseo tolerante del borde de red.
+        final rawRate = row['promedio'];
+        final rate = (rawRate is num
+                ? rawRate.toDouble()
+                : (num.tryParse('${rawRate ?? ''}') ?? 0))
+            .toDouble();
         if (fuente == 'oficial' && rate > 0) out['ves-bcv'] = rate;
         if (fuente == 'paralelo' && rate > 0) out['ves-parallel'] = rate;
       }
     }
-  } catch (_) {
+  } catch (e) {
+    // v46 (COD-A2): el fallo del respaldo del widget deja rastro, no muere
+    // en silencio (el worker no tiene UI que lo muestre).
+    VeLog.w('respaldo-widget:dolares', '$e');
   } finally {
     client.close(force: true);
   }
