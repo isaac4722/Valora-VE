@@ -2,17 +2,20 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+69 · v45 — Goldfish diario: Routing ABA escrible en el alta
-# US (el guard ya no bloquea el alta), motor de imágenes que HONRA el
-# formato (cuenta, cobro y conversor en 1:1 · 9:16 · 4:5 · 16:9), «Ayer»
-# honesto de nuevo en Ver Tasas (regresión v44.1 cerrada), AA de verdad
-# (placeholders, heatmap, banner, chips selected), paleta v44.1 migrada
-# al nativo (splash · widgets · web) y robustez (paidTotalUSD en
-# updatePurchase, carrera de Análisis, fromJson tolerante).
-version: 1.18.0-beta+69
+# 1.18.0-beta+70 · v46 — Goldfish diario: el borde de red es TOLERANTE de
+# verdad (sala P2P con números como String sin matar el evento + onError
+# con rastro, ingesta de tasas sin casts crudos que pierden ves-bcv Y
+# ves-parallel juntas), TalkBack completo (filas-selección «selected»,
+# sidebar botón con golpe 44, sparkline de la ficha, 8 filas tappable
+# como botones) y drift documental al día (19 fuentes, 16 claves, floor
+# Dart 3.13, protocolo sala v41).
+version: 1.18.0-beta+70
 
 environment:
-  sdk: ^3.9.2
+  # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
+  # dart: >=3.13.0 (Flutter 3.47.5 · Dart 3.13.4, el CI de v41/CONF-1).
+  # Con 3.9–3.12 el `pub get` fallaba aunque el pubspec declaraba soporte.
+  sdk: ^3.13.0
 
 dependencies:
   flutter:
@@ -74,8 +77,10 @@ dependencies:
   # APKs/AAB sensiblemente más livianos y cero condiciones de licencia.
   csv: ^6.0.0                       # export RFC 4180 estricto (toCSV): comillas
                                     # y saltos de línea de notas NO rompen columnas.
-                                    # (6.x: la última que acepta Dart 3.9 del CI;
-                                    # 7/8 exigen Dart 3.10.1)
+                                    # (constraint vigente del repo desde v33; 7/8
+                                    # exigen Dart 3.10.1 — hoy instalable con el
+                                    # floor 3.13, subir es decisión del dueño,
+                                    # AGENT.md «preguntar primero»)
   talker_flutter: ^5.1.20           # observabilidad 100 % LOCAL: buffer en el
                                     # teléfono, visor en Ajustes → Diagnóstico.
                                     # Nada sale del dispositivo (privacidad).

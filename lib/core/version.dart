@@ -7,8 +7,8 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v45 · Goldfish EGM diario: routing ABA usable en
-/// el alta US, motor de imágenes por formato real, «Ayer» honesto de
-/// nuevo, AA de placeholders/heatmap/banner y paleta migrada al nativo —
-/// HALLAZGOS_v45.md).
-const String kAppVersionVisible = '46';
+/// Versión visible (ronda v46 · Goldfish EGM diario: borde de red
+/// tolerante (sala + ingesta de tasas), TalkBack completo (filas
+/// «selected», sidebar con golpe 44, sparkline de la ficha), VeInput que
+/// avanza con el IME y drift documental al día — HALLAZGOS_v46.md).
+const String kAppVersionVisible = '47';
