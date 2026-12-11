@@ -175,3 +175,5 @@ Solo se AÑADE; prohibido reescribir entradas.
 2026-12-08 · DONE · v42 corrección integral (16 pedidos + Goldfish) · gate VERDE · 7_PERSIST
 2026-12-08 · DONE · v43 ronda diaria Goldfish (11 fixes código+GUI+docs) · gate VERDE · 7_PERSIST
 2026-12-09 · DONE · v44 Goldfish ×3 (código/GUI/drift) + Elephant: pago normalizado a USD (paidTotalUSD + legado VES) y REPLACE de Ajustes conserva pares manuales · analyze 0 · 414/414 · 9_CLOSE
+2026-12-09 · DONE · v44 robustez y AA (carrera histórico · hydrate blindado · poller rápido · HttpClient · WeekSpark honesto · ✕ Semantics · FittedBox montos · golpe 44 país · escala tipográfica) · analyze 0 · 414/414 · 9_CLOSE
+2026-12-09 · DONE · v44 cierre (gate visual VLM 12 goldens · HALLAZGOS_v44 + v39 backfill · CHANGELOG · skills-lock hash · bump beta+67/visible 44) · gate VERDE · 9_CLOSE
