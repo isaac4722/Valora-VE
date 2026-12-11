@@ -45,16 +45,29 @@ class VeSparkline extends StatelessWidget {
     required this.data,
     this.tone = VeChartTone.pos,
     this.height = 32,
+    this.semantic,
   });
 
   final List<double> data;
   final VeChartTone tone;
   final double height;
 
+  /// Rótulo para TalkBack (v46 · COD-A4): sus hermanos VeBars y
+  /// VeTimelineChart lo declaran; el sparkline seguía mudo en la ficha
+  /// de producto (el envoltorio v45 B-2 solo cubrió la línea de tasas).
+  final String? semantic;
+
   @override
   Widget build(BuildContext context) {
     final Color color = _toneColor(context, tone);
 
+    return Semantics(
+      label: semantic ?? 'Gráfico de tendencia',
+      child: _body(color),
+    );
+  }
+
+  Widget _body(Color color) {
     if (data.length < 2) {
       // Estado vacío honesto: línea punteada al 40 % de la altura.
       return SizedBox(
@@ -185,15 +198,19 @@ class VeBars extends StatelessWidget {
                       }
                       return Padding(
                         padding: const EdgeInsets.only(top: 5),
-                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                          labels[i],
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            color: scheme.mutedForeground,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            labels[i],
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              color: scheme.mutedForeground,
+                            ),
                           ),
-                        )),
+                        ),
                       );
                     },
                   ),
@@ -337,15 +354,19 @@ class VeDonut extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                            labels[i],
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: scheme.mutedForeground,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              labels[i],
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                color: scheme.mutedForeground,
+                              ),
                             ),
-                          )),
+                          ),
                         ),
                         Text(
                           formatValue?.call(data[i]) ??

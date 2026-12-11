@@ -81,153 +81,162 @@ class RateTile extends ConsumerWidget {
         // manual) y la fila ACTIVA se marca con un DIFUMINADO del mismo
         // color que se desvanece hacia la derecha + barra de acento a la
         // izquierda. Sin etiquetas secundarias: el color dice el tipo.
+        // v46 (COD-B1): la fila activa anuncia «selected» — TalkBack ya
+        // sabe cuál está en uso (mismo patrón B-3 v45 del kit).
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(selected ? 7 : 10, 6, 10, 6),
-            decoration: selected
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        ink.withValues(alpha: 0.16),
-                        ink.withValues(alpha: 0.02),
-                      ],
-                    ),
-                    border: Border(left: BorderSide(color: ink, width: 3)),
-                  )
-                : null,
-            child: Row(
-              children: <Widget>[
-                if (showFlag) ...<Widget>[
-                  Flag(s.currency, size: 22),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                s.shortLabel,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: has
-                                      ? s.category.textInk(context)
-                                      : scheme.onSurfaceVariant,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: s.shortLabel,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: EdgeInsets.fromLTRB(selected ? 7 : 10, 6, 10, 6),
+              decoration: selected
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          ink.withValues(alpha: 0.16),
+                          ink.withValues(alpha: 0.02),
+                        ],
+                      ),
+                      border: Border(left: BorderSide(color: ink, width: 3)),
+                    )
+                  : null,
+              child: Row(
+                children: <Widget>[
+                  if (showFlag) ...<Widget>[
+                    Flag(s.currency, size: 22),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  s.shortLabel,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: has
+                                        ? s.category.textInk(context)
+                                        : scheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (selected) ...<Widget>[
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 14,
-                              color: ink,
-                            ),
+                            if (selected) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 14,
+                                color: ink,
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 1),
-                      // v34 · sin etiqueta secundaria: bajo el nombre vive
-                      // SOLO la fecha de actualización (o el hint de acción
-                      // si no hay valor). El tipo lo dice el color.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          has
-                              ? '${s.pairCode} · ${freshness ?? s.detail}'
-                              : (s.category == SourceCategory.manual
-                                    ? 'Fija tu tasa con el lápiz'
-                                    : 'Sin tasa aún para esta fuente'),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 1),
+                        // v34 · sin etiqueta secundaria: bajo el nombre vive
+                        // SOLO la fecha de actualización (o el hint de acción
+                        // si no hay valor). El tipo lo dice el color.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            has
+                                ? '${s.pairCode} · ${freshness ?? s.detail}'
+                                : (s.category == SourceCategory.manual
+                                      ? 'Fija tu tasa con el lápiz'
+                                      : 'Sin tasa aún para esta fuente'),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(
+                        has
+                            ? (s.currency == Currency.eur
+                                  ? fmtEurRate(rate)
+                                  : (precision == null
+                                        ? fmtRate(rate)
+                                        : fmtRatePrecise(rate, precision!)))
+                            : '—',
+                        style: VeText.displayNum(
+                          17,
+                          color: has
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        s.quote.symbol,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    Text(
-                      has
-                          ? (s.currency == Currency.eur
-                                ? fmtEurRate(rate)
-                                : (precision == null
-                                      ? fmtRate(rate)
-                                      : fmtRatePrecise(rate, precision!)))
-                          : '—',
-                      style: VeText.displayNum(
-                        17,
-                        color: has ? scheme.onSurface : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      s.quote.symbol,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
-                  ],
-                ),
-                if (s.category == SourceCategory.manual &&
-                    onEdit != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  // v23.3 (pez 2-a P1-1): pista 44×44 + Semantics — el
-                  // lápiz era un blanco de ~25 dp.
-                  Semantics(
-                    button: true,
-                    label: 'Editar tasa manual',
-                    child: InkWell(
-                      onTap: onEdit,
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: Icon(
-                            Icons.edit_outlined,
-                            size: 17,
-                            color: scheme.onSurfaceVariant,
+                  if (s.category == SourceCategory.manual &&
+                      onEdit != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    // v23.3 (pez 2-a P1-1): pista 44×44 + Semantics — el
+                    // lápiz era un blanco de ~25 dp.
+                    Semantics(
+                      button: true,
+                      label: 'Editar tasa manual',
+                      child: InkWell(
+                        onTap: onEdit,
+                        borderRadius: BorderRadius.circular(999),
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: Icon(
+                              Icons.edit_outlined,
+                              size: 17,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ] else
-                  // v28 · affordance visible: chevron al final de TODA fila
-                  // clicable — nunca parece texto plano (orden del dueño).
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 17,
-                      color: scheme.onSurfaceVariant.withValues(
-                        alpha: has ? 0.7 : 0.35,
+                  ] else
+                    // v28 · affordance visible: chevron al final de TODA fila
+                    // clicable — nunca parece texto plano (orden del dueño).
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 17,
+                        color: scheme.onSurfaceVariant.withValues(
+                          alpha: has ? 0.7 : 0.35,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

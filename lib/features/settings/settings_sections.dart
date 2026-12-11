@@ -156,10 +156,7 @@ class _Monedas extends ConsumerWidget {
         for (final c in CurrencyX.focusMain) ...[
           Text(
             c.label,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-            ),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           SourcePills(
@@ -171,10 +168,7 @@ class _Monedas extends ConsumerWidget {
           if (ctx.rate(store.sourceFor(c)) > 0)
             Text(
               'Activa: ${fmtRate(ctx.rate(store.sourceFor(c)))}',
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           const SizedBox(height: 12),
         ],
@@ -243,7 +237,8 @@ class _ModuleSource extends ConsumerWidget {
                 : (RateSource.of(current)?.label ?? current),
             style: TextStyle(
               fontSize: 13.5,
-              color: RateSource.of(current)?.category.textInk(context) ??
+              color:
+                  RateSource.of(current)?.category.textInk(context) ??
                   Theme.of(context).colorScheme.primary,
             ),
           ),
@@ -282,9 +277,7 @@ class _ModuleSource extends ConsumerWidget {
                             fontSize: 13.5,
                             color: id == 'global'
                                 ? null
-                                : RateSource.of(id)?.category.textInk(
-                                    context,
-                                  ),
+                                : RateSource.of(id)?.category.textInk(context),
                           ),
                         ),
                         trailing: id == (current ?? 'global')
@@ -346,49 +339,58 @@ class _ManualField extends ConsumerWidget {
     final set = value != null && value > 0;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: InkWell(
-        onTap: () =>
-            showManualRateEditor(context, ref: ref, sourceId: sourceId),
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          child: Row(
-            children: [
-              SourceSeal(SourceCategory.manual),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Tasa manual ${s.currency.code}',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: SourceCategory.manual.textInk(context),
+      // v46 (COD-B7): la fila abre el editor de la tasa — botón para TalkBack.
+      child: Semantics(
+        button: true,
+        label: s.label,
+        child: InkWell(
+          onTap: () =>
+              showManualRateEditor(context, ref: ref, sourceId: sourceId),
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Row(
+              children: [
+                SourceSeal(SourceCategory.manual),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Tasa manual ${s.currency.code}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: SourceCategory.manual.textInk(context),
+                    ),
                   ),
                 ),
-              ),
-              // Flexible: en pantallas angostas achica con ellipsis — NUNCA
-              // desborda (el valor con 4 decimales es largo).
-              Flexible(
-                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                  set
-                      ? '1 ${s.base.code} = ${fmtRate(value)} ${s.quote.code}'
-                      : 'sin definir',
-                  maxLines: 1,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: set ? scheme.onSurface : scheme.onSurfaceVariant,
+                // Flexible: en pantallas angostas achica con ellipsis — NUNCA
+                // desborda (el valor con 4 decimales es largo).
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      set
+                          ? '1 ${s.base.code} = ${fmtRate(value)} ${s.quote.code}'
+                          : 'sin definir',
+                      maxLines: 1,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: set ? scheme.onSurface : scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                )),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                Icons.edit_outlined,
-                size: 15,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.edit_outlined,
+                  size: 15,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -416,37 +418,37 @@ class _CustomRates extends ConsumerWidget {
       // showVeSheet YA reserva el teclado (v42); era la misma franja
       // muerta que B-9 quitó en rates y cuentas (tercer sitio).
       builder: (ctx) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al BCV.',
-              style: TextStyle(
-                fontSize: 13.5,
-                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-              ),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al BCV.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
-            VeField(
-              label: 'Nombre',
-              child: VeInput(
-                controller: nameCtrl,
-                placeholder: 'Zelle',
-                maxLength: 18,
-                semantic: 'Nombre de la tasa',
-              ),
+          ),
+          const SizedBox(height: 12),
+          VeField(
+            label: 'Nombre',
+            child: VeInput(
+              controller: nameCtrl,
+              placeholder: 'Zelle',
+              maxLength: 18,
+              semantic: 'Nombre de la tasa',
             ),
-            const SizedBox(height: 10),
-            VeField(
-              label: 'Bs por USD',
-              child: MoneyField(
-                controller: rateCtrl,
-                maxDecimals: 4,
-                hintText: '0,00',
-              ),
+          ),
+          const SizedBox(height: 10),
+          VeField(
+            label: 'Bs por USD',
+            child: MoneyField(
+              controller: rateCtrl,
+              maxDecimals: 4,
+              hintText: '0,00',
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
       footer: Builder(
         builder: (sheetCtx) => Row(
           children: [
@@ -585,13 +587,12 @@ class _Apariencia extends ConsumerWidget {
         // selección; superficies y semántica de dinero siguen de marca.
         _FilaSwitch(
           titulo: 'Color dinámico del sistema (Material You)',
-          sub: 'Android 12 o superior. Botones y selección usan el color '
+          sub:
+              'Android 12 o superior. Botones y selección usan el color '
               'del fondo.',
           value: theme.dynamicColor,
-          onChanged: (v) => theme.setDynamicColor(
-            v,
-            ref.read(sharedPreferencesProvider),
-          ),
+          onChanged: (v) =>
+              theme.setDynamicColor(v, ref.read(sharedPreferencesProvider)),
         ),
         const SizedBox(height: 14),
         // v42 (personalización del dueño): la tarjeta principal del Inicio.
@@ -799,17 +800,23 @@ class _ThemePreviewCard extends ConsumerWidget {
                 // Flexible + ellipsis: a 320 px la tarjeta mide ~78 px y el
                 // rótulo con icono no siempre cabe entero.
                 Flexible(
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: selected
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: selected
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
-                  )),
+                  ),
                 ),
               ],
             ),
@@ -905,14 +912,18 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
                           ),
                         ),
                         if (r.error != null)
-                          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                            r.error!,
-                            maxLines: 2,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: ink.neg.withValues(alpha: 0.8),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              r.error!,
+                              maxLines: 2,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: ink.neg.withValues(alpha: 0.8),
+                              ),
                             ),
-                          )),
+                          ),
                       ],
                     ),
                   ),

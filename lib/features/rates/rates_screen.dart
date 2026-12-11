@@ -190,7 +190,9 @@ class _PairHeroState extends ConsumerState<_PairHero> {
                     to: _to,
                     current: manual,
                   ),
-                  child: Text(manual != null ? 'Editar tasa manual' : 'Fijar tasa manual'),
+                  child: Text(
+                    manual != null ? 'Editar tasa manual' : 'Fijar tasa manual',
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -260,53 +262,53 @@ Future<void> showManualPairEditor(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-            Text(
-              'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
-              style: TextStyle(
-                fontSize: 13.5,
-                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+          Text(
+            'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                '1 ${from.code} =',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  '1 ${from.code} =',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MoneyField(
+                  controller: ctrl,
+                  autofocus: true,
+                  maxDecimals: 6,
+                  hintText: '0,00',
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: MoneyField(
-                    controller: ctrl,
-                    autofocus: true,
-                    maxDecimals: 6,
-                    hintText: '0,00',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  to.code,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Se usa para este par y para su inverso (${from.code} ↔ ${to.code}). '
-              'Las demás conversiones siguen su fuente.',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
+              const SizedBox(width: 8),
+              Text(
+                to.code,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Se usa para este par y para su inverso (${from.code} ↔ ${to.code}). '
+            'Las demás conversiones siguen su fuente.',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.35,
+              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
             ),
+          ),
         ],
       ),
     ),
@@ -338,7 +340,7 @@ Future<void> showManualPairEditor(
                 showToast(
                   sheetCtx,
                   'Tasa guardada: 1 ${from.code} = '
-                      '${fmtNum(v, decimals: 4)} ${to.code}',
+                  '${fmtNum(v, decimals: 4)} ${to.code}',
                   kind: ToastKind.ok,
                 );
               },
@@ -526,27 +528,54 @@ class _WeekLine extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Expanded(child: Text('Últimos 7 días',
-              style: VeText.labelCaps(11, color: scheme.onSurfaceVariant))),
-            Text(prevLabel,
-              style: VeText.labelCaps(11, color: scheme.onSurfaceVariant)),
-            VeNum(fmtRate(prevPoint.rate), style: VeText.displayNum(13.5,
-              color: scheme.onSurface, weight: FontWeight.w600)),
-          ]),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Últimos 7 días',
+                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+                ),
+              ),
+              Text(
+                prevLabel,
+                style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+              ),
+              VeNum(
+                fmtRate(prevPoint.rate),
+                style: VeText.displayNum(
+                  13.5,
+                  color: scheme.onSurface,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           // v45 (Goldfish): la línea es CustomPaint mudo para TalkBack —
-          // mismo contrato Semantics que VeBars y VeTimelineChart.
-          Semantics(
-            label: 'Tasa de los últimos 7 días',
-            child: VeSparkline(data: values, tone: VeChartTone.pos, height: 92),
+          // v46 (COD-4): el rótulo viaja por el parámetro del kit — un
+          // solo nodo Semantics (antes: doble envoltorio redundante).
+          VeSparkline(
+            data: values,
+            tone: VeChartTone.pos,
+            height: 92,
+            semantic: 'Tasa de los últimos 7 días',
           ),
           const SizedBox(height: 6),
-          Row(children: [
-            for (final l in labels)
-              Expanded(child: Text(l, textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant))),
-          ]),
+          Row(
+            children: [
+              for (final l in labels)
+                Expanded(
+                  child: Text(
+                    l,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -602,8 +631,7 @@ class RatesBoard extends ConsumerWidget {
               // a una línea» no había llegado a este estado (3 líneas a
               // 390 px). La salida corta conserva el mensaje y las dos
               // salidas reales siguen a un toque.
-              hint:
-                  'Todo lo demás funciona igual: pega una tasa o espera la red.',
+              hint: 'Todo lo demás funciona igual: pega una tasa o espera la red.',
               icon: Icons.wifi_off,
               actionLabel: poller.loading ? 'Consultando…' : 'Reintentar',
               onAction: poller.loading ? null : () => poller.retryNow(),
@@ -894,57 +922,68 @@ class _CustomRateRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final VeInk ink = Theme.of(context).extension<VeInk>()!;
     final gap = bcv > 0 ? (rate.bsPerUsd / bcv - 1) * 100 : null;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            rate.name,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: ink.manual,
+    // v46 (COD-B1): la fila activa de TUS TASAS anuncia «selected» (el
+    // check morado era solo visual; patrón B-3 v45).
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: rate.name,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              rate.name,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: ink.manual,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (selected) ...[
-                        const SizedBox(width: 6),
-                        Icon(Icons.check_rounded, size: 14, color: ink.manual),
+                        if (selected) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.check_rounded,
+                            size: 14,
+                            color: ink.manual,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  if (gap != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: GapChip(gapPct: gap),
                     ),
-                ],
+                    if (gap != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: GapChip(gapPct: gap),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            Text(
-              '${fmtRate(rate.bsPerUsd)} Bs',
-              style: VeText.displayNum(
-                17,
-                color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-                weight: FontWeight.w700,
+              Text(
+                '${fmtRate(rate.bsPerUsd)} Bs',
+                style: VeText.displayNum(
+                  17,
+                  color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                  weight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

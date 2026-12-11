@@ -68,12 +68,7 @@ kSearchModules = <(String, String, IconData, String)>[
   ('Historial', 'Compras como asientos', LucideIcons.history, '/historial'),
   ('Tickets', 'Fotos de tus recibos', LucideIcons.receipt, '/tickets'),
   ('Tasas', 'Cotización completa y tus tasas', LucideIcons.repeat2, '/tasas'),
-  (
-    'Cuentas',
-    'Datos de cobro y Pago Móvil',
-    LucideIcons.landmark,
-    '/cuentas',
-  ),
+  ('Cuentas', 'Datos de cobro y Pago Móvil', LucideIcons.landmark, '/cuentas'),
   ('Ajustes', 'País, tasas y apariencia', LucideIcons.settings, '/ajustes'),
   ('Más', 'Todos los módulos de la app', LucideIcons.layoutGrid, '/mas'),
 ];
@@ -413,7 +408,9 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11,
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+                        // v46 (COD-B6): tinta plena — el alpha 0.75 caía a
+                        // 3.24:1 en claro (mismo patrón VIS-25 v41).
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -494,25 +491,33 @@ class _PaletteRow extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                            hit.title,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: shad.foreground,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              hit.title,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: shad.foreground,
+                              ),
                             ),
-                          )),
-                          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                            hit.sub,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: shad.mutedForeground,
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              hit.sub,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                color: shad.mutedForeground,
+                              ),
                             ),
-                          )),
+                          ),
                         ],
                       ),
                     ),

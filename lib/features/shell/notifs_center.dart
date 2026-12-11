@@ -146,82 +146,98 @@ class _NotifRow extends ConsumerWidget {
     final scheme = context.ve.colorScheme;
     final (icon, tone) = _icon(n.kind);
 
-    return InkWell(
-      onTap: () => store.markRead(n.id),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Chip de icono 28 px sobre el fondo tenue del tono (AlertsSheet).
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(color: _toneBg(context, tone)),
-              child: Icon(icon, size: 14, color: _toneFg(context, tone)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                    n.title,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: n.read ? FontWeight.w500 : FontWeight.w600,
-                      color: scheme.foreground,
-                    ),
-                  )),
-                  const SizedBox(height: 2),
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                    n.body,
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      height: 1.4,
-                      color: scheme.mutedForeground,
-                    ),
-                  )),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Text(
-                        _label(n.kind).toUpperCase(),
-                        style: VeText.labelCaps(
-                          11,
-                          color: _toneFg(context, tone),
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        timeAgo(n.at),
+    // v46 (COD-B7): tocar MARCA COMO LEÍDA — botón para el lector de
+    // pantallas, no texto plano.
+    return Semantics(
+      button: true,
+      label: n.title,
+      child: InkWell(
+        onTap: () => store.markRead(n.id),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Chip de icono 28 px sobre el fondo tenue del tono (AlertsSheet).
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(color: _toneBg(context, tone)),
+                child: Icon(icon, size: 14, color: _toneFg(context, tone)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        n.title,
+                        maxLines: 1,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 11,
+                          fontSize: 13.5,
+                          fontWeight: n.read
+                              ? FontWeight.w500
+                              : FontWeight.w600,
+                          color: scheme.foreground,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        n.body,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          height: 1.4,
                           color: scheme.mutedForeground,
                         ),
                       ),
-                      const Spacer(),
-                      if (!n.read)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: scheme.foreground,
-                            shape: BoxShape.circle,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          _label(n.kind).toUpperCase(),
+                          style: VeText.labelCaps(
+                            11,
+                            color: _toneFg(context, tone),
+                            weight: FontWeight.w700,
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 8),
+                        Text(
+                          timeAgo(n.at),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            color: scheme.mutedForeground,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (!n.read)
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: scheme.foreground,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

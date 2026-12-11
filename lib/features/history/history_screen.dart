@@ -299,7 +299,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               else if (p.rateSourceId != null)
                                 VeBadge(
                                   tone:
-                                      RateSource.of(p.rateSourceId!)?.category.tone ??
+                                      RateSource.of(
+                                        p.rateSourceId!,
+                                      )?.category.tone ??
                                       VeTone.neutral,
                                   child: Text(
                                     RateSource.of(p.rateSourceId!)?.label ??
@@ -692,16 +694,23 @@ class _DetailBody extends ConsumerWidget {
                 const VeEyebrow(child: Text('TICKET')),
                 Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => _viewTicket(context, bytes),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          bytes,
-                          width: 56,
-                          height: 56,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
+                    // v46 (COD-B3): la miniatura es un botón para el lector
+                    // de pantallas (mismo patrón B-10 v44 en la card de
+                    // producto); el «Ver con zoom» de al lado ya lo era.
+                    Semantics(
+                      button: true,
+                      label: 'Ver el ticket de esta compra',
+                      child: GestureDetector(
+                        onTap: () => _viewTicket(context, bytes),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            bytes,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                          ),
                         ),
                       ),
                     ),

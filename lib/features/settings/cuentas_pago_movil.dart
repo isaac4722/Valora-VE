@@ -146,9 +146,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       routing: kind == PayAccountKind.transferencia && country == 'US'
           ? routingCtrl.text.trim()
           : '',
-      docId: kind == PayAccountKind.zelle
-          ? ''
-          : docCtrl.text.trim(),
+      docId: kind == PayAccountKind.zelle ? '' : docCtrl.text.trim(),
       phone: switch (kind) {
         PayAccountKind.pagoMovil => phoneCtrl.text.trim(),
         PayAccountKind.zelle => phoneCtrl.text.trim(),
@@ -156,9 +154,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       },
       label: labelCtrl.text.trim(),
       // El titular solo existe en el Zelle (H-43) — condicionado al tipo.
-      holderName: kind == PayAccountKind.zelle
-          ? holderCtrl.text.trim()
-          : '',
+      holderName: kind == PayAccountKind.zelle ? holderCtrl.text.trim() : '',
     );
 
     final ok = await showVeSheet<bool>(
@@ -172,197 +168,223 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-                // ── El TIPO primero (H-43): picker de 44 px — el MISMO
-                // control segmentado de fecha del Conversor.
-                VeField(
-                  label: 'Tipo de cobro',
-                  child: VeSegmented<PayAccountKind>(
-                    value: kind,
-                    height: 44,
-                    onChanged: (v) => setSheet(() => kind = v),
-                    segments: [
-                      if (country == 'VE')
-                        const VeSegment(
-                          value: PayAccountKind.pagoMovil,
-                          label: 'Pago Móvil',
-                        ),
+              // ── El TIPO primero (H-43): picker de 44 px — el MISMO
+              // control segmentado de fecha del Conversor.
+              VeField(
+                label: 'Tipo de cobro',
+                child: VeSegmented<PayAccountKind>(
+                  value: kind,
+                  height: 44,
+                  onChanged: (v) => setSheet(() => kind = v),
+                  segments: [
+                    if (country == 'VE')
                       const VeSegment(
-                        value: PayAccountKind.transferencia,
-                        label: 'Transferencia',
+                        value: PayAccountKind.pagoMovil,
+                        label: 'Pago Móvil',
                       ),
-                      if (country == 'VE' || country == 'US')
-                        const VeSegment(
-                          value: PayAccountKind.zelle,
-                          label: 'Zelle',
+                    const VeSegment(
+                      value: PayAccountKind.transferencia,
+                      label: 'Transferencia',
+                    ),
+                    if (country == 'VE' || country == 'US')
+                      const VeSegment(
+                        value: PayAccountKind.zelle,
+                        label: 'Zelle',
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // v42: el país de la cuenta (catálogo + campos). El selector
+              // vive dentro del alta: el usuario define para qué país es
+              // la cuenta y la hoja muestra solo lo que ese país pide.
+              VeField(
+                label: 'País de la cuenta',
+                child: VeSegmented<String>(
+                  value: country,
+                  height: 44,
+                  onChanged: (v) => setSheet(() {
+                    country = v;
+                    bank = banksForCountry(v).first;
+                    // Fuera de VE el pago móvil no existe: se pasa a
+                    // transferencia (o Zelle en EE. UU.).
+                    if (v != 'VE' && kind == PayAccountKind.pagoMovil) {
+                      kind = v == 'US'
+                          ? PayAccountKind.zelle
+                          : PayAccountKind.transferencia;
+                    }
+                    if (v != 'US' && kind == PayAccountKind.zelle) {
+                      kind = PayAccountKind.transferencia;
+                    }
+                  }),
+                  segments: const [
+                    VeSegment(value: 'VE', label: 'VE'),
+                    VeSegment(value: 'CO', label: 'CO'),
+                    VeSegment(value: 'MX', label: 'MX'),
+                    VeSegment(value: 'US', label: 'US'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              VeField(
+                label: 'Nombre (opcional)',
+                hint: 'Cómo la reconoces: «Principal», «Zelle»…',
+                child: VeInput(
+                  controller: labelCtrl,
+                  maxLength: 18,
+                  placeholder: 'Cuenta principal',
+                  semantic: 'Nombre de la cuenta',
+                  // v46 (COD-B8): el IME avanza al campo siguiente —
+                  // antes «Listo» solo cerraba el teclado.
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              // ── SOLO los campos del tipo elegido.
+              if (kind != PayAccountKind.zelle) ...[
+                VeField(
+                  label: 'Banco',
+                  child: VeSelect<String>(
+                    value: bank,
+                    semantic: 'Banco',
+                    options: [
+                      for (final b in banksForCountry(country))
+                        VeSelectOption(
+                          value: b,
+                          label: b,
+                          leading: BankBadge(bank: b, size: 20),
                         ),
                     ],
+                    onChanged: (v) => setSheet(() => bank = v),
                   ),
                 ),
                 const SizedBox(height: 10),
-                // v42: el país de la cuenta (catálogo + campos). El selector
-                // vive dentro del alta: el usuario define para qué país es
-                // la cuenta y la hoja muestra solo lo que ese país pide.
-                VeField(
-                  label: 'País de la cuenta',
-                  child: VeSegmented<String>(
-                    value: country,
-                    height: 44,
-                    onChanged: (v) => setSheet(() {
-                      country = v;
-                      bank = banksForCountry(v).first;
-                      // Fuera de VE el pago móvil no existe: se pasa a
-                      // transferencia (o Zelle en EE. UU.).
-                      if (v != 'VE' && kind == PayAccountKind.pagoMovil) {
-                        kind = v == 'US'
-                            ? PayAccountKind.zelle
-                            : PayAccountKind.transferencia;
-                      }
-                      if (v != 'US' && kind == PayAccountKind.zelle) {
-                        kind = PayAccountKind.transferencia;
-                      }
-                    }),
-                    segments: const [
-                      VeSegment(value: 'VE', label: 'VE'),
-                      VeSegment(value: 'CO', label: 'CO'),
-                      VeSegment(value: 'MX', label: 'MX'),
-                      VeSegment(value: 'US', label: 'US'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                VeField(
-                  label: 'Nombre (opcional)',
-                  hint: 'Cómo la reconoces: «Principal», «Zelle»…',
-                  child: VeInput(
-                    controller: labelCtrl,
-                    maxLength: 18,
-                    placeholder: 'Cuenta principal',
-                    semantic: 'Nombre de la cuenta',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                // ── SOLO los campos del tipo elegido.
-                if (kind != PayAccountKind.zelle) ...[
-                  VeField(
-                    label: 'Banco',
-                    child: VeSelect<String>(
-                      value: bank,
-                      semantic: 'Banco',
-                      options: [
-                        for (final b in banksForCountry(country))
-                          VeSelectOption(
-                            value: b,
-                            label: b,
-                            leading: BankBadge(bank: b, size: 20),
-                          ),
-                      ],
-                      onChanged: (v) => setSheet(() => bank = v),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (kind == PayAccountKind.transferencia) ...[
-                  if (country != 'US') ...[
-                    VeField(
-                      label: 'Tipo',
-                      child: VeSegmented<String>(
-                        value: type,
-                        onChanged: (v) => setSheet(() => type = v),
-                        segments: const [
-                          VeSegment(value: 'corriente', label: 'Corriente'),
-                          VeSegment(value: 'ahorro', label: 'Ahorro'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  // v45 (Goldfish): el routing ABA es OBLIGATORIO para una
-                  // transferencia de EE. UU. (missingFields del modelo) —
-                  // sin este campo el guard bloqueaba el alta para siempre.
-                  if (country == 'US') ...[
-                    VeField(
-                      label: 'Routing ABA',
-                      hint: '9 dígitos',
-                      child: VeInput(
-                        controller: routingCtrl,
-                        keyboardType: TextInputType.number,
-                        maxLength: 9,
-                        placeholder: '021000021',
-                        semantic: 'Routing ABA',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  VeField(
-                    label: country == 'MX' ? 'CLABE' : 'Número de cuenta',
-                    hint: switch (country) {
-                      'MX' => '18 dígitos',
-                      'US' => 'El número de la cuenta en tu banco',
-                      _ => 'Suele tener 20 dígitos',
-                    },
-                    child: VeInput(
-                      controller: numberCtrl,
-                      keyboardType: TextInputType.number,
-                      maxLength: country == 'MX' ? 18 : 20,
-                      placeholder: country == 'MX'
-                          ? '18 dígitos'
-                          : country == 'US'
-                          ? '1234567890'
-                          : '20 dígitos',
-                      semantic: 'Número de cuenta',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (kind == PayAccountKind.zelle) ...[
-                  VeField(
-                    label: 'Titular (nombre completo)',
-                    child: VeInput(
-                      controller: holderCtrl,
-                      maxLength: 40,
-                      placeholder: 'Como aparece en Zelle',
-                      semantic: 'Titular de la cuenta',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (kind != PayAccountKind.zelle && country != 'US') ...[
-                  VeField(
-                    label: country == 'MX' ? 'RFC' : 'Cédula',
-                    child: VeInput(
-                      controller: docCtrl,
-                      maxLength: country == 'MX' ? 13 : 10,
-                      placeholder: country == 'MX' ? 'XXXX000000XXX' : 'V12345678',
-                      semantic: country == 'MX' ? 'RFC' : 'Cédula',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (kind == PayAccountKind.pagoMovil)
-                  VeField(
-                    label: 'Teléfono',
-                    child: VeInput(
-                      controller: phoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      maxLength: 11,
-                      placeholder: '04141234567',
-                      semantic: 'Teléfono',
-                    ),
-                  )
-                else if (kind == PayAccountKind.zelle)
-                  VeField(
-                    label: 'Correo o teléfono de EE. UU.',
-                    child: VeInput(
-                      controller: phoneCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      maxLength: 40,
-                      placeholder: 'nombre@correo.com',
-                      semantic: 'Correo o teléfono de Zelle',
-                    ),
-                  ),
               ],
-            ),
+              if (kind == PayAccountKind.transferencia) ...[
+                if (country != 'US') ...[
+                  VeField(
+                    label: 'Tipo',
+                    child: VeSegmented<String>(
+                      value: type,
+                      onChanged: (v) => setSheet(() => type = v),
+                      segments: const [
+                        VeSegment(value: 'corriente', label: 'Corriente'),
+                        VeSegment(value: 'ahorro', label: 'Ahorro'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                // v45 (Goldfish): el routing ABA es OBLIGATORIO para una
+                // transferencia de EE. UU. (missingFields del modelo) —
+                // sin este campo el guard bloqueaba el alta para siempre.
+                if (country == 'US') ...[
+                  VeField(
+                    label: 'Routing ABA',
+                    hint: '9 dígitos',
+                    child: VeInput(
+                      controller: routingCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 9,
+                      placeholder: '021000021',
+                      semantic: 'Routing ABA',
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                VeField(
+                  label: country == 'MX' ? 'CLABE' : 'Número de cuenta',
+                  hint: switch (country) {
+                    'MX' => '18 dígitos',
+                    'US' => 'El número de la cuenta en tu banco',
+                    _ => 'Suele tener 20 dígitos',
+                  },
+                  child: VeInput(
+                    controller: numberCtrl,
+                    keyboardType: TextInputType.number,
+                    maxLength: country == 'MX' ? 18 : 20,
+                    placeholder: country == 'MX'
+                        ? '18 dígitos'
+                        : country == 'US'
+                        ? '1234567890'
+                        : '20 dígitos',
+                    semantic: 'Número de cuenta',
+                    // En transferencia US es el ÚLTIMO campo del alta;
+                    // en VE/CO/MX sigue la cédula/RFC.
+                    textInputAction: country == 'US'
+                        ? TextInputAction.done
+                        : TextInputAction.next,
+                    onSubmitted: country == 'US'
+                        ? null
+                        : (_) => FocusScope.of(ctx).nextFocus(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (kind == PayAccountKind.zelle) ...[
+                VeField(
+                  label: 'Titular (nombre completo)',
+                  child: VeInput(
+                    controller: holderCtrl,
+                    maxLength: 40,
+                    placeholder: 'Como aparece en Zelle',
+                    semantic: 'Titular de la cuenta',
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (kind != PayAccountKind.zelle && country != 'US') ...[
+                VeField(
+                  label: country == 'MX' ? 'RFC' : 'Cédula',
+                  child: VeInput(
+                    controller: docCtrl,
+                    maxLength: country == 'MX' ? 13 : 10,
+                    placeholder: country == 'MX'
+                        ? 'XXXX000000XXX'
+                        : 'V12345678',
+                    semantic: country == 'MX' ? 'RFC' : 'Cédula',
+                    // El teléfono sigue SOLO en pago móvil — en
+                    // transferencia VE/CO/MX la cédula cierra el alta.
+                    textInputAction: kind == PayAccountKind.pagoMovil
+                        ? TextInputAction.next
+                        : TextInputAction.done,
+                    onSubmitted: kind == PayAccountKind.pagoMovil
+                        ? (_) => FocusScope.of(ctx).nextFocus()
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (kind == PayAccountKind.pagoMovil)
+                VeField(
+                  label: 'Teléfono',
+                  child: VeInput(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 11,
+                    placeholder: '04141234567',
+                    semantic: 'Teléfono',
+                  ),
+                )
+              else if (kind == PayAccountKind.zelle)
+                VeField(
+                  label: 'Correo o teléfono de EE. UU.',
+                  child: VeInput(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    maxLength: 40,
+                    placeholder: 'nombre@correo.com',
+                    semantic: 'Correo o teléfono de Zelle',
+                  ),
+                ),
+            ],
           ),
+        ),
       ),
       footer: Builder(
         builder: (sheetCtx) => Row(
@@ -387,9 +409,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   if (falta.isNotEmpty) {
                     ScaffoldMessenger.of(sheetCtx).showSnackBar(
                       SnackBar(
-                        content: Text(
-                          'Falta ${falta.join(' · falta ')}.',
-                        ),
+                        content: Text('Falta ${falta.join(' · falta ')}.'),
                       ),
                     );
                     return;
@@ -439,25 +459,38 @@ class _CountryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final flag = switch (country) {
-      'CO' => 'assets/flags/co.png', 'MX' => 'assets/flags/mx.png',
-      'US' => 'assets/flags/us.png', _ => 'assets/flags/ve.png',
+      'CO' => 'assets/flags/co.png',
+      'MX' => 'assets/flags/mx.png',
+      'US' => 'assets/flags/us.png',
+      _ => 'assets/flags/ve.png',
     };
     final name = switch (country) {
-      'CO' => 'Colombia', 'MX' => 'México',
-      'US' => 'Estados Unidos', _ => 'Venezuela',
+      'CO' => 'Colombia',
+      'MX' => 'México',
+      'US' => 'Estados Unidos',
+      _ => 'Venezuela',
     };
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 2),
-      child: Row(children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: Image.asset(flag, width: 18, height: 13, fit: BoxFit.cover,
-            semanticLabel: name),
-        ),
-        const SizedBox(width: 8),
-        Text(name.toUpperCase(),
-          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant)),
-      ]),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: Image.asset(
+              flag,
+              width: 18,
+              height: 13,
+              fit: BoxFit.cover,
+              semanticLabel: name,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            name.toUpperCase(),
+            style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -598,15 +631,23 @@ class _AccountTile extends ConsumerWidget {
               final format = await showShareFormatSheet(context);
               if (format == null || !context.mounted) return;
               final png = await renderAccountPng(
-                context, account: account, format: format);
+                context,
+                account: account,
+                format: format,
+              );
               if (!context.mounted) return;
               if (png == null) {
-                showToast(context, 'No pude generar la tarjeta',
-                  kind: ToastKind.warn);
+                showToast(
+                  context,
+                  'No pude generar la tarjeta',
+                  kind: ToastKind.warn,
+                );
                 return;
               }
-              await sharePng(png,
-                'cuenta-${account.country.toLowerCase()}-${account.id}.png');
+              await sharePng(
+                png,
+                'cuenta-${account.country.toLowerCase()}-${account.id}.png',
+              );
             },
           ),
           VeIconBtn(

@@ -55,7 +55,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     // pendiente, abre la hoja de unirse con el contexto de la sala.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final inv = salaInviteRequest.value; // v40 (COD-15): pendingInvite era un fallback muerto
+      final inv = salaInviteRequest
+          .value; // v40 (COD-15): pendingInvite era un fallback muerto
       if (inv != null) {
         salaInviteRequest.value = null;
         showJoinSheet(context, invite: inv);
@@ -885,41 +886,46 @@ class _EnSalaRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          onTap: () => context.push('/sala-viva'),
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Row(
-              children: [
-                const VeBadge(
-                  tone: VeTone.pos,
-                  dot: true,
-                  child: Text('En sala'),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '$title · ${room.visibleMembers.length} en la sala',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.foreground,
+        // v46 (COD-B7): la card de sala activa empuja a la Sala Viva — botón.
+        child: Semantics(
+          button: true,
+          label: title,
+          child: InkWell(
+            onTap: () => context.push('/sala-viva'),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                children: [
+                  const VeBadge(
+                    tone: VeTone.pos,
+                    dot: true,
+                    child: Text('En sala'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '$title · ${room.visibleMembers.length} en la sala',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.foreground,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 15,
-                  color: scheme.mutedForeground,
-                ),
-              ],
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 15,
+                    color: scheme.mutedForeground,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

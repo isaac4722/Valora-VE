@@ -35,12 +35,28 @@ import 'package:valorave/core/ve_theme.dart';
 /// del país + arista EUR cuando el país es VE. (v26: la cinta del Inicio
 /// se retiró con sus modos — este listado alimenta solo las dos filas
 /// del pie del sidebar, siempre las mismas.)
-List<({Currency flag, String label, double value, String unit, bool isEur, SourceCategory category})>
+List<
+  ({
+    Currency flag,
+    String label,
+    double value,
+    String unit,
+    bool isEur,
+    SourceCategory category,
+  })
+>
 tickerItems(AppStore store) {
   final b = store.board;
   final items =
       <
-        ({Currency flag, String label, double value, String unit, bool isEur, SourceCategory category})
+        ({
+          Currency flag,
+          String label,
+          double value,
+          String unit,
+          bool isEur,
+          SourceCategory category,
+        })
       >[];
 
   // Fuentes protagonistas del país + arista EUR del país VE.
@@ -572,7 +588,11 @@ class _SidebarSearch extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.search, size: 13, color: scheme.mutedForeground),
+                Icon(
+                  LucideIcons.search,
+                  size: 13,
+                  color: scheme.mutedForeground,
+                ),
                 const SizedBox(width: 10),
                 Text(
                   'Buscar…',
@@ -610,67 +630,85 @@ class _SideNavButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.ve.colorScheme;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          height: 36,
-          margin: const EdgeInsets.only(bottom: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          // v25 «HOJA»: fila de texto PLANA — el activo se lee por la tinta
-          // plena y el indicador, sin píldora de fondo.
-          decoration: const BoxDecoration(),
-          child: Row(
-            children: [
-              // Indicador de tinta (3 px × 16) del prototipo.
-              if (active)
-                Container(
-                  width: 3,
-                  height: 16,
-                  margin: const EdgeInsets.only(right: 10),
-                  decoration: BoxDecoration(
-                    color: scheme.foreground,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              Icon(
-                item.icon,
-                size: 15,
-                color: active ? scheme.foreground : scheme.mutedForeground,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: active ? scheme.foreground : scheme.mutedForeground,
-                  ),
-                ),
-              ),
-              if (badge > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: scheme.foreground,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: scheme.background,
+    // v46 (COD-B2): el gemelo móvil (_BottomTab) declara Semantics
+    // button+selected — el sidebar lo imita (aparece en tablets y
+    // plegables ABIERTOS con dedo, no solo escritorio); la fila visual
+    // sigue en 36 pero el GOLPE llega a 44 (MVP-CRUD §9).
+    return Semantics(
+      button: true,
+      selected: active,
+      label: item.label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Container(
+                height: 36,
+                margin: const EdgeInsets.only(bottom: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                // v25 «HOJA»: fila de texto PLANA — el activo se lee por la tinta
+                // plena y el indicador, sin píldora de fondo.
+                decoration: const BoxDecoration(),
+                child: Row(
+                  children: [
+                    // Indicador de tinta (3 px × 16) del prototipo.
+                    if (active)
+                      Container(
+                        width: 3,
+                        height: 16,
+                        margin: const EdgeInsets.only(right: 10),
+                        decoration: BoxDecoration(
+                          color: scheme.foreground,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    Icon(
+                      item.icon,
+                      size: 15,
+                      color: active
+                          ? scheme.foreground
+                          : scheme.mutedForeground,
                     ),
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        item.label,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: active
+                              ? scheme.foreground
+                              : scheme.mutedForeground,
+                        ),
+                      ),
+                    ),
+                    if (badge > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(
+                          color: scheme.foreground,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$badge',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: scheme.background,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -706,17 +744,21 @@ class _SidebarRates extends ConsumerWidget {
               child: Row(
                 children: [
                   Flexible(
-                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                      it.label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13.5,
-                        // v36 (Goldfish n3): el nombre de la tasa también
-                        // dice su tipo en el sidebar de escritorio.
-                        color: it.category.textInk(context),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        it.label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          // v36 (Goldfish n3): el nombre de la tasa también
+                          // dice su tipo en el sidebar de escritorio.
+                          color: it.category.textInk(context),
+                        ),
                       ),
-                    )),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -909,16 +951,20 @@ class _TabButton extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 3),
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                    spec.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      color: active ? activeColor : inactiveColor,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      spec.label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active ? activeColor : inactiveColor,
+                      ),
                     ),
-                  )),
+                  ),
                 ],
               ),
             ),

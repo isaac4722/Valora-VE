@@ -115,11 +115,15 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
       children: [
         // v23.3 (pez 2-a P0-1): el título vive en la cabecera del chrome
         // de la hoja (antes se repetía aquí en SpaceGrotesk 15 w800).
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-          'Fuentes: ${widget.sourceLabel}',
-          maxLines: 1,
-          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-        )),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Fuentes: ${widget.sourceLabel}',
+            maxLines: 1,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
+        ),
         const SizedBox(height: 12),
         if (_days.isEmpty && _remotosPendientes)
           const Padding(
@@ -243,16 +247,19 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
         : disponible
         ? (esHoy ? scheme.primary : scheme.onSurface)
         : scheme.onSurfaceVariant.withValues(alpha: 0.55);
+    // v46 (COD-B5): el golpe del día pasa de 38 a 44 (MVP-CRUD §9) — el
+    // Material pinta la celda completa y el padding respira DENTRO
+    // (precedente B-6 v44: el visual crece ~6 px, el toque cumple AA).
     return SizedBox(
-      height: 42,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: fondo,
+      height: 44,
+      child: Material(
+        color: fondo,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: disponible ? () => Navigator.of(context).pop(date) : null,
+          onTap: disponible ? () => Navigator.of(context).pop(date) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(2),
             child: Center(
               // v25 «HOJA»: «hoy» se marca con TINTA (número en primario,
               // w800) — sin anillo de borde alrededor del día.

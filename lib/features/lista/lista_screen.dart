@@ -301,10 +301,10 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
 
   /// v40 (COD-13): el aviso del visualizador (una sola redacción).
   void _warnViewer(BuildContext context) => showToast(
-        context,
-        'Eres visualizador: puedes VER la lista, pero no modificarla',
-        kind: ToastKind.warn,
-      );
+    context,
+    'Eres visualizador: puedes VER la lista, pero no modificarla',
+    kind: ToastKind.warn,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -719,7 +719,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   _CartRow(
                     item: item,
                     ctx: ctx,
-                    onChecked: (v, by) => viewOnly // v40 (COD-13)
+                    onChecked: (v, by) =>
+                        viewOnly // v40 (COD-13)
                         ? _warnViewer(context)
                         : store.updateCartItem(
                             item.id,
@@ -729,16 +730,19 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                               clearCheckedBy: !v,
                             ),
                           ),
-                    onQty: (q) => viewOnly // v40 (COD-13)
+                    onQty: (q) =>
+                        viewOnly // v40 (COD-13)
                         ? _warnViewer(context)
                         : store.updateCartItem(
                             item.id,
                             item.copyWith(quantity: q.clamp(1, 999)),
                           ),
-                    onRemove: () => viewOnly // v40 (COD-13)
+                    onRemove: () =>
+                        viewOnly // v40 (COD-13)
                         ? _warnViewer(context)
                         : store.removeFromCart(item.id),
-                    onEdit: () => viewOnly // v40 (COD-13)
+                    onEdit: () =>
+                        viewOnly // v40 (COD-13)
                         ? _warnViewer(context)
                         : _editCartItem(store, item),
                   ),
@@ -1106,6 +1110,9 @@ class _CartRow extends ConsumerWidget {
             Expanded(
               child: Semantics(
                 label: '${item.name} · $sub',
+                // v46 (COD-B4): el renglón EDITA al tocar — es un botón para
+                // TalkBack, no texto plano (patrón B-10).
+                button: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onEdit,
@@ -1322,7 +1329,10 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                 ),
               ),
               const SizedBox(width: 8),
-              CurrencySelect(value: _cur, onChanged: (c) => setState(() => _cur = c)),
+              CurrencySelect(
+                value: _cur,
+                onChanged: (c) => setState(() => _cur = c),
+              ),
               const SizedBox(width: 8),
               VeBtn(
                 variant: VeBtnVariant.primary,
@@ -1396,7 +1406,8 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                             ),
                           ),
                           TextSpan(
-                            text: ' de ${u > 0 ? fmtMoney(budget.amount, _cur) : '—'}',
+                            text:
+                                ' de ${u > 0 ? fmtMoney(budget.amount, _cur) : '—'}',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13.5,

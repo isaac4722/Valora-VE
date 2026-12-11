@@ -783,15 +783,19 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                last == null ? '— sin registros' : _storeOf(last),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.foreground,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  last == null ? '— sin registros' : _storeOf(last),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.foreground,
+                  ),
                 ),
-              )),
+              ),
             ),
           ],
         ),
@@ -912,17 +916,21 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                    '${timeAgo(last.date)} · ${_storeOf(last)}'
-                    '${last.currency != 'USD' ? ' · pagó ${fmtMoney(last.originalPrice, CurrencyX.from(last.currency))}' : ''}',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.foreground.withValues(alpha: 0.75),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${timeAgo(last.date)} · ${_storeOf(last)}'
+                      '${last.currency != 'USD' ? ' · pagó ${fmtMoney(last.originalPrice, CurrencyX.from(last.currency))}' : ''}',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.foreground.withValues(alpha: 0.75),
+                      ),
                     ),
-                  )),
+                  ),
                   if (perUnit != null) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -952,7 +960,12 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
             const SizedBox(height: 8),
             SizedBox(
               height: 48,
-              child: VeSparkline(data: series, tone: st.spark, height: 48),
+              child: VeSparkline(
+                data: series,
+                tone: st.spark,
+                height: 48,
+                semantic: 'Tendencia del precio en esta tienda',
+              ),
             ),
           ],
         ],
@@ -1180,10 +1193,11 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                        e.key,
-                        maxLines: 1,
-                      )),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(e.key, maxLines: 1),
+                      ),
                     ),
                     if (i == 0) ...[
                       const SizedBox(width: 6),
@@ -1861,10 +1875,7 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
               Text(
                 'Si no registras precio, igual se crea: lo agregas después '
                 'desde su ficha.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
           ),

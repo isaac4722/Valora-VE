@@ -32,16 +32,20 @@ import '../../services/biometric.dart';
 import '../../services/sharing.dart';
 import '../../services/ticket_files.dart';
 import '../../services/ve_log.dart';
+
 import 'package:talker_flutter/talker_flutter.dart';
+
 import '../../widgets/export_sheet.dart';
 import '../../widgets/bank_badge.dart';
 import '../../widgets/app_tour.dart';
 import '../../widgets/rate_sheet.dart';
-import '../../widgets/share_card.dart' show renderAccountPng, showShareFormatSheet;
+import '../../widgets/share_card.dart'
+    show renderAccountPng, showShareFormatSheet;
 import '../../widgets/ui.dart';
 import '../../core/banks_ve.dart';
 import '../../core/version.dart';
 import '../home/app_widgets.dart' show showAppWidgetGallery;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -425,34 +429,39 @@ class _AppWidgetsRow extends ConsumerWidget {
       children: [
         const SizedBox(height: 4),
         // v32: fila plana del kit — icono · título · chevron, sin caja.
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => showAppWidgetGallery(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                Icon(
-                  LucideIcons.layoutGrid,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Agregar un widget de Android',
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
+        // v46 (COD-B7): botón para TalkBack (abre la galería de widgets).
+        Semantics(
+          button: true,
+          label: 'Abrir la galería de App Widgets',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => showAppWidgetGallery(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.layoutGrid,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Agregar un widget de Android',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 17,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 17,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -537,76 +546,83 @@ class _DatosConexion extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         // SSE en vivo (17.7): fila plana con LED de estado honesto.
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: s.offlineMode ? null : () => _askSseUrl(context, store),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Tooltip(
-                  message: s.sseUrl.isEmpty
-                      ? 'Sin servidor configurado'
-                      : (poller.sseConnected
-                            ? 'Conectado en vivo'
-                            : 'Sin conexión; sigue el ciclo normal'),
-                  child: Semantics(
-                    label: s.sseUrl.isEmpty
-                        ? 'Estado: sin servidor configurado'
+        // v46 (COD-B7): botón para TalkBack (abre/edita la URL del
+        // servidor) — sin botón muerto en modo offline (GF final).
+        Semantics(
+          button: !s.offlineMode,
+          label:
+              'Actualización en vivo (SSE) · ${s.sseUrl.isEmpty ? 'agregar' : 'editar'}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: s.offlineMode ? null : () => _askSseUrl(context, store),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Tooltip(
+                    message: s.sseUrl.isEmpty
+                        ? 'Sin servidor configurado'
                         : (poller.sseConnected
-                              ? 'Estado: conectado en vivo'
-                              : 'Estado: sin conexión'),
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: s.sseUrl.isEmpty
-                            ? scheme.outlineVariant
-                            : (poller.sseConnected
-                                  ? VeColors.of(context).pos
-                                  : VeColors.of(context).warn),
+                              ? 'Conectado en vivo'
+                              : 'Sin conexión; sigue el ciclo normal'),
+                    child: Semantics(
+                      label: s.sseUrl.isEmpty
+                          ? 'Estado: sin servidor configurado'
+                          : (poller.sseConnected
+                                ? 'Estado: conectado en vivo'
+                                : 'Estado: sin conexión'),
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: s.sseUrl.isEmpty
+                              ? scheme.outlineVariant
+                              : (poller.sseConnected
+                                    ? VeColors.of(context).pos
+                                    : VeColors.of(context).warn),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Actualización en vivo (opcional)',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Actualización en vivo (opcional)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        s.sseUrl.isEmpty
-                            ? 'Apagado. Si tienes un servidor ValoraVE, pega '
-                                  'su URL: las tasas llegan al instante.'
-                            : '${s.sseUrl} · ${poller.sseConnected ? 'conexión activa' : 'sin conexión; el ciclo normal sigue'}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.35,
-                          color: scheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          s.sseUrl.isEmpty
+                              ? 'Apagado. Si tienes un servidor ValoraVE, pega '
+                                    'su URL: las tasas llegan al instante.'
+                              : '${s.sseUrl} · ${poller.sseConnected ? 'conexión activa' : 'sin conexión; el ciclo normal sigue'}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.35,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  s.sseUrl.isEmpty ? 'Agregar' : 'Editar',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  Text(
+                    s.sseUrl.isEmpty ? 'Agregar' : 'Editar',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

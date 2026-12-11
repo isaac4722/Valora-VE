@@ -158,10 +158,7 @@ class VeBtn extends StatelessWidget {
       // v42 (Goldfish M-5): la etiqueta se ENCOGE antes que envolver en dos
       // líneas — un botón de acción nunca parte su texto.
       child: child is Text
-          ? FittedBox(
-              fit: BoxFit.scaleDown,
-              child: child,
-            )
+          ? FittedBox(fit: BoxFit.scaleDown, child: child)
           : child,
     );
 
@@ -730,9 +727,7 @@ class VeToggle extends StatelessWidget {
               child: AnimatedAlign(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
-                alignment: value
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.all(2),
                   child: Container(
@@ -1087,6 +1082,7 @@ class VeInput extends StatelessWidget {
     this.autofocus = false,
     this.style,
     this.semantic,
+    this.textInputAction,
   });
 
   final TextEditingController? controller;
@@ -1102,6 +1098,12 @@ class VeInput extends StatelessWidget {
   final bool autofocus;
   final TextStyle? style;
   final String? semantic;
+
+  /// Acción del IME (v46 · COD-B8): «Siguiente» en formularios encadenados
+  /// (el default «Listo» solo cerraba el teclado y el usuario volvía a
+  /// tocar el campo siguiente). El caller decide; con onSubmitted y sin
+  /// acción explícita el kit propone next.
+  final TextInputAction? textInputAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1125,6 +1127,11 @@ class VeInput extends StatelessWidget {
             textAlign: textAlign,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
+            textInputAction:
+                textInputAction ??
+                (onSubmitted != null
+                    ? TextInputAction.next
+                    : TextInputAction.done),
             cursorColor: scheme.primary,
             style:
                 style ??
@@ -1286,7 +1293,9 @@ class VeSelect<T> extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
-                color: isPlaceholder ? scheme.mutedForeground : scheme.foreground,
+                color: isPlaceholder
+                    ? scheme.mutedForeground
+                    : scheme.foreground,
               ),
             ),
           ),

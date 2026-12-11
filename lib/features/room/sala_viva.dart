@@ -26,6 +26,7 @@ import '../../core/theme.dart';
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart';
 import '../../widgets/ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -317,7 +318,11 @@ class _TarjetaSala extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const VeBadge(tone: VeTone.pos, dot: true, child: Text('En vivo')),
+              const VeBadge(
+                tone: VeTone.pos,
+                dot: true,
+                child: Text('En vivo'),
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: FittedBox(
@@ -373,41 +378,46 @@ class _TarjetaSala extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           // El código de 8 caracteres: toca para copiar.
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: room.code));
-              showToast(context, 'Código copiado', kind: ToastKind.ok);
-            },
-            child: Column(
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    room.code.isEmpty ? '—' : room.code,
-                    style: TextStyle(
-                      fontFamily: 'JetBrainsMono',
-                      // v40 (VIS-12): 30 — el canónico display de §9 (el
-                      // doc del código mono dice 30; 26 era un intermedio).
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 3.6,
-                      color: scheme.foreground,
+          // v46 (COD-B7): Semantics(button) — tocar COPIA, es un botón.
+          Semantics(
+            button: true,
+            label: 'Copiar el código de la sala',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: room.code));
+                showToast(context, 'Código copiado', kind: ToastKind.ok);
+              },
+              child: Column(
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      room.code.isEmpty ? '—' : room.code,
+                      style: TextStyle(
+                        fontFamily: 'JetBrainsMono',
+                        // v40 (VIS-12): 30 — el canónico display de §9 (el
+                        // doc del código mono dice 30; 26 era un intermedio).
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3.6,
+                        color: scheme.foreground,
+                      ),
                     ),
                   ),
-                ),
-                // v43 (gate visual VLM): 6 px de aire entre el código y su
-                // rótulo — a 2 se leía pegado.
-                const SizedBox(height: 6),
-                Text(
-                  'código de la sala · toca para copiar',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: scheme.mutedForeground,
+                  // v43 (gate visual VLM): 6 px de aire entre el código y su
+                  // rótulo — a 2 se leía pegado.
+                  const SizedBox(height: 6),
+                  Text(
+                    'código de la sala · toca para copiar',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      color: scheme.mutedForeground,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           // PIN de emojis: a la vista de quienes YA están dentro (la
@@ -573,91 +583,98 @@ class _FilaMiembro extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: canManage ? () => _openGobierno(context) : null,
-        child: Row(
-          children: [
-            // Inicial en círculo 30.
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: scheme.muted,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                m.name.isEmpty ? '?' : m.name.characters.first.toUpperCase(),
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.foreground,
+      // v46 (COD-B7): la fila del miembro abre el gobierno del anfitrión —
+      // botón para TalkBack, no texto plano. v46 (GF final): button solo
+      // cuando el tap HACE algo — sin botón muerto en los estados de borde.
+      child: Semantics(
+        button: canManage,
+        label: canManage ? 'Abrir el gobierno de ${m.name}' : m.name,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: canManage ? () => _openGobierno(context) : null,
+          child: Row(
+            children: [
+              // Inicial en círculo 30.
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: scheme.muted,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  m.name.isEmpty ? '?' : m.name.characters.first.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.foreground,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            isMe ? '${m.name} · tú' : m.name,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.foreground,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              isMe ? '${m.name} · tú' : m.name,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.foreground,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (m.typing) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          'escribe…',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            fontStyle: FontStyle.italic,
-                            color: scheme.mutedForeground,
+                        if (m.typing) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            'escribe…',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              fontStyle: FontStyle.italic,
+                              color: scheme.mutedForeground,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            // Rango legible: anfitrión · co-propietario · editor ·
-            // visualizador.
-            isHostRow
-                ? const VeBadge(child: Text('Anfitrión'))
-                : VeBadge(
-                    tone: m.role == 'coprop'
-                        ? VeTone.pos
-                        : (m.role == 'viewer' ? VeTone.warn : VeTone.neutral),
-                    dot: m.role == 'coprop',
-                    child: Text(_roleLabel[m.role] ?? 'Editor'),
-                  ),
-            if (canManage) ...[
-              const SizedBox(width: 6),
-              Icon(
-                LucideIcons.chevronRight,
-                size: 15,
-                color: scheme.mutedForeground,
-              ),
+              const SizedBox(width: 8),
+              // Rango legible: anfitrión · co-propietario · editor ·
+              // visualizador.
+              isHostRow
+                  ? const VeBadge(child: Text('Anfitrión'))
+                  : VeBadge(
+                      tone: m.role == 'coprop'
+                          ? VeTone.pos
+                          : (m.role == 'viewer' ? VeTone.warn : VeTone.neutral),
+                      dot: m.role == 'coprop',
+                      child: Text(_roleLabel[m.role] ?? 'Editor'),
+                    ),
+              if (canManage) ...[
+                const SizedBox(width: 6),
+                Icon(
+                  LucideIcons.chevronRight,
+                  size: 15,
+                  color: scheme.mutedForeground,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -773,7 +790,11 @@ class _HojaGobierno extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: [
-            Icon(LucideIcons.info, size: 12, color: ink.neg.withValues(alpha: 0.7)),
+            Icon(
+              LucideIcons.info,
+              size: 12,
+              color: ink.neg.withValues(alpha: 0.7),
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
