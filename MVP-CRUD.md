@@ -36,7 +36,7 @@ este documento con la orden del dueño.
 | `CartItem` | renglón del carrito vivo | agregar/editar/tachar (checked/checkedBy)/borrar |
 | `Transaction` | (LEGADO) transacciones del módulo Finanzas retirado | solo round-trip de respaldos viejos |
 | `RateEntry` / `RateBoard` | tasas por fuente con frescura | lectura del motor; manuales editables |
-| `Settings` / `Budget` / `ConverterState` | preferencias (15 claves AppData: 13 originales + `customRates` y `accounts` de v23) | editar; persistir |
+| `Settings` / `Budget` / `ConverterState` | preferencias (16 claves AppData: 13 originales + `customRates` y `accounts` de v23 + `manualPairRates` de v42) | editar; persistir |
 | `NotificationItem` (9 kinds) | centro de notificaciones | listar; leer; limpiar |
 | `RecentConversion` / `SnapshotPoint` | recientes (dedupe 60s) / «vs ayer» | agregar/podar; snapshots diarios |
 | `CustomRate` (v23) | tasa propia con nombre + brecha vs BCV (máx 8) | crear/retirar; aplicar (por el mecanismo manual) |
@@ -44,11 +44,11 @@ este documento con la orden del dueño.
 | Semillas | 21 productos de arranque | primera ejecución |
 
 Persistencia: Hive en 4 cajas JSON (`lib/data/store.dart`), migración
-tolerante y merge HMR-safe. `AppData` es el agregado de las 15 claves.
+tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
 
 ## §3 · Motor de tasas
 
-- **Fuentes:** 18 con kind/category + DEFAULT oficiales (BCV oficial,
+- **Fuentes:** 19 con kind/category + DEFAULT oficiales (BCV oficial,
   paralelo, manuales) + cripto v23.2 por orden del dueño: USDT
   (P2P «Referencia P2P», Global «tether» y Manual) —
   `lib/core/currencies.dart`. USDT↔Bs es arista DIRECTA. ETH se retiró en

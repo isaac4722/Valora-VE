@@ -43,8 +43,9 @@
          SOLO en este teléfono — la copia de seguridad es la de la propia app
          (Ajustes → Respaldo, JSON local con retención 4). Así el token jamás
          viaja a copias cloud/adb y se honra «Tus datos viven en tu teléfono».
-         NOTA: flutter_secure_storage/Keystore se descartó porque exige
-         minSdk 24 y el repo cierra minSdk 21 (§4.13); el storage app-privado
+         NOTA (v46 · C-12): flutter_secure_storage/Keystore se descartó porque
+         exige minSdk 24 — que es JUSTO el mínimo del framework Flutter
+         (flutter.minSdkVersion, build.gradle.kts); el storage app-privado
          ya va cifrado en reposo por FBE en Android 7+. -->
     <application
         android:label="ValoraVE"

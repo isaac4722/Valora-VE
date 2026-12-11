@@ -1,6 +1,6 @@
 # Protocolo y modelo de amenaza de la Sala en vivo
 
-Versión del protocolo: v40 (sobre v39/F12). Tres modos P2P sin internet
+Versión del protocolo: v41 (sobre v40/F12). Tres modos P2P sin internet
 (Cerca, WiFi local, Bluetooth) y un cuarto modo con el relay socket.io del
 propio usuario (`server/lista-sync`). La seguridad del **código** es la
 misma en todos.

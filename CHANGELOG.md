@@ -1,5 +1,45 @@
 # Changelog
 
+## v46 — Ronda diaria Goldfish EGM: el borde de red es tolerante de verdad y TalkBack oye TODO
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `cc9b62b`
+(v45). Registro completo en `HALLAZGOS_v46.md`.
+
+- **Sala tolerante (P2)**: los saneadores del protocolo P2P lanzaban
+  `TypeError` si un par remoto mandaba números como String
+  («"quantity": "3"») y el evento moría en silencio en el zone guard.
+  Ahora parsean con contrato «null si inválido» y el listener lleva
+  `onError` con rastro y `room_error` honesto (tests incluidos).
+- **Ingesta tolerante (P3)**: casts crudos en el borde de RED de las
+  tasas (`promedio as num?` en board/history/worker) — un campo como
+  String perdía ves-bcv Y ves-parallel JUNTAS; campo a campo con los
+  helpers tolerantes del v45 y el worker deja rastro con `VeLog.w`.
+- **TalkBack completo (P2 ×2 + P3 ×6)**: filas-selección anuncian
+  «selected» (fuentes, TUS TASAS, países del onboarding), el sidebar
+  de tablets es botón con estado y golpe 44, sparkline de la ficha
+  habla, 8 filas tappable son botones, miniatura del ticket anuncia
+  su acción, celda del calendario a golpe 44 y el contador de la
+  paleta ⌘K a contraste pleno (3.24:1 → 5.43:1).
+- **IME que avanza (P3)**: `VeInput` expone `textInputAction` y el alta
+  de cuenta pasa de campo en campo con «Siguiente» (el último cierra).
+- **Red de seguridad (P3)**: `test/v46_test.dart` — 6 tests sobre lo
+  nuevo: String tolerante en la sala, NIVELES Cashea completos (tope
+  de cuotas 3/3/3/6/9/12), PNG del Conversor en feed 4:5 y post 16:9,
+  y el selector BCV/Paralelo conmutando (tenía cero tests).
+- **Robustez (P3 ×2)**: `VeSparkline` con `Semantics` propio (la ficha
+  de producto quedó muda fuera del fix v45 B-2); helper muerto `bOf`
+  con semántica rota, fuera.
+- **Drift (P3 ×6)**: goldens del gate regenerados y auditados con VLM
+  (3 cambiaron — sidebar 44 y Sala aleatoria — 12 sin slop nuevo);
+  MVP-CRUD con 19 fuentes y 16 claves; floor Dart `^3.13.0` al lock
+  real; comentario del manifest al minSdk verdadero; protocolo de
+  sala v41 en su cabecera; comentarios «PIN de 4»/«6 letras»/doc
+  duplicado/typo pubspec a la realidad.
+- **Versionado**: 1.18.0-beta+70 · visible 47 (= build − 23).
+
+---
+
 ## v45 — Ronda diaria Goldfish EGM: el Routing ABA se puede escribir y el formato de imagen se honra de verdad
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,

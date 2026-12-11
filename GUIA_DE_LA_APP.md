@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.18.0-beta (ronda v45)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.18.0-beta (ronda v46)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -91,7 +91,7 @@ cuentas.
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (solo infos de deprecación del SDK local).
-- Suite completa verde (422 tests desde v45).
+- Suite completa verde (428 tests desde v46).
 - Gate visual web 390×844 (servir `build/web` y capturar pantallas).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
   Actions; ambos verdes antes de cerrar la ronda.
