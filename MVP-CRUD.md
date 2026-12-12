@@ -64,7 +64,9 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
 - **Plan de conversión:** `RateContext.plan` devuelve la ruta VISIBLE
   (path + sourceIds), incl. puente USD y ruta EUR de 4 tramos
   (`ConversionPlan.direct`).
-- **Histórico honesto:** fecha elegible desde 2023-01-03 (PICKER_MIN);
+- **Histórico honesto:** fecha elegible = días con dato en la ventana de
+  180 días (`kMaxDays`, `lib/data/rate_history.dart`: snapshots locales +
+  serie remota; la celda sin dato no navega);
   día sin dato = «sin dato», no relleno.
 - **Ingesta:** polling + SSE opcional (`sse_stream.dart`) comparten
   pipeline.
@@ -82,8 +84,11 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   cuatro transportes: Servidor socket.io (URL configurable),
   Cerca (Nearby Connections, sin internet), Bluetooth clásico
   (RFCOMM/SPP) y WiFi local (ServerSocket 48130 + broadcast UDP).
-- **§4.16 — Flutter SIEMPRE última stable** en CI; el gate protege de
-  roturas (analiza y testea en cada push).
+- **§4.16 — Flutter PINNADO en CI/Build: 3.47.5** (la stable 3.50 deprecó
+  `material.dart`; el pin se actualiza con decisión del dueño y gate
+  verde). El gate protege de roturas (analiza y testea en cada push).
+  (v47 C-15: la frase «SIEMPRE última stable» databa de v38 y el fix v41
+  CONF-1 pinnó los workflows sin llegar a esta §.)
 - Obfuscación de release con `--split-debug-info`; firma v2; símbolos
   aparte en artefactos.
 - Cobertura total de builds (v31, orden del dueño): **solo APK** — 1
