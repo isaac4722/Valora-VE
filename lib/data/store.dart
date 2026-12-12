@@ -1,6 +1,6 @@
 /// ─── ValoraVE · Store central (§2 · todas las acciones) ────────────────────
-/// Offline-first con Hive: 4 cajas de JSON (data · board · snapshots ·
-/// notifs) + outbox de sala. Persistencia atómica por clave, migraciones por
+/// Offline-first con Hive: 4 cajas de JSON (data · snapshots · notifs ·
+/// outbox de sala). Persistencia atómica por clave, migraciones por
 /// DATA_VERSION y semilla offline con tasas públicas REALES (BCV 234,89 del
 /// 12-sep-2025… tomadas del respaldo histórico del web v15 — prohibido
 /// inventar cifras).
@@ -23,7 +23,6 @@ import 'ins_server.dart';
 
 /// Nombre de cajas Hive.
 const kBoxData = 'valorave.data';
-const kBoxBoard = 'valorave.board';
 const kBoxSnapshots = 'valorave.snapshots';
 const kBoxNotifs = 'valorave.notifs';
 const kBoxOutbox = 'valorave.outbox';
@@ -1268,6 +1267,9 @@ class AppStore extends ChangeNotifier {
       await _boxData?.flush();
       await _boxNotifs?.flush();
       await _boxSnapshots?.flush();
+      // v47: el outbox (v41) es el único dato de sala que sobrevive al kill
+      // para reconectar — MVP §10 promete el flush final de LAS 4 cajas.
+      await _boxOutbox?.flush();
     } catch (_) {
       // Sin caja abierta (host de pruebas, isolate en cierre): no bloquea.
     }
