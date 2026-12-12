@@ -2,14 +2,16 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+70 · v46 — Goldfish diario: el borde de red es TOLERANTE de
-# verdad (sala P2P con números como String sin matar el evento + onError
-# con rastro, ingesta de tasas sin casts crudos que pierden ves-bcv Y
-# ves-parallel juntas), TalkBack completo (filas-selección «selected»,
-# sidebar botón con golpe 44, sparkline de la ficha, 8 filas tappable
-# como botones) y drift documental al día (19 fuentes, 16 claves, floor
-# Dart 3.13, protocolo sala v41).
-version: 1.18.0-beta+70
+# 1.18.0-beta+71 · v47 — Goldfish diario: la compra cierra COMPLETA (el
+# checkout en hoja VACÍA el carrito — regresión TASK-34 que duplicaba
+# asientos), el outbox de sala sobrevive al kill (flush de LAS 4 cajas),
+# el Modo offline corta el SSE de verdad, el lobby nunca queda en
+# «Buscando…» eterno y el borde de red de Releases tolera campos mal
+# tipados; TalkBack: selector de moneda con rol y golpe 44, filas-radio
+# «selected» (VeRow), tarjetas de tema, paleta ⌘K a 44, calendario al
+# contraste AA y PIN que se anuncia; drift: §4.16 pin real, §3 ventana
+# 180 días, cache del CI.
+version: 1.18.0-beta+71
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

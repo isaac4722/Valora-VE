@@ -31,7 +31,10 @@ jobs:
           # v41 (CONF-1): 3.47.5 — parche sobre la 3.47.4 de esta rama (misma
           # línea de Dart), portando la decisión que main ya había tomado
           # (material.dart deprecado en 3.50 obligó a pinar la toolchain).
+          # v47 (C-19): cache del SDK — build.yml ya la tenía; el gate corre
+          # en CADA push y re-descargaba ~1 GB por run.
           flutter-version: 3.47.5
+          cache: true
 
       - name: Gate de Calidad (pub get + analyze + test + auditoría del contrato)
         run: bash scripts/quality_gate.sh
