@@ -125,12 +125,7 @@ class ReleaseAsset {
   /// Cubre los DOS formatos de nombre que ha tenido el repo: el actual
   /// `valorave-v…-{abi}.apk` y el antiguo `app-{abi}-release.apk`.
   String? get abi {
-    for (final a in const [
-      'arm64-v8a',
-      'armeabi-v7a',
-      'x86_64',
-      'universal',
-    ]) {
+    for (final a in const ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'universal']) {
       if (nombre.contains(a)) return a;
     }
     return null;
@@ -146,11 +141,20 @@ class ReleaseAsset {
     return '${bytes ~/ 1024} KB';
   }
 
-  factory ReleaseAsset.fromJson(Map<String, dynamic> j) => ReleaseAsset(
-    nombre: (j['name'] ?? '') as String,
-    bytes: (j['size'] ?? 0) as int,
-    url: (j['browser_download_url'] ?? '') as String,
-  );
+  factory ReleaseAsset.fromJson(Map<String, dynamic> j) {
+    // v47 (COD-6): campo a campo tolerante — un proxy o un cambio de la API
+    // que mande 'size' como String bota SOLO ese campo, no el asset ni la
+    // lista entera (familia COD-2 v46: numOrNull/sOf tolerantes).
+    final rawBytes = j['size'];
+    final bytes = rawBytes is int
+        ? rawBytes
+        : int.tryParse('${rawBytes ?? ''}') ?? 0;
+    return ReleaseAsset(
+      nombre: '${j['name'] ?? ''}',
+      bytes: bytes < 0 ? 0 : bytes,
+      url: '${j['browser_download_url'] ?? ''}',
+    );
+  }
 }
 
 /// Una Release de GitHub, solo con lo que la app usa.
@@ -180,21 +184,27 @@ class ReleaseInfo {
 
   Iterable<ReleaseAsset> get apks => adjuntos.where((a) => a.esApk);
 
-  factory ReleaseInfo.fromJson(Map<String, dynamic> j) => ReleaseInfo(
-    tag: (j['tag_name'] ?? '') as String,
-    titulo: (j['name'] ?? '') as String,
-    notas: (j['body'] ?? '') as String,
-    paginaUrl: (j['html_url'] ?? '') as String,
-    publicada: DateTime.tryParse((j['published_at'] ?? '') as String),
-    preLanzamiento: (j['prerelease'] ?? false) as bool,
-    adjuntos: [
-      for (final a
-          in ((j['assets'] ?? const <dynamic>[]) as List<dynamic>)
-              .whereType<Map<String, dynamic>>())
-        ReleaseAsset.fromJson(a),
-    ],
-    version: VersionTriple.tryParse((j['tag_name'] ?? '') as String),
-  );
+  factory ReleaseInfo.fromJson(Map<String, dynamic> j) {
+    // v47 (COD-6): misma tolerancia campo a campo del asset — un campo
+    // mal tipado del borde de red degrada SU campo, no la Release.
+    final rawPre = j['prerelease'];
+    final tag = '${j['tag_name'] ?? ''}';
+    return ReleaseInfo(
+      tag: tag,
+      titulo: '${j['name'] ?? ''}',
+      notas: '${j['body'] ?? ''}',
+      paginaUrl: '${j['html_url'] ?? ''}',
+      publicada: DateTime.tryParse('${j['published_at'] ?? ''}'),
+      preLanzamiento: rawPre == true || rawPre == 'true',
+      adjuntos: [
+        for (final a
+            in ((j['assets'] ?? const <dynamic>[]) as List<dynamic>)
+                .whereType<Map<String, dynamic>>())
+          ReleaseAsset.fromJson(a),
+      ],
+      version: VersionTriple.tryParse(tag),
+    );
+  }
 }
 
 /// Fallo hablando con la API de Releases, ya traducido a humano.
