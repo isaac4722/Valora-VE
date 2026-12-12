@@ -146,6 +146,7 @@ class RatesPoller extends ChangeNotifier {
   Timer? _sseRetry;
   String? _sseLiveUrl; // URL con la que el stream actual se abrió
   String? _sseSeenUrl; // última configuración vista (detecta cambios)
+  bool _offlineSeen = false; // último toggle Modo offline visto (v47 COD-3)
   bool _sseConnected = false;
 
   /// ¿El stream SSE está recibiendo tableros? (punto de estado en Ajustes)
@@ -156,7 +157,11 @@ class RatesPoller extends ChangeNotifier {
   void _onStoreChanged() {
     if (_disposed) return;
     final s = _store.settings;
-    if (s.sseUrl != _sseSeenUrl) {
+    // v47 COD-3: el flip del Modo offline también re-sincroniza el stream —
+    // «la app NO consulta ninguna API» (contrato v17.2 del propio archivo)
+    // vale también con el SSE ya conectado, y al desactivar el modo el
+    // stream vuelve sin esperar un resume/flap.
+    if (s.sseUrl != _sseSeenUrl || s.offlineMode != _offlineSeen) {
       _sseSeenUrl = s.sseUrl;
       _syncSse();
     }
@@ -236,10 +241,21 @@ class RatesPoller extends ChangeNotifier {
     final url = base.isEmpty
         ? ''
         : '${base.replaceAll(RegExp(r'/+$'), '')}/api/rates/stream';
-    if (url == _sseLiveUrl) return;
+    final offline = _store.settings.offlineMode;
+    // El estado efectivo del stream es el par (url, offline): si ambos
+    // siguen iguales, no hay nada que re-sincronizar (idempotencia).
+    if (url == _sseLiveUrl && offline == _offlineSeen) return;
+    _offlineSeen = offline;
     _stopSse();
+    // v47 (GF final M-1): el corte deja el punto de estado honesto — el
+    // indicador de Ajustes no puede seguir en «conexión activa» con el
+    // stream ya cerrado (al reabrir, el primer tablero lo vuelve a true).
+    if (_sseConnected) {
+      _sseConnected = false;
+      notifyListeners();
+    }
     // v17.8: sin red no se abre el stream (reintenta al volver la red).
-    if (url.isEmpty || _store.settings.offlineMode || _offlineNet) return;
+    if (url.isEmpty || offline || _offlineNet) return;
     _sseLiveUrl = url;
     _sse = RatesStream(dio: Dio(), url: url);
     _sseSub = _sse!.boards.listen(
