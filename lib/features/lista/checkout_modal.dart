@@ -35,6 +35,7 @@ import '../../data/store.dart';
 import '../../services/photo_compress.dart';
 import '../../widgets/ui.dart';
 import 'item_editor.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 
@@ -107,7 +108,9 @@ Purchase buildPurchase({
   double? paidUsd;
   if (paidTotal != null) {
     final pu = ctx.unitsPerUSD(
-      CurrencyX.from(paidCurrency ?? (cart.isNotEmpty ? cart.first.currency : 'VES')),
+      CurrencyX.from(
+        paidCurrency ?? (cart.isNotEmpty ? cart.first.currency : 'VES'),
+      ),
     );
     if (pu != null && pu > 0) paidUsd = paidTotal / pu;
   }
@@ -294,6 +297,7 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       // guarda SOLO la ruta relativa — el JSON de AppData deja de cargar
       // ~200 KB base64 por compra. Web sin filesystem: data URL como siempre.
       final path = await saveTicketFile(Uint8List.fromList(bytes));
+      if (!mounted) return;
       setState(() => _ticketRef = path ?? photoToDataUrl(bytes));
     } finally {
       if (mounted) setState(() => _picking = false);
@@ -416,7 +420,14 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       created[key] = createdProduct.id;
     }
 
-    // 3) Compresión de tickets viejos (J) — fire-and-forget, sin bloquear.
+    // 3) El carrito VIVE para la compra cerrada: tras asiento + libro, se
+    // vacía (regresión TASK-34 — el checkout en hoja perdió la limpieza que
+    // el checkout en pantalla sí hacía; una segunda compra duplicaba el
+    // asiento y «Tu mes»/Análisis contaban doble). El listener de sala
+    // difunde los item_remove a los invitados antes del closeAfterPurchase.
+    _store.clearCart();
+
+    // 4) Compresión de tickets viejos (J) — fire-and-forget, sin bloquear.
     unawaited(compressOldTicketPhotos(_store));
     return true;
   }
@@ -477,10 +488,7 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               ),
               Text(
                 'Total USD: ${fmtUSD(t.usd)}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -495,14 +503,18 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               // Expanded + ellipsis: nombre de tienda libre del
               // usuario; con ~45 caracteres desbordaba (fix).
               Expanded(
-                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                  entry.key,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    entry.key,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                )),
+                ),
               ),
             ],
           ),
@@ -663,10 +675,7 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               Icon(Icons.photo, size: 14, color: scheme.primary),
               Text(
                 'Ticket adjunto (~200 KB)',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
               VeBtn(
                 variant: VeBtnVariant.ghost,
@@ -806,10 +815,7 @@ class _VueltoState extends ConsumerState<_Vuelto> {
               Text(
                 'Total a cubrir: ${fmtCurrency(widget.totalInCalc, calcCur)}'
                 '${calcCur != Currency.usd ? ' (${fmtUSD(widget.totals.usd)})' : ''}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
               // Filas «moneda + monto» (varios pagos en distintas divisas).
@@ -981,10 +987,7 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
                 children: [
                   Text(
                     'TOTAL',
-                    style: VeText.labelCaps(
-                      11,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 4),
                   FittedBox(
