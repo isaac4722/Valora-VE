@@ -6,8 +6,9 @@
 /// anfitrión (el viejo devolvía null apenas emitía join_room: quedaban
 /// salas fantasma). Guard baseline+suppress + diff del store → item_* con
 /// outbox offline.
-/// v19.8: la sala puede pedir un PIN de 4 emojis al unirse (candado de
-/// puerta, orden del dueño): viaja en el hello y lo valida el anfitrión.
+/// v19.8: la sala puede pedir un PIN de 3 o 4 emojis al unirse (candado de
+/// puerta, orden del dueño; la longitud la elige el anfitrión desde v39):
+/// viaja en el hello y lo valida el anfitrión.
 library;
 
 import 'dart:async';
@@ -539,7 +540,9 @@ class RoomController extends ChangeNotifier {
       // solo cambia con welcome/room_error (el «conectado» del transporte es
       // apenas el cable — sin la confirmación del anfitrión no hay sala).
       if (_isHost) _status = s;
-      notifyListeners();
+      // v47 (COD-5): guard tras awaits del transporte — un callback en
+      // vuelo que retome tras dispose() no lanza (familia COD-18 v40).
+      if (!_disposed) notifyListeners();
     });
   }
 
@@ -1132,7 +1135,7 @@ class RoomController extends ChangeNotifier {
       // v41 (COD-7): la difusión viaja por ID (mismo criterio del receptor).
       _broadcast('typing', {'ids': typing});
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners(); // v47 (COD-5): tras awaits del broadcast
   }
 
   void _touch(String id) {
@@ -1193,7 +1196,7 @@ class RoomController extends ChangeNotifier {
     m.role = role;
     unawaited(_broadcast('role_change', {'id': id, 'role': role}, exclude: id));
     unawaited(_link?.sendTo(id, 'your_role', {'role': role}));
-    notifyListeners();
+    if (!_disposed) notifyListeners(); // v47 (COD-5): tras awaits del broadcast
   }
 
   // ── Acciones de la UI ─────────────────────────────────────────────────────
@@ -1310,12 +1313,16 @@ class RoomController extends ChangeNotifier {
           _nearScanner ??= NearbyHubImpl();
           await _nearAdSub?.cancel();
           _nearAdSub = _nearScanner!.roomAds.listen(_onAd);
-          await _nearScanner!.startScan();
+          // v47 (COD-4): el bool de retorno es la vía SILENCIOSA de fallo
+          // (discovery sin Play Services, bind UDP ocupado) — sin honorarlo
+          // la UI quedaba en «Buscando…» eterno (la v42 M-9 solo cubrió la
+          // vía de EXCEPCIÓN).
+          if (!await _nearScanner!.startScan()) throw Exception('scan-failed');
         case RoomMode.wifi:
           _lanScanner ??= LanHubImpl();
           await _lanAdSub?.cancel();
           _lanAdSub = _lanScanner!.roomAds.listen(_onAd);
-          await _lanScanner!.startScan();
+          if (!await _lanScanner!.startScan()) throw Exception('scan-failed');
         case RoomMode.bt:
           _btScanner ??= BtHubImpl();
           await _btAdSub?.cancel();
@@ -1369,6 +1376,16 @@ class RoomController extends ChangeNotifier {
   }
 
   void _onAd(Map<String, dynamic> ad) {
+    // v47 (COD-4): el hub BT reporta su incapacidad por anuncio de ERROR
+    // ('off' | 'unavailable' | 'permissions') — antes caía al return por
+    // roomId vacío y el lobby quedaba en «Buscando…» eterno y mudo.
+    final scanErr = ad['error'];
+    if (scanErr != null) {
+      _scanning = false;
+      _lastError = RoomProtocol.errorMessage('$scanErr');
+      if (!_disposed) notifyListeners();
+      return;
+    }
     // v36/F12: el anuncio trae la identidad pública (`r`/`roomId`), nunca
     // el código. El código lo escribe el invitado.
     final roomId = '${ad['r'] ?? ad['roomId'] ?? ''}'.trim();
@@ -1560,7 +1577,7 @@ class RoomController extends ChangeNotifier {
       _store.outbox.clear();
       _store.persistOutbox();
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners(); // v47 (COD-5): tras awaits del leave
   }
 
   Future<void> _teardown() async {

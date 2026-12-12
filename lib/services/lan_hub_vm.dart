@@ -16,6 +16,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../room/room_transport.dart';
+import 've_log.dart';
 
 class LanHubImpl {
   /// TCP de la sala (el host escucha aquí) y UDP donde escuchan los invitados.
@@ -364,6 +365,20 @@ class LanHubImpl {
 
   void _onGuestData(Uint8List data) {
     _guestBuffer += utf8.decode(data, allowMalformed: true);
+    // v47 (COD-7): tope de recepción — un anfitrión forjador/defectuoso que
+    // mande megas sin '\n' no crece la memoria sin techo: buffer fuera y
+    // socket cortado (el estado honesto lo pinta el onError/onDone).
+    if (_guestBuffer.length > RoomProtocol.maxRxBuffer) {
+      VeLog.w(
+        'lan',
+        'Buffer del invitado rebasado (${_guestBuffer.length} chars) — par cortado',
+      );
+      _guestBuffer = '';
+      _guestSocket?.destroy();
+      _guestSocket = null;
+      _setStatus(RoomStatus.error);
+      return;
+    }
     int idx;
     while ((idx = _guestBuffer.indexOf('\n')) >= 0) {
       final line = _guestBuffer.substring(0, idx).trim();
@@ -455,6 +470,16 @@ class LanHubImpl {
   void _onHostData(String id, Uint8List data) {
     _buffers[id] =
         (_buffers[id] ?? '') + utf8.decode(data, allowMalformed: true);
+    // v47 (COD-7): mismo tope del invitado — un invitado forjador no
+    // infla la memoria del anfitrión; se corta SOLO a ese par.
+    if (_buffers[id]!.length > RoomProtocol.maxRxBuffer) {
+      VeLog.w(
+        'lan',
+        'Buffer de $id rebasado (${_buffers[id]!.length} chars) — par cortado',
+      );
+      _dropClient(id);
+      return;
+    }
     int idx;
     while ((idx = _buffers[id]!.indexOf('\n')) >= 0) {
       final line = _buffers[id]!.substring(0, idx).trim();

@@ -340,6 +340,12 @@ class RoomProtocol {
   static bool tooLarge(Map<String, dynamic> payload) =>
       utf8.encode(jsonEncode(payload)).length > 16 * 1024;
 
+  /// Tope de los buffers de RECEPCIÓN (v47 COD-7): el límite de 16 KB solo
+  /// aplica al ENVIAR; un par forjador/defectuoso que mande megas sin '\n'
+  /// no crece la memoria sin techo — al rebotar se vacía el buffer y se
+  /// corta al par (256 KB = 16 mensajes legítimos al máximo).
+  static const int maxRxBuffer = 256 * 1024;
+
   /// Longitud EXACTA del código de sala (v39, orden del dueño): 8.
   static const int codeLength = 8;
 
