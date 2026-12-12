@@ -262,28 +262,37 @@ class _ModuleSource extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (final (id, name) in options)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          id == 'global'
-                              ? Icons.public_rounded
-                              : Icons.swap_horiz_rounded,
-                          size: 20,
-                        ),
-                        title: Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: id == 'global'
-                                ? null
-                                : RateSource.of(id)?.category.textInk(context),
+                      // v47 (B-2): la fila-fuente activa se anuncia button +
+                      // selected (era un ListTile crudo con check solo
+                      // visual); sin cambiar un píxel.
+                      Semantics(
+                        button: true,
+                        selected: id == (current ?? 'global'),
+                        label: name,
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            id == 'global'
+                                ? Icons.public_rounded
+                                : Icons.swap_horiz_rounded,
+                            size: 20,
                           ),
+                          title: Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: id == 'global'
+                                  ? null
+                                  : RateSource.of(id)?.category
+                                        .textInk(context),
+                            ),
+                          ),
+                          trailing: id == (current ?? 'global')
+                              ? const Icon(Icons.check_rounded, size: 17)
+                              : null,
+                          onTap: () => Navigator.pop(ctx, id),
                         ),
-                        trailing: id == (current ?? 'global')
-                            ? const Icon(Icons.check_rounded, size: 17)
-                            : null,
-                        onTap: () => Navigator.pop(ctx, id),
                       ),
                   ],
                 ),
@@ -711,116 +720,123 @@ class _ThemePreviewCard extends ConsumerWidget {
     final Color card = claro ? VeColors.cardLight : VeColors.cardDark;
     final Color primary = claro ? VeColors.primaryLight : VeColors.primaryDark;
     final Color muted = claro ? VeColors.mutedLight : VeColors.mutedDark;
-    return TapScale(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(7),
-        // v25 «HOJA»: miniatura SIN caja — la selección vive en la etiqueta
-        // (tinta + w700), no en un borde.
-        child: Column(
-          children: [
-            // Mock del tema: fondo + tarjeta con cifra + barra primaria.
-            AspectRatio(
-              aspectRatio: 1.9,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                padding: const EdgeInsets.all(6),
-                // Mock a base de Stack: resistente a cualquier tamaño (el
-                // Column anidado desbordaba 5.9 px a 320 px de ancho).
-                child: Stack(
-                  children: [
-                    // Tarjeta del mock.
-                    Positioned.fill(
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: card,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        alignment: Alignment.topLeft,
-                        // «cifra» del mock: barra gruesa tinta.
+    // v47 (B-3): botón + estado selected anunciados — era un TapScale mudo,
+    // la única forma de cambiar el tema en Ajustes.
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Tema $label',
+      child: TapScale(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(7),
+          // v25 «HOJA»: miniatura SIN caja — la selección vive en la etiqueta
+          // (tinta + w700), no en un borde.
+          child: Column(
+            children: [
+              // Mock del tema: fondo + tarjeta con cifra + barra primaria.
+              AspectRatio(
+                aspectRatio: 1.9,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  // Mock a base de Stack: resistente a cualquier tamaño (el
+                  // Column anidado desbordaba 5.9 px a 320 px de ancho).
+                  child: Stack(
+                    children: [
+                      // Tarjeta del mock.
+                      Positioned.fill(
                         child: Container(
-                          height: 5,
-                          width: 24,
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: claro ? VeColors.fgLight : VeColors.fgDark,
+                            color: card,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          alignment: Alignment.topLeft,
+                          // «cifra» del mock: barra gruesa tinta.
+                          child: Container(
+                            height: 5,
+                            width: 24,
+                            decoration: BoxDecoration(
+                              color: claro ? VeColors.fgLight : VeColors.fgDark,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Botón del mock: esquina inferior derecha.
+                      Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: Container(
+                          height: 4,
+                          width: 14,
+                          decoration: BoxDecoration(
+                            color: primary,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
-                    ),
-                    // Botón del mock: esquina inferior derecha.
-                    Positioned(
-                      right: 10,
-                      bottom: 10,
-                      child: Container(
-                        height: 4,
-                        width: 14,
-                        decoration: BoxDecoration(
-                          color: primary,
-                          borderRadius: BorderRadius.circular(2),
+                      // Ticker del mock: fila muted abajo a la izquierda.
+                      Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: Container(
+                          height: 3,
+                          width: 18,
+                          decoration: BoxDecoration(
+                            color: muted,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                    ),
-                    // Ticker del mock: fila muted abajo a la izquierda.
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: Container(
-                        height: 3,
-                        width: 18,
-                        decoration: BoxDecoration(
-                          color: muted,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 7),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (system)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Icon(
-                      Icons.brightness_auto_outlined,
-                      size: 11,
-                      color: selected
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                // Flexible + ellipsis: a 320 px la tarjeta mide ~78 px y el
-                // rótulo con icono no siempre cabe entero.
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+              const SizedBox(height: 7),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (system)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(
+                        Icons.brightness_auto_outlined,
+                        size: 11,
                         color: selected
                             ? scheme.primary
                             : scheme.onSurfaceVariant,
                       ),
                     ),
+                  // Flexible + ellipsis: a 320 px la tarjeta mide ~78 px y el
+                  // rótulo con icono no siempre cabe entero.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -920,7 +936,10 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
                               maxLines: 2,
                               style: TextStyle(
                                 fontSize: 11,
-                                color: ink.neg.withValues(alpha: 0.8),
+                                // v47 (B-7): tinta plena — el alpha 0.8 dejaba
+                                // el detalle real a 4.47:1 en claro (una
+                                // pestaña bajo AA); ink.neg pleno da 6.23.
+                                color: ink.neg,
                               ),
                             ),
                           ),

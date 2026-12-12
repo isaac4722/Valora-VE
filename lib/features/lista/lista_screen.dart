@@ -40,6 +40,7 @@ import 'checkout_modal.dart';
 import 'item_editor.dart';
 import 'roi_scanner.dart';
 import '../room/room_sheet.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -636,33 +637,45 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         ),
                         if (suggestion != null)
                           // Sugerencia PASIVA anti-duplicado: nunca bloquea
-                          // el alta.
+                          // el alta. v47 (B-5): botón con nombre + pista 44 —
+                          // era un TapScale de ~19 px que TalkBack leía como
+                          // texto (el tap REPLAZA el campo tienda).
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
-                            child: TapScale(
-                              onTap: () {
-                                _storeCtrl.text = suggestion;
-                                setState(() => _storeName = suggestion);
-                              },
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    LucideIcons.lightbulb,
-                                    size: 13,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      '¿Quizá quisiste «$suggestion»?',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: scheme.primary,
-                                      ),
+                            child: Semantics(
+                              button: true,
+                              label: 'Usar la tienda «$suggestion»',
+                              child: SizedBox(
+                                height: 44,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TapScale(
+                                    onTap: () {
+                                      _storeCtrl.text = suggestion;
+                                      setState(() => _storeName = suggestion);
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          LucideIcons.lightbulb,
+                                          size: 13,
+                                          color: scheme.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            '¿Quizá quisiste «$suggestion»?',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

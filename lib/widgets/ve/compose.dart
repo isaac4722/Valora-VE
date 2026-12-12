@@ -138,6 +138,7 @@ class VeRow extends StatefulWidget {
     this.danger = false,
     this.showChevron = false,
     this.semantic,
+    this.selected,
   });
 
   final Widget label;
@@ -147,6 +148,11 @@ class VeRow extends StatefulWidget {
   final bool danger;
   final bool showChevron;
   final String? semantic;
+
+  /// Estado de selección (v47 B-2): filas-radio del repo (modos de conexión,
+  /// rangos de gobierno, compra asociada) — TalkBack oye «selected» como en
+  /// VeChip/RateBadge. null = fila que no es selección.
+  final bool? selected;
 
   @override
   State<VeRow> createState() => _VeRowState();
@@ -232,6 +238,8 @@ class _VeRowState extends State<VeRow> {
     return Semantics(
       label: widget.semantic,
       button: true,
+      // v47 (B-2): el estado de selección se anuncia (null no toca el nodo).
+      selected: widget.selected,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(onTap: widget.onTap, child: row),
@@ -552,23 +560,23 @@ Future<T?> showVeHalfSheet<T>({
       return Padding(
         padding: EdgeInsets.only(bottom: kb),
         child: DraggableScrollableSheet(
-      expand: false,
-      // Nace a la mitad; mínimo utilizable 0.30; techo casi total.
-      initialChildSize: 0.5,
-      minChildSize: 0.30,
-      maxChildSize: 0.95,
-      snap: true,
-      snapSizes: const [0.5, 0.95],
-      builder: (context, scrollController) => _VeHalfChrome(
-        title: title,
-        footer: footer,
-        trailing: trailing,
-        wide: wide,
-        dismissible: dismissible,
-        scrollController: scrollController,
-        body: builder(context),
-      ),
-      ),
+          expand: false,
+          // Nace a la mitad; mínimo utilizable 0.30; techo casi total.
+          initialChildSize: 0.5,
+          minChildSize: 0.30,
+          maxChildSize: 0.95,
+          snap: true,
+          snapSizes: const [0.5, 0.95],
+          builder: (context, scrollController) => _VeHalfChrome(
+            title: title,
+            footer: footer,
+            trailing: trailing,
+            wide: wide,
+            dismissible: dismissible,
+            scrollController: scrollController,
+            body: builder(context),
+          ),
+        ),
       );
     },
   );
@@ -637,16 +645,20 @@ class _VeHalfChrome extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.foreground,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.foreground,
+                          ),
+                          maxLines: 1,
                         ),
-                        maxLines: 1,
-                      )),
+                      ),
                     ),
                     if (trailing != null) ...[
                       const SizedBox(width: 8),
@@ -763,16 +775,20 @@ class _VeSheetChrome extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.foreground,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.foreground,
+                          ),
+                          maxLines: 1,
                         ),
-                        maxLines: 1,
-                      )),
+                      ),
                     ),
                     if (trailing != null) ...[
                       const SizedBox(width: 8),
@@ -1040,8 +1056,10 @@ class VeNum extends StatelessWidget {
   }
 }
 
-/// ✕ de la hoja (v23.3 P1-1: visual 32, pista 44×44 centrada): ghost
-/// Material puro — tinta muted que sube a fg y fondo accent al hover.
+/// ✕ de la hoja (v23.3 P1-1: visual 32 · v47 B-10: el GOLPE es la caja 44
+/// completa — el Center respira DENTRO del InkWell, la «pista 44×44» del
+/// comentario viejo estaba fuera del tappable): ghost Material puro —
+/// tinta muted que sube a fg y fondo accent al hover.
 class _VeSheetCloseBtn extends StatefulWidget {
   const _VeSheetCloseBtn();
 
@@ -1058,26 +1076,28 @@ class _VeSheetCloseBtnState extends State<_VeSheetCloseBtn> {
     return SizedBox(
       width: 44,
       height: 44,
-      child: Center(
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _hover = true),
-          onExit: (_) => setState(() => _hover = false),
-          child: Material(
-            color: _hover ? scheme.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            clipBehavior: Clip.antiAlias,
-            // v44 (Goldfish B-4): sin etiqueta TalkBack lo anunciaba
-            // «sin nombre» — mismo contrato que VeIconBtn.
-            child: Semantics(
-              button: true,
-              label: 'Cerrar',
-              child: Tooltip(
-                message: 'Cerrar',
-                child: InkWell(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: SizedBox(
-                    width: 32,
-                    height: 32,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: Material(
+          color: _hover ? scheme.accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          clipBehavior: Clip.antiAlias,
+          // v44 (Goldfish B-4): sin etiqueta TalkBack lo anunciaba
+          // «sin nombre» — mismo contrato que VeIconBtn.
+          child: Semantics(
+            button: true,
+            label: 'Cerrar',
+            child: Tooltip(
+              message: 'Cerrar',
+              child: InkWell(
+                onTap: () => Navigator.of(context).maybePop(),
+                // v47 (B-10): el tappable PINTA 44×44 (patrón B-5 v46 en la
+                // celda del calendario) — el hit real ya no es 32×32.
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
                     child: Icon(
                       LucideIcons.x,
                       size: 15,

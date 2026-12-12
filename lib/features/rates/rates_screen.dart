@@ -175,36 +175,47 @@ class _PairHeroState extends ConsumerState<_PairHero> {
             style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: VeBtn(
-                  variant: VeBtnVariant.secondary,
-                  size: VeBtnSize.sm,
-                  icon: LucideIcons.pencil,
-                  enabled: _from != _to,
-                  onPressed: () => showManualPairEditor(
-                    context,
-                    ref: ref,
-                    from: _from,
-                    to: _to,
-                    current: manual,
-                  ),
-                  child: Text(
-                    manual != null ? 'Editar tasa manual' : 'Fijar tasa manual',
+          // v47 (B-9): mismo par — la UI honesta sustituye los botones por
+          // UNA línea de guía (país US nace USD/USD: «1 USD = — USD» con el
+          // botón muerto sin explicación violaba §1).
+          if (_from == _to)
+            Text(
+              'Elige dos divisas distintas para fijar una tasa',
+              style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: VeBtn(
+                    variant: VeBtnVariant.secondary,
+                    size: VeBtnSize.sm,
+                    icon: LucideIcons.pencil,
+                    enabled: _from != _to,
+                    onPressed: () => showManualPairEditor(
+                      context,
+                      ref: ref,
+                      from: _from,
+                      to: _to,
+                      current: manual,
+                    ),
+                    child: Text(
+                      manual != null
+                          ? 'Editar tasa manual'
+                          : 'Fijar tasa manual',
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (manual != null)
-                VeBtn(
-                  variant: VeBtnVariant.ghost,
-                  size: VeBtnSize.sm,
-                  onPressed: () => store.setManualPairRate(_from, _to, 0),
-                  child: const Text('Quitar'),
-                ),
-            ],
-          ),
+                const SizedBox(width: 8),
+                if (manual != null)
+                  VeBtn(
+                    variant: VeBtnVariant.ghost,
+                    size: VeBtnSize.sm,
+                    onPressed: () => store.setManualPairRate(_from, _to, 0),
+                    child: const Text('Quitar'),
+                  ),
+              ],
+            ),
         ],
       ),
     );

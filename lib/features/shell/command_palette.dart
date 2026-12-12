@@ -21,6 +21,7 @@ import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart' show showToast;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -463,86 +464,98 @@ class _PaletteRow extends ConsumerWidget {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(7),
-            child: ColoredBox(
-              color: marked ? shad.accent : Colors.transparent,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: shad.muted,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Icon(
-                        hit.icon,
-                        size: 14,
-                        color: marked ? shad.foreground : shad.mutedForeground,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              hit.title,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
-                                color: shad.foreground,
-                              ),
-                            ),
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              hit.sub,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: shad.mutedForeground,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (marked) ...[
-                      const SizedBox(width: 8),
+          // v47 (B-4): Semantics(button + selected) — la fila marcada (↵)
+          // era solo visual; el golpe sube a 44 (28 + 2×8).
+          child: Semantics(
+            button: true,
+            selected: marked,
+            label: hit.title,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(7),
+              child: ColoredBox(
+                color: marked ? shad.accent : Colors.transparent,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
+                        width: 28,
+                        height: 28,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: shad.muted,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(
-                          '↵',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        child: Icon(
+                          hit.icon,
+                          size: 14,
+                          color: marked
+                              ? shad.foreground
+                              : shad.mutedForeground,
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                hit.title,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: shad.foreground,
+                                ),
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                hit.sub,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  color: shad.mutedForeground,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (marked) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: shad.muted,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '↵',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -580,6 +593,20 @@ class _KeyHint extends ConsumerWidget {
         ),
       ),
     );
-    return onTap == null ? box : GestureDetector(onTap: onTap, child: box);
+    return onTap == null
+        ? box
+        // v47 (B-4): el «esc» tappable era un GestureDetector de ~19 px sin
+        // rol — pista 44×44 centrada + botón con nombre (patrón VeIconBtn).
+        : Semantics(
+            button: true,
+            label: 'Cerrar (esc)',
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: GestureDetector(onTap: onTap, child: box),
+              ),
+            ),
+          );
   }
 }

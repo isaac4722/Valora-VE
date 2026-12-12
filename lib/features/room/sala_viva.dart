@@ -346,34 +346,40 @@ class _TarjetaSala extends StatelessWidget {
           // QR con deep link: escaneado con la cámara abre ValoraVE →
           // hoja de unirse (modo · nombre · PIN).
           if (room.roomId.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                // v40 (VIS-2): tile SIEMPRE claro — el QR viaja con módulos
-                // oscuros sobre superficie clara en ambos modos (en oscuro,
-                // negro sobre muted #17171B daba 1.17:1: ilegible e
-                // inescaneable, justo en el elemento que comparte la sala).
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? VeColors.mutedLight
-                    : scheme.muted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: QrImageView(
-                // v36/F12: el QR NO lleva el código. Solo la identidad
-                // pública de la sala (roomId), su nombre, el anfitrión, el
-                // modo y si pide PIN.
-                data:
-                    'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
-                    '&n=${Uri.encodeComponent(room.roomName)}'
-                    '&h=${Uri.encodeComponent(room.myName)}'
-                    '&m=${room.mode.id}'
-                    '&p=${room.hasPin ? 1 : 0}'
-                    // v42 (Goldfish M-11): la IP:puerto del anfitrión viaja
-                    // en el QR — el invitado ya no depende del broadcast.
-                    '&a=${Uri.encodeComponent(room.lanAddress)}',
-                version: QrVersions.auto,
-                size: 168,
-                backgroundColor: Colors.transparent,
+            // v47 (B-11): el QR ES la forma de compartir la sala — TalkBack
+            // oye su rótulo (patrón BankBadge/banderas: imagen informativa).
+            Semantics(
+              label: 'Código QR para invitar a la sala',
+              image: true,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  // v40 (VIS-2): tile SIEMPRE claro — el QR viaja con módulos
+                  // oscuros sobre superficie clara en ambos modos (en oscuro,
+                  // negro sobre muted #17171B daba 1.17:1: ilegible e
+                  // inescaneable, justo en el elemento que comparte la sala).
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? VeColors.mutedLight
+                      : scheme.muted,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: QrImageView(
+                  // v36/F12: el QR NO lleva el código. Solo la identidad
+                  // pública de la sala (roomId), su nombre, el anfitrión, el
+                  // modo y si pide PIN.
+                  data:
+                      'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
+                      '&n=${Uri.encodeComponent(room.roomName)}'
+                      '&h=${Uri.encodeComponent(room.myName)}'
+                      '&m=${room.mode.id}'
+                      '&p=${room.hasPin ? 1 : 0}'
+                      // v42 (Goldfish M-11): la IP:puerto del anfitrión viaja
+                      // en el QR — el invitado ya no depende del broadcast.
+                      '&a=${Uri.encodeComponent(room.lanAddress)}',
+                  version: QrVersions.auto,
+                  size: 168,
+                  backgroundColor: Colors.transparent,
+                ),
               ),
             ),
           const SizedBox(height: 12),
@@ -840,6 +846,8 @@ class _OpcionRango extends StatelessWidget {
       showChevron: false,
       semantic: 'Rango $titulo',
       onTap: onTap,
+      // v47 (B-2): la fila-radio anuncia su estado activo.
+      selected: activo,
       right: activo
           ? Icon(LucideIcons.check, size: 16, color: scheme.foreground)
           : Icon(icono, size: 15, color: scheme.mutedForeground),

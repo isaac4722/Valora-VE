@@ -26,6 +26,7 @@ import '../../widgets/app_tour.dart';
 import '../../widgets/ui.dart';
 import 'command_palette.dart';
 import '../../widgets/app_router.dart' show kNavBarKey;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -578,33 +579,41 @@ class _SidebarSearch extends ConsumerWidget {
         behavior: HitTestBehavior.opaque,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            // v25 «HOJA»: tonal muted SIN borde (píldora secundaria).
-            decoration: BoxDecoration(
-              color: scheme.muted,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  LucideIcons.search,
-                  size: 13,
-                  color: scheme.mutedForeground,
+          // v47 (B-12): pista 44 centrada alrededor de la píldora de 36 —
+          // el sidebar aparece en tablets/plegables ABIERTOS con dedo
+          // (gemelo del fix B-2 v46 sobre _SideNavButton); visual intacto.
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                // v25 «HOJA»: tonal muted SIN borde (píldora secundaria).
+                decoration: BoxDecoration(
+                  color: scheme.muted,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'Buscar…',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    color: scheme.foreground.withValues(alpha: 0.78),
-                  ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.search,
+                      size: 13,
+                      color: scheme.mutedForeground,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Buscar…',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        color: scheme.foreground.withValues(alpha: 0.78),
+                      ),
+                    ),
+                    const Spacer(),
+                    const VeKbd(label: '⌘K'),
+                  ],
                 ),
-                const Spacer(),
-                const VeKbd(label: '⌘K'),
-              ],
+              ),
             ),
           ),
         ),

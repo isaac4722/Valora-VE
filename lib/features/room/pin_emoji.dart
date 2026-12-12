@@ -226,20 +226,28 @@ class PinEmojiPad extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             for (final e in kPinEmojis)
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  if (chars.length >= kPinMaxLength) return;
-                  onChanged(entered + e);
-                },
-                child: Container(
-                  // v25 «HOJA»: tecla TONAL sin borde (regla de 3).
-                  decoration: BoxDecoration(
-                    color: scheme.muted,
-                    borderRadius: BorderRadius.circular(8),
+              // v47 (B-8): las teclas son BOTONES con su glifo como nombre —
+              // antes TalkBack leía el emoji como texto suelto; con el PIN
+              // lleno se anuncian deshabilitadas (antes: tap muerto).
+              Semantics(
+                button: true,
+                label: e,
+                enabled: chars.length < kPinMaxLength,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    if (chars.length >= kPinMaxLength) return;
+                    onChanged(entered + e);
+                  },
+                  child: Container(
+                    // v25 «HOJA»: tecla TONAL sin borde (regla de 3).
+                    decoration: BoxDecoration(
+                      color: scheme.muted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(e, style: const TextStyle(fontSize: 17)),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(e, style: const TextStyle(fontSize: 17)),
                 ),
               ),
           ],
@@ -328,19 +336,27 @@ class PinPickPad extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             for (final e in kPinEmojis)
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () {
-                  if (chars.length >= length) return;
-                  onChanged(entered + e);
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.muted,
-                    borderRadius: BorderRadius.circular(8),
+              // v47 (B-8): mismo contrato del teclado del invitado — botón
+              // con nombre y deshabilitado cuando el PIN del anfitrión está
+              // lleno (el toque se ignoraba en silencio).
+              Semantics(
+                button: true,
+                label: e,
+                enabled: chars.length < length,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    if (chars.length >= length) return;
+                    onChanged(entered + e);
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: scheme.muted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(e, style: const TextStyle(fontSize: 17)),
                   ),
-                  alignment: Alignment.center,
-                  child: Text(e, style: const TextStyle(fontSize: 17)),
                 ),
               ),
           ],

@@ -246,31 +246,42 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
         ? scheme.onPrimary
         : disponible
         ? (esHoy ? scheme.primary : scheme.onSurface)
-        : scheme.onSurfaceVariant.withValues(alpha: 0.55);
+        // v47 (B-6): tinta plena — el alpha 0.55 caía a 2.20:1 en claro
+        // (3.02 oscuro): el número del día es información OPERATIVA (dónde
+        // hay datos). onSurfaceVariant pleno = 5.15 / 7.48 (piso del sistema).
+        : scheme.onSurfaceVariant;
     // v46 (COD-B5): el golpe del día pasa de 38 a 44 (MVP-CRUD §9) — el
     // Material pinta la celda completa y el padding respira DENTRO
     // (precedente B-6 v44: el visual crece ~6 px, el toque cumple AA).
-    return SizedBox(
-      height: 44,
-      child: Material(
-        color: fondo,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
+    // v47 (B-6): rol y estado anunciados — disponible es botón, el día
+    // elegido oye «selected» y el sin-dato explica por qué no navega.
+    return Semantics(
+      button: disponible,
+      selected: elegido,
+      label: disponible ? 'Día $day' : 'Día $day, sin datos',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 44,
+        child: Material(
+          color: fondo,
           borderRadius: BorderRadius.circular(10),
-          onTap: disponible ? () => Navigator.of(context).pop(date) : null,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Center(
-              // v25 «HOJA»: «hoy» se marca con TINTA (número en primario,
-              // w800) — sin anillo de borde alrededor del día.
-              child: Text(
-                '$day',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: elegido || esHoy
-                      ? FontWeight.w800
-                      : FontWeight.w600,
-                  color: tinta,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: disponible ? () => Navigator.of(context).pop(date) : null,
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Center(
+                // v25 «HOJA»: «hoy» se marca con TINTA (número en primario,
+                // w800) — sin anillo de borde alrededor del día.
+                child: Text(
+                  '$day',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: elegido || esHoy
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: tinta,
+                  ),
                 ),
               ),
             ),

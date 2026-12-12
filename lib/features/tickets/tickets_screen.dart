@@ -24,6 +24,7 @@ import '../../services/photo_compress.dart';
 import '../../services/sharing.dart';
 import '../../widgets/ui.dart';
 import '../lista/checkout_modal.dart' show photoToDataUrl;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -163,6 +164,8 @@ class TicketsScreen extends ConsumerWidget {
                   VeRow(
                     label: const Text('Sin compra (suelta)'),
                     onTap: () => setSheet(() => selected = ''),
+                    // v47 (B-2): filas-radio con estado anunciado.
+                    selected: selected.isEmpty,
                     right: selected.isEmpty
                         ? const Icon(LucideIcons.check, size: 15)
                         : null,
@@ -174,6 +177,7 @@ class TicketsScreen extends ConsumerWidget {
                       ),
                       sub: Text('${fmtDate(p.date)} · ${fmtUSD(p.totalUSD)}'),
                       onTap: () => setSheet(() => selected = p.id),
+                      selected: selected == p.id,
                       right: selected == p.id
                           ? const Icon(LucideIcons.check, size: 15)
                           : null,
@@ -391,28 +395,36 @@ class _TicketCardState extends ConsumerState<_TicketCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                        widget.purchase.store?.isNotEmpty == true
-                            ? widget.purchase.store!
-                            : 'Compra',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: shad.foreground,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          widget.purchase.store?.isNotEmpty == true
+                              ? widget.purchase.store!
+                              : 'Compra',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: shad.foreground,
+                          ),
                         ),
-                      )),
+                      ),
                       const SizedBox(height: 2),
-                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                        '${fmtDate(widget.purchase.date)} · ${fmtUSD(widget.purchase.totalUSD)}',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          color: shad.mutedForeground,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${fmtDate(widget.purchase.date)} · ${fmtUSD(widget.purchase.totalUSD)}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            color: shad.mutedForeground,
+                          ),
                         ),
-                      )),
+                      ),
                     ],
                   ),
                 ),
@@ -643,26 +655,34 @@ class _TicketViewerState extends ConsumerState<_TicketViewer> {
           children: [
             // maxLines + ellipsis: fecha larga y tienda libre del usuario
             // envolvían y desbordaban la AppBar de 56 px (fix overflow).
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-              fmtDateLong(p.date),
-              maxLines: 1,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            )),
-            if (p.store?.isNotEmpty == true)
-              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                p.store!,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                fmtDateLong(p.date),
                 maxLines: 1,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 11,
-                  color: Colors.white.withValues(alpha: 0.72),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                 ),
-              )),
+              ),
+            ),
+            if (p.store?.isNotEmpty == true)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  p.store!,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: Colors.white.withValues(alpha: 0.72),
+                  ),
+                ),
+              ),
           ],
         ),
         actions: [

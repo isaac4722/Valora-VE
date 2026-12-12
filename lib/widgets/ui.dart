@@ -21,6 +21,7 @@ import '../core/fmt.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 've/ve.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 
@@ -1135,9 +1136,7 @@ class RateBadge extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             // Borde SIEMPRE (transparente sin selección): la píldora no
             // crece 2 px al activarse y no reacomoda el Wrap.
-            border: Border.all(
-              color: selected ? ink : Colors.transparent,
-            ),
+            border: Border.all(color: selected ? ink : Colors.transparent),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1235,54 +1234,62 @@ class CurrencySelect extends StatelessWidget {
   Widget build(BuildContext context) {
     // Material transparente: el trigger vive en contexts sin Material
     // cerca (cards, sheets) y el InkWell lo exige para el splash.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () async {
-          final picked = await showCurrencySheet(
-            context,
-            value: value,
-            withUsd: withUsd,
-          );
-          if (picked != null && picked != value) onChanged(picked);
-        },
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          // v25 «HOJA»: trigger tonal muted SIN borde (como un botón
-          // secundario de la hoja).
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flag(value, size: 18),
-              const SizedBox(width: 6),
-              // Flexible + ellipsis: en espacios ajustados (fila del panel
-              // de presupuesto) la pill encoge sin desbordar.
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value.code,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+    // v47 (B-1): Semantics(button) con nombre real + golpe 44 — era píldora
+    // de ~35 px sin rol: la ÚNICA forma de elegir moneda en toda la app.
+    return Semantics(
+      button: true,
+      label: 'Moneda ${value.code}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () async {
+            final picked = await showCurrencySheet(
+              context,
+              value: value,
+              withUsd: withUsd,
+            );
+            if (picked != null && picked != value) onChanged(picked);
+          },
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 44,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            // v25 «HOJA»: trigger tonal muted SIN borde (como un botón
+            // secundario de la hoja).
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flag(value, size: 18),
+                const SizedBox(width: 6),
+                // Flexible + ellipsis: en espacios ajustados (fila del panel
+                // de presupuesto) la pill encoge sin desbordar.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value.code,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 2),
-              Icon(
-                Icons.expand_more,
-                size: 15,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.expand_more,
+                  size: 15,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1310,60 +1317,69 @@ class _CurrencyTile extends StatelessWidget {
     final fuentes = RateSource.sourcesFor(currency).length;
 
     // v25 «HOJA»: fila plana SIN caja — seleccionada = tinta plena + check.
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 52),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
-            children: [
-              Flag(currency, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      currency.label,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: selected
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant,
+    // v47 (B-1): rol botón + estado selected anunciado (la activa era solo
+    // visual: tinta + check) — patrón RateBadge/VeChip del propio kit.
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: currency.label,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              children: [
+                Flag(currency, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        currency.label,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: selected
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      fuentes > 0
-                          ? '${currency.code} · $fuentes '
-                                '${fuentes == 1 ? 'fuente' : 'fuentes'} de tasa'
-                          : currency.code,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
+                      const SizedBox(height: 1),
+                      Text(
+                        fuentes > 0
+                            ? '${currency.code} · $fuentes '
+                                  '${fuentes == 1 ? 'fuente' : 'fuentes'} de tasa'
+                            : currency.code,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                currency.symbol,
-                style: VeText.displayNum(
-                  17,
-                  weight: FontWeight.w700,
-                  color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                const SizedBox(width: 8),
+                Text(
+                  currency.symbol,
+                  style: VeText.displayNum(
+                    17,
+                    weight: FontWeight.w700,
+                    color: selected
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (selected)
-                Icon(Icons.check_rounded, size: 14, color: scheme.onSurface)
-              else
-                const SizedBox(width: 16),
-            ],
+                const SizedBox(width: 8),
+                if (selected)
+                  Icon(Icons.check_rounded, size: 14, color: scheme.onSurface)
+                else
+                  const SizedBox(width: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -1378,9 +1394,9 @@ Future<Currency?> showCurrencySheet(
   required Currency value,
   bool withUsd = true,
 }) async {
-  final options = CurrencyX.focusOrder(
-    null,
-  ).where((c) => withUsd || c != Currency.usd).toList();
+  final options = CurrencyX.focusOrder(null)
+      .where((c) => withUsd || c != Currency.usd)
+      .toList();
 
   return showVeSheet<Currency>(
     context: context,

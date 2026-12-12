@@ -1051,6 +1051,8 @@ class _ComoSeConectan extends StatelessWidget {
                   // explícitas: el texto completo cabe y respira.
                   sub: Text('${m.tech} · ${m.hint}'),
                   onTap: () => room.setMode(m),
+                  // v47 (B-2): la fila del modo activo se anuncia selected.
+                  selected: room.mode == m,
                   right: room.mode == m
                       ? Icon(
                           LucideIcons.check,
