@@ -133,6 +133,11 @@ void main() {
     expect(find.text('MÓDULOS'), findsOneWidget);
     expect(find.text('Inicio'), findsOneWidget);
     expect(find.text('Análisis'), findsOneWidget);
+    // v47 (B-4): las filas de resultados subieron su golpe a 44 (piso §9) —
+    // el último módulo queda bajo el pliegue del viewport y se llega
+    // SCROLLEANDO (la lista siempre fue scrollable), como haría un usuario.
+    await tester.drag(find.byType(ListView), const Offset(0, -80));
+    await tester.pump();
     expect(find.text('Ajustes'), findsOneWidget);
     // Hints de teclado al pie (firma del prototipo: navegar · ejecutar ·
     // contador de resultados — «esc» vive en la fila de búsqueda).
