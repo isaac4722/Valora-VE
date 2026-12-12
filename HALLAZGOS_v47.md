@@ -324,3 +324,14 @@ de patrones prohibidos en lib/; version.dart visible = build − 23.
   dueño a la fecha. No se tocan por iniciativa propia.
 - **csv 7/8** (instalable con el floor 3.13 desde v46 C-11): sigue como
   decisión del dueño.
+
+## Cierre (8_CI → 9_CLOSE) — runs verdes verificados por API
+
+- Push de la ronda: `09706b1..167d941` (11 commits convencionales es-VE).
+- Build FALLÓ en `167d941` (429 de Maven — ver arriba) → reparación
+  `fix(build)` → push `167d941..d8ff340`.
+- **CI: run 48935705177 · success.** **Build: run 48935705167 · success**
+  — artefactos verificados por API: valorave-apk-universal (43,9 MB) ·
+  valorave-apk-arm64-v8a (18,4 MB) · valorave-apk-armeabi-v7a (17,7 MB) ·
+  valorave-apk-x86_64 (18,9 MB) · valorave-completo ZIP (87,3 MB) ·
+  valorave-simbolos (4,6 MB). Cobertura §4 intacta (4 APK + ZIP).
