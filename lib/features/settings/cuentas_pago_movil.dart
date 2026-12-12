@@ -67,7 +67,11 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                 if (!ok) return;
               }
               store.setAccountsBiometric(v);
-              setState(() => _abierta = !v || true);
+              // v47 (COD-8): la puerta SE REARMA con el toggle — activar el
+              // candado cierra la lista al instante (el desbloqueo vuelve por
+              // el botón de huella) y desactivar la abre. La expresión vieja
+              // `!v || true` era siempre true: el candado nunca rearmaba.
+              setState(() => _abierta = !v);
             },
           ),
         ] else
