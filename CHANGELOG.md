@@ -42,7 +42,11 @@ Goldfish final del diff: APROBADO CON MENORES (bloqueante mecánico de
 `hasFlag` deprecado y M-1 de honestidad SSE, aplicados; M-2 verificado
 sin cambio). Gate visual: 12 goldens regenerados, 7 auditados con VLM +
 diff de píxeles — LIMPIO, sin slop nuevo. Suite: 435/435 (7 tests
-nuevos).
+nuevos). Reparación del Build: el job arm64-v8a cayó por 429 de Maven
+Central resolviendo las versiones DINÁMICAS del módulo integration_test
+del SDK — pin de androidx.test (runner 1.5.2 · rules 1.5.0 · espresso
+3.5.1) en `android/build.gradle.kts`: sin consulta de metadatos, el
+riesgo de rate-limit desaparece de raíz.
 
 ## v46 — Ronda diaria Goldfish EGM: el borde de red es tolerante de verdad y TalkBack oye TODO
 

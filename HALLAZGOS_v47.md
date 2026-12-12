@@ -256,6 +256,28 @@ Los menores se APLICARON antes del commit:
 Tras los menores: analyze 0, suite 435/435 verde y gate VERDE de nuevo.
 Todo hallazgo quedó corregido o documentado; nada pendiente.
 
+## Reparación del Build (8_CI → 6_RETRY → 7_PERSIST) — BLOQUEANTE de entorno con causa latente en el repo
+
+El push de la ronda (`167d941`) dejó CI VERDE pero Build FALLÓ en el job
+`arm64-v8a` (los otros 3 APK pasaron; ZIP/release saltados): Gradle no
+pudo resolver `androidx.test:runner:1.2+` — Maven Central respondió
+**429 Too Many Requests** al consultar `maven-metadata.xml`.
+
+**Causa latente (no es un defecto del código de esta ronda):** el módulo
+`integration_test` del SDK de Flutter pide androidx.test con versiones
+DINÁMICAS (`runner:1.2+`, `rules:1.2+`, `espresso-core:3.3+`,
+`build.gradle.kts` del SDK) — Gradle consulta maven-metadata.xml en CADA
+build, y corridas paralelas de 4 ABI pueden chocar con el rate-limit de
+Maven Central.
+
+**Fix en el repo (no se toca el SDK):** pin de la familia en
+`android/build.gradle.kts` vía `subprojects { configurations.configureEach
+{ resolutionStrategy.force(...) } }` — `androidx.test:runner:1.5.2` ·
+`androidx.test:rules:1.5.0` · `androidx.test.espresso:espresso-core:3.5.1`
+(pareja estable de androidx.test; minSdk 14+, compileSdk 33+ — la app usa
+flutter.minSdkVersion 24 y compileSdk ≥ 34). Sin pin NO hay consulta de
+metadatos: el riesgo de 429 desaparece de raíz.
+
 ## Gate visual (3.5) — 12 goldens regenerados; 7 cambian y se auditan con VLM + diff de píxeles
 
 - `vg_desktop_inicio` / `vg_desktop_productos` — el diff de píxeles es
