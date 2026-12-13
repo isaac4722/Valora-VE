@@ -36,6 +36,14 @@ Thumbs.db
 *.p12
 *.pfx
 secrets/
+# v48 (DEP-1): las convenciones .env/.secrets son la vía más común para
+# colar un token — quedan cubiertas explícitamente.
+.env
+.env.*
+# GF final v48: blindaje latente — un .env.example futuro queda trackeable.
+!.env.example
+*.env
+.secrets/
 
 
 # v41 (revisión de diff): dependencias del servidor lista-sync (el smoke
