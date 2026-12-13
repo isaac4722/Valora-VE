@@ -7,9 +7,10 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v47 · Goldfish EGM diario: la compra cierra
-/// COMPLETA — checkout vacía el carrito, outbox sobrevive al kill,
-/// offline corta el SSE, lobby sin «Buscando…» eterno, Releases
-/// tolerante, TalkBack: moneda con rol/44 y filas-radio «selected» —
-/// HALLAZGOS_v47.md).
-const String kAppVersionVisible = '48';
+/// Versión visible (ronda v48 · Goldfish EGM diario: la sala P2P honesta
+/// byte a byte — BT reensambla líneas partidas, Cerca decodifica UTF-8,
+/// el item_add remoto conserva el id del autor; respaldo semanal con
+/// rastro; TalkBack: selector de tasa con rol, rango de Análisis y Tipo
+/// de cuenta a 44, filas de export/actualizaciones/tiendas con rol —
+/// HALLAZGOS_v48.md).
+const String kAppVersionVisible = '49';
