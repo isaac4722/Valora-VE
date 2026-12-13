@@ -214,19 +214,25 @@ Future<void> showExportSheet(BuildContext context, ExportSpec spec) async {
         ),
         const SizedBox(height: 10),
         for (final f in spec.formats)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            leading: Icon(f.icon, size: 22),
-            title: Text(
-              f.label,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+          // v48 (B-3): las filas de formato anuncian su rol button (patrón
+          // B-2 v47 para ListTile crudo) — sin cambiar un píxel.
+          Semantics(
+            button: true,
+            label: 'Exportar como ${f.label}',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Icon(f.icon, size: 22),
+              title: Text(
+                f.label,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
+              subtitle: Text(f.hint, style: const TextStyle(fontSize: 11)),
+              onTap: () => Navigator.pop(ctx, f),
             ),
-            subtitle: Text(f.hint, style: const TextStyle(fontSize: 11)),
-            onTap: () => Navigator.pop(ctx, f),
           ),
       ],
     ),
@@ -255,30 +261,39 @@ Future<void> showExportSheet(BuildContext context, ExportSpec spec) async {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          leading: Icon(icono, size: 22),
-          title: Text(
-            titulo,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        // v48 (B-3): rol button en las salidas (patrón B-2 v47).
+        Semantics(
+          button: true,
+          label: titulo,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: Icon(icono, size: 22),
+            title: Text(
+              titulo,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(subtitulo, style: const TextStyle(fontSize: 11)),
+            onTap: () => Navigator.pop(ctx, modo),
           ),
-          subtitle: Text(subtitulo, style: const TextStyle(fontSize: 11)),
-          onTap: () => Navigator.pop(ctx, modo),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          leading: const Icon(Icons.download, size: 22),
-          title: const Text(
-            'Guardar en el dispositivo',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        Semantics(
+          button: true,
+          label: 'Guardar en el dispositivo',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.download, size: 22),
+            title: const Text(
+              'Guardar en el dispositivo',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text(
+              'Descargar el archivo sin abrir otra app',
+              style: TextStyle(fontSize: 11),
+            ),
+            onTap: () => Navigator.pop(ctx, ExportMode.guardar),
           ),
-          subtitle: const Text(
-            'Descargar el archivo sin abrir otra app',
-            style: TextStyle(fontSize: 11),
-          ),
-          onTap: () => Navigator.pop(ctx, ExportMode.guardar),
         ),
       ],
     ),

@@ -102,6 +102,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                       child: KeyedSubtree(
                         key: TourKeys.rango,
                         child: VeSegmented<int>(
+                          // v48 (B-2): golpe 44 — el default 32 dejaba la
+                          // fila táctil real en 28 px (el rango era el toque
+                          // más pequeño del tablero); sus gemelos del mismo
+                          // kit (anclas H-39, fecha del Conversor H-22) ya
+                          // van a 44. El visual de píldora no cambia.
+                          height: 44,
                           value: _days,
                           onChanged: (d) => setState(() => _days = d),
                           segments: const [

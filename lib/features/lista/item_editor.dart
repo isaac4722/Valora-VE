@@ -158,12 +158,19 @@ class StoreAutocompleteField extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 children: [
                   for (final s in options.take(6))
-                    ListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      leading: const Icon(Icons.storefront_outlined, size: 16),
-                      title: Text(s, style: const TextStyle(fontSize: 13.5)),
-                      onTap: () => onSelected(s),
+                    // v48 (B-3): las opciones del autocompletado anuncian su
+                    // rol y su acción (gemelo B-5 v47 de la sugerencia de
+                    // tienda en pantalla) — sin cambiar un píxel.
+                    Semantics(
+                      button: true,
+                      label: 'Usar la tienda «$s»',
+                      child: ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        leading: const Icon(Icons.storefront_outlined, size: 16),
+                        title: Text(s, style: const TextStyle(fontSize: 13.5)),
+                        onTap: () => onSelected(s),
+                      ),
                     ),
                 ],
               ),

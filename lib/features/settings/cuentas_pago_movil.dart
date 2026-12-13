@@ -270,6 +270,11 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   VeField(
                     label: 'Tipo',
                     child: VeSegmented<String>(
+                      // v48 (B-2): golpe 44 — gemelo del segmented del
+                      // rango de Análisis y de los tipos VE/CO de esta
+                      // misma hoja (que ya van a 44); el default 32 daba
+                      // una fila táctil de 28 px.
+                      height: 44,
                       value: type,
                       onChanged: (v) => setSheet(() => type = v),
                       segments: const [

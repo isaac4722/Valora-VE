@@ -666,31 +666,37 @@ class _TarjetaRecientes extends StatelessWidget {
             // _VeSettingsCard en Ajustes).
             Material(
               type: MaterialType.transparency,
-              child: ListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                visualDensity: VisualDensity.compact,
-                leading: Icon(
-                  Icons.sell_outlined,
-                  size: 17,
-                  color: scheme.onSurfaceVariant,
-                ),
-                title: Text(
-                  r.tag,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                subtitle: Text(
-                  _fecha(r.publicada),
-                  style: TextStyle(
-                    fontSize: 11,
+              // v48 (B-3): la fila-release anuncia su rol y SU acción
+              // (patrón B-2 v47 para ListTile crudo) — sin cambiar un píxel.
+              child: Semantics(
+                button: true,
+                label: 'Abrir la release ${r.tag}',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  visualDensity: VisualDensity.compact,
+                  leading: Icon(
+                    Icons.sell_outlined,
+                    size: 17,
                     color: scheme.onSurfaceVariant,
                   ),
+                  title: Text(
+                    r.tag,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    _fecha(r.publicada),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 15),
+                  onTap: () => alAbrir(r.paginaUrl),
                 ),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 15),
-                onTap: () => alAbrir(r.paginaUrl),
               ),
             ),
         ],
@@ -799,22 +805,30 @@ class _FilaApk extends StatelessWidget {
     return Material(
       // Superficie propia para el ripple (fix del ListTile sobre VeCard).
       type: MaterialType.transparency,
-      child: ListTile(
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        visualDensity: VisualDensity.compact,
-        leading: Icon(Icons.android_rounded, size: 19, color: scheme.primary),
-        title: Text(
-          _rotulo(asset.abi),
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+      // v48 (B-3): la CTA principal de la pantalla anuncia su rol y SU
+      // acción (descarga e instalación) — patrón B-2 v47.
+      child: Semantics(
+        button: true,
+        label: enApp
+            ? 'Descargar e instalar ${_rotulo(asset.abi)}'
+            : 'Abrir ${asset.nombre} en el navegador',
+        child: ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          visualDensity: VisualDensity.compact,
+          leading: Icon(Icons.android_rounded, size: 19, color: scheme.primary),
+          title: Text(
+            _rotulo(asset.abi),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+          ),
+          subtitle: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
+            subtitulo,
+            maxLines: 1,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          )),
+          trailing: trailing,
+          onTap: enApp ? alInstalar : alAbrir,
         ),
-        subtitle: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-          subtitulo,
-          maxLines: 1,
-          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-        )),
-        trailing: trailing,
-        onTap: enApp ? alInstalar : alAbrir,
       ),
     );
   }

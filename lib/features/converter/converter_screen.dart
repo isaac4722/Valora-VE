@@ -1135,62 +1135,69 @@ class _DualInput extends ConsumerWidget {
       children: [
         // ── v34 (H-24): selector de tasa — nombre COLOREADO + fecha, con
         // difuminado del color de su tipo que indica la selección ──
-        InkWell(
-          onTap: () => _openSourcesSheet(context, ref),
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.ve.colorScheme.border),
-              // v34 · difuminado del color del tipo de tasa (orden del
-              // dueño): la selección se intuye del color antes de leer.
-              gradient: ok
-                  ? LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        tipoInk.withValues(alpha: 0.12),
-                        tipoInk.withValues(alpha: 0.01),
-                      ],
-                    )
-                  : null,
-            ),
-            child: Row(
-              children: [
-                // v36 (F2): el selector es UNA línea y SOLO dice la fuente
-                // y su frescura — nada de conversión afuera. El resultado
-                // vive en los campos de abajo.
-                Expanded(
-                  child: Text(
-                    _nombreFuente(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: ok ? tipoText : scheme.onSurfaceVariant,
+        // v48 (B-1): declara su rol button (gemelo _SelectorTasa de la
+        // Lista, patrón B-2 v47) — la ÚNICA vía a «Fuentes de USD → VES»
+        // desde el Conversor. Sin label: el texto visible ES el estado
+        // real (fuente + frescura) y TalkBack debe seguir oyéndolo.
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => _openSourcesSheet(context, ref),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: context.ve.colorScheme.border),
+                // v34 · difuminado del color del tipo de tasa (orden del
+                // dueño): la selección se intuye del color antes de leer.
+                gradient: ok
+                    ? LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          tipoInk.withValues(alpha: 0.12),
+                          tipoInk.withValues(alpha: 0.01),
+                        ],
+                      )
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  // v36 (F2): el selector es UNA línea y SOLO dice la fuente
+                  // y su frescura — nada de conversión afuera. El resultado
+                  // vive en los campos de abajo.
+                  Expanded(
+                    child: Text(
+                      _nombreFuente(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: ok ? tipoText : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  ok ? frescura : 'sin tasa',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                  const SizedBox(width: 8),
+                  Text(
+                    ok ? frescura : 'sin tasa',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    LucideIcons.chevronDown,
+                    size: 17,
                     color: scheme.onSurfaceVariant,
                   ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  LucideIcons.chevronDown,
-                  size: 17,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
