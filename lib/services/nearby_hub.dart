@@ -15,10 +15,20 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:nearby_connections/nearby_connections.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../room/room_transport.dart';
+
+/// v48 (COD-2): los bytes de un par Nearby son UTF-8 (emit() los envía con
+/// utf8.encode); antes se decodificaban con String.fromCharCodes, que
+/// mapea byte a byte como Latin-1 y convertía cada acento en mojibake
+/// («Café» → «CafÃ©») en ambos sentidos. allowMalformed: un byte suelto
+/// de un par defectuoso no revienta la recepción (se sustituye, nunca lanza).
+@visibleForTesting
+String decodePeerPayload(Uint8List bytes) =>
+    utf8.decode(bytes, allowMalformed: true);
 
 class NearbyHubImpl {
   /// ServiceId existente del proyecto — separa a ValoraVE de cualquier otra
@@ -252,7 +262,11 @@ class NearbyHubImpl {
       id,
       onPayLoadRecieved: (endid, payload) async {
         if (payload.type != PayloadType.BYTES) return;
-        final text = String.fromCharCodes(payload.bytes as Uint8List);
+        // v48 (COD-2): los bytes del par llegan UTF-8 (emit() codifica con
+        // utf8.encode) — fromCharCodes mapeaba byte a byte como Latin-1 y
+        // CUALQUIER acento («Café», «Papel higiénico») llegaba mojibake a
+        // la sala en ambos sentidos (§6 «misma base de caracteres»).
+        final text = decodePeerPayload(payload.bytes as Uint8List);
         try {
           final m = Map<String, dynamic>.from(jsonDecode(text) as Map);
           m['fromId'] = endid; // el anfitrión usa este id para responder 1:1

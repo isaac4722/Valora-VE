@@ -19,6 +19,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import '../room/room_transport.dart' show RoomEvent, RoomStatus, RoomProtocol;
@@ -301,8 +302,21 @@ class BtHubImpl {
         }
       }
     }
-    if (start > 0) b.add(pending.sublist(start));
+    // v48 (COD-1): la cola se re-añade SIEMPRE — takeBytes() vació el
+    // builder, y si el chunk llegó sin NINGÚN '\n' (start == 0: cualquier
+    // mensaje > 8 KB partido por el read() nativo de 8192), el re-add
+    // condicional destruía el fragmento: el welcome/traspaso con lista
+    // poblada nunca llegaba y el invitado caía a «no respondió». Con
+    // start == 0 se re-preserva el chunk entero; con la línea cerrada,
+    // sublist(len) es vacío e inocuo.
+    b.add(pending.sublist(start));
   }
+
+  /// v48 (COD-1): puerta de test del cortado de líneas — la ruta REAL es
+  /// el evento de datos del plugin (no alcanzable en el entorno de
+  /// pruebas); el test alimenta este punto y escucha [events].
+  @visibleForTesting
+  void feedForTest(String id, Uint8List bytes) => _feed(id, bytes);
 
   // ── Emisión ──────────────────────────────────────────────────────────────
 

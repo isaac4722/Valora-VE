@@ -1312,8 +1312,16 @@ class AppStore extends ChangeNotifier {
             final list = [..._data.cart]..[existing] = parsed;
             _data = _data.copyWith(cart: list);
           } else {
-            addToCart(parsed);
-            return; // addToCart ya notifica
+            // v48 (COD-3): el ítem remoto entra CON SU ID — la fusión por
+            // nombre+precio es semántica de captura LOCAL (addToCart);
+            // absorber aquí el item_add perdía el id del autor y los
+            // item_update/item_remove siguientes quedaban mudos para el
+            // otro lado (§6: operaciones granulares por id).
+            final list = [
+              ..._data.cart,
+              parsed.id.isEmpty ? parsed.copyWith(id: newId()) : parsed,
+            ];
+            _data = _data.copyWith(cart: list);
           }
         }
       case 'item_update':
