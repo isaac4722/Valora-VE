@@ -143,8 +143,12 @@ Future<void> autoBackup(AppStore store) async {
     for (final f in files.skip(4)) {
       await f.delete();
     }
-  } catch (_) {
-    /* no bloquea */
+  } catch (e) {
+    // v48 (COD-4): el respaldo semanal NUNCA falla en silencio — disco
+    // lleno, path_provider sin resolver o permiso revocado dejaba el
+    // worker verde sin UNA línea de rastro (patrón v46 COD-A2 del resto
+    // del archivo).
+    VeLog.w('worker:backup', 'respaldo semanal falló: $e');
   }
 }
 
