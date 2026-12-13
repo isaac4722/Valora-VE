@@ -1,5 +1,48 @@
 # Changelog
 
+## v48 — Ronda diaria Goldfish EGM: la sala P2P vuelve a ser honesta byte a byte
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `ecbfc45`
+(v47, CI/Build verdes). Registro completo en `HALLAZGOS_v48.md`.
+
+**Código (4):** el hub BT re-añade SIEMPRE la cola tras `takeBytes` —
+un `welcome`/traspaso con lista poblada (> 8192 B, el `read()` nativo)
+se perdía EN SILENCIO porque el chunk sin ningún `\n` destruía el
+fragmento y el invitado caía a «El anfitrión no respondió» con la sala
+viva al otro lado (COD-1, P2, con test de regreso real); Cerca
+decodifica los bytes del par como UTF-8 — `String.fromCharCodes`
+convertía CUALQUIER acento en mojibake («Café» → «CafÃ©») en ambos
+sentidos, violando §6 «misma base de caracteres» (COD-2, P2); el
+`item_add` remoto entra CON SU ID — caer a `addToCart` absorbía el
+renglón por nombre+precio, perdía el id del autor y los
+`item_update`/`item_remove` granulares quedaban mudos para el otro lado
+(COD-3, P3); el respaldo semanal automático deja rastro `VeLog.w` al
+fallar — disco lleno o permiso revocado ya no es silencio total
+(COD-4, P3).
+
+**GUI/AA (3):** el selector de tasa del Conversor — la ÚNICA vía a
+«Fuentes de USD → VES» desde allí — anuncia su rol `button` (gemelo
+`_SelectorTasa` de la Lista; sin label: el texto visible ES el estado)
+(B-1, P2); el rango de Análisis y el «Tipo de cuenta» de Cuentas pasan
+de una fila táctil real de 28 px al golpe 44 de sus gemelos H-22/H-39
+(B-2, P2); los ListTile crudos de exportación (formatos y salidas),
+Actualizaciones (release y la CTA de descarga del APK) y las opciones
+de tienda del editor anuncian rol y acción (B-3, P3).
+
+**Higiene (1):** el `.gitignore` cubre `.env`, `.env.*`, `*.env` y
+`.secrets/` (con `!.env.example` del GF final) — la convención más
+común para colar un token ya no queda commiteable (DEP-1, P3).
+
+Goldfish final del diff: **APROBADO** (verificación hunco por hunco;
+0 regresiones, prohibiciones AGENT.md limpias; único menor aplicado:
+`!.env.example`). Gate visual: 12 goldens regenerados — SOLO
+`vg_movil_analisis` cambia por el fix real (diff de píxeles
+y 142-432 = rango a 44 + desplazamiento ~12 px; **VLM: LIMPIO**) y
+`sala_viva_dark` por su regeneración aleatoria documentada. Suite:
+440/440 (5 tests nuevos en `v48_test.dart` + adaptación que conserva y
+refuerza la aserción del segmented a 44).
+
 ## v47 — Ronda diaria Goldfish EGM: la compra cierra COMPLETA y el borde sin conexión es honesto
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -85,44 +128,5 @@ GUI/accesibilidad y deps/permisos/drift) sobre el estado `cc9b62b`
   sala v41 en su cabecera; comentarios «PIN de 4»/«6 letras»/doc
   duplicado/typo pubspec a la realidad.
 - **Versionado**: 1.18.0-beta+70 · visible 47 (= build − 23).
-
----
-
-## v45 — Ronda diaria Goldfish EGM: el Routing ABA se puede escribir y el formato de imagen se honra de verdad
-
-Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
-GUI/accesibilidad y deps/permisos/drift) sobre el estado `b73bae9`
-(v44.1). Registro completo en `HALLAZGOS_v45.md`.
-
-- **Alta US usable (P1)**: el Routing ABA era obligatorio para una
-  transferencia de EE. UU. pero la hoja de alta no mostraba el campo —
-  el guard bloqueaba el alta para siempre. Campo nuevo en la hoja
-  (tests: guarda y el guard sigue bloqueando sin routing).
-- **Motor de imágenes real (P2)**: los 4 formatos ahora producen su
-  papel — chat 1:1 · historia 9:16 · feed 4:5 · publicación 16:9 — en
-  el Conversor, el cobro de Pago Móvil y la tarjeta CUENTA+DATOS; antes
-  el parámetro se descartaba y todo salía 1:1 en silencio. El pie de la
-  tarjeta de cuenta ya no promete un QR que no lleva.
-- **Regresión cerrada (P2)**: v44.1 pisó el fix v44 al re-maquetar Ver
-  Tasas a línea — «Ayer» volvió a mentir con huecos de fin de semana;
-  restaurado el día real por `dayKey` y la línea lleva `Semantics` para
-  TalkBack.
-- **AA (P2 ×4)**: placeholders al contraste real (3.23:1 → 5.43:1),
-  heatmap con tinta plena en celdas con dato, banner de salud con sus
-  tokens §8 (4.46:1 → 4.51:1) y chips-selección anunciando «selected»
-  (BCV/Paralelo, niveles Cashea).
-- **Paleta al nativo (P2)**: splash, NormalTheme y widget_colors
-  migrados a la paleta blanco+azul-gris de v44.1 (la franja del
-  teclado vuelve a ser el papel) + preview del launcher espejo.
-- **Robustez (P3 ×3)**: `updatePurchase` conserva `paidTotalUSD`; la
-  carga de Análisis lleva token de generación; `AppData.fromJson` es
-  tolerante de verdad (18 casts crudos fuera) y `importBackup` falla
-  con mensaje en vez de morir.
-- **Drift (P3 ×8)**: goldens del gate regenerados en la paleta nueva y
-  auditados con VLM (12/12 sin slop nuevo); MVP-CRUD §3/§8/§9/§13,
-  GUIA y README al día; cabecera de `banks_ve` honesta con sus logos;
-  4 hashes del skills-lock recomputados; CHANGELOG con su H1 arriba;
-  cierre administrativo del turno v44.1.
-- **Versionado**: 1.18.0-beta+69 · visible 46 (= build − 23).
 
 ---
