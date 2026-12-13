@@ -815,10 +815,24 @@ Future<void> main() async {
       await tester.pumpWidget(_wrap(const InsightsScreen(), store: store));
       await tester.pumpAndSettle();
       // La barra de secciones es el MISMO control del Conversor: 44 px con
-      // píldora — y SOLO 4 secciones.
+      // píldora — y SOLO 4 secciones. v48 (B-2): el RANGO de análisis
+      // también va a 44 (gemelo del piso del kit, la fila táctil más
+      // pequeña del tablero era 28), así que la pantalla monta DOS
+      // VeSegmented a 44: la barra y el rango condicional.
       expect(
         find.byWidgetPredicate((w) => w is VeSegmented<int> && w.height == 44),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is VeSegmented<int> && w.height == 44,
+          ),
+          matching: find.text('Divisas'),
+        ),
         findsOneWidget,
+        reason: 'la barra de secciones (la que tiene «Divisas») '
+            'sigue siendo el control de 44',
       );
       for (final s in ['Divisas', 'Inflación', 'Canasta', 'Gastos']) {
         expect(find.text(s), findsOneWidget, reason: s);
