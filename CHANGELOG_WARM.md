@@ -1,6 +1,45 @@
 # Changelog
 
 
+## v45 — Ronda diaria Goldfish EGM: el Routing ABA se puede escribir y el formato de imagen se honra de verdad
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `b73bae9`
+(v44.1). Registro completo en `HALLAZGOS_v45.md`.
+
+- **Alta US usable (P1)**: el Routing ABA era obligatorio para una
+  transferencia de EE. UU. pero la hoja de alta no mostraba el campo —
+  el guard bloqueaba el alta para siempre. Campo nuevo en la hoja
+  (tests: guarda y el guard sigue bloqueando sin routing).
+- **Motor de imágenes real (P2)**: los 4 formatos ahora producen su
+  papel — chat 1:1 · historia 9:16 · feed 4:5 · publicación 16:9 — en
+  el Conversor, el cobro de Pago Móvil y la tarjeta CUENTA+DATOS; antes
+  el parámetro se descartaba y todo salía 1:1 en silencio. El pie de la
+  tarjeta de cuenta ya no promete un QR que no lleva.
+- **Regresión cerrada (P2)**: v44.1 pisó el fix v44 al re-maquetar Ver
+  Tasas a línea — «Ayer» volvió a mentir con huecos de fin de semana;
+  restaurado el día real por `dayKey` y la línea lleva `Semantics` para
+  TalkBack.
+- **AA (P2 ×4)**: placeholders al contraste real (3.23:1 → 5.43:1),
+  heatmap con tinta plena en celdas con dato, banner de salud con sus
+  tokens §8 (4.46:1 → 4.51:1) y chips-selección anunciando «selected»
+  (BCV/Paralelo, niveles Cashea).
+- **Paleta al nativo (P2)**: splash, NormalTheme y widget_colors
+  migrados a la paleta blanco+azul-gris de v44.1 (la franja del
+  teclado vuelve a ser el papel) + preview del launcher espejo.
+- **Robustez (P3 ×3)**: `updatePurchase` conserva `paidTotalUSD`; la
+  carga de Análisis lleva token de generación; `AppData.fromJson` es
+  tolerante de verdad (18 casts crudos fuera) y `importBackup` falla
+  con mensaje en vez de morir.
+- **Drift (P3 ×8)**: goldens del gate regenerados en la paleta nueva y
+  auditados con VLM (12/12 sin slop nuevo); MVP-CRUD §3/§8/§9/§13,
+  GUIA y README al día; cabecera de `banks_ve` honesta con sus logos;
+  4 hashes del skills-lock recomputados; CHANGELOG con su H1 arriba;
+  cierre administrativo del turno v44.1.
+- **Versionado**: 1.18.0-beta+69 · visible 46 (= build − 23).
+
+---
+
 ## v44.1 — Motor de imágenes por destino, bancos con logos y paleta blanco + azul gris (orden del dueño)
 
 ### Motor de imágenes por destino
@@ -357,37 +396,3 @@ Ajustes ordenados por el dueño sobre el conversor. Registro en
   superficie + hairline + radio de la app.
 - Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
 - Versión 1.18.0-beta+61 · visible 38.
-
-## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
-
-Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
-se recicló y se perdió el clon de v35; se reconstruyó el entorno y se
-**reaplicaron los hallazgos Goldfish v35** (frescura de la Lista por
-`fetchedAt`, clipboard sin etiqueta duplicada, AA del nombre de tasa, pills
-sin salto, Sala sin rol duplicado, plurales) junto con F1..F12. Registro
-completo en `HALLAZGOS_v36.md`.
-
-- **F1 Botones y espaciado**: `VeStickyBar` sin papel muerto; Bienvenida 60
-  px; pies del producto simétricos; puntos acotados al hueco real.
-- **F2 Selector de tasas a una línea**: nombre + `1 BASE = N QUOTE` +
-  dirección si es puente + frescura; la Lista elimina «· Oficial».
-- **F3 Historial en Más**: ruta `/historial`, estado y back intactos.
-- **F4 Conversor**: teclas 50 px, selector a una línea, filas
-  `[De/A][divisa][símbolo][monto derecha]`, swap centrado; sin scroll.
-- **F5 Precisión**: «Redondeo» (2) / «Preciso» (todos), persistente.
-- **F6 Fuentes y nomenclatura**: solo las fuentes del par; ISO 4217;
-  `docs/NOMENCLATURA_TASAS.md`.
-- **F7 Lista**: filas de una línea; tarjeta del total con la piel v34.
-- **F8 Producto**: pies simétricos; hojas con inset de teclado; interior del alta agrupado en tres bloques; hero del libro con productos, metas, sin stock y tiendas.
-- **F9 Análisis**: `_AnchorIntro` + «Ir a Lista» en Gastos.
-- **F10 Ajustes**: «Repetir eventos» (bienvenida, tutorial, avisos, sala); grupos Básico/Personalización/Datos y eventos/Acerca; tarjeta con tile degradado y hairline.
-- **F11 Notificaciones**: toque→módulo, `cancelAll`, OEM/reboot, **iOS**
-  (`DarwinInitializationSettings` + permisos) y **alarma exacta** del
-  recordatorio con `flutter_timezone` + `SCHEDULE_EXACT_ALARM` (fallback a
-  WorkManager); `docs/NOTIFICACIONES.md`.
-- **F12 Sala**: `roomId` separado del código; QR/anuncio sin código; campo
-  de código vacío; **hello como HMAC-SHA256(code|pin, roomId)** y relay con
-  `roomId` como clave (el relay no ve el código ni el PIN en uniones por
-  QR/anuncio); `docs/PROTOCOLO_SALA.md`.
-- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
-- Versión 1.18.0-beta+60 · visible 37.

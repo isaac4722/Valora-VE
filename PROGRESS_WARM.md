@@ -4,13 +4,13 @@ Una línea por pieza (`fecha · estado · pieza · gate · route`). Al cerrar un
 turno, sus líneas bajan del hot (`PROGRESS.md`) hasta aquí; si esto supera
 10 entradas, la más vieja baja a `PROGRESS_COLD.md`. Solo se AÑADE.
 
-2026-12-10 · DONE · v45 gate visual 12 goldens regenerados + VLM 12/12 · Goldfish final APROBADO (menores aplicados: splash v21, web, numOrNull) · gate VERDE · 4_AUDIT
-2026-12-10 · DONE · v45 cierre (bump beta+69/visible 46 · bitácora rotada · HALLAZGOS_v45 · CHANGELOG) · 7_PERSIST
-2026-12-11 · DONE · v46 Goldfish ×3 (código/GUI/drift) + Elephant: sala tolerante (TypeError de par remoto + onError), ingesta sin casts crudos (ves-bcv/parallel no se pierden juntas), TalkBack completo (selected ×3, sidebar botón+44, sparkline ficha, 8 filas, ticket, calendario 44, paleta AA), VeInput IME avanzado, bOf muerto fuera, drift 19 fuentes/16 claves/floor Dart 3.13/protocolo v41 · analyze 0 · 428/428 · 3.5_VISUAL
-2026-12-11 · DONE · v46 gate visual 12 goldens regenerados + VLM (3 cambiaron: sidebar 44 y Sala aleatoria — sin slop nuevo) · Goldfish final del diff APROBADO · gate VERDE · 4_AUDIT
-2026-12-11 · DONE · v46 cierre (bump beta+70/visible 47 · bitácora rotada · HALLAZGOS_v46 · CHANGELOG · GUIA 428 tests) · 7_PERSIST
 2026-12-10 · DONE · v45 cierre admin (CI/Build verdes run 48476529775/48476529752 de cc9b62b, 4 APK + ZIP) · 9_CLOSE
 2026-12-11 · DONE · v46 cierre admin (CI/Build verdes run 48717248453/48717248521 de 6970684, artefactos 4 APK + ZIP + símbolos) · 9_CLOSE
 2026-12-12 · DONE · v47 Goldfish ×3 (código/GUI/drift): checkout VACÍA carrito (COD-1 P1 · regresión TASK-34), flush de LAS 4 cajas (outbox), offline corta SSE, lobby sin «Buscando…» eterno, Releases tolerante, tope rx P2P 256 KB, candado rearmado, moneda con rol/44, VeRow selected ×4, paleta/calendario/PIN/QR/temas/✕ al piso AA, §4.16 pin real, §3 180 días, ci.yml cache · analyze 0 · 435/435 · 3.5_VISUAL
 2026-12-12 · DONE · v47 gate visual 12 goldens regenerados (7 cambian · VLM + diff píxeles: LIMPIO) · Goldfish final APROBADO CON MENORES (hasFlag→flagsCollection, _sseConnected honesto) · gate VERDE · 4_AUDIT
 2026-12-12 · DONE · v47 cierre (bump beta+71/visible 48 · bitácora rotada · HALLAZGOS_v47 · CHANGELOG) · 7_PERSIST
+2026-12-12 · DONE · v47 reparación Build: job arm64-v8a cayó por 429 de Maven (metadatos de versiones dinámicas 1.2+/3.3+ del integration_test del SDK) → pin androidx.test runner 1.5.2 · rules 1.5.0 · espresso 3.5.1 en android/build.gradle.kts · 6_RETRY→7_PERSIST
+2026-12-12 · DONE · v47 cierre admin: CI run 48935705177 · Build run 48935705167 · success con 4 APK + ZIP (API) — la ruta 8_CI→9_CLOSE queda registrada · 9_CLOSE
+2026-12-13 · DONE · v48 Goldfish diario: 3 Goldfish fresh-context read-only (código/GUI/drift) sobre ecbfc45 → 8 hallazgos reales (COD-1 BT fragmentos · COD-2 Nearby UTF-8 · COD-3 item_add id remoto · COD-4 respaldo con rastro · B-1 rol selector Conversor · B-2 golpe 44 ×2 · B-3 rol ListTiles ×6 · DEP-1 .gitignore) · 3_IMPLEMENT
+2026-12-13 · DONE · v48 gates: analyze 0 · suite 440/440 (5 tests nuevos + H-39 adaptado conservando intención) · visual_gate solo analisis cambia (VLM LIMPIO; sala = regeneración documentada) · Goldfish final del diff APROBADO (menor !.env.example aplicado) · 4_AUDIT
+2026-12-13 · DONE · v48 cierre: bump 1.18.0-beta+72 (visible 49 = build − 23) · HALLAZGOS_v48 · CHANGELOG v48 · rotación de bitácora · push único es-VE · 7_PERSIST
