@@ -1,8 +1,9 @@
 /// Tests de la ronda v48 (Goldfish diario):
 /// · COD-1: el hub BT re-añade SIEMPRE la cola tras takeBytes — un
 ///   welcome/traspaso > 8 KB partido por el read() nativo de 8192 (chunk
-///   sin ningún '\n') llegó SIEMPRE antes de v48 en lugar de perderse en
-///   silencio («El anfitrión no respondió» con la sala viva al otro lado).
+///   sin ningún '\n') NO llegaba antes de v48: se perdía en silencio y el
+///   invitado caía a «El anfitrión no respondió» con la sala viva al otro
+///   lado.
 /// · COD-2: Cerca decodifica los bytes del par como UTF-8 — los acentos
 ///   («Café molido») llegan íntegros; fromCharCodes los convertía en
 ///   mojibake en ambos sentidos (§6 «misma base de caracteres»).
