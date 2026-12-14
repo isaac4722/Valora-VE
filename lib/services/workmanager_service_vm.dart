@@ -33,9 +33,11 @@ void callbackDispatcher() {
         try {
           final rates = await fetchBoardSimple();
           if (rates.isNotEmpty) {
+            // v50: sin la fuente «Paralelo» (retirada) — la secundaria del
+            // widget es la referencia P2P USDT del Worker de CalculaYa.
             await WidgetService.updateBcv(
               bcv: rates['ves-bcv'],
-              parallel: rates['ves-parallel'],
+              usdt: rates['usdt-ves'],
             );
           }
         } catch (e) {
@@ -80,6 +82,8 @@ void callbackDispatcher() {
 }
 
 /// Fetch mínimo en background (evita el árbol completo por tamaño).
+/// v50: Dólar BCV (DolarAPI, respaldo de la red) + referencia USDT del
+/// Worker de CalculaYa — sin la fuente «Paralelo» retirada.
 Future<Map<String, double>> fetchBoardSimple() async {
   final out = <String, double>{};
   // v44 (Goldfish COD-7): el cliente se cierra SIEMPRE (try/finally) —
@@ -102,8 +106,30 @@ Future<Map<String, double>> fetchBoardSimple() async {
                 : (num.tryParse('${rawRate ?? ''}') ?? 0))
             .toDouble();
         if (fuente == 'oficial' && rate > 0) out['ves-bcv'] = rate;
-        if (fuente == 'paralelo' && rate > 0) out['ves-parallel'] = rate;
       }
+    }
+    // v50: referencia P2P del mercado (USDT en Bs) — el mismo Worker
+    // público de CalculaYa que usa el tablero (parseCalculayaTasas vive
+    // en board.dart, que requiere dio; aquí el equivalente mínimo).
+    try {
+      final req2 = await client.getUrl(
+        Uri.parse('https://calculaya-api.jalvarezgw19.workers.dev/tasas'),
+      );
+      final res2 = await req2.close();
+      if (res2.statusCode == 200) {
+        final body2 = await res2.transform(utf8.decoder).join();
+        final v = jsonDecode(body2);
+        if (v is Map) {
+          final rawUsdt = v['usdt'];
+          final usdt = rawUsdt is num
+              ? rawUsdt.toDouble()
+              : (num.tryParse('${rawUsdt ?? ''}') ?? 0).toDouble();
+          if (usdt > 0) out['usdt-ves'] = usdt;
+        }
+      }
+    } catch (_) {
+      // El Worker caído no tumba el fetch del oficial — el widget muestra
+      // la secundaria en guion.
     }
   } catch (e) {
     // v46 (COD-A2): el fallo del respaldo del widget deja rastro, no muere

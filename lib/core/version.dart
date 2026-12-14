@@ -7,11 +7,11 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v49 · Goldfish EGM diario: el invitado BT vuelve
-/// a oír — stream de eventos del plugin instanciado UNA vez; emit de la
-/// sala itera copia de pares, el hub LAN drena el UDP, el respaldo semanal
-/// omite un store vacío y el outbox sobrevive a leave() concurrente; el
-/// log exportado vuelve a ser legible (talker 5.x); TalkBack: VeSelect con
-/// rol button; es-VE: coma decimal en el peso de la galería —
-/// HALLAZGOS_v49.md).
-const String kAppVersionVisible = '50';
+/// Versión visible (ronda v50 · orden del dueño: fuera las tasas
+/// «Paralelo» — el mercado vive en USDT; Promedio NUEVO con los puntos que
+/// el usuario elige; rebranding «Dólar BCV»; teclado del Conversor a todo
+/// el ancho con borrado/insertado EN el cursor; cuentas calibradas con la
+/// operación real (tipo de documento, banco con código de red, concepto
+/// opcional, C.I y teléfono legibles); generador de imágenes en estándares
+/// de compartir y misma Visual de Cuenta — CHANGELOG v50).
+const String kAppVersionVisible = '51';

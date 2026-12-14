@@ -78,20 +78,74 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   /// v29 (V-3): el valor se parsea del texto YA RE-FORMATEADO por el
   /// MoneyField (modo borrado incluido) — el campo y el cálculo jamás
   /// divergen.
+  ///
+  /// v50 (orden del dueño · lógica del cursor): el pad RESPETA la posición
+  /// del cursor que el usuario colocó al tocar el campo — inserta el
+  /// dígito EN el cursor y ⌫ borra el carácter ANTEIOR al cursor (o la
+  /// selección completa), no «el último» a ciegas. El MoneyField conserva
+  /// la posición lógica del cursor al re-formatear, así que la tecla
+  /// siguiente sigue donde el usuario estaba mirando.
   void _padKey(String k) {
     final isFrom = _driver != 'to';
     final ctrl = isFrom ? _fromCtrl : _toCtrl;
     var t = ctrl.text;
+    final sel = ctrl.selection;
+    TextEditingValue? value;
     if (k == '⌫') {
-      if (t.isNotEmpty) t = t.substring(0, t.length - 1);
+      if (t.isEmpty) return;
+      if (sel.isValid && !sel.isCollapsed) {
+        // Selección activa: se borra el rango seleccionado entero.
+        final start = sel.start.clamp(0, t.length);
+        final end = sel.end.clamp(0, t.length);
+        t = t.replaceRange(start, end, '');
+        value = TextEditingValue(
+          text: t,
+          selection: TextSelection.collapsed(offset: start),
+        );
+      } else {
+        var pos = sel.isValid && sel.baseOffset >= 0 ? sel.baseOffset : t.length;
+        if (pos > t.length) pos = t.length;
+        if (pos <= 0) return; // cursor al inicio: no hay nada antes que borrar
+        t = t.substring(0, pos - 1) + t.substring(pos);
+        value = TextEditingValue(
+          text: t,
+          selection: TextSelection.collapsed(offset: pos - 1),
+        );
+      }
     } else if (k == ',') {
-      if (!t.contains(',')) t = t.isEmpty ? '0,' : '$t,';
+      if (!t.contains(',')) {
+        final pos = sel.isValid && sel.baseOffset >= 0 && sel.baseOffset <= t.length
+            ? sel.baseOffset
+            : t.length;
+        t = t.replaceRange(pos, pos, ',');
+        value = TextEditingValue(
+          text: t,
+          selection: TextSelection.collapsed(offset: pos + 1),
+        );
+      }
     } else {
-      t += k;
+      final pos = sel.isValid && !sel.isCollapsed
+          ? sel.start
+          : (sel.isValid && sel.baseOffset >= 0 && sel.baseOffset <= t.length
+                ? sel.baseOffset
+                : t.length);
+      final end = sel.isValid && !sel.isCollapsed ? sel.end : pos;
+      t = t.replaceRange(pos.clamp(0, t.length), end.clamp(0, t.length), k);
+      value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: pos + 1),
+      );
     }
     setState(() {
       _lastSyncedPassive = '';
-      ctrl.text = t;
+      // Con selección explícita el cursor vuelve a donde estaba la edición;
+      // sin ella (⌫ del final, teclas sueltas) el valor va al final como
+      // siempre y el MoneyField re-formatea igual.
+      if (value == null) {
+        ctrl.text = t;
+      } else {
+        ctrl.value = value;
+      }
       final v = parseLocaleNum(ctrl.text) ?? 0;
       if (isFrom) {
         _fromTyped = v;
@@ -165,7 +219,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final planIds = base.plan(from, to)?.sourceIds ?? const <String>[];
     final ids = <String>{
       'ves-bcv',
-      'ves-parallel',
       'eur-ves-oficial',
       'cop-trm',
       'brl-br',
@@ -173,6 +226,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       ...planIds,
       base.sel(from),
       base.sel(to),
+      // v50: el promedio se reconstruye con los PUNTOS que el usuario
+      // eligió (antes se buscaba el paralelo para (BCV+par)/2).
+      ...base.avgPoints,
     };
     final day = SnapshotPoint.dayKey(date);
 
@@ -230,8 +286,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         ..addAll(merged);
       store.persistSnapshots();
     }
-    final b = rates['ves-bcv'], p = rates['ves-parallel'];
-    if (b != null && p != null) rates['ves-avg'] = (b + p) / 2;
+    // v50: el promedio histórico de HOY se arma con los PUNTOS del usuario
+    // (Dólar BCV · USDT · Manual) — nada de (BCV+paralelo)/2: la fuente
+    // «Paralelo» se retiró.
+    final avgPts = store.settings.avgPoints;
+    final vivos = <double>[
+      for (final id in avgPts)
+        if (id != 'ves-avg' && (rates[id] ?? 0) > 0) rates[id]!,
+    ];
+    if (vivos.isNotEmpty) {
+      rates['ves-avg'] = vivos.reduce((a, b) => a + b) / vivos.length;
+    }
     if (mounted && gen == _historicGen) {
       setState(() {
         _historicRates = rates;
@@ -293,7 +358,11 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     if (ref.read(ratesPollerProvider).offlineNet) return const <String>{};
     final probes = <String>{
       for (final id in ids)
-        ...(id == 'ves-avg' ? const ['ves-bcv', 'ves-parallel'] : [id]),
+        // v50: el promedio se busca por sus PUNTOS (los que el usuario
+        // eligió), no por la fuente «Paralelo» retirada.
+        ...(id == 'ves-avg'
+            ? ref.read(appStoreProvider).settings.avgPoints
+            : [id]),
     };
     final results = await Future.wait(
       probes
@@ -623,7 +692,94 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // y SIEMPRE en el mismo lugar: lo único que sube o baja es el contenido,
     // jamás el pad. Sin plegado: un calculador no esconde su teclado (los
     // campos son de solo lectura y el pad es la única vía de entrada).
-    // v26: este mismo bloque es el PANEL derecho en horizontal.
+    //
+    // v50 (orden del dueño): el pad usa TODO el ancho posible — sin la caja
+    // VeCard ni el margen lateral que le robaban 32 px de teclas — y se
+    // SEPARA del contenido de arriba con su hairline superior, como el
+    // piso de una calculadora de verdad. Las acciones mantienen su margen
+    // propio (16) para leerse con el cuerpo.
+    final Widget pisoAcciones = Row(
+      children: [
+        Semantics(
+          label: 'Compartir resultado',
+          child: VeBtn(
+            size: VeBtnSize.lg,
+            variant: VeBtnVariant.secondary,
+            enabled: plan != null && result > 0,
+            onPressed: _shareCard,
+            child: const Icon(LucideIcons.share2, size: 16),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          label: 'Copiar resultado',
+          child: VeBtn(
+            size: VeBtnSize.lg,
+            variant: VeBtnVariant.secondary,
+            enabled: plan != null && result > 0,
+            onPressed: _copyResult,
+            child: const Icon(LucideIcons.copy, size: 16),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // v29 (H-29): puerta de Pago Móvil ante CUALQUIER cambio del
+        // par con VES; con «Mañana» el cobro viaja fechado.
+        if (parConBs)
+          Expanded(
+            child: VeBtn(
+              size: VeBtnSize.lg,
+              variant: VeBtnVariant.secondary,
+              icon: LucideIcons.smartphone,
+              enabled: montoPago > 0,
+              onPressed: () => showPagoMovilSheet(
+                context,
+                ref: ref,
+                montoBs: montoPago,
+                para: _dateMode == 'tomorrow'
+                    ? DateTime.now().add(const Duration(days: 1))
+                    : null,
+              ),
+              child: const Text('Pago Móvil'),
+            ),
+          )
+        else
+          const Spacer(),
+      ],
+    );
+    final Widget pisoPad = VeKeypad(onKey: _padKey, onClear: _clearActive);
+
+    // Piso VERTICAL (calculadora de verdad): franja completa con hairline
+    // superior que la separa del contenido — el pad llega de borde a
+    // borde (solo 6 px de aire para que las esquinas de las teclas no se
+    // corten contra la pantalla).
+    final Widget pisoFull = RepaintBoundary(
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          border: Border(
+            top: BorderSide(color: context.ve.colorScheme.border, width: 1),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: pisoAcciones,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
+              child: pisoPad,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Piso HORIZONTAL (v26): panel derecho fijo con su caja propia — la
+    // franja completa no aplica a una columna lateral de 340 px.
     final Widget pisoCard = RepaintBoundary(
       child: VeCard(
         padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
@@ -631,58 +787,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // v25.1: acciones en el PISO — siempre visibles y tocables
-            // junto al pad, nunca tras el pliegue.
-            Row(
-              children: [
-                Semantics(
-                  label: 'Compartir resultado',
-                  child: VeBtn(
-                    size: VeBtnSize.lg,
-                    variant: VeBtnVariant.secondary,
-                    enabled: plan != null && result > 0,
-                    onPressed: _shareCard,
-                    child: const Icon(LucideIcons.share2, size: 16),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Semantics(
-                  label: 'Copiar resultado',
-                  child: VeBtn(
-                    size: VeBtnSize.lg,
-                    variant: VeBtnVariant.secondary,
-                    enabled: plan != null && result > 0,
-                    onPressed: _copyResult,
-                    child: const Icon(LucideIcons.copy, size: 16),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // v29 (H-29): puerta de Pago Móvil ante CUALQUIER cambio del
-                // par con VES; con «Mañana» el cobro viaja fechado.
-                if (parConBs)
-                  Expanded(
-                    child: VeBtn(
-                      size: VeBtnSize.lg,
-                      variant: VeBtnVariant.secondary,
-                      icon: LucideIcons.smartphone,
-                      enabled: montoPago > 0,
-                      onPressed: () => showPagoMovilSheet(
-                        context,
-                        ref: ref,
-                        montoBs: montoPago,
-                        para: _dateMode == 'tomorrow'
-                            ? DateTime.now().add(const Duration(days: 1))
-                            : null,
-                      ),
-                      child: const Text('Pago Móvil'),
-                    ),
-                  )
-                else
-                  const Spacer(),
-              ],
-            ),
+            pisoAcciones,
             const SizedBox(height: 8),
-            VeKeypad(onKey: _padKey, onClear: _clearActive),
+            pisoPad,
           ],
         ),
       ),
@@ -704,10 +811,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
               return Column(
                 children: [
                   Expanded(child: cuerpo),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: pisoCard,
-                  ),
+                  // v50: el piso es una franja COMPLETA pegada al borde de
+                  // la pantalla — el teclado usa todo el ancho posible.
+                  pisoFull,
                 ],
               );
             }
@@ -1020,9 +1126,12 @@ class _DualInput extends ConsumerWidget {
     );
   }
 
-  /// v36 (F4): fila GEMELA con orden claro — [De/A] [divisa] [símbolo]
-  /// [monto alineado a la derecha]. El lado activo lleva una caja
-  /// delineada y superficie propia; el pasivo queda en tinta atenuada.
+  /// v36 (F4): fila GEMELA con orden claro — [divisa] [símbolo]
+  /// [monto alineado a la derecha]. v50 (orden del dueño): sin las palabras
+  /// «De»/«A» — la conversión también puede leerse al revés y solo
+  /// confunden; el swap y las banderas de cada divisa dicen la dirección.
+  /// El lado activo lleva una caja delineada y superficie propia; el
+  /// pasivo queda en tinta atenuada.
   Widget _filaCampo(
     BuildContext context, {
     required TextEditingController ctrl,
@@ -1030,7 +1139,6 @@ class _DualInput extends ConsumerWidget {
     required bool activo,
     required bool conValor,
     required String hint,
-    required String label,
     required VoidCallback onTap,
     required ValueChanged<Currency> onPick,
   }) {
@@ -1042,7 +1150,7 @@ class _DualInput extends ConsumerWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -1053,20 +1161,8 @@ class _DualInput extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 18,
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
               CurrencySelect(value: cur, onChanged: onPick),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 cur.symbol,
                 style: TextStyle(
@@ -1119,6 +1215,11 @@ class _DualInput extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final ok = plan != null && result > 0;
     final activeSrc = RateSource.of(activeSourceId);
+    // v50 (orden del dueño): la tasa EXISTE aunque el usuario no haya
+    // escrito monto — el selector jamás dice «sin tasa» solo porque los
+    // inputs están vacíos. El sello de actualización (frescura) vive
+    // SIEMPRE presente; «sin tasa» solo cuando la fuente no tiene dato.
+    final bool tieneTasa = (plan?.rate ?? 0) > 0 || ctx.rate(activeSourceId) > 0;
     // v34 · tinta de la categoría de la tasa activa — pinta el nombre y el
     // difuminado del selector (orden del dueño).
     final Color tipoInk = activeSrc == null
@@ -1133,12 +1234,13 @@ class _DualInput extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── v34 (H-24): selector de tasa — nombre COLOREADO + fecha, con
-        // difuminado del color de su tipo que indica la selección ──
+        // ── v50 (orden del dueño): selector de tasa — rótulo «Tasa:» al
+        // lateral (dice QUÉ se está eligiendo y mantiene todo ordenado),
+        // nombre COLOREADO y sello de actualización SIEMPRE presente — el
+        // estado de la fuente no depende de que el usuario escriba.
         // v48 (B-1): declara su rol button (gemelo _SelectorTasa de la
         // Lista, patrón B-2 v47) — la ÚNICA vía a «Fuentes de USD → VES»
-        // desde el Conversor. Sin label: el texto visible ES el estado
-        // real (fuente + frescura) y TalkBack debe seguir oyéndolo.
+        // desde el Conversor.
         Semantics(
           button: true,
           child: InkWell(
@@ -1152,7 +1254,7 @@ class _DualInput extends ConsumerWidget {
                 border: Border.all(color: context.ve.colorScheme.border),
                 // v34 · difuminado del color del tipo de tasa (orden del
                 // dueño): la selección se intuye del color antes de leer.
-                gradient: ok
+                gradient: tieneTasa
                     ? LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
@@ -1165,9 +1267,18 @@ class _DualInput extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  // v36 (F2): el selector es UNA línea y SOLO dice la fuente
-                  // y su frescura — nada de conversión afuera. El resultado
-                  // vive en los campos de abajo.
+                  // v50: «Tasa:» — el rótulo lateral que ordena la fila.
+                  Text(
+                    'Tasa:',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // v36 (F2): el selector es UNA línea y SOLO dice la
+                  // fuente — el resultado vive en los campos de abajo.
                   Expanded(
                     child: Text(
                       _nombreFuente(),
@@ -1176,13 +1287,19 @@ class _DualInput extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: ok ? tipoText : scheme.onSurfaceVariant,
+                        color: tieneTasa
+                            ? tipoText
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // v50: el sello de actualización está SIEMPRE — con los
+                  // inputs vacíos también (era el bug: «sin tasa» mentía
+                  // hasta que el usuario tecleaba). «sin tasa» SOLO cuando
+                  // la fuente de verdad no tiene dato.
                   Text(
-                    ok ? frescura : 'sin tasa',
+                    tieneTasa ? frescura : 'sin tasa',
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 11,
@@ -1221,7 +1338,6 @@ class _DualInput extends ConsumerWidget {
           activo: driver != 'to',
           conValor: fromCtrl.text.isNotEmpty,
           hint: 'Monto',
-          label: 'De',
           onTap: () => onDriverTap('from'),
           onPick: onFrom,
         ),
@@ -1249,7 +1365,6 @@ class _DualInput extends ConsumerWidget {
           activo: driver == 'to',
           conValor: ok,
           hint: 'Resultado',
-          label: 'A',
           onTap: () => onDriverTap('to'),
           onPick: onTo,
         ),

@@ -864,7 +864,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
 /// Sección propia FUERA del presupuesto: en qué MONEDA se suma la lista y
 /// con qué TASA — cosa general de toda la pantalla. El selector de tasa es
 /// el control GRANDE del Conversor (H-24): delineado a todo lo ancho con
-/// sello + nombre en tinta plena («BCV · Oficial», el «Oficial» siempre en
+/// sello + nombre en tinta plena («Dólar BCV · Oficial», el «Oficial» siempre en
 /// oficiales) + «1 USD = X VES · hace 16 h» + chevron; al tocar abre la
 /// hoja de fuentes del módulo Lista (RateModule.calculator — el override
 /// por módulo §9.3; sin override cae a la global). Con cálculo en USD no

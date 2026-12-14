@@ -1950,7 +1950,7 @@ class GapChip extends StatelessWidget {
     final sign = g >= 0 ? '+' : '−';
     // v25 «HOJA»: SOLO texto de color — sin fondo ni borde.
     return Text(
-      '$sign${fmtNum(g.abs(), decimals: 1)} % vs BCV',
+      '$sign${fmtNum(g.abs(), decimals: 1)} % vs Dólar BCV',
       style: TextStyle(
         fontFamily: 'Inter',
         fontSize: 11,
@@ -2575,10 +2575,10 @@ class CategoryLegend extends StatelessWidget {
       (
         SourceCategory.official,
         'Oficial',
-        'BCV · TRM · Banxico · Real · EUR Oficial',
+        'Dólar BCV · TRM · Banxico · Real · EUR Oficial',
         ink.pos,
       ),
-      (SourceCategory.parallel, 'Mercado', 'Paralelo VES · COP · EUR', ink.neg),
+      (SourceCategory.parallel, 'Mercado', 'USDT VES · COP mercado', ink.neg),
       (SourceCategory.mixed, 'Promedio', 'Entre oficial y mercado', ink.warn),
       (SourceCategory.manual, 'Manual', 'Tu propia tasa', ink.manual),
     ];

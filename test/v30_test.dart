@@ -92,38 +92,61 @@ Future<void> main() async {
   ]);
 
   group('H-43 · modelo por tipo: dataLines es la única fuente', () {
-    test('Pago Móvil: Banco · Cédula · Teléfono (sin tipo ni número)', () {
+    test('Pago Móvil: Banco(código) · C.I · Teléfono (v50, sin cuenta)', () {
       const a = PayAccount(
         id: 'pm',
         kind: PayAccountKind.pagoMovil,
         bank: 'Banesco',
+        docType: 'V',
         docId: 'V12345678',
         phone: '04141234567',
       );
+      // v50: el banco viaja con su id de la red bancaria y los datos con
+      // su formato legible («Banesco · 0134» · «V-12.345.678» ·
+      // «0414-1234567») — lo que pide la operación de verdad.
       expect(a.dataLines, [
-        ('Banco', 'Banesco'),
-        ('Cédula', 'V12345678'),
-        ('Teléfono', '04141234567'),
+        ('Banco', 'Banesco · 0134'),
+        ('C.I', 'V-12.345.678'),
+        ('Teléfono', '0414-1234567'),
       ]);
       expect(a.cobraEnBs, isTrue);
       expect(a.displayLabel, 'Banesco · Pago Móvil');
       expect(a.missingFields, isEmpty);
     });
 
-    test('Transferencia: Banco · Cuenta · Cédula (R-30b: sin Teléfono)', () {
+    test('v50 · Pago Móvil con concepto opcional lo pinta al final', () {
+      const a = PayAccount(
+        id: 'pmc',
+        kind: PayAccountKind.pagoMovil,
+        bank: 'Banesco',
+        docType: 'E',
+        docId: 'E12345678',
+        phone: '04121234567',
+        concept: 'Compra #1023',
+      );
+      expect(
+        a.dataLines.last,
+        ('Concepto', 'Compra #1023'),
+        reason: 'el concepto OPCIONAL viaja con el cobro si existe',
+      );
+    });
+
+    test('Transferencia: Banco(código) · Cuenta · C.I (R-30b: sin Teléfono)', () {
       const a = PayAccount(
         id: 'tr',
         kind: PayAccountKind.transferencia,
         bank: 'Mercantil',
         type: 'ahorro',
         number: '01050000000000000000',
+        docType: 'E',
         docId: 'E12345678',
         phone: '04141234567', // exista o no: jamás se renderiza
       );
+      // v50: cuenta de 20 dígitos agrupada de 4 en 4 para leerla entera.
       expect(a.dataLines, [
-        ('Banco', 'Mercantil'),
-        ('Cuenta ahorro', '01050000000000000000'),
-        ('Cédula', 'E12345678'),
+        ('Banco', 'Mercantil · 0105'),
+        ('Cuenta ahorro', '0105 0000 0000 0000 0000'),
+        ('C.I', 'E-12.345.678'),
       ]);
       expect(a.cobraEnBs, isTrue);
       expect(a.displayLabel, 'Mercantil · Ahorro');
@@ -256,9 +279,10 @@ Future<void> main() async {
       );
       final msgPm = pagoMovilMessage(915.38, pm);
       expect(msgPm, startsWith('Pago Móvil · 915,38 Bs'));
+      // v50: BDV no tiene código verificado en la red → solo el nombre.
       expect(msgPm, contains('Banco: BDV'));
-      expect(msgPm, contains('Cédula: V12345678'));
-      expect(msgPm, contains('Teléfono: 04141234567'));
+      expect(msgPm, contains('C.I: V-12.345.678'));
+      expect(msgPm, contains('Teléfono: 0414-1234567'));
       expect(msgPm, isNot(contains('Cuenta')));
 
       const ze = PayAccount(
@@ -381,7 +405,8 @@ Future<void> main() async {
       // El Zelle (aunque sea la principal) no aparece ni como chip ni en
       // el mensaje: la hoja arma el cobro con el pago móvil en Bs.
       expect(find.textContaining('Zelle'), findsNothing);
-      expect(find.textContaining('Teléfono: 04141234567'), findsOneWidget);
+      // v50: el teléfono viaja con su formato legible.
+      expect(find.textContaining('Teléfono: 0414-1234567'), findsOneWidget);
       expect(find.text('40,00 Bs'), findsOneWidget);
     });
   });
@@ -427,32 +452,35 @@ Future<void> main() async {
 
       await tester.tap(find.text('Agregar cuenta'));
       await tester.pumpAndSettle();
-      // El picker del tipo es PRIMERO y es de 44 px (H-43). v42: el
-      // país de la cuenta añade un segundo segmentado de 44 px.
+      // El picker del tipo es PRIMERO y es de 44 px (H-43). v42: el país
+      // añade otro; v50: el TIPO DE DOCUMENTO (V·E·J·G·P) suma el tercero.
       expect(
         find.byWidgetPredicate((w) => w is VeSegmented && w.height == 44),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
-      // Pago móvil (default): banco + cédula + teléfono — sin número.
-      expect(find.text('CÉDULA'), findsOneWidget);
+      // Pago móvil (default): banco + documento (tipo+número) + teléfono
+      // + concepto opcional — sin número de cuenta.
+      expect(find.text('TIPO DE DOCUMENTO'), findsOneWidget);
+      expect(find.text('DOCUMENTO'), findsOneWidget);
       expect(find.text('TELÉFONO'), findsOneWidget);
+      expect(find.text('CONCEPTO (OPCIONAL)'), findsOneWidget);
       expect(find.text('NÚMERO DE CUENTA'), findsNothing);
       expect(find.text('TITULAR (NOMBRE COMPLETO)'), findsNothing);
 
-      // Zelle: titular + contacto — sin banco ni cédula.
+      // Zelle: titular + contacto — sin banco ni documento.
       await tester.tap(find.text('Zelle'));
       await tester.pumpAndSettle();
       expect(find.text('TITULAR (NOMBRE COMPLETO)'), findsOneWidget);
       expect(find.text('CORREO O TELÉFONO DE EE. UU.'), findsOneWidget);
-      expect(find.text('CÉDULA'), findsNothing);
+      expect(find.text('DOCUMENTO'), findsNothing);
       expect(find.text('BANCO'), findsNothing);
 
-      // Transferencia: banco + tipo + número + cédula — sin teléfono.
+      // Transferencia: banco + tipo + número + documento — sin teléfono.
       await tester.tap(find.text('Transferencia'));
       await tester.pumpAndSettle();
       expect(find.text('BANCO'), findsOneWidget);
       expect(find.text('NÚMERO DE CUENTA'), findsOneWidget);
-      expect(find.text('CÉDULA'), findsOneWidget);
+      expect(find.text('DOCUMENTO'), findsOneWidget);
       expect(find.text('TELÉFONO'), findsNothing);
     });
   });

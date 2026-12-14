@@ -22,13 +22,12 @@ import android.widget.RemoteViews
  * cero acoplamiento.
  *
  * Claves (String crudo, putString en saveWidgetData):
- *   widgetBcvRate · widgetBcvUpdated · widgetParallelRate · widgetGapPct.
+ *   widgetBcvRate · widgetBcvUpdated · widgetUsdtRate.
  * Sin red en el widget: solo datos ya guardados por la app.
  *
- * Familia (misma celda 4×1, cada uno protagonista de una cifra):
- *   · BcvWidgetProvider     — tasa BCV + paralelo secundario.
- *   · ParallelWidgetProvider — paralelo protagonista + BCV secundario.
- *   · GapWidgetProvider      — brecha % protagonista + ambas tasas.
+ * v50: el widget «Dólar BCV» queda solo en la familia — «Paralelo» y
+ * «Brecha» se retiraron con la fuente «Paralelo» (orden del dueño); la
+ * secundaria es la referencia P2P USDT del mercado.
  *
  * v19.5 — tamaño modificable con contenido adaptativo: al redimensionar,
  * onAppWidgetOptionsChanged re-renderiza con el bucket que cabe en el
@@ -38,34 +37,20 @@ import android.widget.RemoteViews
  */
 abstract class BaseRatesWidget : AppWidgetProvider() {
 
-    protected class Rates(val bcv: String, val parallel: String, val updated: String, val gap: String)
+    protected class Rates(val bcv: String, val usdt: String, val updated: String)
 
     /** Bucket de tamaño: qué contenido cabe sin recortes. */
     protected enum class Bucket { COMPACT, NORMAL, BIG }
 
     // v19.0: Dart escribe cifras es-VE («1.234,56») — el respaldo Kotlin las
     // parsea tolerante y las vuelve a formatear con coma decimal.
-    private fun parseVe(s: String?): Double? =
-        s?.replace(".", "")?.replace(',', '.')?.toDoubleOrNull()
-
-    private fun fmtVePct(v: Double): String =
-        String.format("%+.1f %%", v).replace('.', ',')
-
     protected fun read(context: Context): Rates {
         val data = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
         val bcv = data.getString("widgetBcvRate", null) ?: "—"
-        val parallel = data.getString("widgetParallelRate", null) ?: "—"
+        // v50: la secundaria es la referencia P2P USDT (antes el paralelo).
+        val usdt = data.getString("widgetUsdtRate", null) ?: "—"
         val updated = data.getString("widgetBcvUpdated", null) ?: ""
-        // Brecha recalculada del par guardado (Dart también la escribe en
-        // widgetGapPct; aquí es respaldo si solo llegaron las tasas).
-        val gap = data.getString("widgetGapPct", null) ?: run {
-            val b = parseVe(bcv)
-            val p = parseVe(parallel)
-            if (b != null && p != null && b > 0) {
-                fmtVePct((p / b - 1) * 100)
-            } else "—"
-        }
-        return Rates(bcv, parallel, updated, gap)
+        return Rates(bcv, usdt, updated)
     }
 
     override fun onUpdate(
@@ -156,38 +141,14 @@ abstract class BaseRatesWidget : AppWidgetProvider() {
     protected abstract fun render(context: Context, r: Rates, b: Bucket): RemoteViews
 }
 
-/** Widget 4×1 «Tasa BCV»: el oficial como héroe, paralelo de secundario. */
+/** Widget 4×1 «Dólar BCV»: el oficial como héroe, USDT de secundario (v50). */
 class BcvWidgetProvider : BaseRatesWidget() {
     override fun render(context: Context, r: Rates, b: Bucket): RemoteViews =
         RemoteViews(context.packageName, R.layout.widget_bcv).apply {
             setTextViewText(R.id.widget_rate, r.bcv)
             setTextViewText(R.id.widget_updated, r.updated)
-            setTextViewText(R.id.widget_parallel, "Paralelo ${r.parallel}")
+            setTextViewText(R.id.widget_parallel, "USDT ${r.usdt}")
             applyBucket(this, b, R.id.widget_parallel)
-            openAppOnClick(context, this)
-        }
-}
-
-/** Widget 4×1 «Paralelo»: el mercado como héroe, BCV de secundario. */
-class ParallelWidgetProvider : BaseRatesWidget() {
-    override fun render(context: Context, r: Rates, b: Bucket): RemoteViews =
-        RemoteViews(context.packageName, R.layout.widget_parallel).apply {
-            setTextViewText(R.id.widget_rate, r.parallel)
-            setTextViewText(R.id.widget_updated, r.updated)
-            setTextViewText(R.id.widget_secondary, "BCV ${r.bcv}")
-            applyBucket(this, b, R.id.widget_secondary)
-            openAppOnClick(context, this)
-        }
-}
-
-/** Widget 4×1 «Brecha»: la distancia BCV↔paralelo como héroe (§9.7 gap). */
-class GapWidgetProvider : BaseRatesWidget() {
-    override fun render(context: Context, r: Rates, b: Bucket): RemoteViews =
-        RemoteViews(context.packageName, R.layout.widget_gap).apply {
-            setTextViewText(R.id.widget_rate, r.gap)
-            setTextViewText(R.id.widget_updated, r.updated)
-            setTextViewText(R.id.widget_secondary, "BCV ${r.bcv} · Paralelo ${r.parallel}")
-            applyBucket(this, b, R.id.widget_secondary)
             openAppOnClick(context, this)
         }
 }

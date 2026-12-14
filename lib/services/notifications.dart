@@ -14,7 +14,7 @@ const _kChannels = <AndroidNotificationChannel>[
   AndroidNotificationChannel(
     'rate_alerts',
     'Alertas de tasa',
-    description: 'Picos y metas de tasa BCV/paralelo',
+    description: 'Picos y metas de tasas',
     importance: Importance.high,
   ),
   AndroidNotificationChannel(

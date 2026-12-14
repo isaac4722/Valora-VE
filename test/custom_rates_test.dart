@@ -206,7 +206,7 @@ void main() {
       // Sección «Tus tasas» (v28) con el nombre y la brecha (46,4/40 − 1 = +16,0 %).
       expect(find.text('Tus tasas'), findsOneWidget);
       expect(find.text('Zelle'), findsOneWidget);
-      expect(find.text('+16,0 % vs BCV'), findsOneWidget);
+      expect(find.text('+16,0 % vs Dólar BCV'), findsOneWidget);
       // Tocar la fila aplica por el mecanismo manual y la activa.
       await tester.tap(find.text('Zelle'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -226,7 +226,7 @@ void main() {
       store.addCustomRate('Efectivo', 48);
       await pumpRates(tester);
       expect(find.text('Efectivo'), findsOneWidget);
-      expect(find.textContaining('% vs BCV'), findsNothing);
+      expect(find.textContaining('% vs Dólar BCV'), findsNothing);
     });
   });
 }

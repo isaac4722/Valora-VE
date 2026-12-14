@@ -1,9 +1,9 @@
-/// ─── App Widgets: los de la PANTALLA DE INICIO de Android (v19.6) ─────────
+/// ─── App Widgets: los de la PANTALLA DE INICIO de Android (v19.6 · v50) ────
 /// Orden del dueño: los widgets configurables DENTRO de la app («Widgets
 /// de Inicio» v19.4) se retiran. El «+» del Inicio queda como puerta a los
-/// App Widgets de verdad — los que viven en el launcher de Android (la
-/// familia Tasa BCV · Paralelo · Brecha que el sistema lista en su
-/// selector de widgets):
+/// App Widgets de verdad — los que viven en el launcher de Android (el
+/// Dólar BCV que el sistema lista en su selector de widgets; los de
+/// «Paralelo» y «Brecha» se retiraron en v50 con la fuente «Paralelo»):
 ///
 /// · PREVIEW fiel antes de añadir: se pinta aquí con el MISMO diseño del
 ///   widget nativo (título · cifra héroe · secundario · hora) y las tasas
@@ -103,41 +103,23 @@ class _AppWidgetsSheet extends ConsumerWidget {
     // Tasas vivas del tablero — la preview muestra lo que el widget va a
     // pintar; sin datos, guiones honestos (igual que el widget nativo).
     final bcv = store.board.sources['ves-bcv']?.rate;
-    final parallel = store.board.sources['ves-parallel']?.rate;
+    // v50: la secundaria es la referencia P2P del mercado (USDT).
+    final usdt = store.board.sources['usdt-ves']?.rate;
     final fetched = store.board.fetchedAt;
     final hora = fetched == null
         ? ''
         : '${fetched.hour}:${fetched.minute.toString().padLeft(2, '0')}';
     String fmt(double? v) =>
         (v == null || v <= 0) ? '—' : fmtNum(v, decimals: 2);
-    final gap = (bcv != null && bcv > 0 && parallel != null && parallel > 0)
-        ? fmtPct((parallel / bcv - 1) * 100, forceSign: true)
-        : '—';
 
     final specs = <_AppWidgetSpec>[
       _AppWidgetSpec(
         provider: 'BcvWidgetProvider',
-        title: 'Tasa BCV',
-        description: 'El dólar oficial, con el paralelo al lado.',
-        badge: 'BCV · USD',
+        title: 'Dólar BCV',
+        description: 'El dólar oficial, con la referencia USDT al lado.',
+        badge: 'DÓLAR BCV · USD',
         hero: fmt(bcv),
-        secondary: 'Paralelo ${fmt(parallel)}',
-      ),
-      _AppWidgetSpec(
-        provider: 'ParallelWidgetProvider',
-        title: 'Paralelo',
-        description: 'El dólar paralelo, con el BCV al lado.',
-        badge: 'PARALELO · USD',
-        hero: fmt(parallel),
-        secondary: 'BCV ${fmt(bcv)}',
-      ),
-      _AppWidgetSpec(
-        provider: 'GapWidgetProvider',
-        title: 'Brecha',
-        description: 'Cuánto separa al oficial del paralelo, en %.',
-        badge: 'BRECHA BCV ↔ PARALELO',
-        hero: gap,
-        secondary: 'BCV ${fmt(bcv)} · Paralelo ${fmt(parallel)}',
+        secondary: 'USDT ${fmt(usdt)}',
       ),
     ];
 
@@ -269,15 +251,13 @@ class _GalleryEntry extends ConsumerWidget {
     );
   }
 
-  /// Icono por widget: banco para el oficial, mercado para el paralelo,
-  /// flechas encontradas para la brecha.
+  /// Icono por widget: el banco para el Dólar BCV.
   Widget _entryIcon(BuildContext context, String title) {
-    final IconData icon = switch (title) {
-      'Paralelo' => Icons.storefront_outlined,
-      'Brecha' => Icons.compare_arrows_rounded,
-      _ => Icons.account_balance_rounded,
-    };
-    return Icon(icon, size: 17, color: Theme.of(context).colorScheme.primary);
+    return Icon(
+      Icons.account_balance_rounded,
+      size: 17,
+      color: Theme.of(context).colorScheme.primary,
+    );
   }
 }
 
@@ -401,7 +381,7 @@ Future<void> _showManualSteps(BuildContext context) {
           SizedBox(height: 6),
           Text('2. Toca «Widgets».'),
           SizedBox(height: 6),
-          Text('3. Busca ValoraVE y elige Tasa BCV, Paralelo o Brecha.'),
+          Text('3. Busca ValoraVE y elige Dólar BCV.'),
         ],
       ),
       actions: [

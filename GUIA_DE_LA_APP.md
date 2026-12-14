@@ -31,7 +31,7 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 
 | Pestaña / ruta | Qué hace |
 | --- | --- |
-| `/` Inicio | Equivalencia «1 USD = X Bs» de la fuente activa (BCV · Oficial por defecto), acciones del día, resumen del mes y actividad. Header sin lupa (avisos · tema · ajustes). |
+| `/` Inicio | Equivalencia «1 USD = X Bs» de la fuente activa (Dólar BCV por defecto), acciones del día, resumen del mes y actividad. Header sin lupa (avisos · tema · ajustes). |
 | `/tasas` | Héroe «Cualquier par» (dos divisas y su tasa efectiva: directa, cruzada o manual de par «1 COP = X VES») + tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
 | `/conversor` | Conversión con fecha **Ayer · Hoy · Mañana · Fecha**; precisión Redondeo/Preciso en el conversor (y 2/3/4/«Completo» en Ajustes); panel de cobro (pago móvil, transferencia, Zelle) con Compartir (imagen) y Copiar (texto). |
 | `/lista` | Calculadora de compras: captura QUÉ·CUÁNTO·DÓNDE en tarjeta propia, total en tarjeta, **tope de gasto del mes** (input a la vista), cálculos de la lista, barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). |

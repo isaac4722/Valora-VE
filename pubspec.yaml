@@ -1,15 +1,20 @@
 name: valorave
-description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
+description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+73 · v49 — Goldfish diario: el invitado Bluetooth vuelve a
-# oír (el stream de eventos del plugin se instancia UNA vez — los listeners
-# temporales de bond/connect dejaban el sink nativo a null y el welcome
-# nunca llegaba); emit de BT/Cerca itera copia de pares, el hub LAN drena
-# el UDP, el respaldo semanal omite un store vacío y el outbox sobrevive a
-# leave() concurrente; el log exportado vuelve a ser legible (talker 5.x);
-# TalkBack: el selector VeSelect anuncia «botón»; es-VE: «0,5 MB».
-version: 1.18.0-beta+73
+# 1.18.0-beta+74 · v50 — orden del dueño: FUERA las tasas «Paralelo» (VES y
+# EUR) — el mercado vive en la referencia P2P USDT; el Promedio es NUEVO y
+# del usuario (elige los PUNTOS a promediar, no por API); rebranding
+# «Dólar BCV» (nunca «BCV» a secas); teclado del Conversor a TODO el ancho,
+# separado del contenido y con borrado/insertado EN el cursor; selector de
+# tasa con rótulo «Tasa:» y sello de actualización SIEMPRE presente; sin
+# «De»/«A»; cuentas calibradas con la operación real (tipo de documento
+# V·E·J·G·P, banco con su código de red, concepto opcional, C.I
+# «V-12.345.678» y teléfono «0414-1234567» legibles); el generador de
+# imágenes comparte en los estándares de chat e historia (no es un
+# publicador a redes) y la tarjeta de cuenta comparte la MISMA Visual de
+# Cuenta que la de monto.
+version: 1.18.0-beta+74
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

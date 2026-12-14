@@ -1,6 +1,54 @@
 # Changelog
 
 
+## v47 — Ronda diaria Goldfish EGM: la compra cierra COMPLETA y el borde sin conexión es honesto
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `09706b1`
+(v46, CI/Build verdes). Registro completo en `HALLAZGOS_v47.md`.
+
+**Código (9):** el checkout en hoja VACÍA el carrito tras guardar
+(COD-1, P1 — regresión TASK-34 que duplicaba asientos e inflaba «Tu
+mes»/Análisis); `flushAll` drena LAS 4 cajas — el outbox de sala
+sobrevive al kill (COD-2/C-16); el Modo offline corta y reabre el SSE
+con punto de estado honesto (COD-3); el lobby honra el fallo silencioso
+del escaneo y los anuncios de error BT — nunca más «Buscando…» eterno
+(COD-4); 4 guards `_disposed` en RoomController (COD-5); parser de
+GitHub Releases tolerante campo a campo (COD-6); tope de 256 KB a los
+buffers de recepción P2P (COD-7); el candado de Cuentas SE REARMA con
+el toggle (COD-8, `_abierta = !v`); `mounted` tras guardar el ticket
+(COD-9).
+
+**GUI/AA (12):** selector de moneda con rol y golpe 44 en trigger y
+tiles (B-1); `VeRow` anuncia `selected` en modos de conexión, rangos de
+sala, tickets y fuentes por módulo (B-2); tarjetas de tema con rol y
+selección (B-3); paleta ⌘K con filas a 44 + estado marcado y chip «esc»
+a golpe 44 (B-4); sugerencia de tienda a 44 con nombre (B-5); calendario
+histórico con rol/selected y días sin dato al contraste AA (B-6, 2.20→
+5.15 en claro); error del diagnóstico a tinta plena (B-7); teclas del
+PIN de emojis son botones y se deshabilitan con el PIN lleno (B-8); el
+héroe de Tasas con país US muestra guía honesta en vez del par USD/USD
+degenerado (B-9); el ✕ de todas las hojas golpea 44×44 real (B-10); el
+QR de la sala se anuncia a TalkBack (B-11); píldora «Buscar…» del
+sidebar con pista 44 (B-12).
+
+**Docs/config (5):** MVP-CRUD §4.16 a la realidad del pin 3.47.5 (la
+mitad documental del CONF-1 v41 nunca aterrizó — C-15); §3 a la ventana
+real de 180 días, PICKER_MIN no existe (C-17); comentario residual del
+PIN 3-o-4 (C-18); `cache: true` en ci.yml — el gate ya no re-descarga
+~1 GB por push (C-19); cabecera de store.dart y `kBoxBoard` muerta
+fuera (C-16).
+
+Goldfish final del diff: APROBADO CON MENORES (bloqueante mecánico de
+`hasFlag` deprecado y M-1 de honestidad SSE, aplicados; M-2 verificado
+sin cambio). Gate visual: 12 goldens regenerados, 7 auditados con VLM +
+diff de píxeles — LIMPIO, sin slop nuevo. Suite: 435/435 (7 tests
+nuevos). Reparación del Build: el job arm64-v8a cayó por 429 de Maven
+Central resolviendo las versiones DINÁMICAS del módulo integration_test
+del SDK — pin de androidx.test (runner 1.5.2 · rules 1.5.0 · espresso
+3.5.1) en `android/build.gradle.kts`: sin consulta de metadatos, el
+riesgo de rate-limit desaparece de raíz.
+
 ## v46 — Ronda diaria Goldfish EGM: el borde de red es tolerante de verdad y TalkBack oye TODO
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -391,28 +439,3 @@ presupuesto, Cashea) y reconstrucción de la Sala en vivo (código de 8,
 - Base: referencia huérfana a `quickAmounts` del turno anterior fuera.
 - Verificación: analyze 0 · suite verde · quality gate VERDE.
 - Versión 1.18.0-beta+62 · visible 39.
-
-## v38 — Escritura es-VE y código muerto (ronda a medias, restituida)
-
-> Nota v41 (ZOO-1): esta sección se restituye — la ronda v38 declaró
-> ~40 correcciones pero solo la tanda A aterrizó; v40 recuperó el resto y
-> documentó el caso (HALLAZGOS_v40). Aquí queda lo que SÍ aplicó la ronda
-> y las tandas B/C tal como v40 las aterrizó de verdad.
-
-- **Escritura es-VE (tanda A · 28 hallazgos)**: plurales reales (1 ítem ·
-  1 persona), «vuelve a intentarlo», «Modo Cashea», «lista» no «carrito»,
-  «Pago Móvil», «Leídos», «p. ej.», «Regístrale el precio primero»,
-  «Buscando tasas…», Tickets con controles reales, «MONTO PAGADO
-  (OPCIONAL)», onboarding con nombres completos, nomenclatura unificada
-  (Agregar · Productos · EUR Oficial).
-- **Código**: guardia `mounted` tras IO; código muerto fuera (setNumMode,
-  quickAmounts, quickAdjustments, edgeName, kSeedBoardNote — el modelo
-  queda para round-trip de respaldos); chip «Completo» (6) en Ajustes;
-  fuera recientes/notas del Conversor.
-- **SSE y enlaces**: `normalizeSsePayload` (el tablero acepta el payload
-  real de cada proveedor); umbral de metas → `/productos`; deep link
-  `/sala-viva`; fallback del héroe del Inicio.
-
-Versión 1.18.0-beta+61 · visible 38 · analyze 0 · 383/383 (bump y cierre
-reales en el historial git de la ronda; el registro de bitácora faltante
-se restituye en v41)

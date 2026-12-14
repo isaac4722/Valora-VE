@@ -55,7 +55,9 @@ HistoryResult? _cached(String key) {
 
 void _store(String key, HistoryResult r) => _cache[key] = (DateTime.now(), r);
 
-/// Venezuela: USD (oficial/paralelo) o EUR (oficial/paralelo).
+/// Venezuela: USD oficial o EUR oficial (v50: las series «paralelo» se
+/// retiraron junto a sus fuentes — nadie las pide ya; el parámetro se
+/// conserva porque describe el filtro real del endpoint de DolarAPI).
 Future<HistoryResult> veHistory({
   required bool eur,
   required bool paralelo,
@@ -183,13 +185,13 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
 }
 
 /// Serie de una divisa según su fuente seleccionada (para «Histórico de
-/// divisas» del Análisis y la fecha histórica del Conversor).
+/// divisas» del Análisis y la fecha histórica del Conversor). v50: sin las
+/// fuentes «Paralelo» retiradas (VES/EUR) — sus ids ya no existen y caen
+/// al default honesto del switch.
 Future<HistoryResult> seriesForSource(String sourceId, int days) async {
   return switch (sourceId) {
     'ves-bcv' => veHistory(eur: false, paralelo: false, days: days),
-    'ves-parallel' => veHistory(eur: false, paralelo: true, days: days),
     'eur-ves-oficial' => veHistory(eur: true, paralelo: false, days: days),
-    'eur-ves-paralelo' => veHistory(eur: true, paralelo: true, days: days),
     'cop-trm' => copHistory(days),
     'cop-market' => copHistory(days),
     'brl-br' => dailyHistory('BRL', days),

@@ -1,9 +1,10 @@
 /// ─── AlertEngine · picos, metas, brecha, cambio diario (§7) ─────────────────
 /// Reglas del web: spikes con cooldown 30 min/fuente y umbral
-/// max(setting, 0.5 %); metas BCV/paralelo con histéresis (avisa 1 vez al
-/// cruzar ≥target, rearma al bajar); brecha >15 %; cambio diario >5 %;
-/// recordatorio diario. Umbrales en prefs (valorave.alert-thresholds) y
-/// disparadas en valorave.alert-fired (~60 s dedupe).
+/// max(setting, 0.5 %); metas del Dólar BCV con histéresis (avisa 1 vez al
+/// cruzar ≥target, rearma al bajar); brecha del mercado (USDT) vs el Dólar
+/// BCV > umbral; cambio diario >5 %; recordatorio diario. Umbrales en
+/// prefs (valorave.alert-thresholds) y disparadas en valorave.alert-fired
+/// (~60 s dedupe). v50: la meta «Paralelo» se retiró con su fuente.
 library;
 
 import 'dart:async';
@@ -175,18 +176,19 @@ class AlertEngine {
     }
 
     // ── Metas de tasa (histéresis) ──
-    _targetRate(notifs, 'bcv', 'ves-bcv', s.targetBcv, store, 'BCV', persist);
     _targetRate(
       notifs,
-      'parallel',
-      'ves-parallel',
-      s.targetParallel,
+      'bcv',
+      'ves-bcv',
+      s.targetBcv,
       store,
-      'Paralelo',
+      // v50 (rebranding): el nombre completo — «Dólar BCV», nunca solo BCV.
+      'Dólar BCV',
       persist,
     );
 
-    // ── Brecha BCV↔Paralelo ──
+    // ── Brecha del mercado (USDT) vs el Dólar BCV — v50: la referencia de
+    // mercado del bolívar es la P2P USDT (la tasa «Paralelo» se retiró). ──
     final gap = ctx.gapPct();
     if (gap != null && gap.abs() >= gapThreshold) {
       if (_claim('gap')) {
@@ -194,10 +196,11 @@ class AlertEngine {
           notifs,
           kind: NotifKind.gap,
           channelId: 'rate_alerts',
-          title: 'Brecha BCV ↔ Paralelo',
+          title: 'Brecha Dólar BCV ↔ USDT',
           body:
-              'La brecha está en ${fmtPct(gap)} '
-              '(umbral ${fmtNum(gapThreshold, decimals: 0)} %).',
+              'La referencia del mercado (USDT) está en ${fmtPct(gap)} '
+              'sobre el Dólar BCV (umbral '
+              '${fmtNum(gapThreshold, decimals: 0)} %).',
           persist: persist,
         );
       }
@@ -219,7 +222,7 @@ class AlertEngine {
           notifs,
           kind: NotifKind.daily,
           channelId: 'rate_alerts',
-          title: 'Cambio del día en BCV',
+          title: 'Cambio del día en el Dólar BCV',
           body: 'La tasa oficial se movió ${fmtPct(pct)} hoy.',
           persist: persist,
         );

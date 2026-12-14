@@ -120,6 +120,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
   /// falta algo, la hoja NO se cierra — el snackbar dice QUÉ falta por
   /// tipo. R-30b: al guardar, los campos cruzados se condicionan (una
   /// transferencia jamás guarda teléfono de pago móvil).
+  ///
+  /// v50 (calibración del dueño — «¿qué necesita la operación de verdad?»):
+  /// el Pago Móvil venezolano pide documento CON SU TIPO (V·E·J·G·P),
+  /// teléfono, banco con su código en la red y concepto (OPCIONAL); la
+  /// cédula colombiana lleva su tipo (CC·CE·NIT·TI·PA). Verificado contra
+  /// las guías públicas de Pago Móvil (códigos SUDEBAN, nov 2025).
   Future<void> _abrirAlta(BuildContext context, AppStore store) async {
     final labelCtrl = TextEditingController();
     final holderCtrl = TextEditingController();
@@ -127,6 +133,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
     final docCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final routingCtrl = TextEditingController();
+    final conceptCtrl = TextEditingController();
     var kind = PayAccountKind.pagoMovil;
     // v42: el país de la cuenta decide el catálogo de bancos y los campos.
     // Nace con el país del tablero (si el usuario cambió de país, no tiene
@@ -135,6 +142,8 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
     if (!kBankCatalogs.containsKey(country)) country = 'VE';
     var bank = banksForCountry(country).first;
     var type = 'corriente';
+    // v50: tipo de documento del país (VE 'V' · CO 'CC').
+    var docType = (kDocTypesByCountry[country] ?? const ['V']).first;
 
     // La candidata EN VIVO de la hoja: solo los campos de su tipo.
     PayAccount candidate(String id) => PayAccount(
@@ -151,11 +160,15 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
           ? routingCtrl.text.trim()
           : '',
       docId: kind == PayAccountKind.zelle ? '' : docCtrl.text.trim(),
+      docType: kind == PayAccountKind.zelle ? '' : docType,
       phone: switch (kind) {
         PayAccountKind.pagoMovil => phoneCtrl.text.trim(),
         PayAccountKind.zelle => phoneCtrl.text.trim(),
         PayAccountKind.transferencia => '',
       },
+      concept: kind == PayAccountKind.pagoMovil && country == 'VE'
+          ? conceptCtrl.text.trim()
+          : '',
       label: labelCtrl.text.trim(),
       // El titular solo existe en el Zelle (H-43) — condicionado al tipo.
       holderName: kind == PayAccountKind.zelle ? holderCtrl.text.trim() : '',
@@ -210,6 +223,9 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   onChanged: (v) => setSheet(() {
                     country = v;
                     bank = banksForCountry(v).first;
+                    // v50: el tipo de documento viaja con el país (VE V·E·J·G·P
+                    // → CO CC·CE·NIT·TI·PA).
+                    docType = (kDocTypesByCountry[v] ?? const ['V']).first;
                     // Fuera de VE el pago móvil no existe: se pasa a
                     // transferencia (o Zelle en EE. UU.).
                     if (v != 'VE' && kind == PayAccountKind.pagoMovil) {
@@ -253,10 +269,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     value: bank,
                     semantic: 'Banco',
                     options: [
+                      // v50: el banco se elige con su id de la red bancaria
+                      // («Banesco · 0134») — lo que pide cualquier operación.
                       for (final b in banksForCountry(country))
                         VeSelectOption(
                           value: b,
-                          label: b,
+                          label: country == 'VE' ? bankWithCode(b) : b,
                           leading: BankBadge(bank: b, size: 20),
                         ),
                     ],
@@ -348,17 +366,43 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                 const SizedBox(height: 10),
               ],
               if (kind != PayAccountKind.zelle && country != 'US') ...[
+                // v50: el TIPO del documento — la operación lo exige
+                // (VE: V·E·J·G·P — los que acepta el Pago Móvil;
+                // CO: CC·CE·NIT·TI·PA). Se elige, no se adivina.
+                if (kDocTypesByCountry[country] != null) ...[
+                  VeField(
+                    label: country == 'MX' ? 'RFC' : 'Tipo de documento',
+                    child: VeSegmented<String>(
+                      height: 44,
+                      value: docType,
+                      onChanged: (v) => setSheet(() => docType = v),
+                      segments: [
+                        for (final t in kDocTypesByCountry[country]!)
+                          VeSegment(value: t, label: t),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 VeField(
-                  label: country == 'MX' ? 'RFC' : 'Cédula',
+                  label: country == 'MX'
+                      ? 'RFC'
+                      : (country == 'VE' ? 'Documento' : 'Cédula'),
+                  hint: country == 'MX'
+                      ? '12 o 13 caracteres'
+                      : (country == 'VE'
+                            ? 'El número del documento elegido'
+                            : 'El número de tu documento'),
                   child: VeInput(
                     controller: docCtrl,
+                    keyboardType: TextInputType.number,
                     maxLength: country == 'MX' ? 13 : 10,
                     placeholder: country == 'MX'
                         ? 'XXXX000000XXX'
-                        : 'V12345678',
-                    semantic: country == 'MX' ? 'RFC' : 'Cédula',
+                        : (country == 'VE' ? '12345678' : '1020304050'),
+                    semantic: country == 'MX' ? 'RFC' : 'Número de documento',
                     // El teléfono sigue SOLO en pago móvil — en
-                    // transferencia VE/CO/MX la cédula cierra el alta.
+                    // transferencia VE/CO/MX el documento cierra el alta.
                     textInputAction: kind == PayAccountKind.pagoMovil
                         ? TextInputAction.next
                         : TextInputAction.done,
@@ -372,12 +416,15 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
               if (kind == PayAccountKind.pagoMovil)
                 VeField(
                   label: 'Teléfono',
+                  hint: 'Se comparte como 0414-1234567',
                   child: VeInput(
                     controller: phoneCtrl,
                     keyboardType: TextInputType.phone,
                     maxLength: 11,
                     placeholder: '04141234567',
                     semantic: 'Teléfono',
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
                   ),
                 )
               else if (kind == PayAccountKind.zelle)
@@ -389,6 +436,23 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     maxLength: 40,
                     placeholder: 'nombre@correo.com',
                     semantic: 'Correo o teléfono de Zelle',
+                  ),
+                ),
+              // v50: Concepto del cobro (OPCIONAL) — algunos bancos lo piden
+              // al pagar por Pago Móvil; se guarda una vez y viaja con el
+              // cobro. Vacío no molesta.
+              if (kind == PayAccountKind.pagoMovil)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: VeField(
+                    label: 'Concepto (opcional)',
+                    hint: 'P. ej. «Compra #1023» — algunos bancos lo piden',
+                    child: VeInput(
+                      controller: conceptCtrl,
+                      maxLength: 24,
+                      placeholder: 'Compra #1023',
+                      semantic: 'Concepto del cobro',
+                    ),
                   ),
                 ),
             ],
@@ -456,6 +520,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       docCtrl.dispose();
       phoneCtrl.dispose();
       routingCtrl.dispose();
+      conceptCtrl.dispose();
     });
   }
 }

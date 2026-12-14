@@ -2,7 +2,7 @@
 /// La tasa se elige con UNA forma visual en TODA la app (selector aparte del
 /// selector de Moneda): filas [Bandera] [Nombre] [Precio + símbolo] con el
 /// color de fondo ESTABLECIDO por categoría — oficial verde · promedio ámbar
-/// · paralelo rojo · manual violeta.
+/// · mercado rojo · manual violeta.
 ///
 /// Piezas:
 /// · [RateTile]: la fila reutilizable (Inicio · hoja · donde haga falta).
@@ -10,6 +10,8 @@
 ///   Lista, Ajustes). La fila Manual abre el editor INLINE: la tasa manual
 ///   se fija desde cualquier pantalla, sin ir a Ajustes (encargo del dueño).
 /// · [showManualRateEditor]: editor MoneyField (fijar / limpiar).
+/// · [showAvgPointsEditor] (v50): el Promedio ya no calcula (BCV+paralelo)/2
+///   — el usuario ELIGE los puntos a promediar (Dólar BCV · USDT · Manual).
 library;
 
 import 'package:flutter/material.dart';
@@ -31,6 +33,182 @@ Color categoryInk(BuildContext context, SourceCategory cat) {
     SourceCategory.parallel => sem.neg,
     SourceCategory.manual => sem.manual,
   };
+}
+
+/// Puntos ELEGIBLES del promedio (v50): fuentes VES vivas o manuales que el
+/// usuario puede promediar — jamás el propio promedio. Se muestran con su
+/// valor actual para decidir con la cifra a la vista.
+const List<String> kAvgPointIds = ['ves-bcv', 'usdt-ves', 'ves-manual'];
+
+/// Editor de los PUNTOS del Promedio (v50 · orden del dueño): «incluir una
+/// nueva de Promedio (no por API) donde el usuario seleccione los puntos a
+/// promediar». Casillas con el valor de cada punto a la vista; guardar exige
+/// ≥1 punto (el default Dólar BCV + USDT calza solo si queda vacío).
+Future<void> showAvgPointsEditor(
+  BuildContext context, {
+  required WidgetRef ref,
+  required RateContext ctx,
+}) async {
+  final store = ref.read(appStoreProvider);
+  var picks = <String>{...store.settings.avgPoints};
+  await showVeSheet<void>(
+    context: context,
+    title: 'Puntos del Promedio',
+    builder: (sheetCtx) => StatefulBuilder(
+      builder: (sheetCtx, setSheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              'Elige qué tasas promedia tu Promedio — se recalcula al momento '
+              'con los puntos que tengas vivos.',
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.4,
+                color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (final id in kAvgPointIds)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: _AvgPointRow(
+                id: id,
+                rate: ctx.rate(id),
+                checked: picks.contains(id),
+                onChanged: (v) => setSheet(() {
+                  if (v) {
+                    picks.add(id);
+                  } else {
+                    picks.remove(id);
+                  }
+                }),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: VeBtn(
+                variant: VeBtnVariant.secondary,
+                expands: true,
+                onPressed: () => Navigator.of(sheetCtx).pop(),
+                child: const Text('Cancelar'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: VeBtn(
+                variant: VeBtnVariant.primary,
+                expands: true,
+                onPressed: picks.isEmpty
+                    ? null
+                    : () {
+                        store.setAvgPoints(picks.toList());
+                        Navigator.of(sheetCtx).pop();
+                      },
+                child: const Text('Guardar'),
+              ),
+            ),
+          ]),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Fila de un punto del promedio: casilla + nombre con su tinta de
+/// categoría + valor a la derecha.
+class _AvgPointRow extends StatelessWidget {
+  const _AvgPointRow({
+    required this.id,
+    required this.rate,
+    required this.checked,
+    required this.onChanged,
+  });
+
+  final String id;
+  final double rate;
+  final bool checked;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final s = RateSource.of(id);
+    if (s == null) return const SizedBox.shrink();
+    final has = rate > 0;
+    final ink = categoryInk(context, s.category);
+    return Semantics(
+      button: true,
+      checked: checked,
+      label: '${s.shortLabel}: ${checked ? 'incluido' : 'fuera'} del promedio',
+      child: InkWell(
+        onTap: () => onChanged(!checked),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+          decoration: checked
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      ink.withValues(alpha: 0.16),
+                      ink.withValues(alpha: 0.02),
+                    ],
+                  ),
+                )
+              : null,
+          child: Row(children: [
+            Icon(
+              checked
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: checked ? ink : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.shortLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: has
+                          ? s.category.textInk(context)
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    has ? s.pairCode : 'Sin valor ahora',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              has ? fmtRate(rate) : '—',
+              style: VeText.displayNum(
+                17,
+                color: has ? scheme.onSurface : scheme.onSurfaceVariant,
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 /// Fila de tasa: [Bandera] [Nombre + detalle] [Precio + símbolo], fondo con
@@ -198,8 +376,11 @@ class RateTile extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (s.category == SourceCategory.manual &&
-                      onEdit != null) ...<Widget>[
+                  // v50: el lápiz también vive en el Promedio — abre el
+                  // selector de puntos a promediar (gemelo del editor manual).
+                  if (onEdit != null &&
+                      (s.category == SourceCategory.manual ||
+                          s.id == 'ves-avg')) ...<Widget>[
                     const SizedBox(width: 6),
                     // v23.3 (pez 2-a P1-1): pista 44×44 + Semantics — el
                     // lápiz era un blanco de ~25 dp.
@@ -300,6 +481,14 @@ Future<void> showRateSheet(
                 }
                 return;
               }
+              if (s.id == 'ves-avg' && ctx.rate(s.id) <= 0) {
+                // v50: Promedio sin valor — el editor de puntos ES la
+                // selección (igual que la manual: sin puntos vivos no hay
+                // promedio que elegir).
+                await showAvgPointsEditor(sheetCtx, ref: ref, ctx: ctx);
+                if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(s.id);
+                return;
+              }
               Navigator.of(sheetCtx).pop(s.id);
             },
             onEdit: s.category == SourceCategory.manual
@@ -313,7 +502,14 @@ Future<void> showRateSheet(
                       Navigator.of(sheetCtx).pop(s.id);
                     }
                   }
-                : null,
+                : (s.id == 'ves-avg'
+                      // v50: el lápiz del Promedio abre el selector de
+                      // puntos (Dólar BCV · USDT · Manual).
+                      ? () async {
+                          await showAvgPointsEditor(sheetCtx, ref: ref, ctx: ctx);
+                          if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(s.id);
+                        }
+                      : null),
           ),
         const SizedBox(height: 6),
       ],

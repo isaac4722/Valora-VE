@@ -723,7 +723,7 @@ class HeatmapCalendar extends ConsumerWidget {
       title: 'Calendario de devaluación',
       subtitle: worst == null
           ? null
-          : 'Cuadro por día (BCV vs el día anterior con datos). '
+          : 'Cuadro por día (Dólar BCV vs el día anterior con datos). '
                 'Día con mayor subida: ${fmtDayLabel(DateTime.parse(worst.day))} '
                 '(${fmtPct(worst.pct)}).',
       child: Column(

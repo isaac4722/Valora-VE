@@ -431,7 +431,8 @@ class _CustomRates extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al BCV.',
+            'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al '
+            'Dólar BCV.',
             style: TextStyle(
               fontSize: 13.5,
               color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -563,7 +564,7 @@ class _CustomRates extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              'También aparecen en Tasas, junto al BCV y al paralelo.',
+              'También aparecen en Tasas, junto al Dólar BCV y la referencia USDT.',
               style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ),

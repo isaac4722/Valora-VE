@@ -135,7 +135,7 @@ class _NotifRow extends ConsumerWidget {
     NotifKind.gap => 'brecha',
     NotifKind.daily => 'cambio diario',
     NotifKind.reminder => 'recordatorio',
-    NotifKind.bcv => 'BCV',
+    NotifKind.bcv => 'Dólar BCV',
     NotifKind.test => 'prueba',
     NotifKind.info => 'aviso',
   };

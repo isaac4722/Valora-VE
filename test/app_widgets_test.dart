@@ -67,13 +67,14 @@ void main() {
         transactions: <Transaction>[for (var i = 0; i < 5; i++) _ingreso(i)],
       ),
     );
-    // Tablero con el par BCV/paralelo — la preview de la galería pinta
-    // las MISMAS cifras que el widget nativo (fetchedAt lo pone el store).
+    // Tablero con el Dólar BCV y la referencia USDT — la preview de la
+    // galería pinta las MISMAS cifras que el widget nativo (fetchedAt lo
+    // pone el store). v50: sin «Paralelo» (fuente retirada).
     store.setRateBoard(
       RateBoard(
         sources: {
           'ves-bcv': RateEntry(rate: 234.89, updatedAt: DateTime(2026, 9, 17)),
-          'ves-parallel': RateEntry(
+          'usdt-ves': RateEntry(
             rate: 260.00,
             updatedAt: DateTime(2026, 9, 17),
           ),
@@ -227,23 +228,15 @@ void main() {
     final sheet = find.byType(AppWidgetsPage);
     Finder enHoja(String t) =>
         find.descendant(of: sheet, matching: find.text(t));
-    // Las dos primeras entradas quedan a la vista al abrir la hoja.
-    expect(enHoja('Tasa BCV'), findsOneWidget);
-    expect(enHoja('BCV · USD'), findsOneWidget);
-    expect(enHoja('PARALELO · USD'), findsOneWidget);
+    // v50: la galería muestra el widget Dólar BCV (secundario USDT) — los
+    // de «Paralelo» y «Brecha» se retiraron con la fuente «Paralelo».
+    expect(enHoja('Dólar BCV'), findsOneWidget);
+    expect(enHoja('DÓLAR BCV · USD'), findsOneWidget);
+    expect(enHoja('PARALELO · USD'), findsNothing);
     // Preview fiel: las MISMAS cifras es-VE que el widget nativo pinta
     // con este tablero (234,89 · 260,00 — fmtNum, decimales 2).
     expect(enHoja('234,89'), findsOneWidget);
-    expect(enHoja('Paralelo 260,00'), findsOneWidget);
-    expect(enHoja('BCV 234,89'), findsOneWidget);
-    // La tercera (Brecha) vive bajo el pliegue: se scrollea a la vista.
-    await tester.scrollUntilVisible(
-      enHoja('BRECHA BCV ↔ PARALELO'),
-      300,
-      scrollable: sheetScroll,
-    );
-    await tester.pump();
-    expect(enHoja('BRECHA BCV ↔ PARALELO'), findsOneWidget);
+    expect(enHoja('USDT 260,00'), findsOneWidget);
     // La nota de resizing del launcher vive al pie de la hoja.
     await tester.scrollUntilVisible(
       find.textContaining('Se estiran'),
@@ -280,8 +273,8 @@ void main() {
     addTearDown(tester.view.reset);
     final router = await pumpHome(tester);
     await abrirGaleria(tester, router);
-    // El botón de la primera entrada (Tasa BCV).
-    await tester.ensureVisible(find.text('Tasa BCV'));
+    // El botón de la primera entrada (Dólar BCV).
+    await tester.ensureVisible(find.text('Dólar BCV'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Agregar').first);
     await tester.pump();
@@ -318,7 +311,7 @@ void main() {
 
     final router = await pumpHome(tester);
     await abrirGaleria(tester, router);
-    await tester.ensureVisible(find.text('Tasa BCV'));
+    await tester.ensureVisible(find.text('Dólar BCV'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Agregar').first);
     await tester.pump();

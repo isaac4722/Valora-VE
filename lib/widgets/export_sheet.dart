@@ -71,7 +71,7 @@ class ExportSpec {
     required this.formats,
   });
 
-  /// Título de la hoja: «Brecha BCV ↔ Paralelo».
+  /// Título de la hoja: «Brecha Dólar BCV ↔ USDT».
   final String title;
 
   /// Contexto corto: «1 M · 30 días con datos».

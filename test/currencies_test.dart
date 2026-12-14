@@ -11,20 +11,22 @@ RateContext ctx({
 }) => RateContext(rates: rates ?? const {}, selected: selected ?? const {});
 
 void main() {
-  group('RateSource · 19 fuentes (v23.2 + cripto + EUR manual v42)', () {
+  group('RateSource · 17 fuentes (v50: sin Paralelo VES/EUR)', () {
     test('catálogo exacto de fuentes', () {
-      expect(RateSource.all.length, 19);
+      expect(RateSource.all.length, 17);
       expect(RateSource.byId['eur-manual']!.category, SourceCategory.manual);
       expect(RateSource.byId['ves-bcv']!.category, SourceCategory.official);
-      expect(
-        RateSource.byId['ves-parallel']!.category,
-        SourceCategory.parallel,
-      );
+      // v50 (rebranding): «Dólar BCV», nunca «BCV» a secas.
+      expect(RateSource.byId['ves-bcv']!.label, 'Dólar BCV');
+      // v50: las fuentes «Paralelo» (VES y EUR) se retiraron por orden del
+      // dueño — ya no existen en el catálogo.
+      expect(RateSource.byId.containsKey('ves-parallel'), isFalse);
+      expect(RateSource.byId.containsKey('eur-ves-paralelo'), isFalse);
       expect(RateSource.byId['ves-avg']!.live, isFalse);
       expect(RateSource.byId['ves-manual']!.category, SourceCategory.manual);
-      expect(RateSource.sourcesFor(Currency.ves).length, 4);
+      expect(RateSource.sourcesFor(Currency.ves).length, 3);
       expect(RateSource.sourcesFor(Currency.cop).length, 3);
-      expect(RateSource.sourcesFor(Currency.eur).length, 5);
+      expect(RateSource.sourcesFor(Currency.eur).length, 4);
       // v23.2: USDT (P2P + global + manual).
       expect(RateSource.sourcesFor(Currency.usdt).length, 3);
       expect(RateSource.byId['usdt-ves']!.category, SourceCategory.parallel);
@@ -49,9 +51,10 @@ void main() {
         RateSource.validSourceId(Currency.ves, 'fuente-inventada'),
         'ves-bcv',
       );
+      // v50: «ves-parallel» es un id MUERTO (fuente retirada) → fallback.
       expect(
         RateSource.validSourceId(Currency.ves, 'ves-parallel'),
-        'ves-parallel',
+        'ves-bcv',
       );
       expect(RateSource.validSourceId(Currency.ves, null), 'ves-bcv');
     });
@@ -66,7 +69,7 @@ void main() {
   group('Motor · puente USD', () {
     test('USD↔VES directo con fuente seleccionada', () {
       final c = ctx(
-        rates: {'ves-bcv': 40, 'ves-parallel': 45},
+        rates: {'ves-bcv': 40, 'usdt-ves': 45},
         selected: {Currency.ves: 'ves-bcv'},
       );
       expect(c.unitsPerUSD(Currency.usd), 1);
@@ -97,21 +100,43 @@ void main() {
     });
 
     test('ves-avg SIEMPRE derivado local (nunca de red)', () {
-      // Aunque «ves-avg» viniera de red, el motor lo recalcula.
+      // Aunque «ves-avg» viniera de red, el motor recalcula el promedio de
+      // los PUNTOS del usuario (v50: default Dólar BCV + USDT).
       final c = ctx(
-        rates: {'ves-bcv': 40, 'ves-parallel': 44, 'ves-avg': 999},
+        rates: {'ves-bcv': 40, 'usdt-ves': 44, 'ves-avg': 999},
         selected: {Currency.ves: 'ves-avg'},
       );
       expect(c.avgVes(), closeTo(42, 0.0001));
       expect(c.unitsPerUSD(Currency.ves), closeTo(42, 0.0001));
     });
 
-    test('ves-avg con una sola fuente viva usa la viva', () {
+    test('ves-avg promedia SOLO los puntos vivos del usuario', () {
+      // Con el default (BCV + USDT) y el USDT caído: promedia los vivos.
       final c = ctx(
         rates: {'ves-bcv': 40},
         selected: {Currency.ves: 'ves-avg'},
       );
       expect(c.avgVes(), 40);
+    });
+
+    test('v50 · ves-avg con los puntos QUE EL USUARIO ELIGIÓ', () {
+      final c = RateContext(
+        rates: const {'ves-bcv': 40, 'usdt-ves': 50, 'ves-manual': 62},
+        selected: const {Currency.ves: 'ves-avg'},
+        avgPoints: const ['ves-manual', 'usdt-ves'],
+      );
+      // (62 + 50) / 2 = 56 — el Dólar BCV quedó fuera a propósito.
+      expect(c.avgVes(), closeTo(56, 0.0001));
+    });
+
+    test('v50 · ves-avg sin puntos vivos devuelve 0 (no inventa)', () {
+      final c = RateContext(
+        rates: const {'ves-bcv': 40},
+        selected: const {Currency.ves: 'ves-avg'},
+        avgPoints: const ['usdt-ves'],
+      );
+      expect(c.avgVes(), 0);
+      expect(c.unitsPerUSD(Currency.ves), isNull);
     });
   });
 
@@ -151,8 +176,8 @@ void main() {
 
     test('USDT→Bs a través del puente USD si el usuario eligió Global', () {
       final c = ctx(
-        rates: {'usdt-usd': 1.0, 'ves-parallel': 1069.74},
-        selected: {Currency.usdt: 'usdt-usd', Currency.ves: 'ves-parallel'},
+        rates: {'usdt-usd': 1.0, 'ves-bcv': 1069.74},
+        selected: {Currency.usdt: 'usdt-usd', Currency.ves: 'ves-bcv'},
       );
       expect(
         c.convert(1, Currency.usdt, Currency.ves),
@@ -198,7 +223,7 @@ void main() {
       expect(c.resolveEur()!.eurPerUSD, closeTo(40 / 43.4, 0.0001));
     });
 
-    test('familia EUR emparejada: paralelo↔paralelo, cop↔TRM', () {
+    test('familia EUR emparejada: cop↔TRM (v50 sin paralelo↔paralelo)', () {
       final c = ctx(
         rates: {'eur-cop': 4500, 'cop-trm': 4000},
         selected: {Currency.eur: 'eur-cop', Currency.cop: 'cop-trm'},
@@ -331,9 +356,9 @@ void main() {
   });
 
   group('Brecha y missing', () {
-    test('gapPct: paralelo vs BCV', () {
+    test('gapPct: la referencia USDT vs el Dólar BCV (v50)', () {
       final c = ctx(
-        rates: {'ves-bcv': 40, 'ves-parallel': 45},
+        rates: {'ves-bcv': 40, 'usdt-ves': 45},
         selected: {Currency.ves: 'ves-bcv'},
       );
       expect(c.gapPct(), closeTo(12.5, 0.001));
@@ -349,7 +374,7 @@ void main() {
 
     test('missingFocusCurrencies salta USD y las derivables', () {
       final c = ctx(
-        rates: {'ves-bcv': 40, 'ves-parallel': 45, 'cop-trm': 4000},
+        rates: {'ves-bcv': 40, 'usdt-ves': 45, 'cop-trm': 4000},
         selected: {Currency.ves: 'ves-avg', Currency.cop: 'cop-trm'},
       );
       final missing = c.missingFocusCurrencies();

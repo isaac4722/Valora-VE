@@ -120,8 +120,9 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         // debe enfocar los iconos de la cabecera (v18 lo hacía y el foco
         // no calzaba con el texto).
         body:
-            'Las cotizaciones llegan de APIs públicas (BCV, paralelo, TRM, '
-            'Banxico y Banco Central de Brasil) y se guardan aquí para '
+            'Las cotizaciones llegan de APIs públicas (Dólar BCV, TRM, '
+            'Banxico, Banco Central de Brasil y la referencia USDT) y se '
+            'guardan aquí para '
             'consultarlas sin '
             'conexión. Tus listas, precios y compras nunca salen de este '
             'teléfono: sin cuentas, sin nube.',
@@ -139,8 +140,8 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         title: 'Elige tu tasa activa',
         anchor: TourKeys.cotizacion,
         body:
-            'Cada fila de esta sección cambia la fuente con un toque: BCV, '
-            'paralelo, promedio o tu manual. El dólar de arriba y todos los '
+            'Cada fila de esta sección cambia la fuente con un toque: Dólar '
+            'BCV, promedio, USDT o tu manual. El dólar de arriba y todos los '
             'cálculos de la app usan la que actives aquí.',
       ),
       TourStep(
@@ -225,8 +226,8 @@ final List<TourSegment> kTourSegments = <TourSegment>[
         title: 'Brecha, inflación y gastos',
         anchor: TourKeys.anclas,
         body:
-            'Cada sección abre su gráfica con datos reales: brecha '
-            'BCV ↔ paralelo, inflación personal, canasta y los gastos de tus '
+            'Cada sección abre su gráfica con datos reales: la brecha del '
+            'Dólar BCV ↔ USDT, inflación personal, canasta y los gastos de tus '
             'compras de Lista.',
       ),
       TourStep(

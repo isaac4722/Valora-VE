@@ -284,9 +284,10 @@ Future<void> main() async {
       // v43 (HALLAZGOS A-5): el encabezado dice el TIPO del cobro.
       expect(msg, startsWith('Transferencia · 1.234,50 Bs'));
       expect(msg, isNot(contains('Bs 1.234,50')));
-      expect(msg, contains('Banco: Banco de Venezuela (BDV)'));
-      expect(msg, contains('Cuenta corriente: 01020000000000000000'));
-      expect(msg, contains('Cédula: V12345678'));
+      // v50: banco con su id de la red bancaria y lectura facilitada.
+      expect(msg, contains('Banco: Banco de Venezuela (BDV) · 0102'));
+      expect(msg, contains('Cuenta corriente: 0102 0000 0000 0000 0000'));
+      expect(msg, contains('C.I: V-12.345.678'));
       // R-30b: el teléfono del pago móvil NO se filtra a transferencias —
       // la línea no existe ni con el campo poblado.
       expect(msg, isNot(contains('Teléfono:')));
@@ -303,9 +304,10 @@ Future<void> main() async {
         phone: '04141234567',
       );
       final msg = pagoMovilMessage(100, a);
-      expect(msg, contains('Banco: Banesco'));
-      expect(msg, contains('Cédula: V12345678'));
-      expect(msg, contains('Teléfono: 04141234567'));
+      // v50: «Banesco · 0134» (nombre + código) y formatos legibles.
+      expect(msg, contains('Banco: Banesco · 0134'));
+      expect(msg, contains('C.I: V-12.345.678'));
+      expect(msg, contains('Teléfono: 0414-1234567'));
       expect(msg, isNot(contains('Cuenta')));
     });
 
@@ -332,7 +334,7 @@ Future<void> main() async {
       );
       final msg = pagoMovilMessage(100, a);
       expect(msg, contains('Cuenta ahorro: 123'));
-      expect(msg, isNot(contains('Cédula:')));
+      expect(msg, isNot(contains('C.I:')));
       expect(msg, isNot(contains('Teléfono:')));
     });
 
@@ -415,14 +417,18 @@ Future<void> main() async {
         bank: 'Banesco',
         phone: '0414',
       );
-      expect(pm.missingFields, ['la cédula']);
+      // v50: el documento pide TIPO y número (lo que exige la operación).
+      expect(pm.missingFields, ['el tipo y número de documento']);
       const tr = PayAccount(
         id: 'x',
         kind: PayAccountKind.transferencia,
         bank: 'Banesco',
         type: 'corriente',
       );
-      expect(tr.missingFields, ['el número de cuenta', 'la cédula']);
+      expect(
+        tr.missingFields,
+        ['el número de cuenta', 'el tipo y número de documento'],
+      );
       const ze = PayAccount(id: 'x', kind: PayAccountKind.zelle);
       expect(ze.missingFields, ['el titular', 'el correo o teléfono de EE. UU.']);
     });
@@ -562,7 +568,10 @@ Future<void> main() async {
         await tester.pump(const Duration(milliseconds: 400));
 
         // El snackbar dice qué falta por tipo (banco viene por defecto)...
-        expect(find.textContaining('Falta la cédula'), findsOneWidget);
+        expect(
+          find.textContaining('Falta el tipo y número de documento'),
+          findsOneWidget,
+        );
         expect(find.textContaining('falta el teléfono'), findsOneWidget);
         // ...y nada se guardó (el AND de R-30d manda).
         expect(store.data.accounts, isEmpty);
@@ -585,8 +594,8 @@ Future<void> main() async {
         // La hoja muestra SOLO los campos del tipo: sin «TELÉFONO» (R-30b).
         expect(find.text('TELÉFONO'), findsNothing);
         expect(find.text('NÚMERO DE CUENTA'), findsOneWidget);
-        expect(find.text('CÉDULA'), findsOneWidget);
-        // Rellena banco (por defecto) + número + cédula y guarda.
+        expect(find.text('DOCUMENTO'), findsOneWidget);
+        // Rellena banco (por defecto) + número + documento y guarda.
         await tester.enterText(find.byType(EditableText).at(1), '01341234567890123456');
         await tester.enterText(find.byType(EditableText).at(2), 'V12345678');
         await tester.tap(find.text('Guardar'));
@@ -646,9 +655,10 @@ Future<void> main() async {
 
       expect(find.textContaining('Ojo:'), findsNothing);
       expect(store.data.accounts, hasLength(1));
-      // La fila renderiza las líneas del tipo (banco · cédula · teléfono).
-      expect(find.textContaining('Cédula: V12345678'), findsOneWidget);
-      expect(find.textContaining('Teléfono: 04141234567'), findsOneWidget);
+      // La fila renderiza las líneas del tipo (banco · C.I · teléfono) con
+      // los formatos legibles de la v50.
+      expect(find.textContaining('C.I: V-12.345.678'), findsOneWidget);
+      expect(find.textContaining('Teléfono: 0414-1234567'), findsOneWidget);
     });
   });
 
@@ -729,7 +739,7 @@ Future<void> main() async {
       expect(find.text('Compartir'), findsOneWidget);
       expect(find.text('Copiar'), findsOneWidget);
       expect(
-        find.textContaining('Cuenta corriente: 01341234567890123456'),
+        find.textContaining('Cuenta corriente: 0134 1234 5678 9012 3456'),
         findsOneWidget,
       );
       // R-30b: la transferencia no renderiza «Teléfono» en el cobro.
@@ -889,7 +899,7 @@ Future<void> main() async {
         number: '00012345678901234567',
         country: 'CO',
       );
-      expect(co.missingFields, contains('la cédula'));
+      expect(co.missingFields, contains('el tipo y número de documento'));
     });
 
     test('tryParse clampea países desconocidos a VE', () {

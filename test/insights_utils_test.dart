@@ -171,7 +171,7 @@ void main() {
   });
 
   group('gapCsvRows · exportGapCsv', () {
-    test('solo días con ambas tasas; brecha = paralelo/BCV − 1', () {
+    test('solo días con ambas tasas; brecha = USDT/BCV − 1 (v50)', () {
       final rows = gapCsvRows(
         [
           const HistPoint(date: '2026-09-01', rate: 40),
@@ -183,7 +183,7 @@ void main() {
         ],
       );
       expect(rows.length, 2); // encabezado + 01
-      expect(rows[0], ['Día', 'BCV', 'Paralelo', 'Brecha %']);
+      expect(rows[0], ['Día', 'Dólar BCV', 'USDT', 'Brecha %']);
       expect(rows[1][0], '2026-09-01');
       expect(rows[1][1], '40.0000');
       expect(rows[1][2], '45.0000');

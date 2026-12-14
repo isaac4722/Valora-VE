@@ -6,10 +6,10 @@ Máx ~10 líneas. Al cerrar el turno: las líneas bajan a `PROGRESS_WARM.md`
 justificaciones. Solo se AÑADE.
 Si no hay turno activo, el último cerrado está al final de `PROGRESS_WARM.md`.
 
-2026-12-14 · DONE · v49 cierre admin: 11 hallazgos aplicados (GF-A1..A7 · B-1/B-2 · C-1/C-2), suite 450/450, analyze 0, goldens 12/12 con VLM LIMPIO y bitácora rotada (v46 hot→WARM) — queda registrado el cierre 9_CLOSE de la ronda · 9_CLOSE
 
 
 
 
 
 
+2026-12-15 · DONE · v50 orden del dueño (paridad): sin tasas «Paralelo» (mercado=USDT), Promedio nuevo por puntos del usuario, rebranding «Dólar BCV», selector «Tasa:» con frescura SIEMPRE, teclado full-width con borrado EN el cursor, cuentas calibradas (tipo doc V·E·J·G·P · banco+código de red · concepto opcional · C.I/teléfono legibles), generador share-first y misma Visual de Cuenta — suite 467/467, analyze 0, gate verde · 7_PERSIST

@@ -204,11 +204,12 @@ class RatesPoller extends ChangeNotifier {
       persist: (kind, title, body) =>
           _store.pushNotification(kind: kind, title: title, body: body),
     );
-    // Widget BCV 4×1 (home_widget).
+    // Widget Dólar BCV 4×1 (home_widget) — v50: la secundaria es la
+    // referencia P2P USDT (antes el paralelo, retirado con su fuente).
     unawaited(
       WidgetService.updateBcv(
         bcv: board.sources['ves-bcv']?.rate,
-        parallel: board.sources['ves-parallel']?.rate,
+        usdt: board.sources['usdt-ves']?.rate,
       ),
     );
     _networkBlocked = false;

@@ -399,7 +399,8 @@ class _SlideQueHace extends ConsumerWidget {
                 color: scheme.primary,
                 title: 'Tasas con contexto',
                 body:
-                    'Oficial, promedio y paralelo, siempre con la fuente a la vista.',
+                    'Dólar BCV, promedio y mercado (USDT), siempre con la '
+                    'fuente a la vista.',
               ),
               const SizedBox(height: 12),
               _WelcomeBullet(
@@ -491,8 +492,9 @@ class _SlideDatos extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Las cotizaciones llegan de APIs públicas (BCV, paralelo, TRM, '
-                          'Banxico, Banco Central de Brasil) y se guardan en tu teléfono '
+                          'Las cotizaciones llegan de APIs públicas (Dólar BCV, TRM, '
+                          'Banxico, Banco Central de Brasil y la referencia USDT) y se '
+                          'guardan en tu teléfono '
                           'para consultarlas sin conexión. Tus registros, listas y compras '
                           'viven solo aquí: sin cuentas ni claves. Sin red la app sigue '
                           'igual y acepta tasas manuales.',

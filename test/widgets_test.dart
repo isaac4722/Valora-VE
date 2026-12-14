@@ -404,7 +404,7 @@ Future<void> main() async {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
-            'ves-parallel': RateEntry(rate: 44, updatedAt: DateTime.now()),
+            'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime.now()),
           },
         ),
       );
@@ -422,14 +422,16 @@ Future<void> main() async {
       expect(find.text('Fuentes'), findsNothing);
       expect(find.text('Tabla'), findsNothing);
       expect(find.text('Recientes'), findsNothing);
-      await tester.tap(find.textContaining('BCV').first);
+      // v50: el selector dice «Dólar BCV» (rebranding del dueño).
+      await tester.tap(find.textContaining('Dólar BCV').first);
       await tester.pumpAndSettle();
       // v36 (F6): la hoja muestra SOLO las fuentes del par y su dirección
       // ISO 4217, no todas las de la divisa.
       expect(find.textContaining('Fuentes de VES → USD'), findsOneWidget);
-      // La fuente ACTIVA queda marcada (check de selección en la fila BCV).
+      // La fuente ACTIVA queda marcada (check de selección en la fila del
+      // Dólar BCV).
       final bcvRow = find.ancestor(
-        of: find.text('BCV'),
+        of: find.text('Dólar BCV'),
         matching: find.byType(InkWell),
       );
       expect(
@@ -697,7 +699,7 @@ Future<void> main() async {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
-            'ves-parallel': RateEntry(rate: 44, updatedAt: DateTime.now()),
+            'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime.now()),
           },
         ),
       );
@@ -1087,7 +1089,7 @@ Future<void> main() async {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
-            'ves-parallel': RateEntry(rate: 44, updatedAt: DateTime.now()),
+            'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime.now()),
           },
         ),
       );
@@ -1190,7 +1192,7 @@ Future<void> main() async {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
-            'ves-parallel': RateEntry(rate: 44, updatedAt: DateTime.now()),
+            'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime.now()),
           },
         ),
       );

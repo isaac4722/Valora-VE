@@ -97,14 +97,21 @@ class AppStore extends ChangeNotifier {
       for (final e in _data.board.sources.entries) e.key: e.value.rate,
       ..._data.manualRates,
     };
-    // ves-avg SIEMPRE derivado local (§3.1 kind derived).
-    final avg = (rates['ves-bcv'] ?? 0) > 0 && (rates['ves-parallel'] ?? 0) > 0
-        ? ((rates['ves-bcv']! + rates['ves-parallel']!) / 2)
-        : 0.0;
-    if (avg > 0) rates['ves-avg'] = avg;
+    // ves-avg SIEMPRE derivado local (§3.1 kind derived). v50: el promedio
+    // de los PUNTOS que el usuario eligió (Dólar BCV · USDT · Manual…) —
+    // nunca de red, nunca (BCV+paralelo)/2. Solo cuentan los puntos con
+    // valor > 0: sin puntos vivos no hay promedio.
+    final vivos = <double>[
+      for (final id in _data.settings.avgPoints)
+        if (id != 'ves-avg' && (rates[id] ?? 0) > 0) rates[id]!,
+    ];
+    if (vivos.isNotEmpty) {
+      rates['ves-avg'] = vivos.reduce((a, b) => a + b) / vivos.length;
+    }
     return RateContext(
       rates: rates,
       selected: selected,
+      avgPoints: _data.settings.avgPoints,
       manualPairs: _data.manualPairRates,
     );
   }
@@ -170,6 +177,13 @@ class AppStore extends ChangeNotifier {
     }
     _data = _data.copyWith(manualRates: map);
     _persist();
+  }
+
+  /// v50: fija los PUNTOS del promedio `ves-avg` (ids de fuentes VES).
+  /// Pasa por [parseAvgPoints]: solo fuentes VES reales, sin duplicados y
+  /// con default honesto si la lista queda vacía.
+  void setAvgPoints(List<String> ids) {
+    _patchSettings(avgPoints: ids);
   }
 
   /// v42: fija una tasa manual de PAR (1 [base] = [value] [quote]).
@@ -284,6 +298,7 @@ class AppStore extends ChangeNotifier {
     String? numMode,
     int? precision,
     bool? accountsBiometric,
+    List<String>? avgPoints,
   }) {
     final s = _data.settings;
     final patched = s.copyWith(
@@ -300,6 +315,9 @@ class AppStore extends ChangeNotifier {
       // v29 (H-26 · R-29a): la escala única viaja clamp 2..6 («Completo» = 6).
       precision: precision?.clamp(2, 6),
       accountsBiometric: accountsBiometric,
+      // v50: los puntos del promedio se validan ANTES de tocar el store
+      // (solo fuentes VES reales, default honesto si queda vacío).
+      avgPoints: avgPoints == null ? null : parseAvgPoints(avgPoints),
     );
     _data = _data.copyWith(settings: patched);
     _persist();
@@ -429,10 +447,11 @@ class AppStore extends ChangeNotifier {
           targetBcv: (value as num?)?.toDouble(),
           clearTargetBcv: value == null,
         );
-      case 'rateTargetAlerts.parallel':
+      // v50: los PUNTOS del promedio del usuario (ves-avg) se fijan desde
+      // la hoja de fuentes y Ajustes — misma vía setSetting del resto.
+      case 'avgPoints':
         patched = s.copyWith(
-          targetParallel: (value as num?)?.toDouble(),
-          clearTargetParallel: value == null,
+          avgPoints: parseAvgPoints(value as List?),
         );
       case 'salary':
         final m = value as Map?;

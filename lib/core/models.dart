@@ -4,6 +4,7 @@
 /// con el backup del web (version: 12).
 library;
 
+import 'banks_ve.dart';
 import 'currencies.dart';
 
 const int kDataVersion = 12;
@@ -147,7 +148,7 @@ class PriceRecord {
   final String? store;
   final String? notes;
   final double rate; // tasa usada
-  final String sourceId; // ej. 'ves-parallel'
+  final String sourceId; // ej. 'ves-bcv'
   final DateTime date;
 
   const PriceRecord({
@@ -816,6 +817,26 @@ const Map<String, double> spikeSensitivities = {
   'low': 3,
 };
 
+/// Puntos válidos del promedio `ves-avg` (v50): fuentes que expresan
+/// bolívares por unidad (quote VES con base USD o USDT — Dólar BCV ·
+/// USDT · Manual), jamás el propio promedio, sin duplicados y en el orden
+/// del usuario. Vacío/nulo → default Dólar BCV + USDT (el mercado).
+List<String> parseAvgPoints(dynamic raw) {
+  final ids = raw is List
+      ? raw.map((e) => sOf(e)).toList()
+      : const <String>[];
+  final out = <String>[];
+  for (final id in ids) {
+    final s = RateSource.of(id);
+    final cotizableEnBs = s != null &&
+        s.quote == Currency.ves &&
+        (s.base == Currency.usd || s.base == Currency.usdt);
+    if (!cotizableEnBs || id == 'ves-avg') continue;
+    if (!out.contains(id)) out.add(id);
+  }
+  return out.isEmpty ? const ['ves-bcv', 'usdt-ves'] : out;
+}
+
 class Settings {
   final String country; // VE · CO · BR · MX · US (default VE)
   final bool autoRefresh;
@@ -829,7 +850,12 @@ class Settings {
   final List<String> spikeWatch; // v9 sourceIds
   final Map<String, String> rateSourcesByModule; // 'modulo:DIVISA' → fuente
   final double? targetBcv; // v12 rateTargetAlerts.bcv (null = off)
-  final double? targetParallel; // v12 rateTargetAlerts.parallel
+  // v50: targetParallel retirado con la tasa «Paralelo» — la meta del
+  // mercado ahora es la del Dólar BCV. Los respaldos viejos que traigan la
+  // clave simplemente se ignoran (fromJson nunca lanza).
+  /// v50: PUNTOS del promedio del usuario (`ves-avg`) — fuentes VES a
+  /// promediar. Default Dólar BCV + USDT (la referencia de mercado).
+  final List<String> avgPoints;
   final double? salaryAmount; // v12.2 sueldo mensual pactado (modo fijo)
   final String salaryCurrency;
   final String salaryMode; // v15 D1: 'fijo' | 'base' | 'rango' (máx 2 opciones)
@@ -863,10 +889,12 @@ class Settings {
     this.calcCurrency = 'VES',
     this.spikeAlerts = false,
     this.spikeThreshold = 2,
-    this.spikeWatch = const ['ves-bcv', 'ves-parallel'],
+    // v50: sin «Paralelo» — los picos vigilan el Dólar BCV (la fuente que
+    // sí existe); el usuario puede sumar USDT/Manual en Ajustes.
+    this.spikeWatch = const ['ves-bcv'],
     this.rateSourcesByModule = const {},
     this.targetBcv,
-    this.targetParallel,
+    this.avgPoints = const ['ves-bcv', 'usdt-ves'],
     this.salaryAmount,
     this.salaryCurrency = 'USD',
     this.salaryMode = 'fijo',
@@ -894,10 +922,10 @@ class Settings {
       calcCurrency = 'VES',
       spikeAlerts = false,
       spikeThreshold = 2,
-      spikeWatch = const ['ves-bcv', 'ves-parallel'],
+      spikeWatch = const ['ves-bcv'],
       rateSourcesByModule = const {},
       targetBcv = null,
-      targetParallel = null,
+      avgPoints = const ['ves-bcv', 'usdt-ves'],
       salaryAmount = null,
       salaryCurrency = 'USD',
       salaryMode = 'fijo',
@@ -924,8 +952,7 @@ class Settings {
     Map<String, String>? rateSourcesByModule,
     double? targetBcv,
     bool clearTargetBcv = false,
-    double? targetParallel,
-    bool clearTargetParallel = false,
+    List<String>? avgPoints,
     double? salaryAmount,
     bool clearSalary = false,
     String? salaryCurrency,
@@ -957,9 +984,7 @@ class Settings {
     spikeWatch: spikeWatch ?? this.spikeWatch,
     rateSourcesByModule: rateSourcesByModule ?? this.rateSourcesByModule,
     targetBcv: clearTargetBcv ? null : (targetBcv ?? this.targetBcv),
-    targetParallel: clearTargetParallel
-        ? null
-        : (targetParallel ?? this.targetParallel),
+    avgPoints: avgPoints ?? this.avgPoints,
     salaryAmount: clearSalary ? null : (salaryAmount ?? this.salaryAmount),
     salaryCurrency: salaryCurrency ?? this.salaryCurrency,
     salaryMode: salaryMode ?? this.salaryMode,
@@ -989,7 +1014,8 @@ class Settings {
     'spikeThreshold': spikeThreshold,
     'spikeWatch': spikeWatch,
     'rateSourcesByModule': rateSourcesByModule,
-    'rateTargetAlerts': {'bcv': targetBcv, 'parallel': targetParallel},
+    'rateTargetAlerts': {'bcv': targetBcv},
+    'avgPoints': avgPoints,
     'salary': _salaryToJson(
       salaryAmount,
       salaryCurrency,
@@ -1073,7 +1099,7 @@ class Settings {
       spikeAlerts: j['spikeAlerts'] == true,
       spikeThreshold: dOf(j['spikeThreshold'], 2).clamp(0.5, 5),
       spikeWatch:
-          ((j['spikeWatch'] as List?) ?? const ['ves-bcv', 'ves-parallel'])
+          ((j['spikeWatch'] as List?) ?? const ['ves-bcv'])
               .map((e) => sOf(e))
               .where((s) => RateSource.of(s) != null)
               .toList(),
@@ -1081,7 +1107,10 @@ class Settings {
         (k, v) => MapEntry(sOf(k), sOf(v)),
       ),
       targetBcv: numOrNull(targets['bcv'] ?? j['targetBcv']),
-      targetParallel: numOrNull(targets['parallel'] ?? j['targetParallel']),
+      // v50: los puntos del promedio se validan contra fuentes VES reales
+      // (vivas o manuales); un respaldo viejo con ids retirados se purga y
+      // el default calza solo si quedó vacío.
+      avgPoints: parseAvgPoints(j['avgPoints']),
       salaryAmount: salary['amount'] != null ? dOf(salary['amount']) : null,
       salaryCurrency: sOf(salary['currency'], 'USD').toUpperCase(),
       salaryMode: switch (sOf(salary['mode'], 'fijo')) {
@@ -1293,6 +1322,108 @@ class CustomRate {
   }
 }
 
+// ─── Lectura de datos de cobro (v50 · orden del dueño) ─────────────────────
+// Facilitar la LECTURA de los datos que el usuario comparte: teléfono,
+// cédula y números de cuenta largos se muestran con su formato propio —
+// «0414-1234567» · «V-12.345.678» · «0102 0345 6789 0123 4567» — igual
+// que los pinta cualquier app bancaria al confirmar una operación.
+
+/// Solo dígitos de [s] (espacios, puntos y guiones fuera).
+String soloDigitos(String s) => s.replaceAll(RegExp(r'[^0-9]'), '');
+
+/// Documento venezolano legible: «V12345678» → «V-12.345.678». Acepta el
+/// tipo pegado o separado («V-12345678», «v 12345678», «12345678»); sin
+/// tipo conocido devuelve los dígitos tal cual. J (jurídico) se respeta
+/// con su prefijo de RIF si viene completo («J123456789»).
+String fmtDocVe(String s) {
+  final raw = s.trim().toUpperCase();
+  if (raw.isEmpty) return '';
+  final tipo = raw[0];
+  final tieneTipo = 'VEJGP'.contains(tipo) && raw.length > 1;
+  final digitos = soloDigitos(tieneTipo ? raw.substring(1) : raw);
+  if (digitos.isEmpty) return tieneTipo ? '$tipo-' : '';
+  final millares = StringBuffer();
+  for (var i = 0; i < digitos.length; i++) {
+    if (i > 0 && (digitos.length - i) % 3 == 0) millares.write('.');
+    millares.write(digitos[i]);
+  }
+  return tieneTipo ? '$tipo-$millares' : '$millares';
+}
+
+/// Teléfono móvil venezolano legible: «04141234567» → «0414-1234567»
+/// (prefijo operador + guion + 7 dígitos). Otras longitudes se devuelven
+/// con su agrupación natural por pares desde el final (fijos 0212…).
+String fmtPhoneVe(String s) {
+  final d = soloDigitos(s);
+  if (d.isEmpty) return '';
+  if (d.length == 11 && d.startsWith('0')) {
+    return '${d.substring(0, 4)}-${d.substring(4)}';
+  }
+  if (d.length == 10) return '${d.substring(0, 3)}-${d.substring(3, 6)}-${d.substring(6)}';
+  return d;
+}
+
+/// Números de cuenta largos legibles: agrupa los dígitos de 4 en 4 desde
+/// la izquierda («01020345678901234567» → «0102 0345 6789 0123 4567»).
+/// Cadena corta (< 12 dígitos) se devuelve tal cual (routing de 9, no se
+/// fragmenta un número que ya se lee entero).
+String fmtDigits4(String s) {
+  final d = soloDigitos(s);
+  if (d.length < 12) return s.trim();
+  final sb = StringBuffer();
+  for (var i = 0; i < d.length; i++) {
+    if (i > 0 && i % 4 == 0) sb.write(' ');
+    sb.write(d[i]);
+  }
+  return sb.toString();
+}
+
+/// Número de cuenta por país: VE agrupa de 4 en 4 (20 dígitos), MX agrupa
+/// la CLABE de 4 en 4 (18), US agrupa de 4 en 4 cuando es largo y el
+/// routing de 9 queda entero.
+String fmtAccountNumber(String s, String country) =>
+    country == 'MX' || country == 'VE' || country == 'US'
+        ? fmtDigits4(s)
+        : s.trim();
+
+/// Tipos de documento de identidad por país (v50 · calibración del dueño:
+/// «¿qué necesita una operación de verdad?»). Venezuela: V (venezolano) ·
+/// E (extranjero) · J (jurídico) · G (gobierno) · P (pasaporte) — los cinco
+/// que acepta el Pago Móvil. Colombia: CC · CE · NIT · TI · PA.
+const Map<String, List<String>> kDocTypesByCountry = {
+  'VE': ['V', 'E', 'J', 'G', 'P'],
+  'CO': ['CC', 'CE', 'NIT', 'TI', 'PA'],
+};
+
+/// Documento legible del país: VE «V-12.345.678» (tipo elegido + dígitos)
+/// · CO «CC 1.020.304.050» (con puntos de miles) · resto tal cual (RFC/US
+/// no se fragmentan). Acepta el docId venga con o sin prefijo de tipo.
+String docDisplay(String country, String docType, String docId) {
+  final digits = soloDigitos(docId);
+  if (country == 'VE') {
+    // Con tipo elegido: tipo + dígitos; sin tipo (respaldo viejo): el
+    // prefijo que traiga el propio docId («V12345678» → «V-12.345.678»).
+    if (docType.isNotEmpty && 'VEJGP'.contains(docType)) {
+      return fmtDocVe('$docType$digits');
+    }
+    return fmtDocVe(docId);
+  }
+  if (country == 'CO') {
+    final dots = digits.isEmpty ? docId.trim() : _groupThousands(digits);
+    return docType.isEmpty ? dots : '$docType $dots';
+  }
+  return docId.trim();
+}
+
+String _groupThousands(String digits) {
+  final sb = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) sb.write('.');
+    sb.write(digits[i]);
+  }
+  return sb.toString();
+}
+
 /// Tipo de cuenta de cobro (v30 · H-43): el tipo DECIDE los datos —
 /// Pago Móvil (banco + cédula + teléfono), Transferencia (banco + tipo +
 /// número de 20 + cédula) o Zelle (titular + email/teléfono de EE. UU.).
@@ -1334,7 +1465,9 @@ class PayAccount {
     this.type = 'corriente',
     this.number = '',
     this.docId = '',
+    this.docType = '',
     this.phone = '',
+    this.concept = '',
     this.label = '',
     this.holderName = '',
     this.country = 'VE',
@@ -1367,8 +1500,19 @@ class PayAccount {
   /// Cédula (V/E + dígitos) — pago móvil y transferencia.
   final String docId;
 
+  /// v50 · TIPO del documento personal (calibración del dueño): VE exige
+  /// elegirlo (V · E · J · G · P — los que acepta la red de Pago Móvil) y
+  /// CO también (CC · CE · NIT · TI · PA). Vacío = respaldo viejo migrado
+  /// (tryParse lo deriva del prefijo del docId o calza 'V').
+  final String docType;
+
   /// Teléfono vinculado al pago móvil — o el email/teléfono US del Zelle.
   final String phone;
+
+  /// v50 · Concepto del cobro (OPCIONAL, solo Pago Móvil VE): algunos
+  /// bancos lo piden al pagar; el usuario lo escribe una vez y viaja con
+  /// el cobro. Vacío = no se pinta línea ni se comparte.
+  final String concept;
 
   /// País de la cuenta (v42): decide el catálogo de bancos y los campos
   /// de registro («VE» · «CO» · «MX» · «US»). Las cuentas viejas sin el
@@ -1418,33 +1562,42 @@ class PayAccount {
     };
   }
 
-  /// Las líneas EXACTAS del tipo (v30 · H-43): única fuente de verdad de la
-  /// fila, la copia, el mensaje de cobro y la tarjeta 1080×1080. Ningún
-  /// campo cruzado fuera (R-30b: la transferencia NO renderiza «Teléfono»);
-  /// los campos vacíos (respaldos viejos migrados) no pintan línea.
+  /// Las líneas EXACTAS del tipo (v30 · H-43 + v50): única fuente de verdad
+  /// de la fila, la copia, el mensaje de cobro y la tarjeta. Ningún campo
+  /// cruzado fuera (R-30b: la transferencia NO renderiza «Teléfono»); los
+  /// campos vacíos (respaldos viejos migrados) no pintan línea.
+  /// v50 · LECTURA FACILITADA (orden del dueño): cada dato viaja con su
+  /// formato humano — «Banesco · 0134» (nombre + id de la red bancaria) ·
+  /// «C.I: V-12.345.678» · «0414-1234567» — y el tipo de documento se
+  /// antepone porque la operación lo exige.
   List<(String, String)> get dataLines => [
     for (final (label, value) in switch (kind) {
       PayAccountKind.pagoMovil => [
-        ('Banco', bank),
-        ('Cédula', docId),
-        ('Teléfono', phone),
+        ('Banco', country == 'VE' ? bankWithCode(bank) : bank),
+        ('C.I', docDisplay('VE', docType, docId)),
+        ('Teléfono', fmtPhoneVe(phone)),
+        if (concept.trim().isNotEmpty) ('Concepto', concept.trim()),
       ],
       PayAccountKind.transferencia => switch (country) {
         'US' => [
           ('Banco', bank),
           ('Routing', routing),
-          ('Cuenta $typeLabel', number),
+          ('Cuenta $typeLabel', fmtAccountNumber(number, 'US')),
         ],
-        'MX' => [('Banco', bank), ('CLABE', number), ('RFC', docId)],
+        'MX' => [
+          ('Banco', bank),
+          ('CLABE', fmtAccountNumber(number, 'MX')),
+          ('RFC', docId),
+        ],
         'CO' => [
           ('Banco', bank),
-          ('Cuenta $typeLabel', number),
-          ('Cédula', docId),
+          ('Cuenta $typeLabel', fmtAccountNumber(number, 'CO')),
+          ('Cédula', docDisplay('CO', docType, docId)),
         ],
         _ => [
-          ('Banco', bank),
-          ('Cuenta ${typeLabel.toLowerCase()}', number),
-          ('Cédula', docId),
+          ('Banco', bankWithCode(bank)),
+          ('Cuenta ${typeLabel.toLowerCase()}', fmtAccountNumber(number, 'VE')),
+          ('C.I', docDisplay('VE', docType, docId)),
         ],
       },
       PayAccountKind.zelle => [
@@ -1456,13 +1609,14 @@ class PayAccount {
   ];
 
   /// Validación dura POR TIPO (v30 · R-30c/R-30d): qué falta para que la
-  /// cuenta exista. Pago móvil exige banco AND cédula AND teléfono (los
-  /// tres identifican el cobro); transferencia, banco + número + cédula;
-  /// Zelle, titular + contacto. Vacía = cuenta válida.
+  /// cuenta exista. v50: el Pago Móvil exige lo que exige la operación
+  /// real — banco, tipo + número de documento y teléfono; la transferencia,
+  /// banco + número + documento; Zelle, titular + contacto. Vacía =
+  /// cuenta válida.
   List<String> get missingFields => switch (kind) {
     PayAccountKind.pagoMovil => [
       if (bank.trim().isEmpty) 'el banco',
-      if (docId.trim().isEmpty) 'la cédula',
+      if (docId.trim().isEmpty) 'el tipo y número de documento',
       if (phone.trim().isEmpty) 'el teléfono',
     ],
     PayAccountKind.transferencia => [
@@ -1471,7 +1625,7 @@ class PayAccount {
       if (number.trim().isEmpty)
         country == 'MX' ? 'la CLABE (18 dígitos)' : 'el número de cuenta',
       if (country != 'US' && country != 'MX' && docId.trim().isEmpty)
-        'la cédula',
+        'el tipo y número de documento',
     ],
     PayAccountKind.zelle => [
       if (holderName.trim().isEmpty) 'el titular',
@@ -1487,7 +1641,9 @@ class PayAccount {
     String? type,
     String? number,
     String? docId,
+    String? docType,
     String? phone,
+    String? concept,
     String? holderName,
     String? country,
     String? routing,
@@ -1498,7 +1654,9 @@ class PayAccount {
     type: type ?? this.type,
     number: number ?? this.number,
     docId: docId ?? this.docId,
+    docType: docType ?? this.docType,
     phone: phone ?? this.phone,
+    concept: concept ?? this.concept,
     label: label ?? this.label,
     holderName: holderName ?? this.holderName,
     country: country ?? this.country,
@@ -1513,7 +1671,9 @@ class PayAccount {
     'type': type,
     'number': number,
     'docId': docId,
+    'docType': docType,
     'phone': phone,
+    'concept': concept,
     'label': label,
     'holderName': holderName,
     'country': country,
@@ -1555,7 +1715,16 @@ class PayAccount {
       type: sOf(j['type'], 'corriente') == 'ahorro' ? 'ahorro' : 'corriente',
       number: number,
       docId: sOf(j['docId']).trim(),
+      // v50: el tipo de documento viaja explícito; respaldos viejos lo
+      // derivan del prefijo del docId («V123…» → V) o calzan el default
+      // del país (VE 'V' · CO 'CC').
+      docType: _migrateDocType(
+        sOf(j['docType']).trim().toUpperCase(),
+        sOf(j['docId']).trim(),
+        sOf(j['country'], 'VE').toUpperCase(),
+      ),
       phone: phone,
+      concept: sOf(j['concept']).trim(),
       label: sOf(j['label']).trim(),
       holderName: sOf(j['holderName']).trim(),
       country:
@@ -1570,6 +1739,24 @@ class PayAccount {
       routing: sOf(j['routing']).trim(),
       isDefault: j['isDefault'] == true,
     );
+  }
+
+  /// v50: tipo de documento de un respaldo viejo — explícito si viene; si
+  /// no, derivado del prefijo del docId («V123…», «E456…»); si tampoco,
+  /// el default del país (VE 'V' · CO 'CC'; MX/US no llevan tipo).
+  static String _migrateDocType(String raw, String docId, String country) {
+    final tipos = kDocTypesByCountry[country] ?? const <String>[];
+    if (raw.isNotEmpty && tipos.contains(raw)) return raw;
+    final prefix = docId.trim().toUpperCase();
+    if (prefix.isNotEmpty) {
+      // VE pega el tipo al número («V12345678»); CO lo escribe aparte o con
+      // espacios («CC 123…»). Un solo token que inicie con un tipo válido
+      // cuenta como prefijo.
+      for (final t in tipos) {
+        if (prefix.startsWith(t)) return t;
+      }
+    }
+    return country == 'VE' ? 'V' : (country == 'CO' ? 'CC' : '');
   }
 }
 

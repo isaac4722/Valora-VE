@@ -69,7 +69,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
         ),
         _FilaSwitch(
           titulo: 'Picos de tasa',
-          sub: 'Avisa cuando BCV o paralelo se muevan fuerte. 30 min entre '
+          sub: 'Avisa cuando una tasa vigilada se mueva fuerte. 30 min entre '
               'avisos.',
           value: store.settings.spikeAlerts,
           onChanged: (v) => store.setSetting('spikeAlerts', v),
@@ -92,7 +92,8 @@ class _AlertasState extends ConsumerState<_Alertas> {
             ),
           ),
         _FilaSwitch(
-          titulo: 'Meta de tasa BCV',
+          // v50 (rebranding): «Dólar BCV», nunca «BCV» a secas.
+          titulo: 'Meta de tasa del Dólar BCV',
           sub: store.settings.targetBcv == null
               ? 'Apagada. Avisa una vez al cruzar el precio.'
               : 'Meta: ${fmtRate(store.settings.targetBcv!)} Bs/USD',
@@ -106,7 +107,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
             final ctrl = TextEditingController();
             final value = await _askValue(
               context,
-              'Meta BCV (Bs por USD)',
+              'Meta Dólar BCV (Bs por USD)',
               ctrl,
             );
             if (value != null) {
@@ -115,30 +116,9 @@ class _AlertasState extends ConsumerState<_Alertas> {
             if (mounted) setState(() {});
           },
         ),
-        _FilaSwitch(
-          titulo: 'Meta de tasa Paralelo',
-          sub: store.settings.targetParallel == null
-              ? 'Apagada. Avisa una vez al cruzar el precio.'
-              : 'Meta: ${fmtRate(store.settings.targetParallel!)} Bs/USD',
-          value: store.settings.targetParallel != null,
-          onChanged: (v) async {
-            if (!v) {
-              store.setSetting('rateTargetAlerts.parallel', null);
-              setState(() {});
-              return;
-            }
-            final ctrl = TextEditingController();
-            final value = await _askValue(
-              context,
-              'Meta paralelo (Bs por USD)',
-              ctrl,
-            );
-            if (value != null) {
-              store.setSetting('rateTargetAlerts.parallel', value);
-            }
-            if (mounted) setState(() {});
-          },
-        ),
+        // v50: la «Meta de tasa Paralelo» se retiró junto a la fuente
+        // «Paralelo» (orden del dueño) — la meta del mercado vive en la del
+        // Dólar BCV.
         _FilaSwitch(
           titulo: 'Recordatorio diario de precios',
           sub: alerts.reminderEnabled
@@ -175,7 +155,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
         // Umbrales: fila de rótulo + slider a todo lo ancho (v32: el
         // slider respira en su propia fila, el % se lee completo).
         _UmbralRow(
-          titulo: 'Brecha BCV ↔ Paralelo',
+          titulo: 'Brecha Dólar BCV ↔ USDT',
           valor: alerts.gapThreshold,
           min: 5,
           max: 50,

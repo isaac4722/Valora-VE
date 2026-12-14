@@ -81,6 +81,52 @@ const Map<String, int> kBankBadgeColors = <String, int>{
 /// catálogo, junto a [kBankBadgeColors]).
 const int kZelleBrand = 0xFF6D1EDB;
 
+/// ─── Código universal de cada banco en la red de Pago Móvil (v50) ────────
+/// El Pago Móvil venezolano identifica al banco por su código SUDEBAN de
+/// 4 dígitos (el «id de la red bancaria» que pide cualquier operación):
+/// con el nombre + este código el que paga arma el cobro sin adivinar.
+/// Procedencia verificada 15/12/2026 contra la lista pública de códigos
+/// de Pago Móvil (El Estímulo 21/10/2025) y la tabla IBP del BCV 2025 —
+/// sin dato verificado no se inventa (N58 = 0178, Banco Digital de los
+/// Trabajadores = 0175, IMCP = 0601).
+const Map<String, String> kVkBankCodes = <String, String>{
+  '100% Banco': '0156',
+  'Banco Activo': '0171',
+  'Banco Agrícola de Venezuela': '0166',
+  'Banco del Caroní': '0128',
+  'Banco del Tesoro': '0163',
+  'Banco de Venezuela (BDV)': '0102',
+  'Banco Digital de los Trabajadores': '0175',
+  'Banco Exterior': '0115',
+  'Banco Internacional de Desarrollo (BID)': '0173',
+  'Banco Nacional de Crédito (BNC)': '0191',
+  'Banco Plaza': '0138',
+  'Banco Provincial (BBVA)': '0108',
+  'Banco Venezolano de Crédito': '0104',
+  'Bancamiga': '0172',
+  'Bancaribe': '0114',
+  'Bancrecer': '0168',
+  'Banesco': '0134',
+  'Banfanb': '0177',
+  'Bangente': '0146',
+  'Banplus': '0174',
+  'BFC Banco Fondo Común': '0151',
+  'DelSur Banco Universal': '0157',
+  'Instituto Municipal de Crédito Popular (IMCP)': '0601',
+  'Mercantil': '0105',
+  'Mi Banco': '0169',
+  'N58 Banco': '0178',
+  'Sofitasa': '0137',
+};
+
+/// Nombre del banco para COBRAR: el nombre tal cual + su código en la red
+/// («Banesco · 0134»). Sin código verificado devuelve solo el nombre
+/// (jamás se inventa un id bancario).
+String bankWithCode(String bank) {
+  final code = kVkBankCodes[bank];
+  return code == null ? bank : '$bank · $code';
+}
+
 /// Insignias REALES por banco (v27.1 · REA del APK de CalculaYa 1.1.0):
 /// los 27 PNG originales, normalizados a 128×128 sobre fondo blanco para
 /// que la fila respire. La clave es el nombre EXACTO de [kVkBanks].

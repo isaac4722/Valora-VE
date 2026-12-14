@@ -1,6 +1,6 @@
 /// ─── Shortcuts nativos (quick_actions) §12.1 ───────────────────────────────
 /// Los 4 shortcuts del launcher de Android: Lista · Conversor · Escanear
-/// (abre la Lista y lanza el escáner) · Tasa BCV (abre Inicio con el
+/// (abre la Lista y lanza el escáner) · Dólar BCV (abre Inicio con el
 /// tablero fresco). La PWA tiene los suyos en web/manifest.json
 /// (`shortcuts`, v41 · DEPS-7).
 ///
@@ -39,7 +39,7 @@ class QuickActionsService {
           localizedTitle: 'Conversor',
         ),
         const ShortcutItem(type: 'action_escanear', localizedTitle: 'Escanear'),
-        const ShortcutItem(type: 'action_bcv', localizedTitle: 'Tasa BCV'),
+        const ShortcutItem(type: 'action_bcv', localizedTitle: 'Dólar BCV'),
       ]);
     } catch (e) {
       // Degradación honesta: sin shortcuts el resto de la app vive igual.

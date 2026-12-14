@@ -1,9 +1,10 @@
 /// ─── ValoraVE · Monedas, fuentes de tasa y motor de conversión ─────────────
 /// Capa de DOMINIO. USD es el puente de todas las conversiones indirectas;
 /// EUR resuelve con la mejor arista viva de su familia (oficial ↔ oficial,
-/// paralelo ↔ paralelo). Puerto fiel de currencies.ts (web v15) con la
-/// corrección §12.1 del spec: el promedio `ves-avg` SIEMPRE se deriva
-/// (BCV+paralelo)/2, nunca llega de red.
+/// mercado ↔ mercado). Puerto fiel de currencies.ts (web v15) con la
+/// corrección §12.1 del spec actualizada (v50): el promedio `ves-avg`
+/// SIEMPRE se deriva localmente del promedio de los PUNTOS que el usuario
+/// elige (`avgPoints`), nunca llega de red.
 library;
 
 /// Divisas del foco de producto (v5 + v23.2 cripto): VES · USD · EUR · COP ·
@@ -18,8 +19,10 @@ enum Currency { usd, ves, cop, eur, brl, mxn, usdt }
 enum SourceCategory { official, mixed, parallel, manual }
 
 /// Etiqueta corta de categoría de fuente (web CATEGORY_LABEL). v19.0: la
-/// categoría paralela se lee «Mercado» (la palabra del dueño) — los nombres
-/// de fuente concretos siguen diciendo «Paralelo» donde aplica.
+/// categoría paralela se lee «Mercado» (la palabra del dueño). v50: con
+/// las tasas «Paralelo» retiradas por orden del dueño, la categoría
+/// «Mercado» queda representada por la referencia P2P USDT y el mercado
+/// COP — el sello de categoría no cambia.
 extension SourceCategoryX on SourceCategory {
   String get label => switch (this) {
     SourceCategory.official => 'Oficial',
@@ -116,13 +119,15 @@ extension CountryX on Country {
     Country.US => Currency.usd,
   };
 
-  /// Fuentes protagonistas del país (héroe + cinta «Mi país»).
+  /// Fuentes protagonistas del país (héroe + cinta «Mi país»). v50: sin
+  /// «Paralelo» (retirada por orden del dueño) — el mercado vive en la
+  /// referencia P2P USDT y el promedio del usuario.
   List<String> get featured => switch (this) {
-    Country.VE => ['ves-bcv', 'ves-parallel', 'ves-avg'],
+    Country.VE => ['ves-bcv', 'ves-avg', 'usdt-ves'],
     Country.CO => ['cop-trm', 'cop-market'],
     Country.BR => ['brl-br'],
     Country.MX => ['mxn-banxico'],
-    Country.US => ['ves-parallel', 'cop-trm', 'brl-br', 'mxn-banxico'],
+    Country.US => ['ves-bcv', 'cop-trm', 'brl-br', 'mxn-banxico'],
   };
 
   /// Fuente EUR preferida del país (setCountry del web §2.1).
@@ -186,29 +191,26 @@ class RateSource {
   String get pairCode => '${base.code} → ${quote.code}';
 
   static const all = <RateSource>[
-    // VES
+    // VES — v50 (orden del dueño): sin «Paralelo» (VES y EUR). La única
+    // tasa oficial del bolívar es el Dólar BCV; el mercado vive en la
+    // referencia P2P USDT y el promedio que el usuario arma con sus puntos.
     RateSource(
       'ves-bcv',
       Currency.ves,
-      'BCV',
+      // v50 (rebranding del dueño): «Dólar BCV», no «BCV» a secas — dice
+      // QUÉ es la tasa (el dólar publicado por el Banco Central).
+      'Dólar BCV',
       'Oficial · Banco Central de Venezuela',
       Currency.usd,
       Currency.ves,
     ),
     RateSource(
-      'ves-parallel',
-      Currency.ves,
-      'Paralelo',
-      'Mercado',
-      Currency.usd,
-      Currency.ves,
-      category: SourceCategory.parallel,
-    ),
-    RateSource(
       'ves-avg',
       Currency.ves,
       'Promedio',
-      'Entre BCV y paralelo',
+      // v50: el promedio ya NO es (BCV+paralelo)/2 — el usuario elige los
+      // puntos a promediar (editor en la hoja de fuentes / Ajustes).
+      'Promedia las tasas que elijas',
       Currency.usd,
       Currency.ves,
       live: false,
@@ -290,7 +292,8 @@ class RateSource {
       live: false,
       category: SourceCategory.manual,
     ),
-    // EUR: aristas emparejadas (familia misma fuente)
+    // EUR: aristas emparejadas (familia misma fuente). v50: sin «Paralelo
+    // a Bs» — la arista oficial es la única EUR→VES.
     RateSource(
       'eur-ves-oficial',
       Currency.eur,
@@ -298,15 +301,6 @@ class RateSource {
       'EUR Oficial a Bs · BCV',
       Currency.eur,
       Currency.ves,
-    ),
-    RateSource(
-      'eur-ves-paralelo',
-      Currency.eur,
-      'Paralelo a Bs',
-      'EUR Paralelo a Bs · mercado',
-      Currency.eur,
-      Currency.ves,
-      category: SourceCategory.parallel,
     ),
     RateSource(
       'eur-cop',
@@ -409,12 +403,12 @@ class RateSource {
 }
 
 /// Nombres cortos del grupo de fuentes en el Conversor (v15, sin repetir
-/// palabras): «Dólar Oficial» (BCV) · «Dólar Paralelo» (mercado). v19.0: sin
-/// la pseudo-fuente «usd» — 1 USD = 1 USD es obvio y no compite (orden del
-/// dueño): el dólar es el puente de la app, no una fuente elegible.
+/// palabras). v50: «Dólar BCV» (rebranding del dueño — nunca «BCV» solo) y
+/// sin las fuentes Paralelo retiradas. v19.0: sin la pseudo-fuente «usd» —
+/// 1 USD = 1 USD es obvio y no compite (orden del dueño): el dólar es el
+/// puente de la app, no una fuente elegible.
 const Map<String, String> convSourceNames = {
-  'ves-bcv': 'Dólar Oficial',
-  'ves-parallel': 'Dólar Paralelo',
+  'ves-bcv': 'Dólar BCV',
   'ves-avg': 'Promedio',
   'ves-manual': 'Manual',
   'cop-trm': 'TRM',
@@ -425,7 +419,6 @@ const Map<String, String> convSourceNames = {
   'mxn-banxico': 'Banxico',
   'mxn-manual': 'Manual',
   'eur-ves-oficial': 'EUR Oficial',
-  'eur-ves-paralelo': 'EUR Paralelo',
   'eur-cop': 'EUR a COP',
   'eur-brl': 'EUR a BRL',
   'usdt-ves': 'USDT',
@@ -458,6 +451,11 @@ class RateContext {
   final Map<String, double> rates; // por id de fuente
   final Map<Currency, String> selected;
 
+  /// v50: PUNTOS del promedio del usuario (`ves-avg`) — ids de fuentes VES
+  /// a promediar (Dólar BCV · USDT · Manual). Si viene vacío usa el
+  /// default ['ves-bcv', 'usdt-ves'] (calibrado en Settings.fromJson).
+  final List<String> avgPoints;
+
   /// v42: tasas manuales de PAR («COP/VES» = 1 COP en VES). Se consultan
   /// ANTES que las aristas vivas: si el usuario fijó un cruce, ese manda
   /// para ese par (y su inverso se deriva).
@@ -466,6 +464,7 @@ class RateContext {
   const RateContext({
     required this.rates,
     required this.selected,
+    this.avgPoints = const ['ves-bcv', 'usdt-ves'],
     this.manualPairs = const {},
   });
 
@@ -493,15 +492,23 @@ class RateContext {
     return rate(id);
   }
 
-  /// `ves-avg` derivado local: (BCV+paralelo)/2; si falta uno, el vivo.
+  /// `ves-avg` derivado local (v50): el PROMEDIO de los puntos que el
+  /// usuario eligió (`avgPoints` — p. ej. Dólar BCV + USDT), contando SOLO
+  /// los que tienen valor > 0. Si ningún punto tiene valor, devuelve 0
+  /// (el promedio no inventa cifras: sin puntos vivos no hay promedio).
   double avgVes() {
-    final b = rate('ves-bcv'), p = rate('ves-parallel');
-    if (b > 0 && p > 0) return (b + p) / 2;
-    return b > 0 ? b : p;
+    final vivos = <double>[
+      for (final id in avgPoints)
+        if (id != 'ves-avg')
+          if (rate(id) > 0) rate(id),
+    ];
+    if (vivos.isEmpty) return 0;
+    return vivos.reduce((a, b) => a + b) / vivos.length;
   }
 
   /// Resuelve EUR → mejores aristas (familia emparejada EUR↔USD de la misma
-  /// fuente: oficial↔BCV, paralelo↔paralelo, cop↔TRM, brl↔oficial).
+  /// fuente: oficial↔BCV, cop↔TRM, brl↔oficial). v50: sin la arista
+  /// «Paralelo» retirada.
   /// Devuelve además `pairId`: la fuente USD del puente (para pintar la ruta
   /// de 4 tramos completa: EUR → local → USD → destino).
   ({double eurPerUSD, RateSource edge, String pairId})? resolveEur() {
@@ -509,14 +516,12 @@ class RateContext {
       'eur-ves-oficial',
       'eur-brl',
       'eur-cop',
-      'eur-ves-paralelo',
       // v43 (Goldfish P3): la manual del euro entra al fallback — sin
       // selección explícita, sin red, la matriz EUR vuelve a rondar.
       'eur-manual',
     ];
     const pairSource = {
       'eur-ves-oficial': 'ves-bcv',
-      'eur-ves-paralelo': 'ves-parallel',
       'eur-cop': 'cop-trm',
       'eur-brl': 'brl-br',
     };
@@ -678,11 +683,14 @@ class RateContext {
     return amount / u;
   }
 
-  /// Brecha paralelo vs oficial (VES) en % — sello del héroe y análisis.
+  /// Brecha del mercado vs el Dólar BCV (VES) en % — sello del héroe y
+  /// análisis. v50: sin la tasa «Paralelo» (retirada por orden del dueño),
+  /// la referencia de mercado del bolívar es la P2P USDT — la brecha
+  /// honesta que queda es (USDT/BCV − 1).
   double? gapPct() {
-    final b = rate('ves-bcv'), p = rate('ves-parallel');
-    if (b <= 0 || p <= 0) return null;
-    return (p / b - 1) * 100;
+    final b = rate('ves-bcv'), m = rate('usdt-ves');
+    if (b <= 0 || m <= 0) return null;
+    return (m / b - 1) * 100;
   }
 
   /// Divisas foco sin tasa viva ni manual (salta USD y las derivadas

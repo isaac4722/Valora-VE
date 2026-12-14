@@ -88,8 +88,9 @@ void main() {
     expect(find.text('USD · Dólar'), findsOneWidget);
     expect(find.text('EUR · Euro'), findsOneWidget);
     // Filas: nombre de la fuente + precio con símbolo de la divisa quote.
-    expect(find.text('BCV'), findsWidgets); // héroe + fila
-    expect(find.text('Paralelo'), findsWidgets);
+    // v50: «Dólar BCV» (rebranding) y sin la fila «Paralelo» (retirada).
+    expect(find.text('Dólar BCV'), findsWidgets); // héroe + fila
+    expect(find.text('Paralelo'), findsNothing);
     expect(find.text('TRM'), findsOneWidget);
     // La fila EUR puede quedar bajo el pliegue: scroll hasta ella. v36
     // (F6): la dirección ISO 4217 vive en la línea de detalle, no en el
@@ -103,9 +104,9 @@ void main() {
     // La fila Manual del país SIEMPRE visible (acceso rápido).
     expect(find.text('Manual'), findsOneWidget);
     // Tocar una fila la activa (fuente global de su divisa).
-    await tester.tap(find.text('Paralelo'));
+    await tester.tap(find.text('TRM').first);
     await tester.pump();
-    expect(store.sourceFor(Currency.ves), 'ves-parallel');
+    expect(store.sourceFor(Currency.cop), 'cop-trm');
   });
 
   testWidgets('Tasas: tasa manual desde la fila, SIN ir a Ajustes', (
@@ -183,7 +184,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('BCV'), findsWidgets); // héroe + fila
+    expect(find.text('Dólar BCV'), findsWidgets); // héroe + fila
     expect(find.text('Manual'), findsOneWidget);
     expect(find.text('40,2500'), findsOneWidget); // fmtRate: 4 decimales ≥ 1
     expect(find.text('—'), findsOneWidget); // manual sin definir

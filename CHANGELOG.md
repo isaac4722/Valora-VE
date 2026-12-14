@@ -1,5 +1,41 @@
 # Changelog
 
+## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
+
+Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
+Las tasas **«Paralelo» se retiran** (VES y EUR — las conocidas por ese
+nombre, no la categoría «Mercado»: la referencia del mercado vive en la
+**P2P USDT**, que se queda): motor (`RateSource`), ingesta (`board.dart`
+ya no ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela,
+y la derivación Bs/USDT se retiró con su insumo), metas de tasa (la
+«Paralelo» se fue con su fuente), brecha (ahora Dólar BCV ↔ USDT),
+widgets de pantalla (Dólar BCV con secundario USDT; «Paralelo» y
+«Brecha» retirados del manifest y sus layouts borrados), Análisis
+(ancla Divisas con la serie USDT local de snapshots) y atajos. **(2)**
+El **Promedio es NUEVO y del usuario**: ya NO calcula (BCV+paralelo)/2 —
+el usuario **elige los puntos a promediar** (Dólar BCV · USDT · Manual)
+desde el lápiz de la fila Promedio (`showAvgPointsEditor`, `avgPoints`
+en settings con default honesto, `avgVes()` promedia solo los vivos). **(3)**
+**Rebranding**: «BCV» a secas ya no existe en la UI — **«Dólar BCV»**
+(fuentes, alertas, tour, bienvenida, leyenda, Análisis, atajos, canal). **(4)**
+**Conversor**: el selector de tasa dice «Tasa:» al lateral y su sello de
+actualización vive SIEMPRE presente («sin tasa» solo cuando la fuente no
+tiene dato — antes mentía con los inputs vacíos); sin «De»/«A»; el teclado
+usa **todo el ancho** en una franja separada del contenido con hairline
+superior; y la lógica respeta el **cursor** (inserta y borra EN el cursor,
+no «el último» a ciegas). **(5) Cuentas calibradas con la operación real**
+(verificado contra las guías públicas de Pago Móvil y la tabla IBP del
+BCV): tipo de documento elegible (VE V·E·J·G·P · CO CC·CE·NIT·TI·PA),
+banco con su **código de la red bancaria** («Banesco · 0134»), concepto
+OPCIONAL del cobro y lectura facilitada de los datos («C.I:
+V-12.345.678» · «0414-1234567» · cuentas agrupadas de 4 en 4). **(6)**
+El generador de imágenes comparte en los **estándares de compartir**
+(chat 1:1 e historia 9:16 — feed/post siguen respondiendo en el motor
+pero ya no se ofrecen: no es un publicador a redes) y la tarjeta de
+cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
+marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
+en `v50_test.dart`) · analyze 0 · gate local verde.
+
 ## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -86,51 +122,3 @@ y 142-432 = rango a 44 + desplazamiento ~12 px; **VLM: LIMPIO**) y
 `sala_viva_dark` por su regeneración aleatoria documentada. Suite:
 440/440 (5 tests nuevos en `v48_test.dart` + adaptación que conserva y
 refuerza la aserción del segmented a 44).
-
-## v47 — Ronda diaria Goldfish EGM: la compra cierra COMPLETA y el borde sin conexión es honesto
-
-Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
-GUI/accesibilidad y deps/permisos/drift) sobre el estado `09706b1`
-(v46, CI/Build verdes). Registro completo en `HALLAZGOS_v47.md`.
-
-**Código (9):** el checkout en hoja VACÍA el carrito tras guardar
-(COD-1, P1 — regresión TASK-34 que duplicaba asientos e inflaba «Tu
-mes»/Análisis); `flushAll` drena LAS 4 cajas — el outbox de sala
-sobrevive al kill (COD-2/C-16); el Modo offline corta y reabre el SSE
-con punto de estado honesto (COD-3); el lobby honra el fallo silencioso
-del escaneo y los anuncios de error BT — nunca más «Buscando…» eterno
-(COD-4); 4 guards `_disposed` en RoomController (COD-5); parser de
-GitHub Releases tolerante campo a campo (COD-6); tope de 256 KB a los
-buffers de recepción P2P (COD-7); el candado de Cuentas SE REARMA con
-el toggle (COD-8, `_abierta = !v`); `mounted` tras guardar el ticket
-(COD-9).
-
-**GUI/AA (12):** selector de moneda con rol y golpe 44 en trigger y
-tiles (B-1); `VeRow` anuncia `selected` en modos de conexión, rangos de
-sala, tickets y fuentes por módulo (B-2); tarjetas de tema con rol y
-selección (B-3); paleta ⌘K con filas a 44 + estado marcado y chip «esc»
-a golpe 44 (B-4); sugerencia de tienda a 44 con nombre (B-5); calendario
-histórico con rol/selected y días sin dato al contraste AA (B-6, 2.20→
-5.15 en claro); error del diagnóstico a tinta plena (B-7); teclas del
-PIN de emojis son botones y se deshabilitan con el PIN lleno (B-8); el
-héroe de Tasas con país US muestra guía honesta en vez del par USD/USD
-degenerado (B-9); el ✕ de todas las hojas golpea 44×44 real (B-10); el
-QR de la sala se anuncia a TalkBack (B-11); píldora «Buscar…» del
-sidebar con pista 44 (B-12).
-
-**Docs/config (5):** MVP-CRUD §4.16 a la realidad del pin 3.47.5 (la
-mitad documental del CONF-1 v41 nunca aterrizó — C-15); §3 a la ventana
-real de 180 días, PICKER_MIN no existe (C-17); comentario residual del
-PIN 3-o-4 (C-18); `cache: true` en ci.yml — el gate ya no re-descarga
-~1 GB por push (C-19); cabecera de store.dart y `kBoxBoard` muerta
-fuera (C-16).
-
-Goldfish final del diff: APROBADO CON MENORES (bloqueante mecánico de
-`hasFlag` deprecado y M-1 de honestidad SSE, aplicados; M-2 verificado
-sin cambio). Gate visual: 12 goldens regenerados, 7 auditados con VLM +
-diff de píxeles — LIMPIO, sin slop nuevo. Suite: 435/435 (7 tests
-nuevos). Reparación del Build: el job arm64-v8a cayó por 429 de Maven
-Central resolviendo las versiones DINÁMICAS del módulo integration_test
-del SDK — pin de androidx.test (runner 1.5.2 · rules 1.5.0 · espresso
-3.5.1) en `android/build.gradle.kts`: sin consulta de metadatos, el
-riesgo de rate-limit desaparece de raíz.

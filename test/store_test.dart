@@ -48,8 +48,11 @@ void main() {
     test('setRateSource valida y hace fallback', () {
       store.setRateSource(Currency.ves, 'inventado');
       expect(store.sourceFor(Currency.ves), 'ves-bcv');
+      // v50: «ves-parallel» es un id retirado → fallback al Dólar BCV.
       store.setRateSource(Currency.ves, 'ves-parallel');
-      expect(store.sourceFor(Currency.ves), 'ves-parallel');
+      expect(store.sourceFor(Currency.ves), 'ves-bcv');
+      store.setRateSource(Currency.ves, 'ves-manual');
+      expect(store.sourceFor(Currency.ves), 'ves-manual');
     });
 
     test('setManualRate: >0 guarda, <=0 borra', () {
@@ -63,11 +66,11 @@ void main() {
       store.setModuleRateSource(
         RateModule.converter,
         Currency.ves,
-        'ves-parallel',
+        'ves-manual',
       );
       expect(
         store.settings.rateSourcesByModule['converter:VES'],
-        'ves-parallel',
+        'ves-manual',
       );
       store.setModuleRateSource(
         RateModule.converter,

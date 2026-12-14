@@ -2,7 +2,8 @@
 /// · COD-A1: los saneadores del protocolo P2P toleran números como String
 ///   en el borde de red (un par remoto con «"quantity": "3"» ya no mata el
 ///   evento en silencio — contrato «null si inválido», jamás excepción).
-/// · COD-A3a: el selector BCV/Paralelo de Análisis conmuta las series y
+/// · COD-A3a (v50: selector Dólar BCV/USDT): el selector de Análisis
+///   conmuta las series y
 ///   «Ambas» solo está con datos de ambas (cobertura del código v44.1).
 /// · COD-A3b: renderConversionPng honra el FORMATO (feed 4:5 · post 16:9)
 ///   — la vía del Conversor, no solo la de cuenta/cobro de v45.
@@ -149,7 +150,7 @@ void main() {
     }
   });
 
-  group('Análisis · selector BCV/Paralelo (v46 COD-A3a)', () {
+  group('Análisis · selector Dólar BCV/USDT (v46 COD-A3a · v50)', () {
     late AppStore store;
     late SharedPreferences prefs;
     late RatesPoller poller;
@@ -162,7 +163,7 @@ void main() {
       poller = RatesPoller(store, NotificationsService(), alerts);
 
       // Series locales para el fallback honesto (la red falla en tests):
-      // 5 días de BCV y 5 de paralelo → ambas con datos, selector vivo.
+      // 5 días de BCV y 5 de USDT → ambas con datos, selector vivo.
       final hoy = DateTime.now();
       String day(int d) {
         final f = hoy.subtract(Duration(days: d));
@@ -174,7 +175,7 @@ void main() {
         for (var i = 4; i >= 0; i--) ...[
           SnapshotPoint(sourceId: 'ves-bcv', day: day(i), rate: 50 + i * 0.1),
           SnapshotPoint(
-            sourceId: 'ves-parallel',
+            sourceId: 'usdt-ves',
             day: day(i),
             rate: 52 + i * 0.2,
           ),
@@ -213,7 +214,7 @@ void main() {
       store = AppStore.withData(const AppData());
     });
 
-    testWidgets('los chips BCV y Paralelo conmutan: «Ambas» solo con datos '
+    testWidgets('los chips Dólar BCV y USDT conmutan: «Ambas» solo con datos '
         'de ambas series', (tester) async {
       await pumpInsights(tester);
 
@@ -223,21 +224,21 @@ void main() {
           'verla sola: la comparación día a día exige ambas tasas.';
       expect(find.textContaining(aviso.substring(0, 40)), findsOneWidget);
 
-      // El chip de la divisa: SOLO el VeChip del kit (otros textos «BCV»
-      // de la pantalla son rótulos de tarjetas/panel).
+      // El chip de la divisa: SOLO el VeChip del kit (otros textos «Dólar
+      // BCV» de la pantalla son rótulos de tarjetas/panel).
       final chipBcv = find.descendant(
         of: find.byType(VeChip),
-        matching: find.text('BCV'),
+        matching: find.text('Dólar BCV'),
       );
       expect(chipBcv, findsOneWidget);
 
-      // Toca BCV → una serie (el aviso de «Ambas» desaparece).
+      // Toca Dólar BCV → una serie (el aviso de «Ambas» desaparece).
       await tester.tap(chipBcv);
       await tester.pumpAndSettle();
       expect(find.textContaining(aviso.substring(0, 40)), findsNothing);
 
-      // Vuelve a BCV → «Ambas» regresa SOLO porque ambas series tienen
-      // datos (con una vacía el chip vendría deshabilitado).
+      // Vuelve a Dólar BCV → «Ambas» regresa SOLO porque ambas series
+      // tienen datos (con una vacía el chip vendría deshabilitado).
       await tester.tap(chipBcv);
       await tester.pumpAndSettle();
       expect(find.textContaining(aviso.substring(0, 40)), findsOneWidget);

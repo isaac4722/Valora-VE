@@ -95,8 +95,8 @@ void main() {
     // v34 (orden del dueño): el nombre va SOLO y COLOREADO por tipo de
     // tasa — verde oficial · rojo mercado · naranja promedio · morado
     // manual. La etiqueta secundaria «· Oficial» ya no existe.
-    expect(find.text('BCV'), findsOneWidget);
-    expect(find.text('BCV · Oficial'), findsNothing);
+    expect(find.text('Dólar BCV'), findsOneWidget);
+    expect(find.text('Dólar BCV · Oficial'), findsNothing);
     // La equivalencia completa: lado base, símbolo igual y cifra en Bs
     // (con la precisión configurada, 4 por defecto en v27).
     expect(find.text('1 USD'), findsOneWidget);

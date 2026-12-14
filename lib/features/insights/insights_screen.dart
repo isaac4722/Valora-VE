@@ -167,8 +167,9 @@ class _AnchorIntro extends StatelessWidget {
       0 => (
         LucideIcons.chartNoAxesCombined,
         'Divisas en el tiempo',
-        'BCV y paralelo en el tiempo, con los snapshots que guarda la app. '
-            'Elige el rango y toca un día para ver la brecha.',
+        'El Dólar BCV y la referencia USDT en el tiempo, con los snapshots '
+            'que guarda la app. Elige el rango y toca un día para ver la '
+            'brecha.',
       ),
       1 => (
         LucideIcons.flame,
@@ -253,13 +254,15 @@ class _DivisasAnchor extends ConsumerStatefulWidget {
   ConsumerState<_DivisasAnchor> createState() => _DivisasAnchorState();
 }
 
-enum _SeriesMode { both, bcv, parallel }
+enum _SeriesMode { both, bcv, market }
 
 class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
   _SeriesMode _mode = _SeriesMode.both;
 
   List<HistPoint>? _bcv;
-  List<HistPoint>? _parallel;
+  // v50: la serie de mercado es la referencia P2P USDT (la «Paralelo» se
+  // retiró) y vive de los snapshots LOCALES — no existe serie remota.
+  List<HistPoint>? _usdt;
   String? _error;
   bool _loading = true;
   int? _gapIdx; // punto tocado en la serie BCV (trackball)
@@ -289,38 +292,40 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
       _error = null;
       _gapIdx = null;
     });
+    // USDT (v50): la referencia del mercado se lee de los snapshots que la
+    // app guarda — un punto por día consultado, hasta 180. Sin red y sin
+    // respaldo la serie queda vacía (honesto: no se inventa).
+    final store = ref.read(appStoreProvider);
+    final localUsdt = snapshotSeries(store.snapshots, 'usdt-ves', widget.days)
+        .map((s) => HistPoint(date: s.day, rate: s.rate))
+        .toList();
     try {
       final b = await veHistory(eur: false, paralelo: false, days: widget.days);
-      final p = await veHistory(eur: false, paralelo: true, days: widget.days);
       if (!mounted || gen != _loadGen) return;
       setState(() {
         _bcv = b.points;
-        _parallel = p.points;
+        _usdt = localUsdt;
         _loading = false;
       });
     } catch (e) {
       if (!mounted || gen != _loadGen) return;
       // Fallback honesto: snapshots locales (hasta 180 días reales).
-      final store = ref.read(appStoreProvider);
       final localB = snapshotSeries(store.snapshots, 'ves-bcv', widget.days);
-      final localP = snapshotSeries(
-        store.snapshots,
-        'ves-parallel',
-        widget.days,
-      );
       if (localB.length >= 2) {
         setState(() {
           _bcv = localB
               .map((s) => HistPoint(date: s.day, rate: s.rate))
               .toList();
-          _parallel = localP
-              .map((s) => HistPoint(date: s.day, rate: s.rate))
-              .toList();
+          _usdt = localUsdt;
           _loading = false;
           _error = 'Serie local (sin conexión al histórico remoto)';
         });
       } else {
         setState(() {
+          _bcv = localB
+              .map((s) => HistPoint(date: s.day, rate: s.rate))
+              .toList();
+          _usdt = localUsdt;
           _loading = false;
           _error = 'Sin conexión y sin snapshots guardados';
         });
@@ -355,20 +360,20 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
     final ctx = store.contextOf();
     final gap = ctx.gapPct();
     final bcv = _bcv ?? const <HistPoint>[];
-    final par = _parallel ?? const <HistPoint>[];
+    final usdt = _usdt ?? const <HistPoint>[];
     // v42 (Goldfish M-10): la gráfica vive si CUALQUIERA de las dos series
-    // tiene al menos dos puntos — antes exigía BCV y, con solo paralelo, la
+    // tiene al menos dos puntos — antes exigía BCV y, con solo mercado, la
     // pantalla decía «Serie insuficiente» aunque hubiera datos que pintar.
-    final ready = bcv.length >= 2 || par.length >= 2;
-    final base = bcv.isNotEmpty ? bcv : par;
+    final ready = bcv.length >= 2 || usdt.length >= 2;
+    final base = bcv.isNotEmpty ? bcv : usdt;
 
-    // Cobertura REAL: se anuncia la serie paralelo (suele ser la más corta);
-    // si no hay paralelo, la de BCV.
-    final covPoints = par.isNotEmpty ? par.length : bcv.length;
-    final covFirst = par.isNotEmpty
-        ? DateTime.tryParse(par.first.date)
+    // Cobertura REAL: se anuncia la serie USDT (suele ser la más corta —
+    // vive de los snapshots locales); si no hay USDT, la del Dólar BCV.
+    final covPoints = usdt.isNotEmpty ? usdt.length : bcv.length;
+    final covFirst = usdt.isNotEmpty
+        ? DateTime.tryParse(usdt.first.date)
         : (bcv.isEmpty ? null : DateTime.tryParse(bcv.first.date));
-    final covSubject = par.isNotEmpty ? 'paralelo' : null;
+    final covSubject = usdt.isNotEmpty ? 'USDT' : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,8 +392,8 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
               color: gap == null ? scheme.onSurface : ink.warn,
             ),
             KpiTile(
-              // v23.3: «BCV» a secas (simetría con «Paralelo» — ver arriba).
-              label: 'BCV',
+              // v50 (rebranding): «Dólar BCV», nunca «BCV» a secas.
+              label: 'Dólar BCV',
               value: bcv.isEmpty ? '—' : fmtRate(bcv.last.rate),
               sub: bcv.isEmpty
                   ? null
@@ -397,14 +402,12 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
               color: ink.pos,
             ),
             KpiTile(
-              // v23.3 (gate visual): «Paralelo» a secas — igual que «Brecha»
-              // en v21: a 390 la etiqueta larga envolvía a 2 líneas y se
-              // amontonaba con el sub; el «hoy» ya lo dice la fecha del sub.
-              label: 'Paralelo',
-              value: par.isEmpty ? '—' : fmtRate(par.last.rate),
-              sub: par.isEmpty
+              // v50: la referencia del mercado es la P2P USDT (sin «Paralelo»).
+              label: 'USDT',
+              value: usdt.isEmpty ? '—' : fmtRate(usdt.last.rate),
+              sub: usdt.isEmpty
                   ? 'sin registro hoy'
-                  : fmtDayShort(DateTime.parse(par.last.date)),
+                  : fmtDayShort(DateTime.parse(usdt.last.date)),
               icon: LucideIcons.store,
               color: ink.neg,
             ),
@@ -433,20 +436,20 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(children: [
-              VeChip(active: _mode != _SeriesMode.parallel,
+              VeChip(active: _mode != _SeriesMode.market,
                 onTap: bcv.isEmpty ? null
                     : () => setState(() => _mode = _mode == _SeriesMode.both
                         ? _SeriesMode.bcv : _SeriesMode.both),
-                child: const Text('BCV')),
+                child: const Text('Dólar BCV')),
               const SizedBox(width: 6),
               VeChip(active: _mode != _SeriesMode.bcv,
-                onTap: par.isEmpty ? null
+                onTap: usdt.isEmpty ? null
                     : () => setState(() => _mode = _mode == _SeriesMode.both
-                        ? _SeriesMode.parallel : _SeriesMode.both),
-                child: const Text('Paralelo')),
+                        ? _SeriesMode.market : _SeriesMode.both),
+                child: const Text('USDT')),
             ]),
           ),
-          if (_mode == _SeriesMode.both && bcv.isNotEmpty && par.isNotEmpty)
+          if (_mode == _SeriesMode.both && bcv.isNotEmpty && usdt.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
@@ -457,7 +460,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
               ),
             ),
           PanelCard(
-            title: 'BCV ↔ Paralelo',
+            title: 'Dólar BCV ↔ USDT',
             subtitle: coverageText(
               rangeLabel: rangeName(widget.days),
               requestedDays: widget.days,
@@ -470,12 +473,12 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
             action: IconButton(
               tooltip: 'Exportar',
               icon: Icon(Icons.ios_share, size: 17, color: scheme.primary),
-              onPressed: bcv.isEmpty || par.isEmpty
+              onPressed: bcv.isEmpty || usdt.isEmpty
                   ? null
                   : () => showExportSheet(
                       context,
                       ExportSpec(
-                        title: 'Brecha BCV ↔ Paralelo',
+                        title: 'Brecha Dólar BCV ↔ USDT',
                         subtitle:
                             '${rangeName(widget.days)} · '
                             '$covPoints días con datos',
@@ -484,7 +487,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                             hint: 'La brecha por día: ambas tasas y el %',
                             fileName:
                                 'valorave-brecha-${SnapshotPoint.dayKey(DateTime.now())}.csv',
-                            rows: () => gapCsvRows(bcv, par),
+                            rows: () => gapCsvRows(bcv, usdt),
                           ),
                         ],
                       ),
@@ -493,7 +496,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
             child: Column(
               children: [
                 // v20.4: VeTimelineChart (CustomPainter propio) en lugar de
-                // syncfusion — área BCV + línea Paralelo, leyenda y el
+                // syncfusion — área Dólar BCV + línea USDT, leyenda y el
                 // panel de día sincronizado con el dedo (onScrub).
                 VeTimelineChart(
                   // v23.3 (pez 2-a): 184 — la familia de referencia del kit
@@ -505,7 +508,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                   legend: true,
                   xLabel: (t) => DateFormat('dd/MM').format(t),
                   yLabel: (v) => fmtNum(v, decimals: 0),
-                  semantic: 'Brecha entre BCV y Paralelo',
+                  semantic: 'Brecha entre el Dólar BCV y la referencia USDT',
                   onScrub: (t) {
                     if (!mounted) return;
                     setState(() {
@@ -513,9 +516,9 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                     });
                   },
                   series: [
-                    if (bcv.isNotEmpty && _mode != _SeriesMode.parallel)
+                    if (bcv.isNotEmpty && _mode != _SeriesMode.market)
                       VeTimelineSeries(
-                        name: 'BCV',
+                        name: 'Dólar BCV',
                         points: [
                           for (final p in bcv)
                             VeTimelinePoint(DateTime.parse(p.date), p.rate),
@@ -524,11 +527,11 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                         area: true,
                         format: (v) => fmtRate(v),
                       ),
-                    if (par.isNotEmpty && _mode != _SeriesMode.bcv)
+                    if (usdt.isNotEmpty && _mode != _SeriesMode.bcv)
                       VeTimelineSeries(
-                        name: 'Paralelo',
+                        name: 'USDT',
                         points: [
-                          for (final p in par)
+                          for (final p in usdt)
                             VeTimelinePoint(DateTime.parse(p.date), p.rate),
                         ],
                         color: ink.neg,
@@ -538,7 +541,7 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                _DayPanel(bcv: bcv, parallel: par, index: _gapIdx),
+                _DayPanel(bcv: bcv, parallel: usdt, index: _gapIdx),
               ],
             ),
           ),
@@ -549,8 +552,9 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
 }
 
 /// Panel del día tocado en la gráfica de brecha, en 3 columnas como las
-/// stat-rows de la web: BCV · Paralelo · Brecha % de ESE día (paralelo/BCV
-/// − 1, solo con ambas tasas > 0). Sin tap: último día.
+/// stat-rows de la web: Dólar BCV · USDT · Brecha % de ESE día (USDT/BCV
+/// − 1, solo con ambas tasas > 0). Sin tap: último día. v50: la serie de
+/// mercado es la referencia USDT (la «Paralelo» se retiró).
 class _DayPanel extends ConsumerWidget {
   const _DayPanel({
     required this.bcv,
@@ -607,7 +611,7 @@ class _DayPanel extends ConsumerWidget {
               Expanded(
                 child: _dayCol(
                   context,
-                  label: 'BCV',
+                  label: 'Dólar BCV',
                   value: bcvPoint == null ? 'sin dato' : fmtRate(bcvPoint.rate),
                   color: bcvPoint == null ? scheme.onSurfaceVariant : ink.pos,
                   dimmed: bcvPoint == null,
@@ -616,7 +620,7 @@ class _DayPanel extends ConsumerWidget {
               Expanded(
                 child: _dayCol(
                   context,
-                  label: 'Paralelo',
+                  label: 'USDT',
                   value: parPoint == null ? 'sin dato' : fmtRate(parPoint.rate),
                   color: parPoint == null ? scheme.onSurfaceVariant : ink.neg,
                   dimmed: parPoint == null,
@@ -638,8 +642,8 @@ class _DayPanel extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'El paralelo no tiene registro ese día: la brecha necesita ambas '
-                'tasas (>0) el mismo día.',
+                'La referencia USDT no tiene registro ese día: la brecha '
+                'necesita ambas tasas (>0) el mismo día.',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.35,
@@ -728,7 +732,7 @@ class _InflacionAnchor extends ConsumerWidget {
     final costProj = dampProjection([
       for (final e in costSeries) (day: e.day, value: e.cost),
     ]);
-    // Devaluación BCV (curva) — reutiliza an.vesRateTimeline + an.vesDevaluation.
+    // Devaluación del Dólar BCV (curva) — an.vesRateTimeline + an.vesDevaluation.
     final timeline = an.vesRateTimeline(
       store.snapshots
           .where((p) => p.sourceId == 'ves-bcv')
@@ -789,7 +793,7 @@ class _InflacionAnchor extends ConsumerWidget {
               icon: Icons.inventory_2_outlined,
             ),
             KpiTile(
-              label: 'Devaluación BCV',
+              label: 'Devaluación del Dólar BCV',
               value: deval == null ? '—' : fmtPct(deval.pct),
               sub: deval == null
                   ? 'sin serie suficiente'
@@ -944,15 +948,15 @@ class _InflacionAnchor extends ConsumerWidget {
         const SizedBox(height: 10),
         if (deval != null)
           PanelCard(
-            title: 'Devaluación BCV (serie diaria)',
+            title: 'Devaluación del Dólar BCV (serie diaria)',
             subtitle: coverageText(
-              rangeLabel: 'Serie BCV',
+              rangeLabel: 'Serie del Dólar BCV',
               requestedDays: days,
               points: devalPoints.length,
               first: devalPoints.isEmpty
                   ? null
                   : DateTime.tryParse(devalPoints.first.date),
-              sinceSubject: 'BCV',
+              sinceSubject: 'Dólar BCV',
             ),
             // v20.4: VeTimelineChart en lugar de syncfusion.
             child: VeTimelineChart(
@@ -960,16 +964,16 @@ class _InflacionAnchor extends ConsumerWidget {
               margin: EdgeInsets.zero,
               xLabel: (t) => DateFormat('dd/MM').format(t),
               yLabel: (v) => fmtNum(v, decimals: 0),
-              semantic: 'Devaluación diaria del BCV',
+              semantic: 'Devaluación diaria del Dólar BCV',
               tooltipBuilder: (t, rows) => TipBox(
-                main: 'BCV ${rows.isEmpty ? '' : rows.first.$2}',
+                main: 'Dólar BCV ${rows.isEmpty ? '' : rows.first.$2}',
                 sub: fmtDayLabel(t),
                 bg: scheme.primary,
                 fg: scheme.onPrimary,
               ),
               series: [
                 VeTimelineSeries(
-                  name: 'BCV',
+                  name: 'Dólar BCV',
                   points: [
                     for (final p in devalPoints)
                       VeTimelinePoint(DateTime.parse(p.date), p.rate),

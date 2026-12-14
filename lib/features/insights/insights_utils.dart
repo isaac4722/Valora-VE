@@ -4,7 +4,8 @@
 ///   entre el «snapshot más antiguo común» y el último registro de cada uno.
 /// · Promedio simple de PRODUCTOS con ≥2 registros en el rango.
 /// · Serie de costo de la canasta (forward-fill honesto, nunca inventa días).
-/// · Brecha diaria BCV↔paralelo (nunca divide por cero).
+/// · Brecha diaria Dólar BCV↔USDT (nunca divide por cero; v50: la serie de
+///   mercado es la referencia USDT — la «Paralelo» se retiró).
 /// · Etiquetas de COBERTURA REAL (nunca «365 días» sin datos).
 /// Reutiliza an.priceVariation (core/analytics.dart) para cada variación.
 library;
@@ -218,7 +219,7 @@ HistPoint? nearestPoint(List<HistPoint> pts, DateTime day) {
   return bestD <= 1 ? best : null;
 }
 
-/// Brecha % de un día (paralelo/BCV − 1). null si falta una de las dos tasas
+/// Brecha % de un día (mercado/BCV − 1). null si falta una de las dos tasas
 /// ese día (con tolerancia de ±1 día) o si alguna es ≤ 0 — NUNCA divide por
 /// cero.
 ({double bcv, double parallel, double pct})? gapForDay(
@@ -237,7 +238,7 @@ HistPoint? nearestPoint(List<HistPoint> pts, DateTime day) {
 /// Etiqueta de COBERTURA REAL (§ etiquetas honestas):
 /// «1 Año · 214 días con datos (paralelo desde 12 feb) · cobertura parcial».
 /// [points] = puntos reales de la serie; [first] = primer día con datos;
-/// [sinceSubject] opcional («paralelo», «canasta», «BCV»…). Si la serie cubre
+/// [sinceSubject] opcional («USDT», «canasta», «Dólar BCV»…). Si la serie cubre
 /// menos que [requestedDays], lo dice: nunca inventa cobertura.
 String coverageText({
   required String rangeLabel,
@@ -357,7 +358,7 @@ dampProjection(List<({DateTime day, double value})> series, {int days = 30}) {
 
 // ── Heatmap de devaluación (§9.7 · calendario 6 m) ─────────────────────────
 
-/// % de devaluación DIARIA del BCV (subida de la tasa vs el día anterior
+/// % de devaluación DIARIA del Dólar BCV (subida de la tasa vs el día anterior
 /// con datos). Serie asc por día; el primer punto no tiene anterior.
 /// NUNCA divide por cero: días con tasa ≤ 0 se saltan.
 List<({String day, double pct})> devaluationDaily(
@@ -377,8 +378,8 @@ List<({String day, double pct})> devaluationDaily(
 
 // ── CSV de brecha (§9.7 exportGapCsv) ──────────────────────────────────────
 
-/// Filas de la brecha BCV↔paralelo por día (solo días con AMBAS tasas > 0;
-/// brecha = paralelo/BCV − 1). Encabezado es-VE con ';' como el histórico.
+/// Filas de la brecha Dólar BCV↔USDT por día (solo días con AMBAS tasas > 0;
+/// brecha = USDT/BCV − 1). Encabezado es-VE con ';' como el histórico.
 List<List<String>> gapCsvRows(List<HistPoint> bcv, List<HistPoint> parallel) {
   final byDay = <String, ({double b, double p})>{};
   for (final h in bcv) {
@@ -390,7 +391,7 @@ List<List<String>> gapCsvRows(List<HistPoint> bcv, List<HistPoint> parallel) {
     }
   }
   final rows = <List<String>>[
-    ['Día', 'BCV', 'Paralelo', 'Brecha %'],
+    ['Día', 'Dólar BCV', 'USDT', 'Brecha %'],
   ];
   final days =
       byDay.entries.where((e) => e.value.b > 0 && e.value.p > 0).toList()

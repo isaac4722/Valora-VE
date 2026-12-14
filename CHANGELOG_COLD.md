@@ -1,5 +1,30 @@
 # Changelog
 
+## v38 — Escritura es-VE y código muerto (ronda a medias, restituida)
+
+> Nota v41 (ZOO-1): esta sección se restituye — la ronda v38 declaró
+> ~40 correcciones pero solo la tanda A aterrizó; v40 recuperó el resto y
+> documentó el caso (HALLAZGOS_v40). Aquí queda lo que SÍ aplicó la ronda
+> y las tandas B/C tal como v40 las aterrizó de verdad.
+
+- **Escritura es-VE (tanda A · 28 hallazgos)**: plurales reales (1 ítem ·
+  1 persona), «vuelve a intentarlo», «Modo Cashea», «lista» no «carrito»,
+  «Pago Móvil», «Leídos», «p. ej.», «Regístrale el precio primero»,
+  «Buscando tasas…», Tickets con controles reales, «MONTO PAGADO
+  (OPCIONAL)», onboarding con nombres completos, nomenclatura unificada
+  (Agregar · Productos · EUR Oficial).
+- **Código**: guardia `mounted` tras IO; código muerto fuera (setNumMode,
+  quickAmounts, quickAdjustments, edgeName, kSeedBoardNote — el modelo
+  queda para round-trip de respaldos); chip «Completo» (6) en Ajustes;
+  fuera recientes/notas del Conversor.
+- **SSE y enlaces**: `normalizeSsePayload` (el tablero acepta el payload
+  real de cada proveedor); umbral de metas → `/productos`; deep link
+  `/sala-viva`; fallback del héroe del Inicio.
+
+Versión 1.18.0-beta+61 · visible 38 · analyze 0 · 383/383 (bump y cierre
+reales en el historial git de la ronda; el registro de bitácora faltante
+se restituye en v41)
+
 ## v37 — Conversor: una línea, todas las tasas y compartir imagen
 
 Ajustes ordenados por el dueño sobre el conversor. Registro en

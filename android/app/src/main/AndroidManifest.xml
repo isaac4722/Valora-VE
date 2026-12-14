@@ -93,40 +93,19 @@
                 <data android:scheme="valorave" android:host="sala"/>
             </intent-filter>
         </activity>
-        <!-- Familia de widgets de tasa (§12.2 · subclassing de BaseRatesWidget):
-             BCV · Paralelo · Brecha — datos escritos por home_widget. -->
+        <!-- Widget de tasa (§12.2 · subclassing de BaseRatesWidget):
+             Dólar BCV — datos escritos por home_widget. v50: los widgets
+             «Paralelo» y «Brecha» se retiraron con la fuente «Paralelo». -->
         <receiver
             android:name=".BcvWidgetProvider"
             android:exported="false"
-            android:label="ValoraVE · Tasa BCV">
+            android:label="ValoraVE · Dólar BCV">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_bcv_info" />
-        </receiver>
-        <receiver
-            android:name=".ParallelWidgetProvider"
-            android:exported="false"
-            android:label="ValoraVE · Paralelo">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_parallel_info" />
-        </receiver>
-        <receiver
-            android:name=".GapWidgetProvider"
-            android:exported="false"
-            android:label="ValoraVE · Brecha">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_gap_info" />
         </receiver>
 
         <!-- Canal dev v22.4: FileProvider con autoridad PROPIA

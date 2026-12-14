@@ -594,8 +594,8 @@ class _WeekLine extends ConsumerWidget {
 }
 
 /// ─── Lista de Cotización (v19.0, orden del dueño) ────────────────────────────
-/// Agrupada por divisa base: sección USD (BCV · Paralelo · Promedio ·
-/// Manual · TRM · Mercado · Brasil · Banxico) y sección EUR (aristas del
+/// Agrupada por divisa base: sección USD (Dólar BCV · Promedio · Manual ·
+/// TRM · Mercado · USDT · Brasil · Banxico) y sección EUR (aristas del
 /// euro). Cada fila es un RateTile: [Bandera] [Nombre] [Precio + símbolo]
 /// con el color de categoría establecido. La fila Manual del país siempre
 /// está visible: el lápiz (o el toque, si no hay valor) abre el editor

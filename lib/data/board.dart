@@ -112,7 +112,7 @@ double _mid(dynamic q) {
   if (q is! Map) return 0;
   // v46 (COD-A2): parseo tolerante del borde de red — un proveedor que mande
   // el valor como String ya no aborta el bloque entero (ves-bcv y
-  // ves-parallel se perdían JUNTAS por un cast crudo `as num?`).
+  // eur-ves-oficial se perdían JUNTAS por un cast crudo `as num?`).
   double n(String k) => (numOrNull(q[k]) ?? 0).toDouble();
   final compra = n('compra') > 0 ? n('compra') : n('compraDolar');
   final venta = n('venta') > 0 ? n('venta') : n('ventaDolar');
@@ -179,10 +179,7 @@ RateEntry? parseTrmGob(dynamic v) {
 /// DolarVZLA CDN `bcv/current.json` (v21.3, respaldo VE — pydolarve.org
 /// caducó): {"current":{"date":"2026-10-05","usd":871.3689,"eur":981.17},
 /// "previous":…,"changePercentage":…}. JSON estático de CDN, sin auth, CORS
-/// abierto (verificado 05/10/2026). Publica SOLO el oficial BCV — el
-/// paralelo no tiene tercera fuente pública estable, y eso está bien: el
-/// respaldo existe para que el tablero y el conversor nunca se queden sin
-/// la tasa oficial.
+/// abierto (verificado 05/10/2026). Publica SOLO el oficial BCV.
 RateEntry? parseDolarVzlaBcv(dynamic v, {required bool euro}) {
   if (v is! Map) return null;
   final current = v['current'];
@@ -204,9 +201,9 @@ RateEntry? parseDolarVzlaBcv(dynamic v, {required bool euro}) {
 ///  "remesas":{"COP":{…,"rate_per_usd":3345.3929,…},…}}
 /// Atribución verificada EN VIVO: `usd` = BCV oficial (idéntico a DolarAPI
 /// ese mismo minuto) y `usdt` = referencia P2P del mercado (~+0.5 % sobre el
-/// paralelo) — NO se disfraza de paralelo: tiene fuente propia. El mapa
-/// devuelve TODAS las claves posibles; el bloque decide cuáles faltaban
-/// (el respaldo nunca pisa dato fresco).
+/// referencia de mercado) — NO se disfraza de otra tasa: tiene fuente
+/// propia. El mapa devuelve TODAS las claves posibles; el bloque decide
+/// cuáles faltaban (el respaldo nunca pisa dato fresco).
 Map<String, RateEntry> parseCalculayaTasas(dynamic v) {
   final out = <String, RateEntry>{};
   if (v is! Map) return out;
@@ -246,7 +243,7 @@ RateEntry? parseCoinGeckoUsd(dynamic v, String coinId) {
 }
 
 /// Derivación honesta de último recurso (v23.2): Bs por USDT = Bs por USD
-/// (paralelo vivo) × USD por USDT (precio global del tether). Publicada
+/// (mercado vivo) × USD por USDT (precio global del tether). Publicada
 /// como función PURA para el test — se usa solo si el Worker de CalculaYa
 /// no dio la referencia P2P.
 RateEntry? deriveUsdtVesFromGlobal(RateEntry? usdtUsd, RateEntry? parallel) {
@@ -254,7 +251,7 @@ RateEntry? deriveUsdtVesFromGlobal(RateEntry? usdtUsd, RateEntry? parallel) {
   // Guard sanidad: el tether ronda 1 USD (0.2–2). Fuera de rango, el dato
   // es basura y NO se deriva nada.
   if (usdtUsd.rate <= 0.2 || usdtUsd.rate >= 2) return null;
-  // v23.3 (pez 2-b P2-4): finitud explícita — un paralelo finito pero
+  // v23.3 (pez 2-b P2-4): finitud explícita — un mercado finito pero
   // gigante × tether puede desbordar a Infinity y colarse en la UI.
   if (!usdtUsd.rate.isFinite || !parallel.rate.isFinite) return null;
   if (parallel.rate <= 0) return null;
@@ -303,7 +300,10 @@ Future<Map<String, RateEntry>> _calculayaTasas() {
 /// (v19.0: los respaldos cuentan su origen real en el tablero).
 typedef RegionBlock = (Map<String, RateEntry>, List<String>, List<String>);
 
-/// Venezuela: USD oficial/paralelo + EUR oficial/paralelo (respaldo DolarVZLA).
+/// Venezuela: USD oficial (Dólar BCV) + EUR oficial (respaldo DolarVZLA).
+/// v50 (orden del dueño): las tasas «Paralelo» se retiraron — el bloque
+/// ya NO ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela;
+/// la referencia de mercado del bolívar vive en USDT (_cryptoBlock).
 Future<RegionBlock> _veBlock() async {
   final sources = <String, RateEntry>{};
   final errors = <String>[];
@@ -321,7 +321,7 @@ Future<RegionBlock> _veBlock() async {
           sOfN(row['fechaActualizacion']),
         );
         if (fuente == 'oficial' && e != null) sources['ves-bcv'] = e;
-        if (fuente == 'paralelo' && e != null) sources['ves-parallel'] = e;
+        // v50: la fuente «paralelo» ya NO se ingiere (retirada).
       }
     }
     dolarapiVivo = sources.isNotEmpty;
@@ -330,7 +330,7 @@ Future<RegionBlock> _veBlock() async {
     VeLog.e('board', e);
   }
   // Respaldo VE (v21.3): DolarVZLA — solo si el OFICIAL no llegó, porque no
-  // publica paralelo. Cubre USD y EUR oficiales en una sola llamada; si el
+  // (solo publica oficial). Cubre USD y EUR oficiales en una sola llamada; si el
   // bloque de euros de DolarAPI vive, su dato (más fresco) sobreescribe el
   // nuestro más abajo.
   if (!sources.containsKey('ves-bcv')) {
@@ -363,8 +363,8 @@ Future<RegionBlock> _veBlock() async {
           numOrNull(row['promedio']),
           sOfN(row['fechaActualizacion']),
         );
+        // v50: solo la arista OFICIAL del euro — la paralela se retiró.
         if (fuente == 'oficial' && e != null) sources['eur-ves-oficial'] = e;
-        if (fuente == 'paralelo' && e != null) sources['eur-ves-paralelo'] = e;
       }
       if (euros.isNotEmpty) providers.add('dolarapi.com');
     }
@@ -491,7 +491,6 @@ Future<RegionBlock> _cryptoBlock() async {
   final sources = <String, RateEntry>{};
   final errors = <String>[];
   final providers = <String>{};
-  var calculayaUsdt = false;
   try {
     // v23.3 (pez 2-b P2-3): mismo memo que VE/CO — 1 consulta al Worker
     // por ventana de 30 s aunque los 3 bloques corran en paralelo.
@@ -499,7 +498,6 @@ Future<RegionBlock> _cryptoBlock() async {
     if (e != null) {
       sources['usdt-ves'] = e;
       providers.add('calculaya.workers.dev');
-      calculayaUsdt = true;
     }
   } catch (err) {
     errors.add('usdt-ves calculaya: $err');
@@ -515,9 +513,9 @@ Future<RegionBlock> _cryptoBlock() async {
     if (tether != null) {
       sources['usdt-usd'] = tether;
       providers.add('coingecko.com');
-      // Último recurso para la referencia local: se deriva en fetchBoard
-      // cuando el paralelo vivo ya llegó (el bloque corre en paralelo).
-      if (!calculayaUsdt) sources['__tetherDerive__'] = tether;
+      // v50: sin derivación — con la tasa «Paralelo» retirada no hay insumo
+      // para «Bs por USDT = paralelo × tether»; la clave puente interna se
+      // retiró y la referencia P2P la publica el Worker de CalculaYa.
     }
   } catch (err) {
     errors.add('cripto coingecko: $err');
@@ -672,20 +670,12 @@ Future<BoardResult> fetchBoard([RateBoard? previous]) async {
     _brBlock(),
     _cryptoBlock(),
   ]);
-  // v23.2 — USDT de último recurso: si el Worker de CalculaYa no dio la
-  // referencia P2P, deriva Bs por USDT = paralelo vivo × tether global
-  // (derivación honesta con guard; el sello sigue diciendo «Mercado»).
-  var crypto = results[4];
-  final pendingDerive = crypto.$1.remove('__tetherDerive__');
-  if (pendingDerive != null && !crypto.$1.containsKey('usdt-ves')) {
-    final derived = deriveUsdtVesFromGlobal(
-      pendingDerive,
-      results[0].$1['ves-parallel'],
-    );
-    if (derived != null) {
-      crypto = ({...crypto.$1, 'usdt-ves': derived}, crypto.$2, [...crypto.$3]);
-    }
-  }
+  // v23.2 — USDT de último recurso (RETIRADO en v50): la derivación
+  // Bs por USDT = paralelo vivo × tether global perdió su insumo al
+  // retirarse la tasa «Paralelo» — la referencia P2P es la del Worker de
+  // CalculaYa y nada se deriva de lo que ya no existe.
+  final crypto = results[4];
+  crypto.$1.remove('__tetherDerive__');
   return mergeRegionBlocks([...results.take(4), crypto], previous);
 }
 

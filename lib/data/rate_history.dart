@@ -83,9 +83,10 @@ List<SnapshotPoint> mergeSeries(
   return byKey.values.toList()..sort((a, b) => a.day.compareTo(b.day));
 }
 
-/// Profundidad de historial disponible (len bcv ?? parallel, §4).
+/// Profundidad de historial disponible (len bcv ?? usdt, §4 · v50: la
+/// segunda serie es la referencia USDT — la «Paralelo» se retiró).
 int snapshotDepth(List<SnapshotPoint> store) {
   final bcv = store.where((p) => p.sourceId == 'ves-bcv').length;
   if (bcv > 0) return bcv;
-  return store.where((p) => p.sourceId == 'ves-parallel').length;
+  return store.where((p) => p.sourceId == 'usdt-ves').length;
 }
