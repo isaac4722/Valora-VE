@@ -1305,6 +1305,11 @@ class VeSelect<T> extends StatelessWidget {
     );
 
     return Semantics(
+      // v49 (B-1): el trigger del selector abre/cierra el menú — sin el rol
+      // `button` TalkBack lo anunciaba como texto plano sin acción (era el
+      // único trigger del kit sin rol: VeBtn/VeChip/VeRow/VeSegmented/
+      // CurrencySelect/RateBadge ya lo declaran).
+      button: true,
       label: semantic,
       child: MenuAnchor(
         alignmentOffset: const Offset(0, 4),

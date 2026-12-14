@@ -770,6 +770,12 @@ class _TicketViewerState extends ConsumerState<_TicketViewer> {
   }
 }
 
+/// v49 (B-2): peso de la galería con coma decimal es-VE — era la ÚNICA
+/// cifra de UI con punto («0.5 MB»); el contrato de cifras pide «1.234,56».
+/// Función top-level visible para el test de la ronda.
+String pesoGaleriaFmt(double mb) =>
+    mb < 0.1 ? '≤0,1' : mb.toStringAsFixed(1).replaceAll('.', ',');
+
 /// Subtítulo de la galería: nº de fotos + peso total. Las fotos-archivo se
 /// miden con su tamaño REAL en disco; las data URLs legadas se estiman
 /// (length × 0.75 ≈ bytes crudos del base64).
@@ -785,8 +791,7 @@ class _GallerySubtitle extends ConsumerWidget {
       future: _totalBytes(),
       builder: (context, snap) {
         final mb = (snap.data ?? 0) / 1048576;
-        final peso = mb < 0.1 ? '≤0.1' : mb.toStringAsFixed(1);
-        return Text('$n ${n == 1 ? 'foto' : 'fotos'} · $peso MB');
+        return Text('$n ${n == 1 ? 'foto' : 'fotos'} · ${pesoGaleriaFmt(mb)} MB');
       },
     );
   }
