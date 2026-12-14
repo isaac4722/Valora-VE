@@ -134,6 +134,9 @@ class MainActivity : FlutterActivity() {
     /// de confirmación — aquí solo se contesta si la vía existe; los
     /// launchers sin soporte (o Android viejo) devuelven error y el lado
     /// Dart muestra la guía manual de 3 pasos.
+    // [provider] viaja por el canal (futuras familias) pero la v50 tiene
+    // un solo widget: el Dólar BCV.
+    @Suppress("UNUSED_PARAMETER")
     private fun pinWidget(provider: String?, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < 26) {
             result.error("unsupported", "requestPinAppWidget es API 26+", null)
@@ -145,11 +148,9 @@ class MainActivity : FlutterActivity() {
             return
         }
         // Mapa explícito (nada de Class.forName: sobrevive a minify).
-        val cls = when (provider) {
-            "ParallelWidgetProvider" -> ParallelWidgetProvider::class.java
-            "GapWidgetProvider" -> GapWidgetProvider::class.java
-            else -> BcvWidgetProvider::class.java
-        }
+        // v50: la familia quedó solo en el Dólar BCV — «Paralelo» y
+        // «Brecha» se retiraron con la fuente «Paralelo».
+        val cls = BcvWidgetProvider::class.java
         val ok = mgr.requestPinAppWidget(ComponentName(this, cls), null, null)
         if (ok) {
             result.success(true)
