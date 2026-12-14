@@ -2,15 +2,14 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Tasas BCV/paralelo, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+72 · v48 — Goldfish diario: la sala P2P vuelve a ser
-# honesta byte a byte (el hub BT reensambla líneas partidas — un welcome
-# > 8 KB VUELVE a llegar completo en vez de perderse en silencio; Cerca decodifica
-# UTF-8 y los acentos ya no llegan mojibake; el item_add remoto conserva
-# el id del autor y los granulares aplican), el respaldo semanal deja
-# rastro al fallar; TalkBack: selector de tasa del Conversor con rol,
-# rango de Análisis y Tipo de cuenta a golpe 44, filas de exportación/
-# actualizaciones/tiendas con rol button; .gitignore cubre .env/.secrets.
-version: 1.18.0-beta+72
+# 1.18.0-beta+73 · v49 — Goldfish diario: el invitado Bluetooth vuelve a
+# oír (el stream de eventos del plugin se instancia UNA vez — los listeners
+# temporales de bond/connect dejaban el sink nativo a null y el welcome
+# nunca llegaba); emit de BT/Cerca itera copia de pares, el hub LAN drena
+# el UDP, el respaldo semanal omite un store vacío y el outbox sobrevive a
+# leave() concurrente; el log exportado vuelve a ser legible (talker 5.x);
+# TalkBack: el selector VeSelect anuncia «botón»; es-VE: «0,5 MB».
+version: 1.18.0-beta+73
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

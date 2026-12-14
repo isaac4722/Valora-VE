@@ -7,10 +7,11 @@
 /// verifica la fórmula: visible = build − 23.
 library;
 
-/// Versión visible (ronda v48 · Goldfish EGM diario: la sala P2P honesta
-/// byte a byte — BT reensambla líneas partidas, Cerca decodifica UTF-8,
-/// el item_add remoto conserva el id del autor; respaldo semanal con
-/// rastro; TalkBack: selector de tasa con rol, rango de Análisis y Tipo
-/// de cuenta a 44, filas de export/actualizaciones/tiendas con rol —
-/// HALLAZGOS_v48.md).
-const String kAppVersionVisible = '49';
+/// Versión visible (ronda v49 · Goldfish EGM diario: el invitado BT vuelve
+/// a oír — stream de eventos del plugin instanciado UNA vez; emit de la
+/// sala itera copia de pares, el hub LAN drena el UDP, el respaldo semanal
+/// omite un store vacío y el outbox sobrevive a leave() concurrente; el
+/// log exportado vuelve a ser legible (talker 5.x); TalkBack: VeSelect con
+/// rol button; es-VE: coma decimal en el peso de la galería —
+/// HALLAZGOS_v49.md).
+const String kAppVersionVisible = '50';
