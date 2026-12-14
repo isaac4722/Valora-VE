@@ -1,5 +1,25 @@
 # Changelog
 
+## v37 — Conversor: una línea, todas las tasas y compartir imagen
+
+Ajustes ordenados por el dueño sobre el conversor. Registro en
+`HALLAZGOS_v37.md`.
+
+- **Selector**: una sola línea — `BCV` a la izquierda y `hace instantes` a
+  la derecha; nada de conversión afuera. El resultado vive en los campos.
+- **«≈» fuera**: se eliminó la línea de cifra exacta y sus variables.
+- **Swap**: fila de 56 px; el botón 44×44 respira y no colisiona con los
+  inputs.
+- **Todas las tasas del par**: la hoja muestra BCV, Paralelo, Promedio y
+  Manual en USD→VES (antes solo la del plan); en puentes muestra las
+  fuentes de cada tramo.
+- **Precisión**: «Redondeo / Preciso» en la cabecera, junto al título.
+- **Compartir**: solo genera la imagen PNG; el texto queda en Copiar.
+- **Identidad visual**: selector, campos y swap comparten la piel
+  superficie + hairline + radio de la app.
+- Verificación: analyze 0 · 381/381 · quality gate VERDE · gate visual 6/6.
+- Versión 1.18.0-beta+61 · visible 38.
+
 ## v36 — F1..F12 del dueño: conversor claro, tasas ISO, sala segura
 
 Ciclo de doce frentes ordenado por el dueño sobre la rama dp4. El sandbox
