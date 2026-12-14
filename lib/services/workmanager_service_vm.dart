@@ -117,6 +117,21 @@ Future<Map<String, double>> fetchBoardSimple() async {
 
 /// Respaldo semanal con retención de 4 archivos.
 Future<void> autoBackup(AppStore store) async {
+  // v49 (GF-A4): un store VACÍO no genera respaldo — si Hive cayó al
+  // blindaje de hydrate (datos perdidos), el respaldo del AppData vacío
+  // salía con fecha nueva, quedaba como «el más reciente» y la retención
+  // 4 terminaba BORRANDO los respaldos buenos tras semanas. Un respaldo
+  // de un store vacío no protege nada en ningún escenario (instalación
+  // fresca incluida): omitir es estrictamente seguro.
+  final d = store.data;
+  if (d.products.isEmpty &&
+      d.purchases.isEmpty &&
+      d.transactions.isEmpty &&
+      d.customRates.isEmpty &&
+      d.accounts.isEmpty) {
+    VeLog.w('worker:backup', 'respaldo omitido: store vacío (¿datos perdidos?)');
+    return;
+  }
   try {
     final dir = await getApplicationDocumentsDirectory();
     final backups = Directory('${dir.path}/backups');

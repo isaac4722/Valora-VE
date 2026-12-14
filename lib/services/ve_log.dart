@@ -78,7 +78,10 @@ abstract final class VeLog {
   static String exportText() {
     final buf = StringBuffer();
     for (final e in veTalker.history) {
-      buf.writeln(e.toString());
+      // v49 (GF-A7): talker 5.x NO sobreescribe toString() — el texto real
+      // vive en generateTextMessage(); exportar daba «Instance of
+      // TalkerLog» en el visor de Diagnóstico y en la copia al dueño.
+      buf.writeln(e.generateTextMessage());
     }
     return buf.toString();
   }
