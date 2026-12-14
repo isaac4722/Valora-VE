@@ -1529,7 +1529,14 @@ class RoomController extends ChangeNotifier {
       final out = Map<String, dynamic>.of(msg)
         ..remove('roomId')
         ..remove('queuedAt');
-      await _link!.send(type, out);
+      // v49 (GF-A5): captura local del enlace — _teardown pone _link = null
+      // durante un drenaje concurrente (el flush corre unawaited desde
+      // _onWelcome/_onHostTransfer) y el `_link!` después del await lanzaba
+      // null-check en un futuro unawaited (familia COD-A1 v46). Con enlace
+      // nulo se corta el drenaje: la cola sellada sale al reconectar (v41).
+      final link = _link;
+      if (link == null) break;
+      await link.send(type, out);
       _store.outbox.remove(msg);
     }
     _store.persistOutbox();

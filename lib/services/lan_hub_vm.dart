@@ -15,6 +15,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../room/room_transport.dart';
 import 've_log.dart';
 
@@ -283,22 +285,34 @@ class LanHubImpl {
   }
 
   void _pumpUdp(RawDatagramSocket? socket) {
-    final d = socket?.receive();
-    if (d == null) return;
-    if (_isHost) {
-      _onUdpHostPacket(d);
-      return;
-    }
-    final ad = _adFrom(d);
-    if (ad == null) return;
-    if (_scanning) {
-      _ads.add(ad);
-      return;
-    }
-    if (ad['r'] == _roomId) {
-      _connectGuest('${ad['ip']}', '${ad['port']}');
+    // v49 (GF-A3): drena TODOS los datagramas pendientes — el evento de
+    // lectura agrupa ráfagas (varios anuncios cada 2 s + respuestas WHO) y
+    // procesar solo uno dejaba los demás diferidos hasta el próximo
+    // datagrama entrante (descubrimiento lagoso en redes concurridas).
+    Datagram? d;
+    while ((d = socket?.receive()) != null) {
+      if (d == null) break;
+      if (_isHost) {
+        _onUdpHostPacket(d);
+        continue;
+      }
+      final ad = _adFrom(d);
+      if (ad == null) continue;
+      if (_scanning) {
+        _ads.add(ad);
+        continue;
+      }
+      if (ad['r'] == _roomId) {
+        _connectGuest('${ad['ip']}', '${ad['port']}');
+      }
     }
   }
+
+  /// v49 (GF-A3): puerta de test del drenado UDP — el test alimenta un
+  /// socket propio con varios datagramas pendientes y cuenta los anuncios
+  /// que UN solo evento de lectura procesa.
+  @visibleForTesting
+  void pumpUdpForTest(RawDatagramSocket socket) => _pumpUdp(socket);
 
   Map<String, dynamic>? _adFrom(Datagram d) {
     final ad = parseAd(utf8.decode(d.data, allowMalformed: true));

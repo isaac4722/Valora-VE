@@ -326,7 +326,11 @@ class NearbyHubImpl {
   ) async {
     final msg = jsonEncode({'type': type, ...payload});
     final bytes = Uint8List.fromList(utf8.encode(msg));
-    for (final id in _endpoints.keys) {
+    // v49 (GF-A2): copia de las claves — el await de sendBytesPayload abre
+    // ventana a que onDisconnected/onConnectionResult borre un endpoint en
+    // plena difusión y el iterador vivo lance ConcurrentModificationError
+    // abortando el broadcast a medias.
+    for (final id in [..._endpoints.keys]) {
       try {
         await Nearby().sendBytesPayload(id, bytes);
       } catch (_) {}

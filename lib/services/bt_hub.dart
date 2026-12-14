@@ -46,6 +46,22 @@ class BtHubImpl {
   final _ads = StreamController<Map<String, dynamic>>.broadcast();
   StreamSubscription<dynamic>? _sub;
 
+  /// v49 (GF-A1): el stream de eventos del plugin se instancia UNA vez y
+  /// se reutiliza. El sink nativo (BtSppPlugin.kt) es ÚNICO — Flutter
+  /// dispara onListen/onCancel por CADA stream creado, así que los
+  /// listeners temporales de connectToHost (bond/connect) dejaban el
+  /// sink a null al cancelarse y el invitado quedaba SORDO: nunca
+  /// recibía el welcome ni datos del anfitrión. El broadcast controller
+  /// de este campo hace el fan-out local con un solo listen nativo.
+  late final Stream<dynamic> _nativeEvents = _e.receiveBroadcastStream();
+
+  /// v49 (GF-A1): puerta de test — la ÚNICA instancia del stream nativo que
+  /// comparten el listener persistente (_listen), _waitFor y el listener de
+  /// connectToHost. El test verifica que tras cancelar los temporales el
+  /// invitado sigue recibiendo eventos.
+  @visibleForTesting
+  Stream<dynamic> get nativeEventsForTest => _nativeEvents;
+
   RoomStatus _status = RoomStatus.disconnected;
   bool _isHost = false;
 
@@ -129,7 +145,7 @@ class BtHubImpl {
           await _m.invokeMethod<bool>('bond', {'address': address}) ?? false;
       if (!started) return 'bt_connect';
       final ok = await _waitFor(
-        _e.receiveBroadcastStream(),
+        _nativeEvents,
         kBondTimeout,
         (m) => m is Map && m['kind'] == 'bonded' && m['address'] == address,
         onMiss: (m) =>
@@ -140,7 +156,7 @@ class BtHubImpl {
 
     final connected = Completer<String?>();
     late final StreamSubscription<dynamic> sub;
-    sub = _e.receiveBroadcastStream().listen((m) {
+    sub = _nativeEvents.listen((m) {
       if (m is! Map) return;
       if (m['kind'] == 'connected') {
         if (!connected.isCompleted) connected.complete(null);
@@ -209,7 +225,7 @@ class BtHubImpl {
 
   void _listen() {
     _sub?.cancel();
-    _sub = _e.receiveBroadcastStream().listen(_onNative, onError: (_) {});
+    _sub = _nativeEvents.listen(_onNative, onError: (_) {});
   }
 
   void _onNative(dynamic raw) {
@@ -326,8 +342,11 @@ class BtHubImpl {
     Map<String, dynamic> payload,
   ) async {
     if (isHost) {
-      // Copia local: no mutar el mapa del llamante.
-      for (final id in _peers()) {
+      // v49 (GF-A2): copia del set — el await abre ventana a que
+      // peerClosed/_trackPeer mute _knownPeers en plena difusión y el
+      // iterador vivo lance ConcurrentModificationError abortando el
+      // broadcast a medias (los pares posteriores no reciben el evento).
+      for (final id in _peers().toList()) {
         await _sendTo(id, type, payload);
       }
       return <String, dynamic>{'ok': true};
