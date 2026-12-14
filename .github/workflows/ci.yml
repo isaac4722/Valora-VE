@@ -17,6 +17,10 @@ on:
 jobs:
   gates:
     runs-on: ubuntu-latest
+    # v49 (C-1): analyze + test de la suite completa tardan ~8 min; techo
+    # holgado a 15 en vez de los 360 por defecto (consistente con
+    # limpieza-artefactos.yml, que ya lo declaraba).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

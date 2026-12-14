@@ -181,8 +181,10 @@ String bankInitials(String bank) {
 /// ─── Bancos por país (v42 · pedido del dueño) ───────────────────────────────
 /// Además de Venezuela, el alta de cuentas ofrece Colombia, México y EE. UU.
 /// Los nombres son los bancos universales más usados para transferencias
-/// domestically; sin assets de terceros: la insignia es el monograma del
-/// [BankBadge] sobre el color de marca de [kBankBadgeColors].
+/// domestically. v44/44.1: los catálogos CO/MX/US llevan logos REALES
+/// ([kBankBadgeAssetsLatam] → assets Wikimedia) con fallback al monograma
+/// de [BankBadge] sobre el color de marca de [kBankBadgeColors] cuando el
+/// asset falta.
 const List<String> kCoBanks = <String>[
   'Bancolombia', 'Davivienda', 'Banco de Bogotá', 'BBVA Colombia',
   'Banco Popular', 'Banco de Occidente', 'Banco AV Villas',

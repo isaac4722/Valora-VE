@@ -64,6 +64,10 @@ jobs:
             platform: none
     name: APK ${{ matrix.abi }}
     runs-on: ubuntu-latest
+    # v49 (C-1): falla rápido en vez de retener el runner 360 min por
+    # defecto si un paso se cuelga (Gradle esperando red, upload trabado).
+    # 25 min > la ventana histórica del job (11-19 min por ABI).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -161,6 +165,9 @@ jobs:
     name: ZIP todo-en-uno
     needs: [apk]
     runs-on: ubuntu-latest
+    # v49 (C-1): ordenar y comprimir tarda ~2 min (ver comentario arriba);
+    # techo holgado a 10.
+    timeout-minutes: 10
     steps:
       - name: Descargar binarios de la matriz
         uses: actions/download-artifact@v4
@@ -256,6 +263,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: paquete
     runs-on: ubuntu-latest
+    # v49 (C-1): publicar la release es subir los artefactos ya hechos.
+    timeout-minutes: 10
     steps:
       - name: Descargar paquete completo
         uses: actions/download-artifact@v4
