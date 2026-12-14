@@ -1,5 +1,49 @@
 # Changelog
 
+## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `b9afbf1`
+(v48, CI/Build verdes). Registro completo en `HALLAZGOS_v49.md`.
+
+**Código (7):** el invitado BT vuelve a oír — el stream de eventos del
+plugin se instancia UNA VEZ: los listeners temporales de
+`connectToHost` (bond/connect) dejaban el `sink` único del plugin
+nativo a null al cancelarse y el welcome jamás llegaba — el invitado
+caía a «El anfitrión no respondió» con la sala viva al otro lado y el
+watchdog cerraba con `host_lost` (GF-A1, P1, con test de regreso por
+el canal real); `emit` de BT/Cerca itera COPIA de pares — un
+peerClosed en plena difusión ya no lanza ConcurrentModificationError
+ni aborta el broadcast a medias (GF-A2, P3); el hub LAN DRENA todos
+los datagramas pendientes — una ráfaga de anuncios ya no queda
+diferida hasta el próximo (GF-A3, P3); el respaldo semanal OMITE un
+store vacío — si hydrate cae al blindaje, la retención ya no borra los
+respaldos buenos con uno vacío y el dueño ve el aviso (GF-A4, P3);
+`flushOutbox` captura el enlace localmente — leave() en pleno drenaje
+ya no lanza null-check en un futuro unawaited (GF-A5, P3); el
+comentario del test v48 ya no invierte la regresión COD-1 (GF-A6,
+P3); y hallazgo encontrado por la propia red de seguridad de la
+ronda: el log exportado vuelve a ser LEGIBLE — talker 5.x no
+sobreescribe `toString()` y el visor de Diagnóstico mostraba
+«Instance of TalkerLog» en cada línea; ahora usa
+`generateTextMessage()` (GF-A7, P2).
+
+**GUI/AA (2):** el trigger de `VeSelect` (el campo «Banco» del alta de
+cuenta — único trigger del kit sin rol) anuncia `button` a TalkBack
+(B-1, P2); el peso de la galería de Tickets usa coma decimal es-VE —
+«0,5 MB», era la única cifra de UI con punto (B-2, P3).
+
+**Higiene (2):** los jobs de CI/Build ganan `timeout-minutes`
+(25/10/10/15) — un paso colgado ya no retiene el runner 360 min
+(C-1, P3); el comentario de `banks_ve.dart` ya no dice que CO/MX/US
+pintan monograma cuando desde v44 llevan logos reales con fallback
+(C-2, P3).
+
+Goldfish final del diff: **APROBADO**. Gate visual: 12 goldens
+regenerados — 11 idénticos byte a byte y `sala_viva_dark` por su
+regeneración aleatoria documentada (**VLM: LIMPIO**). Suite: 450/450
+(10 tests nuevos en `v49_test.dart`, incl. el que destapó GF-A7).
+
 ## v48 — Ronda diaria Goldfish EGM: la sala P2P vuelve a ser honesta byte a byte
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -90,43 +134,3 @@ Central resolviendo las versiones DINÁMICAS del módulo integration_test
 del SDK — pin de androidx.test (runner 1.5.2 · rules 1.5.0 · espresso
 3.5.1) en `android/build.gradle.kts`: sin consulta de metadatos, el
 riesgo de rate-limit desaparece de raíz.
-
-## v46 — Ronda diaria Goldfish EGM: el borde de red es tolerante de verdad y TalkBack oye TODO
-
-Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
-GUI/accesibilidad y deps/permisos/drift) sobre el estado `cc9b62b`
-(v45). Registro completo en `HALLAZGOS_v46.md`.
-
-- **Sala tolerante (P2)**: los saneadores del protocolo P2P lanzaban
-  `TypeError` si un par remoto mandaba números como String
-  («"quantity": "3"») y el evento moría en silencio en el zone guard.
-  Ahora parsean con contrato «null si inválido» y el listener lleva
-  `onError` con rastro y `room_error` honesto (tests incluidos).
-- **Ingesta tolerante (P3)**: casts crudos en el borde de RED de las
-  tasas (`promedio as num?` en board/history/worker) — un campo como
-  String perdía ves-bcv Y ves-parallel JUNTAS; campo a campo con los
-  helpers tolerantes del v45 y el worker deja rastro con `VeLog.w`.
-- **TalkBack completo (P2 ×2 + P3 ×6)**: filas-selección anuncian
-  «selected» (fuentes, TUS TASAS, países del onboarding), el sidebar
-  de tablets es botón con estado y golpe 44, sparkline de la ficha
-  habla, 8 filas tappable son botones, miniatura del ticket anuncia
-  su acción, celda del calendario a golpe 44 y el contador de la
-  paleta ⌘K a contraste pleno (3.24:1 → 5.43:1).
-- **IME que avanza (P3)**: `VeInput` expone `textInputAction` y el alta
-  de cuenta pasa de campo en campo con «Siguiente» (el último cierra).
-- **Red de seguridad (P3)**: `test/v46_test.dart` — 6 tests sobre lo
-  nuevo: String tolerante en la sala, NIVELES Cashea completos (tope
-  de cuotas 3/3/3/6/9/12), PNG del Conversor en feed 4:5 y post 16:9,
-  y el selector BCV/Paralelo conmutando (tenía cero tests).
-- **Robustez (P3 ×2)**: `VeSparkline` con `Semantics` propio (la ficha
-  de producto quedó muda fuera del fix v45 B-2); helper muerto `bOf`
-  con semántica rota, fuera.
-- **Drift (P3 ×6)**: goldens del gate regenerados y auditados con VLM
-  (3 cambiaron — sidebar 44 y Sala aleatoria — 12 sin slop nuevo);
-  MVP-CRUD con 19 fuentes y 16 claves; floor Dart `^3.13.0` al lock
-  real; comentario del manifest al minSdk verdadero; protocolo de
-  sala v41 en su cabecera; comentarios «PIN de 4»/«6 letras»/doc
-  duplicado/typo pubspec a la realidad.
-- **Versionado**: 1.18.0-beta+70 · visible 47 (= build − 23).
-
----
