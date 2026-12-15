@@ -14,7 +14,7 @@
 > HALLAZGOS_*.md; este README describe solo la app.
 
 **ValoraVE** es una app Android nativa (Flutter/Dart puro) para saber
-cuánto vale tu dinero en Venezuela: tasas BCV y paralelo, conversor
+cuánto vale tu dinero en Venezuela: Dólar BCV y referencia USDT, conversor
 multi-divisa (USD · VES · EUR · COP · BRL · MXN · USDT), lista de compras
 compartida en vivo, libro de precios por producto, gastos automáticos
 de tus compras y análisis de devaluación — todo **offline-first**, en tu
@@ -28,7 +28,7 @@ teléfono.
 | **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
-| **Análisis** | brecha BCV ↔ paralelo, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
+| **Análisis** | brecha Dólar BCV ↔ USDT, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
 | **Tasas** | cotización completa por divisa, héroe «Cualquier par» (tasa directa, cruzada o manual de par), tus tasas con nombre y el estado de cada fuente |
 | **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US), Ajustes, Actualizaciones y Privacidad (Análisis y Sala viven en sus sitios) |
 | **Ajustes** | una pantalla por secciones: Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia (con la tarjeta principal del Inicio), Respaldo y Acerca de |

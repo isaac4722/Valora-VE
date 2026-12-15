@@ -8,7 +8,7 @@ centro interno guarda el historial (anillo de 50) y su estado de leído.
 
 | Canal | Uso | Importancia |
 |---|---|---|
-| `rate_alerts` | Picos y metas de tasa BCV/paralelo | high |
+| `rate_alerts` | Picos y metas de tasa del Dólar BCV | high |
 | `price_targets` | Productos que cruzan su meta | high |
 | `reminders` | Recordatorio diario de precios | default |
 | `room_activity` | Actividad de la sala en vivo | high |
@@ -21,9 +21,9 @@ usuario puede silenciarlos desde el sistema.
 
 - **Pico de tasa**: movimiento mayor al umbral (mín. 0,5 %) con 30 min de
   cooldown por fuente.
-- **Meta de tasa**: BCV o paralelo cruza la meta (una vez; se rearma al bajar).
+- **Meta de tasa**: el Dólar BCV cruza la meta (una vez; se rearma al bajar).
 - **Meta de producto**: el precio cruza la meta.
-- **Brecha**: BCV ↔ paralelo supera el 15 % (configurable).
+- **Brecha**: Dólar BCV ↔ USDT supera el 15 % (configurable).
 - **Cambio diario**: la tasa se mueve más del 5 % (configurable).
 - **Recordatorio diario**: a la hora elegida, si está activado.
 - **Sala**: actividad de la lista compartida.

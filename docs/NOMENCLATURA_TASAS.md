@@ -26,9 +26,10 @@ BASE → QUOTE
 
 La dirección **nunca** se esconde dentro del nombre de la fuente. Un nombre
 como «Oficial a Bs» es ambiguo: no dice qué divisa es la base ni cuál es la
-cotización. Se usa `RateSource.shortLabel` (BCV, Paralelo, Promedio, Manual,
-TRM, Mercado, Brasil, Banxico, Oficial, COP, BRL) y la dirección se escribe
-aparte con los códigos.
+cotización. Se usa `RateSource.shortLabel` (Dólar BCV, Promedio, Manual,
+TRM, Mercado, Brasil, Banxico, Oficial, COP, BRL — v51: la «Paralelo» se
+retiró en v50 por orden del dueño y la lista acompaña al catálogo vivo) y
+la dirección se escribe aparte con los códigos.
 
 ## 3. Fuentes
 
@@ -40,9 +41,10 @@ la API).
 ## 4. Dónde aparece
 
 - **Selector del Conversor**: una sola línea — nombre coloreado + frescura
-  (`BCV · hace instantes`). **No muestra la conversión**: el resultado vive
-  en los campos De/A. La dirección `BASE → QUOTE` aparece en la hoja de
-  fuentes, no en el selector.
+  (`Dólar BCV · hace instantes`; en fecha histórica, `tasa del 12-dic-2026` —
+  v51). **No muestra la conversión**: el resultado vive bajo el monto. La
+  dirección `BASE → QUOTE` aparece en la hoja de fuentes, no en el selector
+  (v50: los campos «De/A» se retiraron; el rótulo es «Tasa:» al lateral).
 - **Hoja de fuentes**: cada fila — nombre + `BASE → QUOTE · hace X` + cifra.
 - **Tasas**: filas por divisa con el mismo nombre y color.
 - **Historial**: badge con el color de la fuente de la compra.
