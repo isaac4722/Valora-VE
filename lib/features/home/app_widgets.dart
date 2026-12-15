@@ -61,15 +61,16 @@ class _AppWidgetSpec {
 /// Hoja de la galería de App Widgets (v19.6). El «+» del Inicio abre
 /// esta puerta; nada de esto se configura DENTRO de la app.
 Future<void> showAppWidgetGallery(BuildContext context) {
-  // v27: la galería es una PANTALLA — tres previews con su botón no caben
-  // bien en una hoja y el primer «Añadir» quedaba bajo el pliegue.
+  // v27: la galería es una PANTALLA — la preview con su botón no cabía
+  // bien en una hoja y el primer «Añadir» quedaba bajo el pliegue
+  // (v51: la familia quedó en UNO — Paralelo y Brecha se retiraron v50).
   return Navigator.of(
     context,
   ).push(MaterialPageRoute<void>(builder: (_) => const AppWidgetsPage()));
 }
 
-/// Página de la galería de App Widgets (v27): las tres previews, el botón
-/// de añadir y la nota de resizing, con aire de verdad.
+/// Página de la galería de App Widgets (v27): la preview del widget, el
+/// botón de añadir y la nota de resizing, con aire de verdad.
 class AppWidgetsPage extends StatelessWidget {
   const AppWidgetsPage({super.key});
 
@@ -216,7 +217,9 @@ class _GalleryEntry extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(
-                    height: 34,
+                    // v51 (B-8): golpe táctil del producto (44) — el
+                    // FilledButton crudo estaba comprimido a 34 px.
+                    height: 44,
                     child: FilledButton.icon(
                       onPressed: () => _pinToHome(context, spec.provider),
                       style: FilledButton.styleFrom(
