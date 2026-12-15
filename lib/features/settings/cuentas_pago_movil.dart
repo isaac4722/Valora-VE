@@ -395,7 +395,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                             : 'El número de tu documento'),
                   child: VeInput(
                     controller: docCtrl,
-                    keyboardType: TextInputType.number,
+                    // v51 (B-1): el RFC de México es alfanumérico — el
+                    // teclado numérico (mejora VE/CO de v50) no tiene
+                    // letras y dejaba el campo inservible para MX.
+                    keyboardType: country == 'MX'
+                        ? TextInputType.text
+                        : TextInputType.number,
                     maxLength: country == 'MX' ? 13 : 10,
                     placeholder: country == 'MX'
                         ? 'XXXX000000XXX'
