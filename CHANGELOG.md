@@ -1,5 +1,42 @@
 # Changelog
 
+## v51 — Ronda diaria Goldfish EGM: el histórico del Conversor vuelve a decir la verdad
+
+Ronda Goldfish (3 contextos frescos y read-only) sobre la v50 del
+dueño — su código nuevo concentró los hallazgos. **(1) El modo
+histórico del Conversor** («Ayer»/«Fecha») hereda los PUNTOS del
+promedio y los pares manuales del contexto vivo (antes re-derivaba con
+los DEFAULT: la cifra contradecía tu configuración) y el punto USDT
+cae al LIBRO LOCAL cuando la serie remota no existe — antes lanzaba y
+el Promedio de «Ayer» era solo-BCV con red y (BCV+USDT)/2 sin red, dos
+verdades para el mismo día. El sello de frescura del histórico dice el
+DÍA de la tasa («tasa del 12-dic-2026»), no un «hace X min» del
+tablero vivo. **(2) El RFC de México vuelve a ser TECLEABLE** — el teclado
+numérico de la mejora VE/CO no tenía letras y el campo quedó
+inservible (solo pegable). **(3) El Promedio respeta la CANCELACIÓN**
+(selecciona solo si GUARDASTE puntos; `showAvgPointsEditor` devuelve
+bool) y su lápiz anuncia «Editar puntos del promedio»; «⌫» anuncia el
+borrado ANTES DEL CURSOR (contrato v50). **(4) Divisas honesto**: el
+error «sin snapshots» ya no se pinta sobre una gráfica USDT local que
+SÍ tiene datos. **(5) Golpe 44** en el «Agregar» de la galería de
+widgets (era un FilledButton crudo a 34 px). **(6) El nativo del
+widget ya no promete el «Paralelo»**: la description del picker y el
+texto inicial del preview dicen «referencia USDT» / «USDT —», y los
+recursos huérfanos de la familia retirada salieron (2 strings, 4
+colores, 2 PNG). **(7) `spikeWatch` purgado de ids retirados cae al
+default** («Picos de tasa» no muere en silencio con la alerta ON;
+`parseSpikeWatch`, mismo patrón que `parseAvgPoints`). **(8) Higiene y
+drift documental de la v50 cerrado**: `deriveUsdtVesFromGlobal` muerta
+fuera (con su no-op y su grupo de test), 8 comentarios de la era
+paralelo alineados, y MVP-CRUD (§3/§5/§9/§12/§13), README, GUIA,
+docs/NOTIFICACIONES, docs/NOMENCLATURA y las descripciones web ya
+saben que el mercado vive en USDT y que «De/A» se retiraron (el
+9.º comentario: el detalle de la fuente EUR ya dice «Dólar BCV»). Suite
+480/480 (16 tests nuevos en `v51_test.dart` − 3 del grupo de la
+derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
+goldens cambian: 3 saludos por hora del día + 1 código de sala
+aleatorio — ninguno por diseño).
+
 ## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
 
 Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
@@ -79,46 +116,3 @@ Goldfish final del diff: **APROBADO**. Gate visual: 12 goldens
 regenerados — 11 idénticos byte a byte y `sala_viva_dark` por su
 regeneración aleatoria documentada (**VLM: LIMPIO**). Suite: 450/450
 (10 tests nuevos en `v49_test.dart`, incl. el que destapó GF-A7).
-
-## v48 — Ronda diaria Goldfish EGM: la sala P2P vuelve a ser honesta byte a byte
-
-Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
-GUI/accesibilidad y deps/permisos/drift) sobre el estado `ecbfc45`
-(v47, CI/Build verdes). Registro completo en `HALLAZGOS_v48.md`.
-
-**Código (4):** el hub BT re-añade SIEMPRE la cola tras `takeBytes` —
-un `welcome`/traspaso con lista poblada (> 8192 B, el `read()` nativo)
-se perdía EN SILENCIO porque el chunk sin ningún `\n` destruía el
-fragmento y el invitado caía a «El anfitrión no respondió» con la sala
-viva al otro lado (COD-1, P2, con test de regreso real); Cerca
-decodifica los bytes del par como UTF-8 — `String.fromCharCodes`
-convertía CUALQUIER acento en mojibake («Café» → «CafÃ©») en ambos
-sentidos, violando §6 «misma base de caracteres» (COD-2, P2); el
-`item_add` remoto entra CON SU ID — caer a `addToCart` absorbía el
-renglón por nombre+precio, perdía el id del autor y los
-`item_update`/`item_remove` granulares quedaban mudos para el otro lado
-(COD-3, P3); el respaldo semanal automático deja rastro `VeLog.w` al
-fallar — disco lleno o permiso revocado ya no es silencio total
-(COD-4, P3).
-
-**GUI/AA (3):** el selector de tasa del Conversor — la ÚNICA vía a
-«Fuentes de USD → VES» desde allí — anuncia su rol `button` (gemelo
-`_SelectorTasa` de la Lista; sin label: el texto visible ES el estado)
-(B-1, P2); el rango de Análisis y el «Tipo de cuenta» de Cuentas pasan
-de una fila táctil real de 28 px al golpe 44 de sus gemelos H-22/H-39
-(B-2, P2); los ListTile crudos de exportación (formatos y salidas),
-Actualizaciones (release y la CTA de descarga del APK) y las opciones
-de tienda del editor anuncian rol y acción (B-3, P3).
-
-**Higiene (1):** el `.gitignore` cubre `.env`, `.env.*`, `*.env` y
-`.secrets/` (con `!.env.example` del GF final) — la convención más
-común para colar un token ya no queda commiteable (DEP-1, P3).
-
-Goldfish final del diff: **APROBADO** (verificación hunco por hunco;
-0 regresiones, prohibiciones AGENT.md limpias; único menor aplicado:
-`!.env.example`). Gate visual: 12 goldens regenerados — SOLO
-`vg_movil_analisis` cambia por el fix real (diff de píxeles
-y 142-432 = rango a 44 + desplazamiento ~12 px; **VLM: LIMPIO**) y
-`sala_viva_dark` por su regeneración aleatoria documentada. Suite:
-440/440 (5 tests nuevos en `v48_test.dart` + adaptación que conserva y
-refuerza la aserción del segmented a 44).
