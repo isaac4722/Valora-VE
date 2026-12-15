@@ -215,10 +215,18 @@ Future<HistPoint?> rateOn(
     final local = localFallback(sourceId, date);
     if (local != null) return local;
   }
-  // Punto de hoy (viva) si la fecha es hoy.
-  final res = await seriesForSource(sourceId, 180);
-  for (var i = res.points.length - 1; i >= 0; i--) {
-    if (res.points[i].date.compareTo(date) <= 0) return res.points[i];
+  // v51 (GF-A1): la serie remota puede NO existir para la fuente
+  // (usdt-ves no tiene serie — su verdad es el libro local) o fallar la
+  // red; la excepción no puede saltarse el respaldo de snapshots: se
+  // captura y se cae al libro local igual que una serie vacía.
+  List<HistPoint> points = const [];
+  try {
+    points = (await seriesForSource(sourceId, 180)).points;
+  } catch (_) {
+    points = const [];
+  }
+  for (var i = points.length - 1; i >= 0; i--) {
+    if (points[i].date.compareTo(date) <= 0) return points[i];
   }
 
   return localFallback?.call(sourceId, date);

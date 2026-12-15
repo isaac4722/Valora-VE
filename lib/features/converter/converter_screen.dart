@@ -312,7 +312,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         _historicRates == null) {
       return base;
     }
-    return RateContext(rates: _historicRates!, selected: base.selected);
+    // v51 (GF-A1): el contexto histórico HEREDA los puntos del promedio
+    // y los pares manuales del contexto vivo — antes se perdían y el
+    // Promedio de «Ayer/Fecha» re-derivaba con los puntos DEFAULT (una
+    // cifra que contradecía la configuración del usuario) y los pares
+    // manuales dejaban de aplicar en el histórico (v42).
+    return RateContext(
+      rates: _historicRates!,
+      selected: base.selected,
+      avgPoints: base.avgPoints,
+      manualPairs: base.manualPairs,
+    );
   }
 
   /// v29 (H-27 · LA REGLA DEL 0 — orden del dueño): «vacío entra, vacío
@@ -571,9 +581,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final when = src?.category == SourceCategory.manual
         ? (entry?.updatedAt ?? store.board.fetchedAt)
         : (store.board.fetchedAt ?? entry?.updatedAt);
+    // v51 (B-5): en fecha histórica («Ayer»/«Fecha») el sello dice el
+    // DÍA de la tasa — el «hace X min» del tablero vivo mentiría al lado
+    // de una cifra de otro día.
+    final bool esHistorico =
+        (_dateMode == 'yesterday' || _dateMode == 'custom') &&
+        _historicRates != null;
     final frescura = src?.category == SourceCategory.manual
         ? 'tu tasa manual'
-        : (when != null ? timeAgo(when) : 'sin fecha aún');
+        : (esHistorico
+              ? 'tasa del ${fmtDate(_fechaActiva())}'
+              : (when != null ? timeAgo(when) : 'sin fecha aún'));
     final scheme = Theme.of(context).colorScheme;
 
     // v29 (H-29): la puerta de Pago Móvil aparece ante CUALQUIER par con
