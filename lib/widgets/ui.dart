@@ -1857,7 +1857,9 @@ class VeKeypad extends StatelessWidget {
   ];
 
   String _semantics(String k) => switch (k) {
-    '⌫' => 'Borrar último dígito',
+    // v51 (B-6): con el cursor vivo (v50) el borrado es ANTES del cursor,
+    // no «el último» a ciegas.
+    '⌫' => 'Borrar el dígito anterior al cursor',
     ',' => 'Coma decimal',
     _ => k,
   };
@@ -1872,7 +1874,7 @@ class VeKeypad extends StatelessWidget {
       return Semantics(
         button: true,
         label: esBackspace && onClear != null
-            ? 'Borrar último dígito; mantén pulsado para limpiar el campo'
+            ? 'Borrar el dígito anterior al cursor; mantén pulsado para limpiar el campo'
             : _semantics(k),
         child: TapScale(
           onTap: () {
@@ -1927,7 +1929,8 @@ class VeKeypad extends StatelessWidget {
 }
 
 /// ─── GapChip (v23 · GUI simple · comparativa CalculaYa) ─────────────────────
-/// Brecha porcentual de una tasa propia contra el BCV: «+12,4 % vs BCV».
+/// Brecha porcentual de una tasa propia contra el Dólar BCV:
+/// «+12,4 % vs Dólar BCV» (v51: el doc acompañaba al render).
 /// Texto tabular 11 px; tinta warn cuando la prima supera el 5 %,
 /// neutral si no (§5: el color SOLO significa). Recibe la brecha ya
 /// calculada; null/nan → el chip NO se pinta (sin BCV no hay brecha
@@ -2561,7 +2564,8 @@ class _SettleState extends State<Settle> with SingleTickerProviderStateMixin {
 
 /// Leyenda de categorías de tasa (v34 · código de colores del dueño): el
 /// COLOR del nombre dice qué tipo de tasa es — verde oficial · rojo
-/// mercado/paralelo · naranja promedio · morado manual. Cada opción vive en
+/// mercado · naranja promedio · morado manual (v51: «paralelo» era el
+/// nombre viejo de la categoría Mercado). Cada opción vive en
 /// su PROPIA fila separada por hairlines (hallazgo del dueño: sin
 /// separación las opciones se fundían). Usada en Bienvenida y Ajustes.
 class CategoryLegend extends StatelessWidget {

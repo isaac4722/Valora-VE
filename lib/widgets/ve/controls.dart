@@ -474,7 +474,7 @@ class VeChip extends StatelessWidget {
   final bool active;
 
   /// Estado de SELECCIÓN anunciado a TalkBack (v45 Goldfish): cuando el
-  /// chip es un selector real (BCV/Paralelo, niveles Cashea), el visual
+  /// chip es un selector real (Dólar BCV/USDT, niveles Cashea), el visual
   /// depende de [active] pero la semántica debe decir «selected».
   /// Null = hereda [active] (beneficio para todos los chips activos:
   /// TalkBack ahora siempre sabe si el chip está seleccionado).
