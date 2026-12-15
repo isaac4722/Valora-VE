@@ -14,4 +14,12 @@ library;
 /// operación real (tipo de documento, banco con código de red, concepto
 /// opcional, C.I y teléfono legibles); generador de imágenes en estándares
 /// de compartir y misma Visual de Cuenta — CHANGELOG v50).
-const String kAppVersionVisible = '51';
+/// Versión visible (ronda v51 · Goldfish diario: el Conversor histórico
+/// hereda los puntos del promedio y los pares manuales y el punto USDT
+/// cae al libro local; RFC de México tecleable; el Promedio respeta la
+/// cancelación y su lápiz anuncia sus puntos; ⌫ borra antes del cursor;
+/// el sello histórico dice el día; error honesto en Divisas; golpe 44 en
+/// la galería de widgets; nativo del widget ya sin «Paralelo» ni recursos
+/// huérfanos; spikeWatch purgado cae al default; drift documental v50
+/// cerrado en MVP-CRUD/README/GUIA/docs/web — CHANGELOG v51).
+const String kAppVersionVisible = '52';
