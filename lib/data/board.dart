@@ -242,30 +242,6 @@ RateEntry? parseCoinGeckoUsd(dynamic v, String coinId) {
   return RateEntry(rate: r, updatedAt: DateTime.now());
 }
 
-/// Derivación honesta de último recurso (v23.2): Bs por USDT = Bs por USD
-/// (mercado vivo) × USD por USDT (precio global del tether). Publicada
-/// como función PURA para el test — se usa solo si el Worker de CalculaYa
-/// no dio la referencia P2P.
-RateEntry? deriveUsdtVesFromGlobal(RateEntry? usdtUsd, RateEntry? parallel) {
-  if (usdtUsd == null || parallel == null) return null;
-  // Guard sanidad: el tether ronda 1 USD (0.2–2). Fuera de rango, el dato
-  // es basura y NO se deriva nada.
-  if (usdtUsd.rate <= 0.2 || usdtUsd.rate >= 2) return null;
-  // v23.3 (pez 2-b P2-4): finitud explícita — un mercado finito pero
-  // gigante × tether puede desbordar a Infinity y colarse en la UI.
-  if (!usdtUsd.rate.isFinite || !parallel.rate.isFinite) return null;
-  if (parallel.rate <= 0) return null;
-  final rate = parallel.rate * usdtUsd.rate;
-  if (!rate.isFinite || rate <= 0) return null;
-  // v23.3 (pez 2-b P1-4): un valor derivado solo es tan fresco como su
-  // insumo MÁS VIEJO — el sello honesto es el mín (antes el máx pintaba
-  // «hace 0 min» solo porque CoinGecko estampa ahora()).
-  final oldest = parallel.updatedAt.isBefore(usdtUsd.updatedAt)
-      ? parallel.updatedAt
-      : usdtUsd.updatedAt;
-  return RateEntry(rate: rate, updatedAt: oldest);
-}
-
 /// Memo del Worker de CalculaYa (v23.3, pez 2-b P2-3): VE, CO y cripto
 /// pueden pedir /tasas en la MISMA ronda (y corren en paralelo) — UNA
 /// consulta por ventana de 30 s compartida por todos: la primera llamada
@@ -663,6 +639,10 @@ Map<String, RateEntry> normalizeSsePayload(Map<dynamic, dynamic> raw) {
 
 /// Consulta las 4 regiones + cripto en paralelo y compara contra [previous].
 Future<BoardResult> fetchBoard([RateBoard? previous]) async {
+  // v50: sin derivación de USDT — la tasa «Paralelo» (su insumo) se
+  // retiró y la referencia P2P la publica el Worker de CalculaYa.
+  // v51 (C-1): el no-op `remove('__tetherDerive__')` se retiró con él;
+  // el filtro de claves internas vive en mergeRegionBlocks (contrato).
   final results = await Future.wait([
     _veBlock(),
     _coBlock(),
@@ -670,13 +650,7 @@ Future<BoardResult> fetchBoard([RateBoard? previous]) async {
     _brBlock(),
     _cryptoBlock(),
   ]);
-  // v23.2 — USDT de último recurso (RETIRADO en v50): la derivación
-  // Bs por USDT = paralelo vivo × tether global perdió su insumo al
-  // retirarse la tasa «Paralelo» — la referencia P2P es la del Worker de
-  // CalculaYa y nada se deriva de lo que ya no existe.
-  final crypto = results[4];
-  crypto.$1.remove('__tetherDerive__');
-  return mergeRegionBlocks([...results.take(4), crypto], previous);
+  return mergeRegionBlocks(results, previous);
 }
 
 /// Fusión pura de bloques (pública: seam de tests, sin red). Los proveedores
