@@ -1,5 +1,47 @@
 # Changelog
 
+## v39 — Lista clara y Sala en vivo reconstruida
+
+Requerimientos de rediseño del dueño sobre la Lista (captura, cierre,
+presupuesto, Cashea) y reconstrucción de la Sala en vivo (código de 8,
+2FA de emojis, rangos con co-propietario, relevo y fidelidad de datos).
+
+- **Lista · captura**: un SOLO punto de entrada — el input de alta
+  rápida (tipo búsqueda) se retiró; la captura manual vive en su propia
+  tarjeta (nombre · cantidad · precio + moneda · tienda · escáner).
+- **Lista · barra inferior**: «Cálculo Cashea» toma el puesto de
+  «Dividir cuenta» (el reparto vive SOLO dentro del checkout);
+  «Cerrar compra» limpio y estático, sin monto, del mismo tamaño que su
+  gemela.
+- **Lista · tope de gasto**: rebranding completo del «presupuesto» →
+  «Tope de gasto del mes»: input + moneda + «Fijar tope» a la vista
+  (sin hoja intermedia), chips de montos, barra y estado sin cortes.
+- **Lista · Cashea**: «Modo Cachea» pasa a ser «Cálculo Cashea» en toda
+  la interfaz y los textos (es un cálculo de inicial + cuotas, no un
+  «modo»).
+- **Sala · código**: EXACTAMENTE 8 caracteres alfanuméricos (A-Z · 0-9),
+  escritura directa de teclado en 8 celdas con avance automático
+  (`CodeCells`); sin candados ni ruedas; misma verdad en app y servidor
+  lista-sync.
+- **Sala · 2FA opcional**: PIN de 3 o 4 emojis; el anfitrión elige
+  longitud y generación (aleatoria o manual con `PinPickPad`).
+- **Sala · lobby reconstruido**: ÚNETE (centrado, celdas) y CREA
+  (formulario) en paneles fijos y diferenciados; la hoja de unirse por
+  invitación (QR · deep link · sala avistada) nunca autocoloca el código.
+- **Sala · rangos**: anfitrión · co-propietario · editor · visualizador;
+  el propietario expulsa y cambia rangos desde la hoja de gobierno.
+- **Sala · continuidad**: si el dueño sale, la sala se ENTREGA al
+  co-propietario (traspaso con la sala completa, esperando cada envío);
+  si enmudece (> 30 s), el primer co-propietario la reclama — no cae.
+- **Sala · datos**: misma base de caracteres — el nombre del ítem viaja
+  EXACTO, sin transformaciones (validación sí, reescritura no).
+- **Sala Viva reconstruida**: tarjeta hero con nombre editable (solo el
+  propietario) + QR + código + PIN; gobierno por persona en hoja;
+  salida de una pieza (entregar / cerrar / salir).
+- Base: referencia huérfana a `quickAmounts` del turno anterior fuera.
+- Verificación: analyze 0 · suite verde · quality gate VERDE.
+- Versión 1.18.0-beta+62 · visible 39.
+
 ## v38 — Escritura es-VE y código muerto (ronda a medias, restituida)
 
 > Nota v41 (ZOO-1): esta sección se restituye — la ronda v38 declaró

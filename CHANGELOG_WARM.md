@@ -1,6 +1,49 @@
 # Changelog
 
 
+## v48 — Ronda diaria Goldfish EGM: la sala P2P vuelve a ser honesta byte a byte
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `ecbfc45`
+(v47, CI/Build verdes). Registro completo en `HALLAZGOS_v48.md`.
+
+**Código (4):** el hub BT re-añade SIEMPRE la cola tras `takeBytes` —
+un `welcome`/traspaso con lista poblada (> 8192 B, el `read()` nativo)
+se perdía EN SILENCIO porque el chunk sin ningún `\n` destruía el
+fragmento y el invitado caía a «El anfitrión no respondió» con la sala
+viva al otro lado (COD-1, P2, con test de regreso real); Cerca
+decodifica los bytes del par como UTF-8 — `String.fromCharCodes`
+convertía CUALQUIER acento en mojibake («Café» → «CafÃ©») en ambos
+sentidos, violando §6 «misma base de caracteres» (COD-2, P2); el
+`item_add` remoto entra CON SU ID — caer a `addToCart` absorbía el
+renglón por nombre+precio, perdía el id del autor y los
+`item_update`/`item_remove` granulares quedaban mudos para el otro lado
+(COD-3, P3); el respaldo semanal automático deja rastro `VeLog.w` al
+fallar — disco lleno o permiso revocado ya no es silencio total
+(COD-4, P3).
+
+**GUI/AA (3):** el selector de tasa del Conversor — la ÚNICA vía a
+«Fuentes de USD → VES» desde allí — anuncia su rol `button` (gemelo
+`_SelectorTasa` de la Lista; sin label: el texto visible ES el estado)
+(B-1, P2); el rango de Análisis y el «Tipo de cuenta» de Cuentas pasan
+de una fila táctil real de 28 px al golpe 44 de sus gemelos H-22/H-39
+(B-2, P2); los ListTile crudos de exportación (formatos y salidas),
+Actualizaciones (release y la CTA de descarga del APK) y las opciones
+de tienda del editor anuncian rol y acción (B-3, P3).
+
+**Higiene (1):** el `.gitignore` cubre `.env`, `.env.*`, `*.env` y
+`.secrets/` (con `!.env.example` del GF final) — la convención más
+común para colar un token ya no queda commiteable (DEP-1, P3).
+
+Goldfish final del diff: **APROBADO** (verificación hunco por hunco;
+0 regresiones, prohibiciones AGENT.md limpias; único menor aplicado:
+`!.env.example`). Gate visual: 12 goldens regenerados — SOLO
+`vg_movil_analisis` cambia por el fix real (diff de píxeles
+y 142-432 = rango a 44 + desplazamiento ~12 px; **VLM: LIMPIO**) y
+`sala_viva_dark` por su regeneración aleatoria documentada. Suite:
+440/440 (5 tests nuevos en `v48_test.dart` + adaptación que conserva y
+refuerza la aserción del segmented a 44).
+
 ## v47 — Ronda diaria Goldfish EGM: la compra cierra COMPLETA y el borde sin conexión es honesto
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -397,45 +440,3 @@ commit.
   visible = build − 23).
 
 Versión 1.18.0-beta+63 · visible 40 · analyze 0 · 401/401 · gate VERDE
-
-## v39 — Lista clara y Sala en vivo reconstruida
-
-Requerimientos de rediseño del dueño sobre la Lista (captura, cierre,
-presupuesto, Cashea) y reconstrucción de la Sala en vivo (código de 8,
-2FA de emojis, rangos con co-propietario, relevo y fidelidad de datos).
-
-- **Lista · captura**: un SOLO punto de entrada — el input de alta
-  rápida (tipo búsqueda) se retiró; la captura manual vive en su propia
-  tarjeta (nombre · cantidad · precio + moneda · tienda · escáner).
-- **Lista · barra inferior**: «Cálculo Cashea» toma el puesto de
-  «Dividir cuenta» (el reparto vive SOLO dentro del checkout);
-  «Cerrar compra» limpio y estático, sin monto, del mismo tamaño que su
-  gemela.
-- **Lista · tope de gasto**: rebranding completo del «presupuesto» →
-  «Tope de gasto del mes»: input + moneda + «Fijar tope» a la vista
-  (sin hoja intermedia), chips de montos, barra y estado sin cortes.
-- **Lista · Cashea**: «Modo Cachea» pasa a ser «Cálculo Cashea» en toda
-  la interfaz y los textos (es un cálculo de inicial + cuotas, no un
-  «modo»).
-- **Sala · código**: EXACTAMENTE 8 caracteres alfanuméricos (A-Z · 0-9),
-  escritura directa de teclado en 8 celdas con avance automático
-  (`CodeCells`); sin candados ni ruedas; misma verdad en app y servidor
-  lista-sync.
-- **Sala · 2FA opcional**: PIN de 3 o 4 emojis; el anfitrión elige
-  longitud y generación (aleatoria o manual con `PinPickPad`).
-- **Sala · lobby reconstruido**: ÚNETE (centrado, celdas) y CREA
-  (formulario) en paneles fijos y diferenciados; la hoja de unirse por
-  invitación (QR · deep link · sala avistada) nunca autocoloca el código.
-- **Sala · rangos**: anfitrión · co-propietario · editor · visualizador;
-  el propietario expulsa y cambia rangos desde la hoja de gobierno.
-- **Sala · continuidad**: si el dueño sale, la sala se ENTREGA al
-  co-propietario (traspaso con la sala completa, esperando cada envío);
-  si enmudece (> 30 s), el primer co-propietario la reclama — no cae.
-- **Sala · datos**: misma base de caracteres — el nombre del ítem viaja
-  EXACTO, sin transformaciones (validación sí, reescritura no).
-- **Sala Viva reconstruida**: tarjeta hero con nombre editable (solo el
-  propietario) + QR + código + PIN; gobierno por persona en hoja;
-  salida de una pieza (entregar / cerrar / salir).
-- Base: referencia huérfana a `quickAmounts` del turno anterior fuera.
-- Verificación: analyze 0 · suite verde · quality gate VERDE.
-- Versión 1.18.0-beta+62 · visible 39.
