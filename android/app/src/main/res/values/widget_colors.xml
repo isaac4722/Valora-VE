@@ -9,6 +9,4 @@
     <color name="widget_secondary">#5C6B80</color>
     <color name="widget_updated">#5C6B80</color>
     <color name="widget_accent_bcv">#0E7A57</color>
-    <color name="widget_accent_parallel">#D33A2C</color>
-    <color name="widget_accent_gap">#B45309</color>
 </resources>

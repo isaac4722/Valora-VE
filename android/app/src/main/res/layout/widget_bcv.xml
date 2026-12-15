@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget 4×1 «Dólar BCV» (v20 · v50): eyebrow caps · cifra HÉROE en
-     verde oficial (acento de categoría como en la app) · paralelo + hora
-     de secundarios. Día/noche por recursos. IDs intactos para el Kotlin. -->
+     verde oficial (acento de categoría como en la app) · referencia USDT
+     + hora de secundarios (v51: el texto inicial ya no promete el
+     «Paralelo» retirado — es el preview crudo del picker en API 31+).
+     Día/noche por recursos. IDs intactos para el Kotlin. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -44,7 +46,7 @@
             android:id="@+id/widget_parallel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Paralelo —"
+            android:text="USDT —"
             android:textColor="@color/widget_secondary"
             android:textSize="11sp" />
 
