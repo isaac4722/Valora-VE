@@ -1066,11 +1066,20 @@ class VeStepper extends StatelessWidget {
 
 /// Campo de texto 36 px v25 «HOJA» sobre `TextField` de Material 3:
 /// SUBRAYADO — sin fill ni caja; reposo línea 1 px, foco línea 2 px tinta.
+///
+/// v52 (orden del dueño): [label] — etiqueta FLOTANTE que se mantiene a la
+/// vista DESPUÉS de escribir (el placeholder desaparecía y los campos de
+/// «Agregar producto» quedaban mudos). Patrón Material clásico sobre el
+/// subrayado: reposo la etiqueta hace de hint; al escribir (o enfocar)
+/// sube a un rótulo 11 encima de la línea y NUNCA se va. Con label el
+/// campo mide 48 px (aloja el rótulo flotado); sin label queda el 36 px
+/// histórico — ninguna pantalla existente cambia.
 class VeInput extends StatelessWidget {
   const VeInput({
     super.key,
     this.controller,
     this.placeholder,
+    this.label,
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
@@ -1087,6 +1096,10 @@ class VeInput extends StatelessWidget {
 
   final TextEditingController? controller;
   final String? placeholder;
+
+  /// v52: etiqueta flotante persistente (se ve reposo y también con el
+  /// campo lleno) — responde a «¿qué era este campo?» después de teclear.
+  final String? label;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
@@ -1110,72 +1123,107 @@ class VeInput extends StatelessWidget {
     final scheme = context.ve.colorScheme;
     final bool dark = context.ve.brightness == Brightness.dark;
 
+    final field = TextField(
+      controller: controller,
+      focusNode: focusNode,
+      enabled: enabled,
+      autofocus: autofocus,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      maxLength: maxLength,
+      textAlign: textAlign,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction:
+          textInputAction ??
+          (onSubmitted != null ? TextInputAction.next : TextInputAction.done),
+      cursorColor: scheme.primary,
+      style:
+          style ??
+          TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            color: scheme.foreground,
+          ),
+      decoration: _decoration(
+        scheme,
+        dark: dark,
+        label: label,
+        placeholder: placeholder,
+      ),
+    );
     return Semantics(
       label: semantic,
       textField: true,
       child: SizedBox(
-        height: 36,
-        child: Center(
-          child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            enabled: enabled,
-            autofocus: autofocus,
-            keyboardType: keyboardType,
-            inputFormatters: inputFormatters,
-            maxLength: maxLength,
-            textAlign: textAlign,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction:
-                textInputAction ??
-                (onSubmitted != null
-                    ? TextInputAction.next
-                    : TextInputAction.done),
-            cursorColor: scheme.primary,
-            style:
-                style ??
-                TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  color: scheme.foreground,
-                ),
-            decoration: InputDecoration(
-              hintText: placeholder,
-              // v40 (VIS-9): el placeholder es una instrucción REAL de
-              // entrada (WCAG 1.4.3) — faint daba 2.56:1/2.92:1; con
-              // mutedForeground pasa AA (4.83:1/5.71:1).
-              hintStyle: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                color: scheme.mutedForeground,
-              ),
-              // v25 «HOJA»: input subrayado — línea 1 px en reposo, 2 px de
-              // tinta al foco. Sin fill.
-              border: UnderlineInputBorder(
-                borderSide: BorderSide(
-                  color: dark
-                      ? VeColors.lineStrongDark
-                      : VeColors.lineStrongLight,
-                ),
-              ),
-              enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: scheme.border),
-              ),
-              focusedBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: scheme.primary, width: 2),
-              ),
-              isCollapsed: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 2,
-                vertical: 9,
-              ),
-              // maxLength NO muestra contador (contrato de la era shadcn).
-              counterText: '',
-            ),
-          ),
+        height: label == null ? 36 : 48,
+        // v52: con etiqueta el campo se pega al FONDO de su caja de 48 —
+        // el subrayado queda al ras del borde y alinea con los controles
+        // vecinos de 44 (p. ej. la píldora de moneda en la captura de
+        // producto); con Center flotaba 3 px.
+        child: label == null
+            ? Center(child: field)
+            : Align(alignment: Alignment.bottomCenter, child: field),
+      ),
+    );
+  }
+
+  /// Decoración compartida del campo (v52: extraída para no duplicar la
+  /// pila entre la variante 36 y la etiquetada de 48).
+  InputDecoration _decoration(
+    VeScheme scheme, {
+    required bool dark,
+    required String? label,
+    required String? placeholder,
+  }) {
+    return InputDecoration(
+      // v52: etiqueta flotante — Material la anima sola del puesto de
+      // hint (13.5) al rótulo pequeño (11) encima de la línea.
+      labelText: label,
+      labelStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13.5,
+        color: scheme.mutedForeground,
+      ),
+      // v40 (VIS-9) aplicado al rótulo flotado: 11 w600 sobre
+      // mutedForeground pasa AA (4.83:1/5.71:1) — la etiqueta que QUEDA a
+      // la vista no puede bajar de AA.
+      floatingLabelStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: scheme.mutedForeground,
+      ),
+      hintText: placeholder,
+      // v40 (VIS-9): el placeholder es una instrucción REAL de entrada
+      // (WCAG 1.4.3) — faint daba 2.56:1/2.92:1; con mutedForeground pasa
+      // AA (4.83:1/5.71:1).
+      hintStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13.5,
+        color: scheme.mutedForeground,
+      ),
+      // v25 «HOJA»: input subrayado — línea 1 px en reposo, 2 px de tinta
+      // al foco. Sin fill.
+      border: UnderlineInputBorder(
+        borderSide: BorderSide(
+          color: dark ? VeColors.lineStrongDark : VeColors.lineStrongLight,
         ),
       ),
+      enabledBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: scheme.border),
+      ),
+      focusedBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: scheme.primary, width: 2),
+      ),
+      isCollapsed: true,
+      contentPadding: label == null
+          ? const EdgeInsets.symmetric(horizontal: 2, vertical: 9)
+          // v52: con etiqueta flotada el texto vive al fondo y el rótulo
+          // arriba — el subrayado sigue pegado al borde.
+          : const EdgeInsets.fromLTRB(2, 14, 2, 8),
+      // maxLength NO muestra contador (contrato de la era shadcn).
+      counterText: '',
     );
   }
 }

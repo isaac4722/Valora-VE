@@ -392,10 +392,32 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
             child: Text('Lista de compras'),
           ),
           const TipsTrigger(scope: 'lista'),
-          // ── 1 · El héroe: el total de la compra (v29 H-31).
+          // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
+          // orden del dueño: «el cálculo de lista debería estar SOBRE la
+          // tarjeta del total»). Tres prototipos pasados por la skin de
+          // diseño y luego por accesibilidad:
+          // · V1 «unidos» (esta): el cálculo vive ARRIBA del total dentro
+          //   de la MISMA tarjeta — se lee causa→efecto («en qué sumas,
+          //   con qué tasa → total»), un solo contenedor alineado con el
+          //   resto de la pantalla y la moneda viaja con la cifra.
+          // · V2 «separados» (dos tarjetas apiladas): duplicaba
+          //   contenedores en el tope y la «desocupación» que molestaba
+          //   al dueño crecía.
+          // · V3 «cabecera fusionada» (selectores en la fila del
+          //   rótulo): a 390 px el sello de tasa («Dólar BCV · 1 USD =
+          //   X · hace N h») no cabía y se truncaba la frescura.
+          // v52 (rebranding del total, orden del dueño): la denominación
+          // monetaria es PARTE de la cifra — etiqueta al lado del número
+          // (no un texto pequeño perdido) + USD de referencia al lado.
           ReadWindow(
+            key: const Key('lista-hero-total'),
             semanticLabel:
                 'Total de la compra: ${fmtMoney(totalInCalc, calcCur)} ${calcCur.code}',
+            // v52 (ancho, orden del dueño): la tarjeta ES tan ancha como
+            // el contenedor de captura — el padding por defecto del
+            // ReadWindow (14 px por lado) la metía 28 px hacia adentro y
+            // desalineaba la pantalla.
+            padding: EdgeInsets.zero,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
@@ -409,6 +431,20 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // ── El cálculo, ENCIMA del total (v52 · V1 «unidos») ──
+                  _CalculosLista(
+                    store: store,
+                    calcCur: calcCur,
+                    onCalcCurrency: (c) =>
+                        store.setSetting('calcCurrency', c.code),
+                  ),
+                  // Hairline que separa el cálculo del resultado.
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    color: context.ve.colorScheme.border,
+                  ),
+                  // ── El total, con SU moneda a la vista ──
                   Row(
                     children: [
                       Text(
@@ -418,12 +454,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      // v23.3 (gate visual): 8 de respiro — a 6 el badge
-                      // «Bs» se pegaba al rótulo a 390.
-                      const SizedBox(width: 8),
-                      // Divisa de cálculo SIEMPRE visible junto a la cifra
-                      // (v17.5).
-                      CurrencyTag(calcCur.code),
                       const Spacer(),
                       // Contador de ítems VISIBLE (fix): antes un LiveBadge
                       // con live:false — que colapsa a SizedBox.shrink() y
@@ -444,58 +474,65 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: AnimatedNumber(
-                            totalInCalc,
-                            // Héroe: cifra 30 tabular (v23.2: escala única
-                            // con el Conversor).
-                            style: VeText.displayNum(
-                              30,
-                              color: scheme.onSurface,
-                            ),
-                            decimals: smartDecimals(totalInCalc, calcCur),
-                          ),
-                        ),
-                      ),
-                      // Extra USD al lado (si la moneda de cálculo NO es
-                      // USD).
-                      if (calcCur != Currency.usd && totals.usd > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 10, bottom: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
                             children: [
-                              const Flag(Currency.usd, size: 14),
-                              const SizedBox(height: 2),
+                              AnimatedNumber(
+                                totalInCalc,
+                                // Héroe: cifra 30 tabular (v23.2: escala única
+                                // con el Conversor).
+                                style: VeText.displayNum(
+                                  30,
+                                  color: scheme.onSurface,
+                                ),
+                                decimals:
+                                    smartDecimals(totalInCalc, calcCur),
+                              ),
+                              // v52 (rebranding, orden del dueño): la
+                              // denominación VIAJA con la cifra — 17 w800
+                              // (talla título del sistema) al lado del
+                              // número: imposible no ver en qué moneda está
+                              // la suma. El rótulo de arriba ya no repite
+                              // la divisa (una sola ancla, la que importa).
+                              const SizedBox(width: 6),
                               Text(
-                                '≈ ${fmtUSD(totals.usd)}',
-                                textAlign: TextAlign.end,
+                                calcCur.symbol,
                                 style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                                  fontFamily: 'Inter',
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                      ),
+                      // Extra USD al lado (si la moneda de cálculo NO es
+                      // USD) — la MISMA gramática que la cifra principal:
+                      // código textual, no iconitos que a 14 px parecen
+                      // ruido (hallazgo del gate visual v52).
+                      if (calcCur != Currency.usd && totals.usd > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 10, bottom: 5),
+                          child: Text(
+                            '≈ ${fmtMoney(totals.usd, Currency.usd)} USD',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
               ),
-            ),
-          ),
-          // ── 1.5 · Cálculos de la lista (v29 H-33 · v42: SUBE junto al
-          // total): la moneda en que se suma y la tasa que se usa se eligen
-          // ANTES de capturar — el dueño pidió el selector más arriba.
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _CalculosLista(
-              store: store,
-              calcCur: calcCur,
-              onCalcCurrency: (c) => store.setSetting('calcCurrency', c.code),
             ),
           ),
           // ── 2 · Zona de captura (ancla del tour v17.8) · v34: SUBE justo
@@ -564,12 +601,17 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         // a todo lo ancho.
                         // ── QUÉ ──
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
                               child: VeInput(
                                 key: const Key('lista-nombre'),
                                 controller: _nameCtrl,
-                                placeholder: 'Producto',
+                                // v52 (orden del dueño): etiqueta FLOTANTE —
+                                // después de teclear el campo DECÍA qué es
+                                // (el placeholder desaparecía y quedaba
+                                // mudo).
+                                label: 'Producto',
                                 semantic: 'Nombre del producto',
                                 // v40 (COD-11): el circuito «escribiendo…»
                                 // nace aquí (el controlador hace throttle).
@@ -593,15 +635,16 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         const SizedBox(height: 8),
                         // ── CUÁNTO ──
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             SizedBox(
-                              width: 64,
+                              width: 76,
                               child: VeInput(
                                 key: const Key('lista-cant'),
                                 controller: _qtyCtrl,
                                 keyboardType: TextInputType.number,
                                 textAlign: TextAlign.center,
-                                placeholder: 'Cant.',
+                                label: 'Cant.',
                                 semantic: 'Cantidad',
                               ),
                             ),
@@ -614,7 +657,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
                                     ),
-                                placeholder: 'Precio',
+                                label: 'Precio',
                                 semantic: 'Precio unitario',
                               ),
                             ),
@@ -632,7 +675,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                           key: const Key('lista-tienda'),
                           controller: _storeCtrl,
                           onChanged: (v) => setState(() => _storeName = v),
-                          placeholder: 'Tienda',
+                          label: 'Tienda',
                           semantic: 'Tienda',
                         ),
                         if (suggestion != null)
@@ -860,7 +903,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   }
 }
 
-/// ─── Cálculos de la lista (v29 · H-33) ──────────────────────────────────────
+/// ─── Cálculos de la lista (v29 · H-33 · v52: vive ARRIBA del total, dentro
+/// de la MISMA tarjeta héroe — prototipo V1 «unidos», orden del dueño) ────
 /// Sección propia FUERA del presupuesto: en qué MONEDA se suma la lista y
 /// con qué TASA — cosa general de toda la pantalla. El selector de tasa es
 /// el control GRANDE del Conversor (H-24): delineado a todo lo ancho con
@@ -886,7 +930,7 @@ class _CalculosLista extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        VeEyebrow(child: const Text('CÁLCULOS DE LA LISTA')),
+        // v52: sin eyebrow propio — el contexto lo da la tarjeta héroe.
         // Moneda en que se suma TODO lo capturado.
         Row(
           children: [

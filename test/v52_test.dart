@@ -15,25 +15,203 @@
 /// · Fix 3: guardián del «conectando» — un transporte mudo ya no deja la
 ///   sala cargando indefinidamente (orden del dueño: «no se recupera a
 ///   menos que cierres la sala»).
+/// · Lista: jerarquización V1 «unidos» (el cálculo ENCIMA del total en la
+///   misma tarjeta), rebranding del total (la denominación viaja con la
+///   cifra) y ancho de la tarjeta = ancho del contenedor de captura.
+/// · VeInput: etiqueta FLOTANTE que sobrevive al tecleo (los campos de
+///   «Agregar producto» ya no quedan mudos).
 library;
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/core/models.dart';
+import 'package:valorave/core/theme.dart';
+import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart'
     hide BtHubImpl, LanHubImpl, NearbyHubImpl;
 import 'package:valorave/services/lan_hub_vm.dart';
 import 'package:valorave/services/nearby_hub.dart';
+import 'package:valorave/services/notifications.dart';
+import 'package:valorave/services/alerts.dart' show AlertEngine;
+import 'package:valorave/state/app_state.dart' show ThemeController, RatesPoller;
+import 'package:valorave/widgets/ui.dart' show VeInput;
+import 'package:valorave/widgets/app_tour.dart' show TourKeys;
+import 'package:valorave/providers/providers.dart';
 
 AppStore _store() => AppStore.withData(const AppData());
 
+/// Harness de ListaScreen (el de widgets_test es privado): shell mínimo con
+/// overrides reales de providers.
+Future<Widget> _listaHarness(AppStore store) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final notifs = NotificationsService();
+  final alerts = AlertEngine(prefs);
+  final poller = RatesPoller(store, notifs, alerts);
+  return ProviderScope(
+    overrides: [
+      appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+      themeControllerProvider.overrideWith(
+        (ref) => ThemeController(),
+        disposeNotifier: false,
+      ),
+      ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+      alertsProvider.overrideWith((ref) => alerts),
+      notificationsProvider.overrideWith((ref) => notifs),
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      roomControllerProvider.overrideWith(
+        (ref) => RoomController(store),
+        disposeNotifier: false,
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      home: const ListaScreen(),
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('v52 · Lista · jerarquización y rebranding del total', () {
+    testWidgets(
+      'el CÁLCULO vive ENCIMA del total DENTRO de la misma tarjeta (V1 '
+      '«unidos», orden del dueño)',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final store = _store();
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
+            },
+          ),
+        );
+        store.setSetting('calcCurrency', 'VES');
+        await tester.pumpWidget(await _listaHarness(store));
+        await tester.pumpAndSettle();
+        final calcY = tester.getTopLeft(find.text('La lista se suma en')).dy;
+        final totalY = tester.getTopLeft(find.text('TOTAL DE LA COMPRA')).dy;
+        expect(calcY, lessThan(totalY),
+            reason: 'el cálculo de lista va SOBRE la tarjeta del total');
+        // El selector de tasa también vive arriba del total (su título
+        // visible: «Dólar BCV»).
+        final tasaY = tester.getTopLeft(find.text('Dólar BCV')).dy;
+        expect(tasaY, lessThan(totalY));
+      },
+    );
+
+    testWidgets(
+      'la tarjeta del total es TAN ancha como el contenedor de captura '
+      '(el ReadWindow la metía 28 px)',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final store = _store();
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
+            },
+          ),
+        );
+        store.setSetting('calcCurrency', 'VES');
+        await tester.pumpWidget(await _listaHarness(store));
+        await tester.pumpAndSettle();
+        final hero = tester.getSize(find.byKey(const Key('lista-hero-total')));
+        final capture = tester.getSize(find.byKey(TourKeys.listaAgregar));
+        expect(hero.width, capture.width,
+            reason: 'el dueño: «la tarjeta total no es igual de ancha» — '
+                'ahora sí');
+      },
+    );
+
+    testWidgets(
+      'la DENOMINACIÓN viaja con la cifra: «Bs» pegado al número + '
+      'referencia USD textual',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final store = _store();
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
+            },
+          ),
+        );
+        store.setSetting('calcCurrency', 'VES');
+        // Un ítem en USD 6,00 → total VES 240 + referencia USD.
+        store.addToCart(
+          CartItem(
+            id: 'c1',
+            name: 'Café',
+            quantity: 1,
+            price: 6,
+            currency: 'USD',
+          ),
+        );
+        await tester.pumpWidget(await _listaHarness(store));
+        await tester.pumpAndSettle();
+        expect(find.text('Bs'), findsOneWidget,
+            reason: 'el marcador de divisa junto a la cifra');
+        expect(find.textContaining('USD'), findsWidgets,
+            reason: 'la referencia en dólares es textual, sin iconitos');
+      },
+    );
+  });
+
+  group('v52 · VeInput · etiqueta flotante que SOBREVIVE al tecleo', () {
+    testWidgets('con label: 48 px, reposo como hint y FLOTADA al escribir',
+        (tester) async {
+      final ctrl = TextEditingController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: VeInput(controller: ctrl, label: 'Producto'),
+          ),
+        ),
+      );
+      // Reposo: la etiqueta vive (como hint sobre la línea).
+      expect(find.text('Producto'), findsOneWidget);
+      final h1 = tester.getSize(find.byType(VeInput)).height;
+      expect(h1, 48, reason: 'con etiqueta el campo mide 48 (rótulo arriba)');
+      // Tras teclear, la etiqueta SIGUE a la vista (flotada) — el campo ya
+      // no queda mudo (orden del dueño).
+      await tester.enterText(find.byType(TextField), 'Café');
+      await tester.pumpAndSettle();
+      expect(find.text('Producto'), findsOneWidget,
+          reason: 'la etiqueta NO desaparece con el texto');
+    });
+
+    testWidgets('sin label: el 36 px histórico (ninguna pantalla cambia)',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: VeInput(placeholder: 'Producto')),
+        ),
+      );
+      expect(tester.getSize(find.byType(VeInput)).height, 36);
+    });
+  });
 
   group('v52 · Fix 1 — Cerca: la unión MANUAL por código llega a la puerta', () {
     test(
