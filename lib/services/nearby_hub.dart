@@ -133,6 +133,27 @@ class NearbyHubImpl {
     return null;
   }
 
+  /// v52 (fix del «no entra por código»): ¿el endpoint hallado es candidato
+  /// a conectar para ESTE dial?
+  /// · objetivo explícito (escaneo/QR): solo ese endpointId;
+  /// · con identidad (roomId del QR/deep link): solo esa sala;
+  /// · MANUAL (sin roomId ni endpointId): cualquier sala de la app — el
+  ///   código se presenta en el `hello` y el ANFITRIÓN decide (welcome ·
+  ///   not_found). El bug histórico: `adRoomId == ''` jamás casaba y el
+  ///   invitado descubría al anfitrión sin tocarlo (25 s a «Buscando…»).
+  @visibleForTesting
+  static bool dialMatches({
+    required bool manual,
+    String? targetEndpointId,
+    required String endpointId,
+    required String dialRoomId,
+    required String adRoomId,
+  }) {
+    final byTarget = targetEndpointId != null && endpointId == targetEndpointId;
+    final byRoomId = adRoomId == dialRoomId;
+    return byTarget || byRoomId || manual;
+  }
+
   /// v19.0 · rol EXPLÍCITO: [startHost] anuncia la sala con su código
   /// real; [dial] descubre y conecta. El rol YA NO se infiere del código
   /// vacío (bug histórico del «crear sala»: el host pasaba su código
@@ -183,6 +204,13 @@ class NearbyHubImpl {
 
   /// Invitado: descubre el endpoint del código (o entra directo al
   /// endpointId del escaneo) y conecta.
+  ///
+  /// v52 (fix del «no entra por código»): unión MANUAL (sin roomId de QR ni
+  /// endpointId del escaneo) — cualquier endpoint de la app es candidato:
+  /// el enlace solo acerca al anfitrión; el CÓDIGO se presenta en el
+  /// `hello` y el anfitrión decide (welcome · not_found). Antes
+  /// `meta['r'] == ''` jamás casaba y el invitado se quedaba 25 s mirando
+  /// cómo descubría al anfitrión sin tocarlo.
   Future<void> dial({
     required String roomId,
     required String roomCode,
@@ -200,6 +228,8 @@ class NearbyHubImpl {
     _targetEndpointId = targetEndpointId;
     _setStatus(RoomStatus.connecting);
     final strategy = Strategy.P2P_STAR;
+    // v52: unión manual por código — sin identidad conocida.
+    final manual = targetEndpointId == null && _roomId.isEmpty;
 
     final ok = await Nearby().startDiscovery(
       _myName,
@@ -221,9 +251,17 @@ class NearbyHubImpl {
           return;
         }
         if (_joined) return;
-        final byTarget = _targetEndpointId != null && id == _targetEndpointId;
-        final byRoomId = '${meta['r']}' == _roomId;
-        if (!byTarget && !byRoomId) return;
+        // v52: la decisión de candidatura vive en dialMatches (pura y
+        // testeable) — manual por código acepta cualquier sala de la app.
+        if (!dialMatches(
+          manual: manual,
+          targetEndpointId: _targetEndpointId,
+          endpointId: id,
+          dialRoomId: _roomId,
+          adRoomId: '${meta['r']}',
+        )) {
+          return;
+        }
         _joined = true;
         await Nearby().requestConnection(
           _myName,
@@ -356,9 +394,17 @@ class NearbyHubImpl {
   }
 
   Future<void> disconnect() async {
-    await Nearby().stopAllEndpoints();
-    await Nearby().stopAdvertising();
-    await Nearby().stopDiscovery();
+    // v52: cada stop vive en SU try — un stop que lanza (API no iniciada,
+    // radio a medias) ya no se salta a los demás ni bloquea el leave().
+    try {
+      await Nearby().stopAllEndpoints();
+    } catch (_) {}
+    try {
+      await Nearby().stopAdvertising();
+    } catch (_) {}
+    try {
+      await Nearby().stopDiscovery();
+    } catch (_) {}
     _endpoints.clear();
     _scanning = false;
     _joined = false;

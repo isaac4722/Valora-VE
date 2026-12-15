@@ -106,6 +106,13 @@ class RoomController extends ChangeNotifier {
   StreamSubscription<RoomEvent>? _sub;
   StreamSubscription<RoomStatus>? _statusSub;
 
+  /// v52: guardián del «conectando» — el estado connecting JAMÁS es eterno.
+  /// Si un await del transporte se cuelga (plugin mudo, radio a medias), el
+  /// guardián corta con leave() + error honesto dentro del plazo máximo.
+  /// Es la cura del «la sala queda cargando indefinidamente»: la UI siempre
+  /// se recupera sola, anfitrión o invitado.
+  Timer? _connectGuard;
+
   RoomLink _defaultLink(RoomMode m) => switch (m) {
     RoomMode.cerca => NearbyLink(),
     RoomMode.wifi => LanLink(),
@@ -312,6 +319,7 @@ class RoomController extends ChangeNotifier {
       return 'Ya hay una conexión en curso';
     }
     _status = RoomStatus.connecting;
+    _armConnectGuard(); // v52: connecting jamás es eterno
     notifyListeners();
 
     final link = _linkFactory(_mode);
@@ -338,6 +346,7 @@ class RoomController extends ChangeNotifier {
         return reason;
       }
       _status = RoomStatus.connected;
+      _disarmConnectGuard(); // v52: sala viva — el guardián calla
       _snapshot = _sanitizedCart();
       attachStoreListener();
       _startTimers();
@@ -407,6 +416,7 @@ class RoomController extends ChangeNotifier {
       return 'Ya hay una conexión en curso';
     }
     _status = RoomStatus.connecting;
+    _armConnectGuard(); // v52: connecting jamás es eterno
     notifyListeners();
 
     final link = _linkFactory(_mode);
@@ -427,10 +437,13 @@ class RoomController extends ChangeNotifier {
       final linked = await _waitForStatus(link, _dialTimeout());
       if (!linked) {
         await leave();
-        return _mode == RoomMode.bt
-            ? RoomProtocol.errorMessage('bt_timeout')
-            : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
-                  'creó en otro modo?';
+        // v52: si el guardián cortó (transporte mudo), SU error honesto
+        // manda sobre el genérico.
+        return _lastError
+            ?? (_mode == RoomMode.bt
+                  ? RoomProtocol.errorMessage('bt_timeout')
+                  : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
+                        'creó en otro modo?');
       }
       // Handshake: hello → welcome. Sin respuesta del anfitrión no hay sala.
       // v36/F12: cuando se conoce la identidad pública (roomId), el código
@@ -455,6 +468,7 @@ class RoomController extends ChangeNotifier {
         await leave();
         return err;
       }
+      _disarmConnectGuard(); // v52: welcome confirmado — el guardián calla
       attachStoreListener();
       _startTimers();
       notifyListeners();
@@ -469,12 +483,19 @@ class RoomController extends ChangeNotifier {
   }
 
   /// Plazo del enlace por modo (BT: emparejamiento hasta 45 s).
-  Duration _dialTimeout() => switch (_mode) {
-    RoomMode.bt => const Duration(seconds: 50),
-    RoomMode.cerca => const Duration(seconds: 25),
-    RoomMode.servidor => const Duration(seconds: 12),
-    RoomMode.wifi => const Duration(seconds: 15),
-  };
+  /// v52: [debugDialTimeoutOverride] es el seam de tests — el guardián del
+  /// connecting hereda el mismo plazo.
+  @visibleForTesting
+  Duration? debugDialTimeoutOverride;
+
+  Duration _dialTimeout() =>
+      debugDialTimeoutOverride ??
+      switch (_mode) {
+        RoomMode.bt => const Duration(seconds: 50),
+        RoomMode.cerca => const Duration(seconds: 25),
+        RoomMode.servidor => const Duration(seconds: 12),
+        RoomMode.wifi => const Duration(seconds: 15),
+      };
 
   /// Espera a que el enlace quede conectado o falle dentro del plazo.
   Future<bool> _waitForStatus(RoomLink link, Duration timeout) async {
@@ -1546,6 +1567,7 @@ class RoomController extends ChangeNotifier {
   /// co-propietario, la sala NO cae — se entrega completa (miembros +
   /// ítems + PIN) y el co-propietario pasa a ser el anfitrión.
   Future<void> leave({bool handoff = true}) async {
+    _disarmConnectGuard(); // v52: ya hay resolución — el guardián calla
     if (handoff && _isHost && connected) {
       await _handoffToCoprop();
     }
@@ -1594,9 +1616,44 @@ class RoomController extends ChangeNotifier {
     _statusSub = null;
     final l = _link;
     _link = null;
+    if (l == null) return;
     try {
-      await l?.disconnect();
-    } catch (_) {}
+      // v52: tope de 3 s — un disconnect mudo del transporte (plugin
+      // colgado, radio a medias) ya no congela el leave() y con él toda
+      // la UI de la sala.
+      await l.disconnect().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Timeout o excepción: el enlace muerto se abandona — el estado
+      // honesto ya lo pinta el leave().
+    }
+  }
+
+  /// v52: arma el guardián del connecting — [deadline] es el plazo máximo
+  /// razonable del flujo (dial del modo + margen). Si vence y TODAVÍA se
+  /// está conectando, corta con leave() y un error honesto.
+  @visibleForTesting
+  Duration debugConnectGuardMargin = const Duration(seconds: 30);
+
+  void _armConnectGuard() {
+    _connectGuard?.cancel();
+    final deadline = _dialTimeout() + debugConnectGuardMargin;
+    _connectGuard = Timer(deadline, () {
+      if (_disposed || _status != RoomStatus.connecting) return;
+      VeLog.w(
+        'sala',
+        'watchdog: «conectando» cortado tras ${deadline.inSeconds} s '
+        '(transporte mudo) — leave() honesto',
+      );
+      _lastError =
+          'La conexión tardó demasiado y se canceló. Revisa que ambos '
+          'teléfonos usen el mismo modo y estén cerca.';
+      unawaited(leave());
+    });
+  }
+
+  void _disarmConnectGuard() {
+    _connectGuard?.cancel();
+    _connectGuard = null;
   }
 
   /// Engancha el diff del store (al entrar en sala).
@@ -1609,6 +1666,8 @@ class RoomController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true; // v40 (COD-18): nada notifica tras la muerte
+    _connectGuard?.cancel(); // v52
+    _connectGuard = null;
     _pingTimer?.cancel();
     _sweepTimer?.cancel();
     _pulseTimer?.cancel();

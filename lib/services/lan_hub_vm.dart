@@ -135,6 +135,14 @@ class LanHubImpl {
   }
 
   /// Invitado: descubre al anfitrión por código (broadcast + sondas WHO).
+  ///
+  /// v52 (fix del «no entra por código»): unión MANUAL (roomId vacío) — la
+  /// sonda es el `WHO` simple (responden las salas PÚBLICAS) y CUALQUIER
+  /// anuncio público es candidato de conexión: el código se presenta en el
+  /// `hello` y el anfitrión decide. Antes la sonda era `WHO|` + roomId
+  /// vacío (que ninguna sala casa) y los anuncios del anfitrión se
+  /// descartaban porque `ad['r'] != ''` — el invitado escuchaba al
+  /// anfitrión anunciar cada 2 s sin conectarse jamás.
   Future<void> dial({
     required String roomId,
     required String roomCode,
@@ -146,13 +154,11 @@ class LanHubImpl {
     _setStatus(RoomStatus.connecting);
     try {
       await _startGuestDiscovery();
-      _startProbes(_kWhoRoom);
+      _startProbes(whoProbeFor(_roomId));
     } catch (_) {
       _setStatus(RoomStatus.error);
     }
   }
-
-  String get _kWhoRoom => '$kWho|$_roomId';
 
   /// Unión directa por IP:puerto (desde el panel «entrar por IP» o un
   /// resultado del escaneo) — sin esperar broadcasts.
@@ -302,11 +308,33 @@ class LanHubImpl {
         _ads.add(ad);
         continue;
       }
-      if (ad['r'] == _roomId) {
+      // v52: la decisión de candidatura vive en adIsGuestCandidate (pura
+      // y testeable).
+      if (adIsGuestCandidate(_roomId, ad)) {
         _connectGuest('${ad['ip']}', '${ad['port']}');
       }
     }
   }
+
+  /// v52 (fix del «no entra por código»): ¿este anuncio es candidato para
+  /// el invitado?
+  /// · con identidad (roomId del QR/deep link): SOLO esa sala;
+  /// · MANUAL (roomId vacío): cualquier anuncio PÚBLICO — el código viaja
+  ///   en el hello y el anfitrión decide. Las privadas LAN no se anuncian
+  ///   y el WHO simple no las revela (diseño §6): solo-por-identidad.
+  @visibleForTesting
+  static bool adIsGuestCandidate(String roomId, Map<String, dynamic> ad) {
+    if ('${ad['r']}' == roomId) return true;
+    final pub = ad['pub'] == true || ad['pub'] == 1;
+    return roomId.isEmpty && pub;
+  }
+
+  /// v52: sonda WHO según lo que se busca — identidad conocida → WHO|ID
+  /// (responden también las privadas con esa identidad); MANUAL → WHO
+  /// simple (responden las públicas).
+  @visibleForTesting
+  static String whoProbeFor(String roomId) =>
+      roomId.isEmpty ? kWho : '$kWho|$roomId';
 
   /// v49 (GF-A3): puerta de test del drenado UDP — el test alimenta un
   /// socket propio con varios datagramas pendientes y cuenta los anuncios
