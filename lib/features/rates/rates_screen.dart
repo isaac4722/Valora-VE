@@ -912,7 +912,8 @@ Future<void> editManualRate(
 }
 
 /// Fila de tasa propia (v23 · v34): nombre en la tinta MANUAL (morado —
-/// el color dice el tipo, sin sello de texto) + GapChip de brecha vs BCV
+/// el color dice el tipo, sin sello de texto) + GapChip de brecha vs
+/// Dólar BCV (v51: el doc aún decía «vs BCV»)
 /// + valor tabular a la derecha; seleccionada lleva el check morado.
 /// Mismo ritmo vertical que RateTile.
 class _CustomRateRow extends ConsumerWidget {

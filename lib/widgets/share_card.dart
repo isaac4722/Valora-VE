@@ -473,7 +473,8 @@ class AccountShareCard extends StatelessWidget {
   }
 }
 
-/// conversor.
+/// Tarjeta de conversión compartible (v31 · chat 1:1 — el papel lo manda
+/// el spec del formato).
 class ConversionShareCard extends StatelessWidget {
   const ConversionShareCard({
     super.key,
@@ -496,7 +497,8 @@ class ConversionShareCard extends StatelessWidget {
   /// «1 USD = 362,45 Bs» (ya formateado por el caller con fmt).
   final String rateLine;
 
-  /// «BCV» / «Paralelo» (solo el nombre de la tasa, sin etiqueta de tipo).
+  /// «Dólar BCV» / «USDT» (v51: el doc aún ejemplificaba con el par
+  /// retirado; solo el nombre de la tasa, sin etiqueta de tipo).
   final String sourceLabel;
 
   final DateTime date;

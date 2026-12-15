@@ -298,7 +298,7 @@ class RateSource {
       'eur-ves-oficial',
       Currency.eur,
       'Oficial a Bs',
-      'EUR Oficial a Bs · BCV',
+      'EUR Oficial a Bs · Dólar BCV',
       Currency.eur,
       Currency.ves,
     ),
