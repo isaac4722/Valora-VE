@@ -12,3 +12,4 @@ Si no hay turno activo, el último cerrado está al final de `PROGRESS_WARM.md`.
 
 
 
+

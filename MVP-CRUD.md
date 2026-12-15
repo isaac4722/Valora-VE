@@ -144,13 +144,20 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   con aviso honesto (`host_lost`).
   Cerrar la sala (`closeRoom`) sigue siendo cierre explícito para todos.
 - **Invitación por QR:** `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=0|1` —
-  desde la cámara/navegador abre la app (BROWSABLE) y abre la hoja de
-  unirse con el contexto; el código NUNCA viaja en el QR.
+  desde la cámara/navegador abre la app (BROWSABLE) y abre la pantalla de
+  UNIRSE con el contexto LLENO (v52: el QR y el escáner interno SOLO
+  llenan — jamás entran solos); el código NUNCA viaja en el QR.
 - **Offline:** outbox común sellado con la sala (v41); los cambios salen al
   reconectar a ESA sala — jamás a otra.
-- **v39 — lobby:** ÚNETE y CREA en dos paneles fijos y diferenciados;
-  la entrada manual por código vive en ÚNETE, la creación (pública ·
-  PIN · búsqueda) en CREA; modos de conexión y salas cercanas debajo.
+- **v52 — lobby (prototipo del dueño):** el hub tiene la tarjeta MODO
+  DE CONEXIÓN (4 modos segmentados + URL del servidor propio), dos
+  PUERTAS con pantalla propia — Unirme (nombre · 8 celdas del código ·
+  vía · QR que solo llena) y Crear (anfitrión · sala · pública · PIN con
+  vista previa) — y SALAS CERCANAS con escucha EXPLÍCITA (radar ·
+  orden · búsqueda). La unión MANUAL por código conecta a cualquier
+  sala pública del modo y el anfitrión valida el código en el `hello`
+  (v52 · fix del bug v19). El «conectando» JAMÁS es eterno: guardián
+  que corta con leave() + error honesto (dial del modo + 30 s).
 
 ## §7 · Alertas
 
@@ -185,7 +192,7 @@ evoluciona; no se reemplaza.**
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
 | Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected); v44.1: selector Dólar BCV/USDT cuando las series no comparten fechas (una a la vez, «Ambas» solo con datos — v50: la serie de mercado es la USDT de snapshots locales) |
-| Sala | `room_*` + `sala_viva` + `join_sheet` + `pin_emoji` | lobby (conexión→nombre→código+PIN), sala viva, PIN emojis, QR |
+| Sala | `room_*` + `sala_viva` + `join_screen` + `create_screen` + `connection_overlay` + `pin_emoji` | hub (modos + puertas + cercanas), unirse, crear, sala viva (código+QR+PIN+personas+lista compartida), PIN emojis, QR |
 | Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE·CO·MX·US) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
 | Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (VE · CO · MX · US): catálogo de bancos propio con LOGO por banco (`BankBadge`, assets Wikimedia), campos por país (CLABE 18 en MX, ROUTING ABA de 9 dígitos en transferencia US, sin cédula en US) y el deep link del Conversor aterriza aquí |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |

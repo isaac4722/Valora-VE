@@ -31,6 +31,9 @@ import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/features/insights/insights_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
+import 'package:valorave/features/room/create_screen.dart';
+import 'package:valorave/features/room/join_screen.dart';
+import 'package:valorave/features/room/room_screen.dart';
 import 'package:valorave/features/room/sala_viva.dart';
 import 'package:valorave/features/settings/settings_screen.dart';
 import 'package:valorave/features/shell/main_shell.dart';
@@ -368,6 +371,21 @@ void main() {
           path: '/sala-viva',
           builder: (_, _) => const SalaVivaScreen(),
         ),
+        // v52: el hub de la sala y sus DOS puertas (unirse · crear).
+        GoRoute(
+          path: '/sala',
+          builder: (_, _) => const RoomScreen(),
+          routes: [
+            GoRoute(
+              path: 'unirse',
+              builder: (_, s) => JoinScreen(ctx: s.extra as JoinContext?),
+            ),
+            GoRoute(
+              path: 'crear',
+              builder: (_, _) => const CreateScreen(),
+            ),
+          ],
+        ),
       ],
     );
 
@@ -518,6 +536,104 @@ void main() {
       ruta: '/lista',
       dark: true,
     );
+  });
+
+  // v52: las pantallas de la sala replicadas del prototipo del dueño —
+  // hub (modo + acciones + cercanas), unirse (código + vía) y crear.
+  testWidgets('VG móvil · sala hub', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_sala',
+      size: const Size(390, 844),
+      ruta: '/sala',
+    );
+  });
+
+  testWidgets('VG móvil · sala unirse (con invitación)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final store = _storeConDatos();
+    final room = RoomController(store, linkFactory: (_) => _FakeLinkHost())
+      ..setMyName('Isa');
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final notifs = NotificationsService();
+    final alerts = AlertEngine(prefs);
+    final poller = RatesPoller(store, notifs, alerts);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
+          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: const JoinScreen(
+            ctx: JoinContext(
+              invite: SalaInvite(
+                roomId: 'K7MA2Q9F',
+                roomName: 'Compra del sábado',
+                hostName: 'Ana',
+                hasPin: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile(
+        '${out.path}/vg_movil_sala_unirse.png',
+      ),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await room.leave(handoff: false);
+  });
+
+  testWidgets('VG móvil · sala crear', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final store = _storeConDatos();
+    final room = RoomController(store, linkFactory: (_) => _FakeLinkHost())
+      ..setMyName('Isa');
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final notifs = NotificationsService();
+    final alerts = AlertEngine(prefs);
+    final poller = RatesPoller(store, notifs, alerts);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
+          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: const CreateScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('${out.path}/vg_movil_sala_crear.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await room.leave(handoff: false);
   });
 
   testWidgets('VG móvil · conversor (oscuro)', (tester) async {

@@ -42,7 +42,10 @@ import 'package:valorave/services/nearby_hub.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/services/alerts.dart' show AlertEngine;
 import 'package:valorave/state/app_state.dart' show ThemeController, RatesPoller;
-import 'package:valorave/widgets/ui.dart' show VeInput;
+import 'package:valorave/features/room/create_screen.dart';
+import 'package:valorave/features/room/join_screen.dart';
+import 'package:valorave/services/deep_link.dart' show salaInviteRequest;
+import 'package:valorave/widgets/ui.dart' show VeInput, VeBtn;
 import 'package:valorave/widgets/app_tour.dart' show TourKeys;
 import 'package:valorave/providers/providers.dart';
 
@@ -192,7 +195,7 @@ void main() {
       // Reposo: la etiqueta vive (como hint sobre la línea).
       expect(find.text('Producto'), findsOneWidget);
       final h1 = tester.getSize(find.byType(VeInput)).height;
-      expect(h1, 48, reason: 'con etiqueta el campo mide 48 (rótulo arriba)');
+      expect(h1, 56, reason: 'con etiqueta el campo mide 56 (rótulo flotado Material)');
       // Tras teclear, la etiqueta SIGUE a la vista (flotada) — el campo ya
       // no queda mudo (orden del dueño).
       await tester.enterText(find.byType(TextField), 'Café');
@@ -462,6 +465,83 @@ void main() {
       c.debugConnectGuardMargin = const Duration(seconds: 30);
       await c.leave();
     });
+  });
+
+  group('v52 · Pantallas de la sala (prototipo del dueño)', () {
+    testWidgets(
+      'el QR y el deep link SOLO LLENAN el contexto — jamás entran solos '
+      '(orden del dueño)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final store = _store();
+        final room = RoomController(store);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+              roomControllerProvider.overrideWith(
+                (ref) => room,
+                disposeNotifier: false,
+              ),
+            ],
+            child: MaterialApp(theme: AppTheme.light(), home: const JoinScreen()),
+          ),
+        );
+        // Llega la invitación (deep link externo / QR escaneado).
+        salaInviteRequest.value = const SalaInvite(
+          roomId: 'K7MA2Q9F',
+          roomName: 'Compra del sábado',
+          hostName: 'Ana',
+          hasPin: true,
+        );
+        await tester.pump();
+        // El contexto SE LLENA...
+        expect(find.byKey(const Key('join-invite-context')), findsOneWidget);
+        expect(find.text('Sala «Compra del sábado» de Ana'), findsOneWidget);
+        expect(find.byKey(const Key('join-code-card')), findsOneWidget);
+        // ...pero NADIE entra solo: sin código escrito, el botón vive
+        // apagado y la pantalla sigue ahí esperando los 8 caracteres.
+        expect(room.status, RoomStatus.disconnected);
+        expect(find.text('Unirme por Cerca'), findsOneWidget);
+        final btn = tester.widget<VeBtn>(find.byType(VeBtn).last);
+        expect(btn.enabled, isFalse, reason: 'sin código no hay unirse');
+        salaInviteRequest.value = null;
+      },
+    );
+
+    testWidgets(
+      'crear: interruptores + PIN en vista previa + botón «Crear por …»',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final store = _store();
+        final room = RoomController(store);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+              roomControllerProvider.overrideWith(
+                (ref) => room,
+                disposeNotifier: false,
+              ),
+            ],
+            child: MaterialApp(theme: AppTheme.light(), home: const CreateScreen()),
+          ),
+        );
+        expect(find.byKey(const Key('create-switches')), findsOneWidget);
+        expect(find.text('Sala pública'), findsOneWidget);
+        expect(find.text('Pedir PIN de emojis (opcional)'), findsOneWidget);
+        // Enciende el PIN: la vista previa con 4 emojis aparece.
+        await tester.tap(find.text('Pedir PIN de emojis (opcional)'));
+        await tester.pumpAndSettle();
+        expect(room.hasPin, isTrue);
+        expect(find.text('Muéstralos en persona a quien se una; deberá marcarlos para entrar.'), findsOneWidget);
+        expect(find.byKey(const Key('create-mode-line')), findsOneWidget);
+        expect(find.text('Crear por Cerca'), findsOneWidget);
+      },
+    );
   });
 }
 

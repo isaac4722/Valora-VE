@@ -1,20 +1,17 @@
-/// ─── Sala Viva (v39 · RECONSTRUIDA desde cero) ─────────────────────────────
-/// La sala EN VIVO con una composición nueva que no se parece a la anterior:
+/// ─── Sala Viva (v39 · v52: piel del prototipo «Sala en vivo») ────────────────
+/// La sala EN VIVO con la composición del prototipo del dueño:
+/// · LA SALA — el HÉROE del anfitrión: «CÓDIGO DE LA SALA» con copiar y
+///   compartir, el código GRANDE «XXXX-XXXX», las chips de meta (pública ·
+///   PIN), los emojis del PIN y el QR desplegable con su PNG. El invitado
+///   ve «Conectado a la sala de» con el anfitrión y el código.
+/// · PERSONAS — una fila por miembro con su rango; el propietario gobierna
+///   desde la hoja por persona (rango · expulsar).
+/// · LISTA COMPARTIDA — el sello «Sincronizado/Sincronizando…», el progreso
+///   n/m, los renglones con checkbox y el alta rápida compartida.
+/// · SALIR — una sola decisión al pie; el dueño con co-propietario ENTREGA
+///   la sala al salir (no cae), sin él la cierra, el invitado solo sale.
 ///
-/// · LA SALA — UNA tarjeta hero con TODO lo que la sala ES: el nombre en
-///   grande (editable SOLO por el propietario, lápiz al lado), el QR con
-///   deep link, el código de 8 caracteres que copia al tocar y el PIN de
-///   emojis a la vista de los miembros.
-/// · PERSONAS — una fila por miembro con su rango (anfitrión · co-
-///   propietario · editor · visualizador); el propietario gobierna desde
-///   una hoja por persona: cambiar de rango o expulsar.
-/// · SALIR — un solo botón al final: el dueño con co-propietario ENTREGA
-///   la sala al salir (no cae); sin co-propietario la cierra; el invitado
-///   solo sale.
-///
-/// Si la conexión se cae del todo, vuelve sola a la Lista — nunca un
-/// limbo. Funcionalidad íntegra: modos P2P, servidor propio, PIN,
-/// escaneo y deep links.
+/// Si la conexión se cae del todo, vuelve sola a la Lista — nunca un limbo.
 library;
 
 import 'package:flutter/material.dart';
@@ -26,11 +23,13 @@ import '../../core/theme.dart';
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart';
 import '../../widgets/ui.dart';
+import '../../services/sharing.dart' show captureWidget, sharePng;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
+import 'package:valorave/core/models.dart';
 
 const String kSalaVivaRoute = '/sala-viva';
 
@@ -43,6 +42,7 @@ class SalaVivaScreen extends ConsumerStatefulWidget {
 
 class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
   RoomController? _watched;
+  final _qrKey = GlobalKey();
 
   void _onRoomChanged() {
     if (!mounted) return;
@@ -118,18 +118,10 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    // Host sin co-propietario: cierre explícito (todos reciben room_closed).
-    // Host con co-propietario: leave() entrega la sala (traspaso v39).
-    if (room.isHost && !room.hasCoprop) {
-      await room.closeRoom();
-    } else {
-      await room.leave();
-    }
+    await ref.read(roomControllerProvider).leave();
     if (mounted) context.go('/lista');
   }
 
-  /// Edición del nombre — SOLO el propietario (v39: el lápiz vive junto al
-  /// nombre en la tarjeta de la sala).
   Future<void> _renameDialog() async {
     final room = ref.read(roomControllerProvider);
     final c = TextEditingController(text: room.roomName);
@@ -166,6 +158,21 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
     }
   }
 
+  /// Menú de la sala (el «more» del prototipo): copiar · QR · renombrar ·
+  /// salir.
+  Future<void> _openMore() async {
+    final room = ref.read(roomControllerProvider);
+    await showVeSheet<void>(
+      context: context,
+      title: 'Opciones de la sala',
+      builder: (_) => _MoreSheet(
+        room: room,
+        onRename: room.canAdmin ? _renameDialog : null,
+        onLeave: _confirmLeave,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final room = ref.watch(roomControllerProvider);
@@ -175,8 +182,21 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
         : (room.code.isNotEmpty ? 'Sala ${room.code}' : 'Sala en vivo');
 
     return PushScreen(
-      title: 'Sala en vivo',
-      subtitle: 'En vivo · ${room.modeLabel}',
+      title: title,
+      subtitle: room.connected
+          ? 'En vivo · ${room.modeLabel} · ${members.length} '
+                '${members.length == 1 ? 'persona' : 'personas'}'
+          : 'Conectando…',
+      action: Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: VeIconBtn(
+          icon: LucideIcons.moreHorizontal,
+          size: 40,
+          iconSize: 18,
+          onTap: _openMore,
+          label: 'Opciones de la sala',
+        ),
+      ),
       child: VeEntry(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -188,21 +208,22 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
             ],
             if (room.isViewer) const _AvisoVisualizador(),
 
-            // ── LA SALA: tarjeta hero con TODO lo que la sala es ──────
-            _TarjetaSala(
-              title: title,
-              room: room,
-              onRename: room.canAdmin ? _renameDialog : null,
-            ),
+            // ── LA SALA: el héroe del código (o del anfitrión) ─────────
+            room.isHost ? _HostHero(room: room, qrKey: _qrKey) : _GuestHero(room: room),
 
             const SizedBox(height: 14),
 
-            // ── PERSONAS: rangos y gobierno del propietario ───────────
+            // ── PERSONAS: rangos y gobierno del propietario ─────────────
             _PersonasCard(room: room, members: members),
 
             const SizedBox(height: 14),
 
-            // ── SALIR: UNA decisión, UN botón ─────────────────────────
+            // ── LISTA COMPARTIDA: progreso + renglones + alta rápida ────
+            _ListaCompartida(room: room),
+
+            const SizedBox(height: 14),
+
+            // ── SALIR: UNA decisión, UN botón ──────────────────────────
             if (room.isHost && room.hasCoprop) ...[
               Row(
                 children: [
@@ -251,227 +272,143 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
   }
 }
 
-/// ─── LA SALA (v39): nombre editable (propietario) + QR + código + PIN ──────
-/// Una sola tarjeta hero: el nombre EN la tarjeta (con lápiz si el dueño
-/// puede renombrar), el QR con deep link, el código mono que copia al
-/// tocar y el PIN de emojis a la vista de los miembros.
-class _TarjetaSala extends StatelessWidget {
-  const _TarjetaSala({
-    required this.title,
-    required this.room,
-    required this.onRename,
-  });
+// ─── HÉROE DEL ANFITRIÓN: el código de la sala ──────────────────────────────
 
-  final String title;
+class _HostHero extends StatelessWidget {
+  const _HostHero({required this.room, required this.qrKey});
+
   final RoomController room;
-  final VoidCallback? onRename;
+  final GlobalKey qrKey;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    final people = room.visibleMembers.length;
-
     return Container(
+      key: const Key('sala-heroe-host'),
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: scheme.card,
         border: Border.all(color: scheme.border),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // El nombre de la sala, protagonista. El lápiz SOLO para el
-          // propietario (v39).
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    title,
-                    maxLines: 1,
+              const Expanded(child: VeEyebrow(child: Text('CÓDIGO DE LA SALA'))),
+              _CopyBtn(get: () => room.code),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // El código GRANDE en dos bloques con su raya.
+          Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                children: [
+                  Text(
+                    room.code.length >= 4 ? room.code.substring(0, 4) : '—',
                     style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
                       color: scheme.foreground,
                     ),
                   ),
-                ),
-              ),
-              if (onRename != null) ...[
-                const SizedBox(width: 6),
-                VeIconBtn(
-                  icon: LucideIcons.pencil,
-                  size: 36,
-                  iconSize: 16,
-                  onTap: onRename,
-                  label: 'Editar el nombre de la sala',
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          // Vivo · modo · personas.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const VeBadge(
-                tone: VeTone.pos,
-                dot: true,
-                child: Text('En vivo'),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${room.modeLabel} · $people '
-                    '${people == 1 ? 'persona' : 'personas'}',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.mutedForeground,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          // QR con deep link: escaneado con la cámara abre ValoraVE →
-          // hoja de unirse (modo · nombre · PIN).
-          if (room.roomId.isNotEmpty)
-            // v47 (B-11): el QR ES la forma de compartir la sala — TalkBack
-            // oye su rótulo (patrón BankBadge/banderas: imagen informativa).
-            Semantics(
-              label: 'Código QR para invitar a la sala',
-              image: true,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  // v40 (VIS-2): tile SIEMPRE claro — el QR viaja con módulos
-                  // oscuros sobre superficie clara en ambos modos (en oscuro,
-                  // negro sobre muted #17171B daba 1.17:1: ilegible e
-                  // inescaneable, justo en el elemento que comparte la sala).
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? VeColors.mutedLight
-                      : scheme.muted,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: QrImageView(
-                  // v36/F12: el QR NO lleva el código. Solo la identidad
-                  // pública de la sala (roomId), su nombre, el anfitrión, el
-                  // modo y si pide PIN.
-                  data:
-                      'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
-                      '&n=${Uri.encodeComponent(room.roomName)}'
-                      '&h=${Uri.encodeComponent(room.myName)}'
-                      '&m=${room.mode.id}'
-                      '&p=${room.hasPin ? 1 : 0}'
-                      // v42 (Goldfish M-11): la IP:puerto del anfitrión viaja
-                      // en el QR — el invitado ya no depende del broadcast.
-                      '&a=${Uri.encodeComponent(room.lanAddress)}',
-                  version: QrVersions.auto,
-                  size: 168,
-                  backgroundColor: Colors.transparent,
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          // El código de 8 caracteres: toca para copiar.
-          // v46 (COD-B7): Semantics(button) — tocar COPIA, es un botón.
-          Semantics(
-            button: true,
-            label: 'Copiar el código de la sala',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: room.code));
-                showToast(context, 'Código copiado', kind: ToastKind.ok);
-              },
-              child: Column(
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
                     child: Text(
-                      room.code.isEmpty ? '—' : room.code,
+                      '–',
                       style: TextStyle(
                         fontFamily: 'JetBrainsMono',
-                        // v40 (VIS-12): 30 — el canónico display de §9 (el
-                        // doc del código mono dice 30; 26 era un intermedio).
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 3.6,
-                        color: scheme.foreground,
+                        color: scheme.mutedForeground,
                       ),
                     ),
                   ),
-                  // v43 (gate visual VLM): 6 px de aire entre el código y su
-                  // rótulo — a 2 se leía pegado.
-                  const SizedBox(height: 6),
                   Text(
-                    'código de la sala · toca para copiar',
+                    room.code.length >= 8 ? room.code.substring(4) : '—',
                     style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: scheme.mutedForeground,
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
+                      color: scheme.foreground,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          // PIN de emojis: a la vista de quienes YA están dentro (la
-          // puerta la pasaron); dilo en persona a quien invites.
+          const SizedBox(height: 11),
+          // Meta de la sala: pública/privada · PIN.
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              VeChip(
+                icon: room.isPublic ? LucideIcons.eye : LucideIcons.eyeOff,
+                active: room.isPublic,
+                child: Text(
+                  room.isPublic ? 'Pública · visible en el escaneo' : 'Privada · solo con código',
+                ),
+              ),
+              VeChip(
+                icon: LucideIcons.lock,
+                active: room.hasPin,
+                child: Text(room.hasPin ? 'PIN de emojis' : 'Sin PIN'),
+              ),
+            ],
+          ),
+          // El PIN a la vista de quien YA está dentro.
           if (room.hasPin) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 11),
             Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.lock, size: 13, color: scheme.foreground),
-                const SizedBox(width: 6),
                 Text(
-                  'PIN',
-                  style: VeText.labelCaps(
-                    11,
+                  'Muéstraselo en persona:',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                     color: scheme.mutedForeground,
-                    weight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+                const SizedBox(width: 8),
                 for (final e in room.pinEmoji.characters)
                   Container(
-                    width: 42,
-                    height: 42,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: 38,
+                    height: 38,
+                    margin: const EdgeInsets.only(right: 7),
                     decoration: BoxDecoration(
                       color: scheme.muted,
-                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: scheme.border),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     alignment: Alignment.center,
-                    // v40 (VIS-12): 30 — la escala canónica (§9).
-                    child: Text(e, style: const TextStyle(fontSize: 30)),
+                    child: Text(e, style: const TextStyle(fontSize: 17)),
                   ),
               ],
             ),
           ],
+          const SizedBox(height: 4),
+          _QrSection(room: room, qrKey: qrKey),
           // Nota LAN: en los modos sin internet, este teléfono ES la sala.
-          if (room.isHost && room.lanAddress.isNotEmpty) ...[
-            const SizedBox(height: 12),
+          if (room.lanAddress.isNotEmpty) ...[
+            const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.wifi, size: 13, color: scheme.mutedForeground),
+                Icon(
+                  LucideIcons.wifi,
+                  size: 13,
+                  color: scheme.mutedForeground,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -488,91 +425,311 @@ class _TarjetaSala extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
+          ],
+        ),
+      );
+  }
+}
+
+/// Botón de copiar con su confirmación visual (check 1,2 s).
+class _CopyBtn extends StatefulWidget {
+  const _CopyBtn({required this.get});
+
+  final String Function() get;
+
+  @override
+  State<_CopyBtn> createState() => _CopyBtnState();
+}
+
+class _CopyBtnState extends State<_CopyBtn> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return VeIconBtn(
+      icon: _done ? LucideIcons.check : LucideIcons.copy,
+      size: 36,
+      iconSize: 16,
+      onTap: () {
+        Clipboard.setData(ClipboardData(text: widget.get()));
+        showToast(context, 'Copiado', kind: ToastKind.ok);
+        setState(() => _done = true);
+        Future<void>.delayed(const Duration(milliseconds: 1200)).then((_) {
+          if (mounted) setState(() => _done = false);
+        });
+      },
+      label: 'Copiar',
     );
   }
 }
 
-/// ─── PERSONAS (v39): rangos + gobierno del propietario ─────────────────────
-/// Una fila por miembro con su rango; el propietario toca la fila y gobierna
-/// desde una hoja: cambiar de rango (editor · visualizador · co-propietario)
-/// o expulsar. El rango propio se lee arriba de todo.
-class _PersonasCard extends StatelessWidget {
-  const _PersonasCard({required this.room, required this.members});
+/// QR desplegable del héroe: la fila que lo abre/cierra + el tile + PNG.
+class _QrSection extends StatefulWidget {
+  const _QrSection({required this.room, required this.qrKey});
 
   final RoomController room;
-  final List<RoomMember> members;
+  final GlobalKey qrKey;
+
+  @override
+  State<_QrSection> createState() => _QrSectionState();
+}
+
+class _QrSectionState extends State<_QrSection> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
+    final room = widget.room;
+    return Column(
+      children: [
+        Semantics(
+          button: true,
+          label: _open ? 'Ocultar el QR' : 'Mostrar el QR para unirse',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => setState(() => _open = !_open),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.qrCode,
+                      size: 17,
+                      color: scheme.mutedForeground,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _open ? 'Ocultar el QR' : 'Mostrar el QR para unirse',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.foreground,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? .5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: kEaseVe,
+                      child: Icon(
+                        LucideIcons.chevronDown,
+                        size: 16,
+                        color: scheme.mutedForeground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 300),
+          curve: kEaseVe,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  children: [
+                    const SizedBox(height: 4),
+                    if (room.roomId.isNotEmpty)
+                      Semantics(
+                        label: 'Código QR para invitar a la sala',
+                        image: true,
+                        child: RepaintBoundary(
+                          key: widget.qrKey,
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              // v40 (VIS-2): el tile SIEMPRE claro — el QR
+                              // viaja con módulos oscuros sobre superficie
+                              // clara en ambos brillos.
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : scheme.muted,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: QrImageView(
+                              // v36/F12: el QR NO lleva el código. Solo la
+                              // identidad pública (roomId), nombre,
+                              // anfitrión, modo y si pide PIN.
+                              data:
+                                  'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
+                                  '&n=${Uri.encodeComponent(room.roomName)}'
+                                  '&h=${Uri.encodeComponent(room.myName)}'
+                                  '&m=${room.mode.id}'
+                                  '&p=${room.hasPin ? 1 : 0}'
+                                  '&a=${Uri.encodeComponent(room.lanAddress)}',
+                              version: QrVersions.auto,
+                              size: 196,
+                              backgroundColor: Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Escanéalo desde «Unirme → Prefiero escanear el QR» · '
+                      'funciona sin internet',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: scheme.mutedForeground,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: VeBtn(
+                        variant: VeBtnVariant.secondary,
+                        size: VeBtnSize.sm,
+                        icon: LucideIcons.download,
+                        onPressed: () async {
+                          final png = await captureWidget(
+                            widget.qrKey,
+                            targetWidth: 1080,
+                          );
+                          if (png is Uint8List && context.mounted) {
+                            await sharePng(png, 'sala-${room.code}.png');
+                          }
+                        },
+                        child: const Text('Guardar PNG'),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─── HÉROE DEL INVITADO: a la sala de quién ─────────────────────────────────
+
+class _GuestHero extends StatelessWidget {
+  const _GuestHero({required this.room});
+
+  final RoomController room;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.ve.colorScheme;
+    final host = room.visibleMembers.where((m) => m.id == 'host').firstOrNull;
+    final hostName = host?.name.isNotEmpty == true ? host!.name : 'Anfitrión';
     return Container(
+      key: const Key('sala-heroe-invitado'),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: scheme.card,
         border: Border.all(color: scheme.border),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const VeEyebrow(child: Text('CONECTADO A LA SALA DE')),
+          const SizedBox(height: 10),
           Row(
             children: [
-              Icon(LucideIcons.users, size: 14, color: scheme.foreground),
-              const SizedBox(width: 6),
-              Expanded(
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: scheme.muted,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
                 child: Text(
-                  'PERSONAS · ${members.length}',
-                  style: VeText.labelCaps(
-                    11,
-                    color: scheme.mutedForeground,
-                    weight: FontWeight.w600,
+                  hostName.characters.first.toUpperCase(),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.foreground,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hostName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: scheme.foreground,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Anfitrión · ${room.modeLabel}',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: scheme.mutedForeground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // El código en mono, para tenerlo a mano.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.muted,
+                  border: Border.all(color: scheme.border),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  room.code,
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    letterSpacing: 0.6,
+                    color: scheme.foreground,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'El rango dice quién toca la lista${room.canAdmin ? ' — toca a alguien para cambiarlo o expulsarlo' : ''}.',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              height: 1.4,
-              color: scheme.mutedForeground,
-            ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: _CopyBtn(get: () => room.code),
           ),
-          for (final m in members)
-            _FilaMiembro(
-              room: room,
-              m: m,
-              isMe: m.id == room.myId || (m.id == 'host' && room.isHost),
-            ),
         ],
       ),
     );
   }
 }
 
-/// Miembro: inicial en círculo + nombre + rango. El propietario toca la
-/// fila de OTRO y gobierna desde la hoja (v39: sin botones flotantes).
-class _FilaMiembro extends StatelessWidget {
-  const _FilaMiembro({required this.room, required this.m, required this.isMe});
+// ─── PERSONAS: rangos + gobierno del propietario ────────────────────────────
+
+class _PersonasCard extends StatelessWidget {
+  const _PersonasCard({required this.room, required this.members});
 
   final RoomController room;
-  final RoomMember m;
-  final bool isMe;
+  final List<RoomMember> members;
 
-  static const _roleLabel = {
-    'host': 'Anfitrión',
-    'coprop': 'Co-propietario',
-    'editor': 'Editor',
-    'viewer': 'Visualizador',
-  };
-
-  Future<void> _openGobierno(BuildContext context) {
+  Future<void> _openGobierno(BuildContext context, RoomMember m) {
     return showVeSheet<void>(
       context: context,
       title: m.name,
@@ -583,27 +740,80 @@ class _FilaMiembro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
+    return Container(
+      key: const Key('sala-personas'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      decoration: BoxDecoration(
+        color: scheme.card,
+        border: Border.all(color: scheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: VeEyebrow(child: Text('PERSONAS'))),
+              VeChip(
+                icon: LucideIcons.users,
+                child: Text('${members.length}'),
+              ),
+            ],
+          ),
+          for (final m in members)
+            _FilaMiembro(
+              room: room,
+              m: m,
+              isMe: m.id == room.myId,
+              onOpen: () => _openGobierno(context, m),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaMiembro extends StatelessWidget {
+  const _FilaMiembro({
+    required this.room,
+    required this.m,
+    required this.isMe,
+    required this.onOpen,
+  });
+
+  final RoomController room;
+  final RoomMember m;
+  final bool isMe;
+  final VoidCallback onOpen;
+
+  static const _roleLabel = {
+    'host': 'Anfitrión',
+    'coprop': 'Co-propietario',
+    'editor': 'Editor',
+    'viewer': 'Visualizador',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.ve.colorScheme;
     final isHostRow = m.id == 'host';
     // El propietario gobierna a los demás; a sí mismo y al anfitrión no.
     final canManage = room.canAdmin && !isHostRow && m.id != room.myId;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      // v46 (COD-B7): la fila del miembro abre el gobierno del anfitrión —
-      // botón para TalkBack, no texto plano. v46 (GF final): button solo
-      // cuando el tap HACE algo — sin botón muerto en los estados de borde.
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Semantics(
         button: canManage,
         label: canManage ? 'Abrir el gobierno de ${m.name}' : m.name,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: canManage ? () => _openGobierno(context) : null,
+          borderRadius: BorderRadius.circular(12),
+          onTap: canManage ? onOpen : null,
           child: Row(
             children: [
-              // Inicial en círculo 30.
               Container(
-                width: 30,
-                height: 30,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: scheme.muted,
                   shape: BoxShape.circle,
@@ -619,7 +829,7 @@ class _FilaMiembro extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,56 +841,80 @@ class _FilaMiembro extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              isMe ? '${m.name} · tú' : m.name,
+                              m.name,
                               maxLines: 1,
                               style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w700,
                                 color: scheme.foreground,
                               ),
                             ),
                           ),
                         ),
-                        if (m.typing) ...[
+                        if (isMe) ...[
                           const SizedBox(width: 6),
-                          Text(
-                            'escribe…',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              fontStyle: FontStyle.italic,
-                              color: scheme.mutedForeground,
-                            ),
-                          ),
+                          _MiniChip(label: 'Tú', scheme: scheme),
+                        ],
+                        if (isHostRow) ...[
+                          const SizedBox(width: 6),
+                          _MiniChip(label: 'Anfitrión', scheme: scheme, solid: true),
                         ],
                       ],
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      m.typing
+                          ? 'escribe…'
+                          : (_roleLabel[m.role] ?? 'Editor'),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontStyle: m.typing ? FontStyle.italic : null,
+                        color: scheme.mutedForeground,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              // Rango legible: anfitrión · co-propietario · editor ·
-              // visualizador.
-              isHostRow
-                  ? const VeBadge(child: Text('Anfitrión'))
-                  : VeBadge(
-                      tone: m.role == 'coprop'
-                          ? VeTone.pos
-                          : (m.role == 'viewer' ? VeTone.warn : VeTone.neutral),
-                      dot: m.role == 'coprop',
-                      child: Text(_roleLabel[m.role] ?? 'Editor'),
-                    ),
-              if (canManage) ...[
-                const SizedBox(width: 6),
+              if (canManage)
                 Icon(
                   LucideIcons.chevronRight,
-                  size: 15,
+                  size: 16,
                   color: scheme.mutedForeground,
                 ),
-              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mini chip «Tú»/«Anfitrión» (el lenguaje del prototipo).
+class _MiniChip extends StatelessWidget {
+  const _MiniChip({required this.label, required this.scheme, this.solid = false});
+
+  final String label;
+  final VeScheme scheme;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: solid ? scheme.foreground : scheme.muted,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+          color: solid ? scheme.background : scheme.foreground,
         ),
       ),
     );
@@ -698,7 +932,6 @@ class _HojaGobierno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    final ink = VeColors.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -799,7 +1032,7 @@ class _HojaGobierno extends StatelessWidget {
             Icon(
               LucideIcons.info,
               size: 12,
-              color: ink.neg.withValues(alpha: 0.7),
+              color: scheme.mutedForeground,
             ),
             const SizedBox(width: 6),
             Expanded(
@@ -855,6 +1088,300 @@ class _OpcionRango extends StatelessWidget {
   }
 }
 
+// ─── LISTA COMPARTIDA: sello · progreso · renglones · alta rápida ────────────
+
+class _ListaCompartida extends ConsumerStatefulWidget {
+  const _ListaCompartida({required this.room});
+
+  final RoomController room;
+
+  @override
+  ConsumerState<_ListaCompartida> createState() => _ListaCompartidaState();
+}
+
+class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
+  final _addCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _addCtrl.dispose();
+    super.dispose();
+  }
+
+  void _warnViewer() => showToast(
+    context,
+    'Eres visualizador: puedes VER la lista, pero no modificarla',
+    kind: ToastKind.warn,
+  );
+
+  void _quickAdd() {
+    final room = ref.read(roomControllerProvider);
+    if (room.connected && room.isViewer) {
+      _warnViewer();
+      return;
+    }
+    final name = _addCtrl.text.trim();
+    if (name.isEmpty) return;
+    HapticFeedback.lightImpact();
+    ref.read(appStoreProvider).addToCart(
+      CartItem(
+        id: '',
+        name: name,
+        quantity: 1,
+        price: 0,
+        currency: 'USD',
+      ),
+    );
+    _addCtrl.clear();
+    showToast(context, '«$name» en la lista · ponle precio en la Lista',
+        kind: ToastKind.ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = ref.watch(appStoreProvider);
+    final scheme = context.ve.colorScheme;
+    final ink = VeColors.of(context);
+    final items = store.cart;
+    final done = items.where((i) => i.checked).length;
+    final room = widget.room;
+
+    return Container(
+      key: const Key('sala-lista'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.card,
+        border: Border.all(color: scheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: VeEyebrow(child: Text('LISTA COMPARTIDA'))),
+              // Sello de sincronía: verde con check cuando fluye.
+              Row(
+                children: [
+                  Icon(LucideIcons.check, size: 13, color: ink.pos),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Sincronizado',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: ink.pos,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (items.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  '$done/${items.length}',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    color: scheme.mutedForeground,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: items.isEmpty ? 0 : done / items.length,
+                      minHeight: 3,
+                      backgroundColor: scheme.muted,
+                      color: scheme.foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          // Los renglones compartidos.
+          for (final item in items)
+            _SalaItemRow(
+              item: item,
+              viewOnly: room.connected && room.isViewer,
+              onChecked: (v) => room.connected && room.isViewer
+                  ? _warnViewer()
+                  : ref.read(appStoreProvider).updateCartItem(
+                      item.id,
+                      item.copyWith(
+                        checked: v,
+                        checkedBy: v ? (room.myName) : null,
+                        clearCheckedBy: !v,
+                      ),
+                    ),
+              onRemove: () => room.connected && room.isViewer
+                  ? _warnViewer()
+                  : ref.read(appStoreProvider).removeFromCart(item.id),
+            ),
+          const SizedBox(height: 6),
+          // Alta rápida compartida: nombre → la lista de TODOS.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: VeInput(
+                  controller: _addCtrl,
+                  label: 'Añadir artículo compartido…',
+                  semantic: 'Añadir artículo compartido',
+                  onSubmitted: (_) => _quickAdd(),
+                ),
+              ),
+              const SizedBox(width: 9),
+              VeIconBtn(
+                icon: LucideIcons.plus,
+                size: 44,
+                iconSize: 19,
+                onTap: _quickAdd,
+                label: 'Añadir artículo compartido',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Renglón compartido compacto: checkbox + nombre + qty + autor + quitar.
+class _SalaItemRow extends StatelessWidget {
+  const _SalaItemRow({
+    required this.item,
+    required this.viewOnly,
+    required this.onChecked,
+    required this.onRemove,
+  });
+
+  final CartItem item;
+  final bool viewOnly;
+  final ValueChanged<bool> onChecked;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.ve.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          VeCheckbox(
+            value: item.checked,
+            onChanged: viewOnly ? null : () => onChecked(!item.checked),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    decoration: item.checked ? TextDecoration.lineThrough : null,
+                    color: item.checked
+                        ? scheme.mutedForeground
+                        : scheme.foreground,
+                  ),
+                ),
+                Text(
+                  '${item.quantity} ${item.currency}'
+                  '${item.checkedBy != null && item.checkedBy!.isNotEmpty ? ' · marcado por ${item.checkedBy}' : ''}',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    color: scheme.mutedForeground,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!viewOnly)
+            VeIconBtn(
+              icon: LucideIcons.trash2,
+              size: 34,
+              iconSize: 15,
+              onTap: onRemove,
+              label: 'Quitar ${item.name}',
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Menú de opciones de la sala ─────────────────────────────────────────────
+
+class _MoreSheet extends StatelessWidget {
+  const _MoreSheet({
+    required this.room,
+    required this.onRename,
+    required this.onLeave,
+  });
+
+  final RoomController room;
+  final VoidCallback? onRename;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (onRename != null) ...[
+          VeBtn(
+            variant: VeBtnVariant.secondary,
+            icon: LucideIcons.pencil,
+            onPressed: () {
+              Navigator.of(context).pop();
+              onRename!();
+            },
+            child: const Text('Renombrar sala'),
+          ),
+          const SizedBox(height: 9),
+        ],
+        VeBtn(
+          variant: VeBtnVariant.secondary,
+          icon: LucideIcons.copy,
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: room.code));
+            showToast(context, 'Código copiado', kind: ToastKind.ok);
+            Navigator.of(context).pop();
+          },
+          child: const Text('Copiar código'),
+        ),
+        const SizedBox(height: 9),
+        VeBtn(
+          variant: VeBtnVariant.danger,
+          icon: LucideIcons.doorOpen,
+          onPressed: () {
+            Navigator.of(context).pop();
+            onLeave();
+          },
+          child: Text(room.isHost ? 'Cerrar sala' : 'Salir de la sala'),
+        ),
+      ],
+    );
+  }
+}
+
+// ─── Avisos ─────────────────────────────────────────────────────────────────
+
 /// Aviso plano: icono + texto en neg, sin fill ni borde.
 class _AvisoPlano extends StatelessWidget {
   const _AvisoPlano({required this.msg});
@@ -863,14 +1390,14 @@ class _AvisoPlano extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sem = VeColors.of(context);
+    final ink = VeColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.circleAlert, size: 15, color: sem.neg),
-          const SizedBox(width: 8),
+          Icon(LucideIcons.circleAlert, size: 15, color: ink.neg),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               msg,
@@ -878,7 +1405,7 @@ class _AvisoPlano extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: sem.neg,
+                color: ink.neg,
               ),
             ),
           ),
@@ -888,13 +1415,13 @@ class _AvisoPlano extends StatelessWidget {
   }
 }
 
-/// Conectando… (la sala aparece cuando el hello/welcome termine).
-class _Conectando extends StatelessWidget {
+class _Conectando extends ConsumerWidget {
   const _Conectando();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.ve.colorScheme;
+    final live = ref.watch(roomControllerProvider);
     return Row(
       children: [
         const SizedBox(
@@ -905,7 +1432,7 @@ class _Conectando extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Conectando con la sala…',
+            'Conectando por ${live.modeLabel}…',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 13.5,
@@ -914,12 +1441,17 @@ class _Conectando extends StatelessWidget {
             ),
           ),
         ),
+        VeBtn(
+          variant: VeBtnVariant.ghost,
+          size: VeBtnSize.sm,
+          onPressed: () => live.leave(),
+          child: const Text('Cancelar'),
+        ),
       ],
     );
   }
 }
 
-/// Aviso de visualizador (rango de solo lectura).
 class _AvisoVisualizador extends StatelessWidget {
   const _AvisoVisualizador();
 
@@ -929,16 +1461,18 @@ class _AvisoVisualizador extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.eye, size: 14, color: scheme.foreground),
-          const SizedBox(width: 8),
+          Icon(LucideIcons.eye, size: 13, color: scheme.mutedForeground),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Eres visualizador: ves la lista en vivo, pero no la tocas.',
+              'Eres visualizador: puedes VER la lista, pero no modificarla.',
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 13.5,
-                color: scheme.foreground,
+                fontSize: 11,
+                height: 1.35,
+                color: scheme.mutedForeground,
               ),
             ),
           ),

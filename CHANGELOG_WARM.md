@@ -1,6 +1,50 @@
 # Changelog
 
 
+## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `b9afbf1`
+(v48, CI/Build verdes). Registro completo en `HALLAZGOS_v49.md`.
+
+**Código (7):** el invitado BT vuelve a oír — el stream de eventos del
+plugin se instancia UNA VEZ: los listeners temporales de
+`connectToHost` (bond/connect) dejaban el `sink` único del plugin
+nativo a null al cancelarse y el welcome jamás llegaba — el invitado
+caía a «El anfitrión no respondió» con la sala viva al otro lado y el
+watchdog cerraba con `host_lost` (GF-A1, P1, con test de regreso por
+el canal real); `emit` de BT/Cerca itera COPIA de pares — un
+peerClosed en plena difusión ya no lanza ConcurrentModificationError
+ni aborta el broadcast a medias (GF-A2, P3); el hub LAN DRENA todos
+los datagramas pendientes — una ráfaga de anuncios ya no queda
+diferida hasta el próximo (GF-A3, P3); el respaldo semanal OMITE un
+store vacío — si hydrate cae al blindaje, la retención ya no borra los
+respaldos buenos con uno vacío y el dueño ve el aviso (GF-A4, P3);
+`flushOutbox` captura el enlace localmente — leave() en pleno drenaje
+ya no lanza null-check en un futuro unawaited (GF-A5, P3); el
+comentario del test v48 ya no invierte la regresión COD-1 (GF-A6,
+P3); y hallazgo encontrado por la propia red de seguridad de la
+ronda: el log exportado vuelve a ser LEGIBLE — talker 5.x no
+sobreescribe `toString()` y el visor de Diagnóstico mostraba
+«Instance of TalkerLog» en cada línea; ahora usa
+`generateTextMessage()` (GF-A7, P2).
+
+**GUI/AA (2):** el trigger de `VeSelect` (el campo «Banco» del alta de
+cuenta — único trigger del kit sin rol) anuncia `button` a TalkBack
+(B-1, P2); el peso de la galería de Tickets usa coma decimal es-VE —
+«0,5 MB», era la única cifra de UI con punto (B-2, P3).
+
+**Higiene (2):** los jobs de CI/Build ganan `timeout-minutes`
+(25/10/10/15) — un paso colgado ya no retiene el runner 360 min
+(C-1, P3); el comentario de `banks_ve.dart` ya no dice que CO/MX/US
+pintan monograma cuando desde v44 llevan logos reales con fallback
+(C-2, P3).
+
+Goldfish final del diff: **APROBADO**. Gate visual: 12 goldens
+regenerados — 11 idénticos byte a byte y `sala_viva_dark` por su
+regeneración aleatoria documentada (**VLM: LIMPIO**). Suite: 450/450
+(10 tests nuevos en `v49_test.dart`, incl. el que destapó GF-A7).
+
 ## v48 — Ronda diaria Goldfish EGM: la sala P2P vuelve a ser honesta byte a byte
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -396,47 +440,3 @@ entrada: flutter-unslop 37/100 · craftlint FAIL 80/WARN 54/REFLEX 1013.
 
 Versión 1.18.0-beta+64 · visible 41 · analyze 0 · 405/405 · gate VERDE
 (smoke del relay 10/10 · revisión de diff pre-push corregida)
-
-## v40 — Ronda Goldfish EGM: la v38 aterrizada, acceso y accesibilidad
-
-Revisión de 4 Goldfish EGM con contextos frescos (85 hallazgos: código ·
-escritura es-VE · visual/accesibilidad · zoom-out). Registro completo en
-`HALLAZGOS_v40.md`. Hallazgo estructural: la ronda v38 quedó FANTASMA
-(declaró ~40 correcciones que nunca llegaron al código) — esta ronda las
-recupera todas y blinda los frenos que solo existían en mensajes de
-commit.
-
-- **Sala · acceso (P0)**: el roomId de la invitación (QR/deep link) LLEGA
-  al `join` — antes se descartaba y NINGÚN transporte encontraba la sala
-  («No se encontró esa sala» siempre).
-- **Sala · servidor**: `lista-sync` reescrito como RELAY puro (un solo
-  protocolo: el del teléfono del anfitrión); unión manual por código con
-  `codeHash` (SHA-256 — el código jamás viaja al relay); `create_room`
-  sobre sala viva → `exists`; `ServerLink` lanza cuando el handshake
-  falla (sin salas fantasma «En vivo») y sin sockets zombis.
-- **Sala · continuidad**: el relevo ya no parte la sala con ≥2
-  co-propietarios (el `host_transfer` reinicia el reloj del vigilante) y
-  el PIN sobrevive al relevo; RNG seguro para códigos y PINs; el
-  anfitrión valida parches/listas ANTES de aplicar y retransmitir.
-- **Sala · UX**: circuito «escribiendo…» completo de punta a punta; el
-  visualizador no muta la Lista (la UI lo avisa); el outbox cumple §6
-  (el anfitrión encola sin enlace, sin fugas entre salas).
-- **Escritura es-VE**: la tanda v38 B (28 correcciones) aterrizada de
-  verdad + 29 hallazgos nuevos — plurales condicionales, «Agregar»,
-  «Pago Móvil», «Modo sin conexión», «p. ej.», controles reales citados.
-- **Accesibilidad AA**: el toast era invisible (icono y acción a 1.00:1);
-  el QR de la Sala Viva era inescaneable en oscuro (1.17:1); checkbox,
-  toggle y teclas del PIN con golpe de 44; foco de CodeCells visible;
-  danger, placeholders e ítems marcados a AA.
-- **GUI**: rescates del kit aterrizados (píldora de versión en Más,
-  divisores entre KPIs, tiles de cuotas en Cashea, Legal en lenguaje Ve
-  con los 4 transportes) + chip «Completo» en Ajustes (A-6) + el único
-  gradiente decorativo fuera.
-- **Docs y contrato**: PROTOCOLO_SALA a v40 (8 caracteres, PIN 3-4,
-  codeHash, continuidad), README (conversor sin notas/recientes, permisos
-  completos, sin AAB), MVP-CRUD §2/§9 a la realidad v39/v40, GUIA al día,
-  skills-lock 67/67 con convención de hash, CI sin pasos duplicados y el
-  **paso 4/4 del gate**: drift de versión (cabecera ↔ version: ↔
-  visible = build − 23).
-
-Versión 1.18.0-beta+63 · visible 40 · analyze 0 · 401/401 · gate VERDE

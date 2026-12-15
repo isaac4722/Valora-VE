@@ -1156,7 +1156,7 @@ class VeInput extends StatelessWidget {
       label: semantic,
       textField: true,
       child: SizedBox(
-        height: label == null ? 36 : 48,
+        height: label == null ? 36 : 56,
         // v52: con etiqueta el campo se pega al FONDO de su caja de 48 —
         // el subrayado queda al ras del borde y alinea con los controles
         // vecinos de 44 (p. ej. la píldora de moneda en la captura de
@@ -1216,12 +1216,14 @@ class VeInput extends StatelessWidget {
       focusedBorder: UnderlineInputBorder(
         borderSide: BorderSide(color: scheme.primary, width: 2),
       ),
-      isCollapsed: true,
+      // Sin etiqueta: el 36 px histórico SIN reservas del decorator.
+      // Con etiqueta: isDense reserva el puesto del rótulo flotado —
+      // isCollapsed lo SUPERPONÍA con el texto (hallazgo del gate v52).
+      isCollapsed: label == null,
+      isDense: label == null,
       contentPadding: label == null
           ? const EdgeInsets.symmetric(horizontal: 2, vertical: 9)
-          // v52: con etiqueta flotada el texto vive al fondo y el rótulo
-          // arriba — el subrayado sigue pegado al borde.
-          : const EdgeInsets.fromLTRB(2, 14, 2, 8),
+          : const EdgeInsets.fromLTRB(2, 22, 2, 12),
       // maxLength NO muestra contador (contrato de la era shadcn).
       counterText: '',
     );

@@ -37,6 +37,8 @@ import '../features/more/more_screen.dart';
 import '../features/lista/lista_screen.dart';
 import '../features/products/products_screen.dart';
 import '../features/rates/rates_screen.dart';
+import '../features/room/create_screen.dart';
+import '../features/room/join_screen.dart';
 import '../features/room/room_screen.dart';
 import '../features/room/sala_viva.dart';
 import '../features/settings/settings_screen.dart';
@@ -239,9 +241,23 @@ GoRouter buildRouter({required AppStore store}) {
       // Sala en vivo: PANTALLA COMPLETA (v17.2, decisión del dueño — no
       // vuelve a ser un sheet deslizable). v18.0: esta ruta es la
       // CONFIGURACIÓN de la sala; la sala EN VIVO tiene pantalla propia.
+      // v52 (prototipo del dueño): las DOS intenciones del hub tienen
+      // pantalla propia — Unirse (código · QR · modo) y Crear (anfitrión).
       GoRoute(
         path: '/sala',
         pageBuilder: (context, s) => vePage(context, s, const RoomScreen()),
+        routes: [
+          GoRoute(
+            path: 'unirse',
+            pageBuilder: (context, s) =>
+                vePage(context, s, JoinScreen(ctx: s.extra as JoinContext?)),
+          ),
+          GoRoute(
+            path: 'crear',
+            pageBuilder: (context, s) =>
+                vePage(context, s, const CreateScreen()),
+          ),
+        ],
       ),
       // Sala Viva (v18.0): la sala en vivo — código+QR, miembros con roles,
       // gobierno del anfitrión y regreso automático a la Lista.

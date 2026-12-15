@@ -1,5 +1,49 @@
 # Changelog
 
+## v40 — Ronda Goldfish EGM: la v38 aterrizada, acceso y accesibilidad
+
+Revisión de 4 Goldfish EGM con contextos frescos (85 hallazgos: código ·
+escritura es-VE · visual/accesibilidad · zoom-out). Registro completo en
+`HALLAZGOS_v40.md`. Hallazgo estructural: la ronda v38 quedó FANTASMA
+(declaró ~40 correcciones que nunca llegaron al código) — esta ronda las
+recupera todas y blinda los frenos que solo existían en mensajes de
+commit.
+
+- **Sala · acceso (P0)**: el roomId de la invitación (QR/deep link) LLEGA
+  al `join` — antes se descartaba y NINGÚN transporte encontraba la sala
+  («No se encontró esa sala» siempre).
+- **Sala · servidor**: `lista-sync` reescrito como RELAY puro (un solo
+  protocolo: el del teléfono del anfitrión); unión manual por código con
+  `codeHash` (SHA-256 — el código jamás viaja al relay); `create_room`
+  sobre sala viva → `exists`; `ServerLink` lanza cuando el handshake
+  falla (sin salas fantasma «En vivo») y sin sockets zombis.
+- **Sala · continuidad**: el relevo ya no parte la sala con ≥2
+  co-propietarios (el `host_transfer` reinicia el reloj del vigilante) y
+  el PIN sobrevive al relevo; RNG seguro para códigos y PINs; el
+  anfitrión valida parches/listas ANTES de aplicar y retransmitir.
+- **Sala · UX**: circuito «escribiendo…» completo de punta a punta; el
+  visualizador no muta la Lista (la UI lo avisa); el outbox cumple §6
+  (el anfitrión encola sin enlace, sin fugas entre salas).
+- **Escritura es-VE**: la tanda v38 B (28 correcciones) aterrizada de
+  verdad + 29 hallazgos nuevos — plurales condicionales, «Agregar»,
+  «Pago Móvil», «Modo sin conexión», «p. ej.», controles reales citados.
+- **Accesibilidad AA**: el toast era invisible (icono y acción a 1.00:1);
+  el QR de la Sala Viva era inescaneable en oscuro (1.17:1); checkbox,
+  toggle y teclas del PIN con golpe de 44; foco de CodeCells visible;
+  danger, placeholders e ítems marcados a AA.
+- **GUI**: rescates del kit aterrizados (píldora de versión en Más,
+  divisores entre KPIs, tiles de cuotas en Cashea, Legal en lenguaje Ve
+  con los 4 transportes) + chip «Completo» en Ajustes (A-6) + el único
+  gradiente decorativo fuera.
+- **Docs y contrato**: PROTOCOLO_SALA a v40 (8 caracteres, PIN 3-4,
+  codeHash, continuidad), README (conversor sin notas/recientes, permisos
+  completos, sin AAB), MVP-CRUD §2/§9 a la realidad v39/v40, GUIA al día,
+  skills-lock 67/67 con convención de hash, CI sin pasos duplicados y el
+  **paso 4/4 del gate**: drift de versión (cabecera ↔ version: ↔
+  visible = build − 23).
+
+Versión 1.18.0-beta+63 · visible 40 · analyze 0 · 401/401 · gate VERDE
+
 ## v39 — Lista clara y Sala en vivo reconstruida
 
 Requerimientos de rediseño del dueño sobre la Lista (captura, cierre,

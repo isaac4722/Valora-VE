@@ -392,6 +392,16 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
             child: Text('Lista de compras'),
           ),
           const TipsTrigger(scope: 'lista'),
+          // ── 0 · SALA ACTIVA (v52 · prototipo del dueño): el banner
+          // encabeza la lista — punto que late, código y dispositivos, y
+          // «Volver» directo a la sala. Sin sala: la puerta neutra al hub.
+          KeyedSubtree(
+            key: TourKeys.listaSala,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              child: _SalaBanner(room: room, onTap: () => _openRoom(context)),
+            ),
+          ),
           // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
           // orden del dueño: «el cálculo de lista debería estar SOBRE la
           // tarjeta del total»). Tres prototipos pasados por la skin de
@@ -842,25 +852,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           ),
           // ── 6 · (v39) «Cálculo Cashea» SUBE a la barra inferior — toma el
           // puesto que dejaba «Dividir cuenta»; aquí ya no hay fila propia.
-          // ── 7 · Puerta de navegación (v34 · v36): la Sala en vivo al
-          // final; el Historial de compras vive en Más (F3).
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: VeGroup(
-              children: [
-                // v29 (H-37): entrada propia de la Sala en vivo — con sala
-                // activa muestra nombre, «En vivo», código y personas.
-                // Ancla del tour conservada.
-                KeyedSubtree(
-                  key: TourKeys.listaSala,
-                  child: _SalaEntry(
-                    room: room,
-                    onTap: () => _openRoom(context),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // ── 7 · (v34 · v36): la Sala en vivo vive ARRIBA (banner v52) y
+          // el Historial de compras vive en Más (F3).
         ],
       ),
     );
@@ -1509,15 +1502,25 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
   }
 }
 
-class _SalaEntry extends StatelessWidget {
-  const _SalaEntry({required this.room, required this.onTap});
+/// ─── Banner de SALA ACTIVA (v52 · prototipo del dueño) ──────────────────────
+/// Encabeza la lista: punto que late + nombre + código · dispositivos +
+/// «Volver» directo a la sala. Sin sala viva, la puerta neutra al hub con
+/// la promesa P2P.
+class _SalaBanner extends StatelessWidget {
+  const _SalaBanner({required this.room, required this.onTap});
 
   final RoomController room;
   final VoidCallback onTap;
 
+  /// «XXXX-XXXX» — el formato en que el código se dice.
+  String get _fmt => room.code.length == 8
+      ? '${room.code.substring(0, 4)}-${room.code.substring(4)}'
+      : room.code;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final ve = context.ve.colorScheme;
     final live = room.connected;
     final title = live
         ? (room.roomName.isNotEmpty
@@ -1528,22 +1531,36 @@ class _SalaEntry extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Sala en vivo',
+      label: live
+          ? 'Volver a la sala activa: $title'
+          : 'Abrir la sala en vivo',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(18),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.ve.colorScheme.border),
+              color: scheme.surface,
+              border: Border.all(
+                color: live
+                    ? ve.foreground.withValues(alpha: 0.2)
+                    : ve.border,
+              ),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.users, size: 17, color: scheme.onSurface),
-                const SizedBox(width: 10),
+                if (live)
+                  VePulseDot(color: VeColors.of(context).pos, size: 8)
+                else
+                  Icon(
+                    LucideIcons.radioTower,
+                    size: 16,
+                    color: scheme.onSurface,
+                  ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1552,68 +1569,39 @@ class _SalaEntry extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          title,
+                          live ? 'Sala activa · $title' : title,
                           maxLines: 1,
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
                             color: scheme.onSurface,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      if (live)
-                        Row(
-                          children: [
-                            VeBadge(
-                              tone: VeTone.pos,
-                              dot: true,
-                              child: const Text('En vivo'),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Código ${room.code} · $people '
-                                  '${people == 1 ? 'persona' : 'personas'}',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Comparte la lista en tiempo real',
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
+                      const SizedBox(height: 1),
+                      Text(
+                        live
+                            ? '$_fmt · $people '
+                              '${people == 1 ? 'dispositivo' : 'dispositivos'}'
+                            : 'Sincroniza la lista P2P — sin internet, sin cuentas',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
                         ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 16,
-                  color: scheme.onSurfaceVariant,
+                const SizedBox(width: 8),
+                VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  size: VeBtnSize.sm,
+                  onPressed: onTap,
+                  child: Text(live ? 'Volver' : 'Abrir'),
                 ),
               ],
             ),

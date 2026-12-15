@@ -14,15 +14,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valorave/core/models.dart';
 import 'package:valorave/data/store.dart';
-import 'package:valorave/widgets/ui.dart'
-    show VeInput;
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/features/room/pin_emoji.dart';
 import 'package:valorave/features/room/code_cells.dart';
+import 'package:valorave/features/room/join_screen.dart';
 import 'package:valorave/features/room/room_screen.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:valorave/providers/providers.dart';
 
 /// Enlace falso: implementa el SEAM tal cual — el controlador no sabe que
@@ -499,60 +499,54 @@ void main() {
     });
   });
 
-  group('Buscar sala (UI del lobby · v19.4)', () {
-    // v39: la búsqueda vive dentro del panel CREAR (Key 'lobby-crear' —
-    // el lobby reconstruido: ÚNETE centrado + CREA formulario, fijos). El
-    // campo sigue siendo VeInput del kit Ve.
-    final searchField = find.byWidgetPredicate(
-      (w) =>
-          w is VeInput &&
-          (w.placeholder?.contains('Buscar sala') ?? false),
-    );
-    // El scroll del lobby (hay inputs con Scrollable propio).
+  group('Salas cercanas (UI del hub · v52 · prototipo del dueño)', () {
+    // v52: el escaneo es EXPLÍCITO — el radar y su búsqueda viven en la
+    // tarjeta SALAS CERCANAS del hub (la búsqueda del panel CREAR se
+    // retiró con el lobby v39). Modo servidor: la radio no existe en el
+    // test y los anuncios entran por el seam.
     final lobbyScroll = find
         .descendant(
           of: find.byType(ListView),
           matching: find.byType(Scrollable),
         )
         .first;
+    final searchField = find.byKey(const Key('lobby-cercanas-buscar'));
 
-    /// Aserciones de la BÚSQUEDA scopeadas al flujo CREAR: la misma sala
-    /// puede vivir también en «Salas cercanas» (otra puerta).
-    Finder enBusqueda(Finder f) => find.descendant(
-      of: find.byKey(const Key('lobby-crear')),
+    Finder enCercanas(Finder f) => find.descendant(
+      of: find.byKey(const Key('lobby-cercanas')),
       matching: f,
     );
 
-    testWidgets('filtra por nombre, anfitrión e identidad — sin tildes', (
-      tester,
-    ) async {
+    testWidgets('escucha y avista: las salas con su búsqueda y orden',
+        (tester) async {
       final store = AppStore.withData(const AppData());
       final room = RoomController(store);
-      // Servidor: startScan es no-op (la radio no existe en el test) y
-      // los anuncios entran por el seam.
       room.setMode(RoomMode.servidor);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false)],
-          // Mismo patrón de main.dart: ShadApp.custom provee el ShadTheme
-          // que los widgets Ve (VeTitle/VePanelCard) de la sala exigen.
+          overrides: [
+            roomControllerProvider.overrideWith(
+              (ref) => room,
+              disposeNotifier: false,
+            ),
+          ],
           child: MaterialApp(theme: AppTheme.light(), home: RoomScreen()),
         ),
       );
-      // v39 (orden del dueño): el lobby reconstruido — ÚNETE y CREA son
-      // DOS paneles fijos y diferenciados; la búsqueda vive en CREA sin
-      // tocar nada (antes había que elegir la intención en un segmentado).
+      // Sin salas: el radar en REPOSO con su invitación a escuchar (el
+      // escaneo es EXPLÍCITO — orden del dueño).
       await tester.scrollUntilVisible(
-        searchField,
+        find.text('SALAS CERCANAS'),
         300,
         scrollable: lobbyScroll,
       );
-      expect(searchField, findsOneWidget);
+      expect(enCercanas(find.text('Escuchar')), findsOneWidget);
+      expect(
+        enCercanas(find.text('Toca «Escuchar» para ver las salas públicas cerca.')),
+        findsOneWidget,
+      );
 
-      // Escribir primero (arranca el «escaneo» no-op y limpia la lista,
-      // igual que en producción) y DESPUÉS avistar las salas.
-      await tester.enterText(searchField, 'mercado');
-      await tester.pump();
+      // Se avistan dos salas públicas (el seam inyecta el anuncio).
       room.debugInjectAd({
         'via': 'nearby',
         'r': 'ROOM1',
@@ -568,51 +562,85 @@ void main() {
         'pub': true,
       });
       await tester.pump();
+      expect(enCercanas(find.text('Mercado del barrio')), findsOneWidget);
+      expect(enCercanas(find.text('Ferretería')), findsOneWidget);
+      expect(enCercanas(find.text('anfitrión Anita')), findsOneWidget);
 
-      // Por nombre, sin importar mayúsculas ni tildes.
-      expect(enBusqueda(find.text('Mercado del barrio')), findsOneWidget);
-      expect(enBusqueda(find.text('Ferretería')), findsNothing);
+      // La búsqueda filtra por nombre, sin importar mayúsculas ni tildes.
+      await tester.scrollUntilVisible(searchField, 200, scrollable: lobbyScroll);
+      await tester.enterText(searchField, 'mercado');
+      await tester.pump();
+      expect(enCercanas(find.text('Mercado del barrio')), findsOneWidget);
+      expect(enCercanas(find.text('Ferretería')), findsNothing);
 
-      // Por anfitrión — sin re-arrancar el escaneo (la lista sobrevive).
+      // Por anfitrión — la lista sobrevive sin re-escuchar.
       await tester.enterText(searchField, 'luis');
       await tester.pump();
-      expect(enBusqueda(find.text('Ferretería')), findsOneWidget);
-      expect(enBusqueda(find.text('Mercado del barrio')), findsNothing);
+      expect(enCercanas(find.text('Ferretería')), findsOneWidget);
+      expect(enCercanas(find.text('Mercado del barrio')), findsNothing);
 
       // Por identidad pública (roomId), en minúsculas también.
       await tester.enterText(searchField, 'room2');
       await tester.pump();
-      expect(enBusqueda(find.text('Ferretería')), findsOneWidget);
+      expect(enCercanas(find.text('Ferretería')), findsOneWidget);
 
       // Sin resultados: mensaje honesto, sin inventar salas.
       await tester.enterText(searchField, 'zzz');
       await tester.pump();
       expect(
-        enBusqueda(find.textContaining('Sin salas con ese nombre')),
+        enCercanas(find.textContaining('Sin coincidencias')),
         findsOneWidget,
       );
-      expect(enBusqueda(find.text('Ferretería')), findsNothing);
+      expect(enCercanas(find.text('Ferretería')), findsNothing);
+
+      // El orden alterna: Nombre A–Z ↔ Vistas primero.
+      await tester.enterText(searchField, '');
+      await tester.pump();
+      await tester.tap(enCercanas(find.text('Nombre A–Z')));
+      await tester.pumpAndSettle();
+      expect(enCercanas(find.text('Vistas primero')), findsOneWidget);
     });
 
-    testWidgets('sin texto no muestra la sección de resultados', (
-      tester,
-    ) async {
+    testWidgets('cada sala avistada abre la pantalla de UNIRSE con su contexto',
+        (tester) async {
       final store = AppStore.withData(const AppData());
       final room = RoomController(store);
       room.setMode(RoomMode.servidor);
+      // v52: el tap EMPUJA la ruta /sala/unirse — el harness monta el
+      // GoRouter real (mismo mapa que app_router.dart).
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => RoomScreen(),
+          ),
+          GoRoute(
+            path: '/sala',
+            builder: (_, _) => RoomScreen(),
+            routes: [
+              GoRoute(
+                path: 'unirse',
+                builder: (_, s) =>
+                    JoinScreen(ctx: s.extra as JoinContext?),
+              ),
+            ],
+          ),
+        ],
+      );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false)],
-          // Mismo patrón de main.dart: ShadApp.custom provee el ShadTheme
-          // que los widgets Ve (VeTitle/VePanelCard) de la sala exigen.
-          child: MaterialApp(theme: AppTheme.light(), home: RoomScreen()),
+          overrides: [
+            roomControllerProvider.overrideWith(
+              (ref) => room,
+              disposeNotifier: false,
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light(),
+            routerConfig: router,
+          ),
         ),
-      );
-      // v39: la búsqueda vive FIJA en el panel CREA.
-      await tester.scrollUntilVisible(
-        searchField,
-        300,
-        scrollable: lobbyScroll,
       );
       room.debugInjectAd({
         'via': 'nearby',
@@ -622,39 +650,28 @@ void main() {
         'pub': true,
       });
       await tester.pump();
-      // Con el campo vacío no aparece ni la sala ni el mensaje de vacío
-      // en la BÚSQUEDA: la búsqueda solo existe cuando se escribe.
-      expect(enBusqueda(find.text('Mercado del barrio')), findsNothing);
-      expect(
-        enBusqueda(find.textContaining('Sin salas con ese nombre')),
-        findsNothing,
-      );
-      // La sala SÍ sigue en Salas cercanas — sección propia del lobby que
-      // vive SIEMPRE visible (H-38: cercanas ya no dependen del flujo).
       await tester.scrollUntilVisible(
         find.text('SALAS CERCANAS'),
         300,
         scrollable: lobbyScroll,
       );
-      expect(find.text('SALAS CERCANAS'), findsOneWidget);
-      expect(find.text('Mercado del barrio'), findsAtLeastNWidgets(1));
-      // v39: los paneles ÚNETE y CREA viven FIJOS — la sala avistada
-      // nunca aparece en ÚNETE (una intención, un panel) y la búsqueda
-      // sigue viva SOLO en CREA (se vuelve arriba: el ListView es
-      // perezoso y el campo salió del viewport al bajar).
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('lobby-unirse')),
-          matching: find.text('Mercado del barrio'),
-        ),
-        findsNothing,
-      );
+      // El tap del renglón abre «Unirse a una sala» con el contexto de la
+      // sala ya lleno (v52: sin hojas intermedias). El renglón se trae al
+      // viewport primero (el tap no cae fuera de pantalla).
       await tester.scrollUntilVisible(
-        searchField,
-        -300,
+        find.text('Mercado del barrio'),
+        200,
         scrollable: lobbyScroll,
       );
-      expect(searchField, findsOneWidget);
+      // Un arrastre extra para que el renglón quede DEL TODO dentro del
+      // viewport (el centro del texto debe ser tocable).
+      await tester.drag(lobbyScroll, const Offset(0, -90));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mercado del barrio'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unirse a una sala'), findsOneWidget);
+      expect(find.byKey(const Key('join-invite-context')), findsOneWidget);
+      expect(find.text('Sala «Mercado del barrio» de Anita'), findsOneWidget);
     });
   });
 

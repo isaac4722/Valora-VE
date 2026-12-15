@@ -1,4 +1,4 @@
-/// ─── Entrada del código de sala (v39 · orden del dueño) ────────────────────
+/// ─── Entrada del código de sala (v39 · v52: piel del prototipo visual) ─────
 /// 8 CELDAS con avance automático sobre UN solo TextField real: escritura
 /// DIRECTA de teclado (letras mayúsculas A-Z y números 0-9), pegar
 /// soportado, mayúsculas automáticas. Nada de selectores «candado» ni
@@ -8,6 +8,11 @@
 /// El TextField vive TRANSPARENTE sobre las celdas: es quien de verdad
 /// captura el teclado (accesibilidad y método de entrada intactos);
 /// tocar cualquier celda le pide el foco.
+///
+/// v52 (orden del dueño · prototipo «Sala en vivo»): DOS grupos de 4 (el
+/// código se dice «XXXX-XXXX»), celdas de 44 con mono 17, la llena lleva
+/// hairline fuerte y las 8 completas encienden la fila completa (pop) —
+/// la misma gramática del código grande de la Sala Viva.
 
 library;
 
@@ -73,13 +78,19 @@ class _CodeCellsState extends State<CodeCells> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onText);
+    _focus.addListener(_onFocus);
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onText);
+    _focus.removeListener(_onFocus);
     _focus.dispose();
     super.dispose();
+  }
+
+  void _onFocus() {
+    if (mounted) setState(() {});
   }
 
   void _onText() {
@@ -91,9 +102,9 @@ class _CodeCellsState extends State<CodeCells> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.ve.colorScheme;
     final code = widget.controller.text;
     final active = code.length;
+    final done = code.length == RoomProtocol.codeLength;
 
     return Semantics(
       label: widget.semantic,
@@ -129,45 +140,89 @@ class _CodeCellsState extends State<CodeCells> {
                 ),
               ),
             ),
-            // Las 8 celdas visibles: avance automático (una sola fuente).
+            // Las 8 celdas visibles: DOS grupos de 4 (v52 — el código se
+            // dice «XXXX-XXXX»), avance automático sobre UNA fuente. Las
+            // celdas son FLEXIBLES: caben de 390 a tablet sin desbordar.
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (var i = 0; i < RoomProtocol.codeLength; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: 36,
-                    height: 46,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == active && _focus.hasFocus
-                          ? scheme.accent.withValues(alpha: 0.10)
-                          : scheme.muted,
-                      // La celda ACTIVA lleva borde de TINTA a 2 px (v40
-                      // VIS-5: el «acento» --hover daba 1.14:1 — foco
-                      // invisible, WCAG 2.4.7); error, neg.
-                      border: i == active && _focus.hasFocus
-                          ? Border.all(color: scheme.primary, width: 2)
-                          : (widget.error
-                                ? Border.all(color: VeColors.of(context).neg)
-                                : (i == active
-                                      ? Border.all(color: scheme.border)
-                                      : null)),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      i < code.length ? code[i] : '',
-                      style: TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.foreground,
-                      ),
-                    ),
-                  ),
+                Expanded(child: _group(context, 0, code, active, done)),
+                const SizedBox(width: 10),
+                Expanded(child: _group(context, 4, code, active, done)),
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Un grupo de 4 celdas flexibles (2×4 a 390; en tablet respiran más).
+  Widget _group(
+    BuildContext context,
+    int start,
+    String code,
+    int active,
+    bool done,
+  ) {
+    return Row(
+      children: [
+        for (var i = start; i < start + 4; i++) ...[
+          if (i > start) const SizedBox(width: 6),
+          Expanded(child: _cell(context, i, code, active, done)),
+        ],
+      ],
+    );
+  }
+
+  Widget _cell(
+    BuildContext context,
+    int i,
+    String code,
+    int active,
+    bool done,
+  ) {
+    final scheme = context.ve.colorScheme;
+    final filled = i < code.length;
+    final isActive = i == active;
+    final ink = VeColors.of(context);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      curve: kEaseVe,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        // v52: la fila completa encendida al terminar (piel del prototipo).
+        color: widget.error
+            ? ink.neg.withValues(alpha: 0.06)
+            : done
+            ? ink.pos.withValues(alpha: 0.07)
+            : (isActive && _focus.hasFocus
+                  ? scheme.primary.withValues(alpha: 0.06)
+                  : scheme.muted),
+        // La celda ACTIVA lleva borde de TINTA a 2 px (v40 VIS-5: el
+        // «acento» --hover daba 1.14:1 — foco invisible, WCAG 2.4.7);
+        // error, neg; completa, positivo tenue.
+        border: Border.all(
+          width: isActive && _focus.hasFocus ? 2 : 1,
+          color: widget.error
+              ? ink.neg
+              : done
+              ? ink.pos.withValues(alpha: 0.55)
+              : (isActive && _focus.hasFocus
+                    ? scheme.primary
+                    : (filled
+                          ? scheme.foreground.withValues(alpha: 0.35)
+                          : scheme.border)),
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        filled ? code[i] : '',
+        style: TextStyle(
+          fontFamily: 'JetBrainsMono',
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: scheme.foreground,
         ),
       ),
     );

@@ -22,4 +22,4 @@ library;
 /// la galería de widgets; nativo del widget ya sin «Paralelo» ni recursos
 /// huérfanos; spikeWatch purgado cae al default; drift documental v50
 /// cerrado en MVP-CRUD/README/GUIA/docs/web — CHANGELOG v51).
-const String kAppVersionVisible = '52';
+const String kAppVersionVisible = '53';

@@ -49,18 +49,21 @@ void main() {
     expect(find.byIcon(LucideIcons.chevronLeft), findsOneWidget);
     // SafeArea inferior protege la barra de navegación de Android.
     expect(find.byType(SafeArea), findsWidgets);
-    // v39: el lobby reconstruido pone ÚNETE y CREA primero — los modos
-    // viven ABAJO (configuración compartida): se scrollea hasta ellos.
+    // v52 (prototipo del dueño): el lobby tiene la tarjeta MODO DE
+    // CONEXIÓN con los 4 modos segmentados — se scrollea hasta ella.
     await tester.scrollUntilVisible(
-      find.text('CÓMO SE CONECTAN'),
+      find.text('MODO DE CONEXIÓN'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     // Los 4 modos: tres P2P + SERVIDOR (orden del dueño: no se elimina).
     expect(find.text('Servidor'), findsOneWidget);
     expect(find.text('Cerca'), findsOneWidget);
-    expect(find.text('WiFi o Hotspot'), findsOneWidget);
-    expect(find.text('Bluetooth'), findsOneWidget);
+    expect(find.text('WiFi'), findsOneWidget);
+    expect(find.text('BT'), findsOneWidget);
+    // Las DOS puertas del hub tienen pantalla propia (v52).
+    expect(find.text('Unirme a una sala'), findsOneWidget);
+    expect(find.text('Crear una sala'), findsOneWidget);
   });
 
   testWidgets('Sala: modo servidor muestra la config del servidor propio', (

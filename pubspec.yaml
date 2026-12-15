@@ -2,19 +2,20 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+75 · v51 — Goldfish diario: el Conversor histórico hereda los
-# PUNTOS del promedio y los pares manuales (GF-A1) y el punto USDT cae al
-# LIBRO LOCAL cuando la serie remota no existe; el RFC de México vuelve a
-# ser TECLEABLE (B-1); el Promedio respeta la CANCELACIÓN (B-4) y su lápiz
-# anuncia «Editar puntos del promedio» (B-3); «⌫» anuncia el borrado ANTES
-# del cursor (B-6); el sello del histórico dice el DÍA de la tasa (B-5);
-# error honesto en Divisas con serie USDT local (B-7); «Agregar» de la
-# galería de widgets a golpe 44 (B-8); el nativo del widget ya no promete
-# el «Paralelo» retirado y sus recursos huérfanos salieron (B-2/C-1/C-3);
-# spikeWatch purgado cae al default (GF-A4); drift documental de la v50
-# cerrado en MVP-CRUD/README/GUIA/docs/web (GF-A5 · C-2 · C-3) e higiene:
-# deriveUsdtVesFromGlobal muerta fuera.
-version: 1.18.0-beta+75
+# 1.18.0-beta+76 · v52 — LA SALA VUELVE A FUNCIONAR Y VISTE EL PROTOTIPO:
+# la unión MANUAL por código conecta de verdad (el dial de Cerca/WiFi solo
+# casaba por roomId desde v19 — ahora cualquier sala pública del modo es
+# candidata y el anfitrión valida el código en el hello · Fix 1-2); el
+# «conectando» JAMÁS es eterno: guardián que corta con leave() honesto
+# (Fix 3 — «la sala queda cargando indefinidamente» ya no existe);
+# el QR y el deep link SOLO LLENAN la pantalla de unirse, jamás entran
+# solos (orden del dueño); las pantallas de la sala replican el prototipo
+# visual del dueño (hub con modos + puertas + salas cercanas con radar ·
+# unirse con overlay de pasos · crear con PIN en vista previa · sala viva
+# con código grande, personas y lista compartida); en Lista el CÁLCULO
+# SUBE ENCIMA del total en la misma tarjeta (V1 «unidos») y la denominación
+# viaja con la cifra; etiquetas flotantes en los inputs (VeInput.label).
+version: 1.18.0-beta+76
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
