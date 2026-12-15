@@ -321,13 +321,20 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
           _error = 'Serie local (sin conexión al histórico remoto)';
         });
       } else {
+        // v51 (B-7): el mensaje solo grita «sin snapshots» si NO hay
+        // gráfica que mostrar — con serie USDT local la gráfica está
+        // ready (bcv ≥ 2 o usdt ≥ 2) y el error sería mentira encima
+        // de datos a la vista.
+        final bool hayGrafica = localUsdt.length >= 2;
         setState(() {
           _bcv = localB
               .map((s) => HistPoint(date: s.day, rate: s.rate))
               .toList();
           _usdt = localUsdt;
           _loading = false;
-          _error = 'Sin conexión y sin snapshots guardados';
+          _error = hayGrafica
+              ? 'Serie local (sin conexión al histórico remoto)'
+              : 'Sin conexión y sin snapshots guardados';
         });
       }
     }
@@ -385,7 +392,8 @@ class _DivisasAnchorState extends ConsumerState<_DivisasAnchor> {
             KpiTile(
               // v21 (GUI superior) + v30 (H-40): «Brecha» a secas — sin
               // adjetivos redundantes («brecha alta»): el par queda
-              // escrito en el panel que sigue («BCV ↔ PARALELO»).
+              // escrito en el panel que sigue («Dólar BCV ↔ USDT»;
+              // v51: el doc aún citaba el par retirado).
               label: 'Brecha',
               value: gap == null ? '—' : fmtPct(gap),
               icon: LucideIcons.arrowLeftRight,
