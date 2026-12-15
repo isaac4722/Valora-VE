@@ -837,6 +837,19 @@ List<String> parseAvgPoints(dynamic raw) {
   return out.isEmpty ? const ['ves-bcv', 'usdt-ves'] : out;
 }
 
+/// Lista vigilada de picos (v9). v51 (GF-A4): un respaldo cuya lista
+/// quedó PURGADA completa de ids retirados (p. ej. solo `ves-parallel`
+/// de antes de v50) cae al default honesto — igual que parseAvgPoints.
+/// Sin el fallback, `fromJson` dejaba `spikeWatch: []` y «Picos de
+/// tasa» moría en silencio con `spikeAlerts` ON.
+List<String> parseSpikeWatch(dynamic raw) {
+  final out = ((raw as List?) ?? const ['ves-bcv'])
+      .map((e) => sOf(e))
+      .where((s) => RateSource.of(s) != null)
+      .toList();
+  return out.isEmpty ? const ['ves-bcv'] : out;
+}
+
 class Settings {
   final String country; // VE · CO · BR · MX · US (default VE)
   final bool autoRefresh;
@@ -889,8 +902,9 @@ class Settings {
     this.calcCurrency = 'VES',
     this.spikeAlerts = false,
     this.spikeThreshold = 2,
-    // v50: sin «Paralelo» — los picos vigilan el Dólar BCV (la fuente que
-    // sí existe); el usuario puede sumar USDT/Manual en Ajustes.
+    // v50: sin «Paralelo» — los picos vigilan el Dólar BCV (la fuente
+    // que sí existe). v51 (GF-A4): la lista del respaldo se sanea con
+    // parseSpikeWatch — purgada completa de ids retirados → default.
     this.spikeWatch = const ['ves-bcv'],
     this.rateSourcesByModule = const {},
     this.targetBcv,
@@ -1098,11 +1112,7 @@ class Settings {
       calcCurrency: sOf(j['calcCurrency'], 'VES').toUpperCase(),
       spikeAlerts: j['spikeAlerts'] == true,
       spikeThreshold: dOf(j['spikeThreshold'], 2).clamp(0.5, 5),
-      spikeWatch:
-          ((j['spikeWatch'] as List?) ?? const ['ves-bcv'])
-              .map((e) => sOf(e))
-              .where((s) => RateSource.of(s) != null)
-              .toList(),
+      spikeWatch: parseSpikeWatch(j['spikeWatch']),
       rateSourcesByModule: ((j['rateSourcesByModule'] as Map?) ?? const {}).map(
         (k, v) => MapEntry(sOf(k), sOf(v)),
       ),
