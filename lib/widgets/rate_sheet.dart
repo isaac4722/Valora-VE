@@ -44,14 +44,17 @@ const List<String> kAvgPointIds = ['ves-bcv', 'usdt-ves', 'ves-manual'];
 /// nueva de Promedio (no por API) donde el usuario seleccione los puntos a
 /// promediar». Casillas con el valor de cada punto a la vista; guardar exige
 /// ≥1 punto (el default Dólar BCV + USDT calza solo si queda vacío).
-Future<void> showAvgPointsEditor(
+/// v51 (B-4): devuelve true si el usuario GUARDÓ — el caller solo
+/// selecciona el Promedio con un guardado real (la cancelación ya no
+/// deja la fuente activa a 0).
+Future<bool> showAvgPointsEditor(
   BuildContext context, {
   required WidgetRef ref,
   required RateContext ctx,
 }) async {
   final store = ref.read(appStoreProvider);
   var picks = <String>{...store.settings.avgPoints};
-  await showVeSheet<void>(
+  final saved = await showVeSheet<bool>(
     context: context,
     title: 'Puntos del Promedio',
     builder: (sheetCtx) => StatefulBuilder(
@@ -93,7 +96,7 @@ Future<void> showAvgPointsEditor(
               child: VeBtn(
                 variant: VeBtnVariant.secondary,
                 expands: true,
-                onPressed: () => Navigator.of(sheetCtx).pop(),
+                onPressed: () => Navigator.of(sheetCtx).pop(false),
                 child: const Text('Cancelar'),
               ),
             ),
@@ -106,7 +109,7 @@ Future<void> showAvgPointsEditor(
                     ? null
                     : () {
                         store.setAvgPoints(picks.toList());
-                        Navigator.of(sheetCtx).pop();
+                        Navigator.of(sheetCtx).pop(true);
                       },
                 child: const Text('Guardar'),
               ),
@@ -116,6 +119,7 @@ Future<void> showAvgPointsEditor(
       ),
     ),
   );
+  return saved ?? false;
 }
 
 /// Fila de un punto del promedio: casilla + nombre con su tinta de
@@ -386,7 +390,11 @@ class RateTile extends ConsumerWidget {
                     // lápiz era un blanco de ~25 dp.
                     Semantics(
                       button: true,
-                      label: 'Editar tasa manual',
+                      // v51 (B-3): el lápiz del Promedio anuncia lo que
+                      // abre — sus PUNTOS, no «tasa manual».
+                      label: s.id == 'ves-avg'
+                          ? 'Editar puntos del promedio'
+                          : 'Editar tasa manual',
                       child: InkWell(
                         onTap: onEdit,
                         borderRadius: BorderRadius.circular(999),
@@ -484,9 +492,16 @@ Future<void> showRateSheet(
               if (s.id == 'ves-avg' && ctx.rate(s.id) <= 0) {
                 // v50: Promedio sin valor — el editor de puntos ES la
                 // selección (igual que la manual: sin puntos vivos no hay
-                // promedio que elegir).
-                await showAvgPointsEditor(sheetCtx, ref: ref, ctx: ctx);
-                if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(s.id);
+                // promedio que elegir). v51 (B-4): solo se selecciona con
+                // un GUARDADO — cancelar no deja la fuente activa a 0.
+                final saved = await showAvgPointsEditor(
+                  sheetCtx,
+                  ref: ref,
+                  ctx: ctx,
+                );
+                if (saved && sheetCtx.mounted) {
+                  Navigator.of(sheetCtx).pop(s.id);
+                }
                 return;
               }
               Navigator.of(sheetCtx).pop(s.id);
@@ -504,10 +519,17 @@ Future<void> showRateSheet(
                   }
                 : (s.id == 'ves-avg'
                       // v50: el lápiz del Promedio abre el selector de
-                      // puntos (Dólar BCV · USDT · Manual).
+                      // puntos (Dólar BCV · USDT · Manual). v51 (B-4):
+                      // la cancelación no selecciona.
                       ? () async {
-                          await showAvgPointsEditor(sheetCtx, ref: ref, ctx: ctx);
-                          if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(s.id);
+                          final saved = await showAvgPointsEditor(
+                            sheetCtx,
+                            ref: ref,
+                            ctx: ctx,
+                          );
+                          if (saved && sheetCtx.mounted) {
+                            Navigator.of(sheetCtx).pop(s.id);
+                          }
                         }
                       : null),
           ),
