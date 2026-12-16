@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "ValoraVE",
+    "slug": "valorave",
+    "version": "1.18.0",
+    "orientation": "portrait",
+    "scheme": "valorave",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
+    "splash": {
+      "backgroundColor": "#FFFFFF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ve.valorave.app"
+    },
+    "android": {
+      "package": "ve.valorave.app",
+      "adaptiveIcon": { "backgroundColor": "#FFFFFF" }
+    }
+  }
+}
