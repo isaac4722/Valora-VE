@@ -197,3 +197,4 @@ Solo se AÑADE; prohibido reescribir entradas.
 2026-12-13 · DONE · v48 cierre: bump 1.18.0-beta+72 (visible 49 = build − 23) · HALLAZGOS_v48 · CHANGELOG v48 · rotación de bitácora · push único es-VE · 7_PERSIST
 2026-12-13 · DONE · v48 cierre admin: CI run 49068133826 · Build run 49068133827 · success con 4 APK + ZIP (API) — la ruta 8_CI→9_CLOSE queda registrada · 9_CLOSE
 2026-12-14 · DONE · v49 Goldfish diario: 11 hallazgos (GF-A1..A7 · B-1/B-2 · C-1/C-2) aplicados — invitado BT sordo (P1), log exportado ilegible (P2), race emit/outbox/UDP, respaldo vacío, VeSelect button, coma es-VE, timeouts CI · quality_gate VERDE · 9_CLOSE
+2026-12-14 · DONE · v49 cierre admin: 11 hallazgos aplicados (GF-A1..A7 · B-1/B-2 · C-1/C-2), suite 450/450, analyze 0, goldens 12/12 con VLM LIMPIO y bitácora rotada (v46 hot→WARM) — queda registrado el cierre 9_CLOSE de la ronda · 9_CLOSE
