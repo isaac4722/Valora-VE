@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:valorave/core/models.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/core/theme.dart';
@@ -111,6 +112,18 @@ class FakeLink implements RoomLink {
 }
 
 AppStore _store() => AppStore.withData(const AppData());
+
+/// v54 (GF-A7): los releos por Servidor entran con el guard de URL viva —
+/// los tests pegan su relay de mentira en prefs (en producción el usuario
+/// lo pega en el hub).
+Future<AppStore> _storeConServidor() async {
+  final store = _store();
+  SharedPreferences.setMockInitialValues({});
+  final sp = await SharedPreferences.getInstance();
+  store.prefs = sp;
+  await sp.setString('valorave.liveServerAddr', 'relay.test:3000');
+  return store;
+}
 
 /// Enlace que SIEMPRE muere al arrancar como anfitrión (serverStart false
 /// estilo BT) — para probar que create() jamás declara victoria (COD-3).
@@ -888,7 +901,10 @@ void main() {
       'relevo automático: silencio del anfitrión → el primer coprop reclama',
       () async {
         final link = FakeLink('wifi');
-        final c = RoomController(_store(), linkFactory: (_) => link);
+        final c = RoomController(
+          await _storeConServidor(),
+          linkFactory: (_) => link,
+        );
         // v41 (COD-2): el relevo por silencio es del modo Servidor (donde
         // el relay re-enruta los mensajes del nuevo anfitrión).
         c.setMode(RoomMode.servidor);
@@ -931,7 +947,7 @@ void main() {
       'relevo automático: un coprop QUE NO ES EL PRIMERO jamás reclama',
       () async {
         final link = FakeLink('wifi');
-        final c = RoomController(_store(), linkFactory: (_) => link);
+        final c = RoomController(await _storeConServidor(), linkFactory: (_) => link);
         c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
         final jf = c.join(name: 'Beto', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -957,7 +973,7 @@ void main() {
 
     test('pulso del anfitrión: room_pulse reinicia el reloj del vigilante', () async {
       final link = FakeLink('wifi');
-      final c = RoomController(_store(), linkFactory: (_) => link);
+      final c = RoomController(await _storeConServidor(), linkFactory: (_) => link);
       c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
       final jf = c.join(name: 'Ana', code: 'ABC23456');
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -1215,7 +1231,7 @@ void main() {
       'relevo: el SEGUNDO coprop no parte la sala tras el host_transfer (COD-4)',
       () async {
         final link = FakeLink('wifi');
-        final c = RoomController(_store(), linkFactory: (_) => link);
+        final c = RoomController(await _storeConServidor(), linkFactory: (_) => link);
         c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
         final jf = c.join(name: 'Beto', code: 'ABC23456');
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -1258,7 +1274,7 @@ void main() {
 
     test('relevo: el candado (PIN) sobrevive — la sala no queda abierta (COD-5)', () async {
       final link = FakeLink('wifi');
-      final c = RoomController(_store(), linkFactory: (_) => link);
+      final c = RoomController(await _storeConServidor(), linkFactory: (_) => link);
       const pin = '🍕🍕🍕';
       c.setMode(RoomMode.servidor); // v41 (COD-2): relevo = modo Servidor
       final jf = c.join(name: 'Ana', code: 'ABC23456', pin: pin);

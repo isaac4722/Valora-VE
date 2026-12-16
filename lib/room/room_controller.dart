@@ -27,6 +27,11 @@ import 'room_transport.dart';
 /// (edita la lista) · 'viewer' (solo ve).
 const List<String> kRoomRoles = ['editor', 'viewer', 'coprop'];
 
+/// v54 (GF-A5): tope de ítems por sala que el protocolo heredó del
+/// servidor v13.3 (y su mensaje `list_full` ya existía en el transport) —
+/// el anfitrión lo impone al aplicar/retransmitir mutaciones remotas.
+const int kRoomListCap = 120;
+
 class RoomController extends ChangeNotifier {
   RoomController(this._store, {RoomLink Function(RoomMode)? linkFactory})
     : __givenFactory = linkFactory;
@@ -294,6 +299,14 @@ class RoomController extends ChangeNotifier {
       return 'Ya estás en una sala: sal primero para crear otra';
     }
     if (name.trim().isEmpty) return 'Escribe tu nombre';
+    // v54 (GF-A7): en Servidor sin URL no hay nada que abrir — antes el
+    // _linkFactory armaba ServerLink('') y el usuario esperaba la cortina
+    // 8-12 s hasta el fallo (o un error técnico crudo). El guard usa la
+    // MISMA frase honesta de probeServer().
+    final effMode = mode ?? _mode;
+    if (effMode == RoomMode.servidor && serverAddress.trim().isEmpty) {
+      return 'Pega la URL de tu servidor (host:puerto)';
+    }
     await stopScan();
 
     _myName = RoomProtocol.cleanName(name);
@@ -400,6 +413,14 @@ class RoomController extends ChangeNotifier {
     if (!RoomProtocol.isValidCode(c)) {
       return 'El código de la sala tiene 8 caracteres (letras y números)';
     }
+    // v54 (GF-A7): guard temprano del modo Servidor sin URL (igual que en
+    // create) — nada de cortinas eternas sobre un ServerLink('') vacío.
+    // El ServerLink del relay SOLO lee serverUrl de los prefs: el host/port
+    // es de los otros modos y no lo salva.
+    final effMode = ad?.mode ?? mode ?? _mode;
+    if (effMode == RoomMode.servidor && serverAddress.trim().isEmpty) {
+      return 'Pega la URL de tu servidor (host:puerto)';
+    }
     await stopScan();
 
     _myName = RoomProtocol.cleanName(name);
@@ -449,11 +470,11 @@ class RoomController extends ChangeNotifier {
         await leave();
         // v52: si el guardián cortó (transporte mudo), SU error honesto
         // manda sobre el genérico.
-        return _lastError
-            ?? (_mode == RoomMode.bt
-                  ? RoomProtocol.errorMessage('bt_timeout')
-                  : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
-                        'creó en otro modo?');
+        return _lastError ??
+            (_mode == RoomMode.bt
+                ? RoomProtocol.errorMessage('bt_timeout')
+                : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
+                      'creó en otro modo?');
       }
       // Handshake: hello → welcome. Sin respuesta del anfitrión no hay sala.
       // v36/F12: cuando se conoce la identidad pública (roomId), el código
@@ -739,6 +760,21 @@ class RoomController extends ChangeNotifier {
                 }
                 return;
               }
+              // v54 (GF-A5): el tope de 120 que el protocolo heredó del
+              // servidor v13.3 era letra muerta — sin él, un par podía
+              // inflar la lista sin techo (solo el límite de 16 KB por
+              // mensaje la acotaba). El anfitrión lo impone ANTES de
+              // aplicar y de retransmitir.
+              if (_store.cart.length >= kRoomListCap) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {
+                      'reason': 'list_full',
+                    }),
+                  );
+                }
+                return;
+              }
               _applyRemote(ev.type, {'item': item, 'byId': fromId});
               _relay(ev.type, {'item': item, 'byId': fromId}, fromId);
             case 'item_update':
@@ -784,6 +820,17 @@ class RoomController extends ChangeNotifier {
                   unawaited(
                     _link?.sendTo(fromId, 'room_error', {
                       'reason': 'bad_items',
+                    }),
+                  );
+                }
+                return;
+              }
+              // v54 (GF-A5): un reemplazo tampoco entra con más del tope.
+              if (items.length > kRoomListCap) {
+                if (fromId.isNotEmpty) {
+                  unawaited(
+                    _link?.sendTo(fromId, 'room_error', {
+                      'reason': 'list_full',
                     }),
                   );
                 }
@@ -1662,7 +1709,7 @@ class RoomController extends ChangeNotifier {
       VeLog.w(
         'sala',
         'watchdog: «conectando» cortado tras ${deadline.inSeconds} s '
-        '(transporte mudo) — leave() honesto',
+            '(transporte mudo) — leave() honesto',
       );
       _lastError =
           'La conexión tardó demasiado y se canceló. Revisa que ambos '

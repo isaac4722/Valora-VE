@@ -1833,13 +1833,16 @@ class _MoneyFieldState extends State<MoneyField> {
 
 /// ─── VeKeypad (v25 «HOJA») ────────────────────────────────────────────────
 /// Teclado numérico propio del conversor: 0-9 · «,» decimal es-VE · ⌫.
-/// Tecla = CUADRADO TONAL (muted) radius 16 SIN borde, h 56, cifras Space
+/// Tecla = CUADRADO TONAL (muted) radius 16 SIN borde, h 50, cifras Space
 /// Grotesk tabulares 30. Háptica sutil (`selectionClick`) y `Semantics`
 /// por tecla. «⌫» y «,» en tinta muted — son herramientas, no datos (§5).
 ///
 /// v29 (H-25 · orden del dueño): el teclado es la ÚNICA vía de entrada del
 /// Conversor — «⌫» con PULSACIÓN LARGA limpia el campo activo (convención
 /// de calculadora, háptico propio y Semantics propio).
+/// v54 (GF-B3): la tecla CRECE con el escalado del sistema (a 1,5× el
+/// dígito de 30 partía la caja fija de 50 — a11y 1.4.4, mismo patrón del
+/// fix B-8 v53 en VeInput).
 class VeKeypad extends StatelessWidget {
   const VeKeypad({super.key, required this.onKey, this.onClear});
 
@@ -1868,6 +1871,12 @@ class VeKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final quiet = scheme.onSurfaceVariant;
+    // v54 (GF-B3): la caja de la tecla escala con el textScaler — el
+    // dígito de 30 px nunca supera su caja (la base 50 se mide con el
+    // MISMO escalador que la cifra).
+    final double keyH = MediaQuery.textScalerOf(context)
+        .scale(50)
+        .clamp(50.0, 90.0);
     Widget key(String k) {
       final isTool = k == '⌫' || k == ',';
       final esBackspace = k == '⌫';
@@ -1889,8 +1898,10 @@ class VeKeypad extends StatelessWidget {
                 }
               : null,
           child: Container(
-            // v25 «HOJA»: tecla tonal SIN borde — h 56, radio 16.
-            height: 50,
+            // v25 «HOJA»: tecla tonal SIN borde — h 50 (acortada en v36,
+            // el doc decía 56 sin dueño), radio 16; escala con el
+            // textScaler (GF-B3 v54).
+            height: keyH,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest,

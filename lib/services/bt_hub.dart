@@ -419,10 +419,17 @@ class BtHubImpl {
       if (d is Map) {
         final address = '${d['address'] ?? ''}';
         if (address.isNotEmpty) {
+          // v54 (GF-A6): honestidad — el discovery BT no lleva metadata de
+          // la app: un dispositivo emparejado (audífonos, carro, reloj) NO
+          // es una sala confirmada de ValoraVE. La fila lo dice para no
+          // ofrecer «Unirme» a un Bluetooth ajeno como si fuera sala.
+          final devName = '${d['name'] ?? ''}'.trim();
           _ads.add({
             'via': 'bt',
             'r': 'BT${address.replaceAll(':', '').takeLast(4)}',
-            'name': '${d['name'] ?? ''}',
+            'name': devName.isEmpty
+                ? 'Dispositivo emparejado (no sala)'
+                : 'Dispositivo emparejado · $devName',
             'host': address,
             'pub': true,
           });

@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.18.0-beta (ronda v51)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.18.0-beta (ronda v54)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -22,7 +22,7 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
   tamaño gradualmente antes de romper la línea (`FittedBox.scaleDown`
   solo en valores); los subtítulos ENVUELVEN a 13.5 px reales.
 - **Títulos/headers SOLOS**, con la separación requerida; la puerta de la
-  banner de SALA ACTIVA al tope (v52, prototipo del dueño: punto vivo + código + dispositivos) y «Cálculo Cashea» en la barra inferior;
+  SALA ACTIVA al tope de la Lista (banner v52, prototipo del dueño: punto vivo + código + dispositivos) y «Cálculo Cashea» en la barra inferior;
   el Historial de compras vive en Más.
 - **Iconos grandes y centrados**: `VeIconBtn` 36/17 por defecto; escáner
   40/18; «atrás» de pantallas internas 40/20.
@@ -39,16 +39,17 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | `/sala`, `/sala/unirse`, `/sala/crear` | Hub de la sala (v52 · prototipo del dueño): tarjeta MODO DE CONEXIÓN (Cerca/WiFi/BT/Servidor + URL del servidor propio), dos puertas — **Unirme** (nombre, 8 celdas del código, «Vía [modo]» con hoja de modos, QR/deep link que SOLO LLENA el contexto, PIN de emojis si aplica, overlay de conexión con pasos y reintentar) y **Crear** (anfitrión, sala, pública, PIN 3-4 aleatorio/manual en vista previa) — y SALAS CERCANAS con escucha explícita (radar, orden y búsqueda). La unión manual por código conecta a cualquier sala pública del modo (v52) y el «conectando» jamás es eterno (guardián con corte honesto). |
 | `/analisis` | Divisas · Inflación · Canasta · Gastos (barra segmentada; rango de tiempo solo donde se usa). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |
-| `/cuentas` | Cuentas de cobro (v42: en «Más», fuera de Ajustes): pago móvil, transferencia y Zelle por país — VE · CO · MX · US con su catálogo de bancos y campos. |
+| `/cuentas` | Cuentas de cobro (v42: en «Más», fuera de Ajustes): pago móvil, transferencia y Zelle por país — VE · CO · MX · US · BR (v53) con su catálogo de bancos y campos. |
 | `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia (tema + tarjeta principal del Inicio), respaldo, acerca de. |
 
 ## 4. Cuentas y cobro por tipo (H-43)
 
 | Tipo | Campos | Nota |
 | --- | --- | --- |
-| Pago Móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen (chat 1:1 · historia 9:16), Copiar = texto |
+| Pago Móvil | banco · cédula · teléfono (11) | el panel del Conversor arma el cobro; Compartir = imagen (chat 1:1 · historia 9:16), Copiar = texto; el teléfono VE se formatea en vivo («0414-123 4567») |
 | Transferencia | banco · tipo · número · cédula — en US: **routing ABA (9)** + número, sin cédula; en MX: CLABE 18 + RFC | sin teléfono — el tipo decide qué existe |
 | Zelle | titular · correo o teléfono US | validación suave de correo/teléfono |
+| Brasil (v53) | CPF (11) o CNPJ (14) · banco · Agência (4-5) · cuenta | transferencia; bancos BR por monograma de marca; también aparece en Pago Móvil/transferencia según el tipo elegido |
 
 `PayAccount.dataLines` es la única fuente para fila, copiado, mensaje y
 tarjeta; la migración de respaldos viejos no pierde datos.
@@ -93,7 +94,7 @@ cuentas.
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (solo infos de deprecación del SDK local).
-- Suite completa verde (480 tests tras la v51).
+- Suite completa verde (515 tests tras la v53; la v54 añade los suyos).
 - Gate visual web 390×844 (servir `build/web` y capturar pantallas).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
   Actions; ambos verdes antes de cerrar la ronda.

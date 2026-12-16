@@ -5,9 +5,13 @@ entrada:** 1.18.0-beta+76 (visible 53, estado `44dd5e8`, CI/Build
 verdes). **Salida:** 1.18.0-beta+77 (visible 54). **Alcance:** encargo
 del dueño — «refinar cada aspecto y terminar la app». Cuatro auditorías
 paralelas (sala · lista · conversor+ tasas · cuentas + compartir) sobre
-todo lo entregado en v50–v52; cada hallazgo con fix, test y gate. EG:
-analyze 0 · 515/515 · gate visual VLM LIMPIO (5 goldens regenerados y
-auditados).
+todo lo entregado en v50–v52. Cada hallazgo con fix y gate; los P0/P1 y
+los que citan «Test:» llevan test dedicado en `test/v53_test.dart`
+(17 casos) — los P2 de pulido GF-A10, B-3, B-8, C-3, C-4 y C-6 quedaron
+sin test propio y sus fixes se RE-verificaron vigentes en las auditorías
+de la ronda v54 (la numeración GF de v54 es OTRO espacio: hallazgos
+nuevos, no estos). EG: analyze 0 · 515/515 · gate visual VLM LIMPIO
+(5 goldens regenerados y auditados).
 
 ---
 

@@ -427,8 +427,8 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     // letras y dejaba el campo inservible para MX.
                     // v53: el PASAPORTE (VE tipo P) también es alfanumérico
                     // («VA123456») — mismo teclado de texto.
-                    keyboardType: country == 'MX' ||
-                            (country == 'VE' && docType == 'P')
+                    keyboardType:
+                        country == 'MX' || (country == 'VE' && docType == 'P')
                         ? TextInputType.text
                         : TextInputType.number,
                     maxLength: country == 'MX'
@@ -437,8 +437,8 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     placeholder: country == 'MX'
                         ? 'XXXX000000XXX'
                         : (country == 'VE'
-                            ? (docType == 'P' ? 'VA123456' : '12345678')
-                            : '1020304050'),
+                              ? (docType == 'P' ? 'VA123456' : '12345678')
+                              : '1020304050'),
                     semantic: country == 'MX' ? 'RFC' : 'Número de documento',
                     // El teléfono sigue SOLO en pago móvil — en
                     // transferencia VE/CO/MX/BR el documento cierra el alta.
@@ -577,12 +577,16 @@ class _CountryHeader extends StatelessWidget {
       'CO' => 'assets/flags/co.png',
       'MX' => 'assets/flags/mx.png',
       'US' => 'assets/flags/us.png',
+      // v54 (GF-B1): BR entró en v53 (D-4) y el duplicado de la UI se
+      // quedó atrás — una cuenta brasileña encabezaba como «VENEZUELA».
+      'BR' => 'assets/flags/br.png',
       _ => 'assets/flags/ve.png',
     };
     final name = switch (country) {
       'CO' => 'Colombia',
       'MX' => 'México',
       'US' => 'Estados Unidos',
+      'BR' => 'Brasil',
       _ => 'Venezuela',
     };
     return Padding(
@@ -952,11 +956,38 @@ class _PhoneVeFormatter extends TextInputFormatter {
     } else {
       out = '${d.substring(0, 4)}-${d.substring(4, 7)} ${d.substring(7)}';
     }
-    // El cursor sigue al último dígito tecleado (el formato no se pelea
-    // con la edición: borrar un guion deja los dígitos que quedaron).
+    // v54 (GF-B8): el cursor QUEDA DONDE EDITA — se cuenta cuántos dígitos
+    // hay antes del cursor en el texto crudo y se convierte a la posición
+    // equivalente del texto formateado (antes saltaba al FINAL en cada
+    // tecla: corregir un dígito del prefijo expulsaba del punto de edición;
+    // el patrón es el del MoneyField).
+    final rawLen = newValue.text.length;
+    final cursor = newValue.selection.baseOffset.clamp(0, rawLen);
+    final digitsBefore = newValue.text
+        .substring(0, cursor)
+        .replaceAll(RegExp('[^0-9]'), '')
+        .length;
+    int mapped;
+    if (digitsBefore <= 0) {
+      mapped = 0;
+    } else if (digitsBefore >= d.length) {
+      mapped = out.length;
+    } else {
+      var seen = 0;
+      mapped = out.length;
+      for (var i = 0; i < out.length; i++) {
+        if (RegExp('[0-9]').hasMatch(out[i])) {
+          seen++;
+          if (seen == digitsBefore) {
+            mapped = i + 1;
+            break;
+          }
+        }
+      }
+    }
     return TextEditingValue(
       text: out,
-      selection: TextSelection.collapsed(offset: out.length),
+      selection: TextSelection.collapsed(offset: mapped),
     );
   }
 }

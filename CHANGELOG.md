@@ -1,5 +1,44 @@
 # Changelog
 
+## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
+
+Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
+lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
+sobre el cierre v53 — 24 hallazgos, 22 aplicados. **(1) LISTA HONESTA:**
+en sala, marcar un ítem atribuye el NOMBRE de quien lo marcó (era
+«marcó Yo» para cualquier par); el checkout ya no pinta «0,00 USD»
+decorativo — la línea sin tasa dice «sin tasa» y el pie avisa «Sin tasa
+viva para COP: N ítems no suman al total en USD» antes de guardar; el
+Cálculo Cashea RESPIRA en USD cuando la tasa de la divisa de cálculo
+está muerta (antes la hoja moría con «Agrega productos» y el carrito
+lleno). **(2) SALA QUE CUMPLE:** «Cerrar sala» del anfitrión sin
+co-propietario CIERRA de verdad (`closeRoom` difunde `room_closed` —
+antes los invitados leían «Se perdió al anfitrión» tras una caída de
+socket); el tope de 120 ítems que el protocolo heredó del servidor
+EXISTE ahora (`kRoomListCap`: el anfitrión rechaza `item_add` y
+`list_replace` fuera de techo con `room_error list_full` — el mensaje
+ya estaba en el transport y era inalcanzable); en modo Servidor sin URL
+el fallo es temprano y honesto («Pega la URL de tu servidor», nada de
+cortinas eternas sobre un `ServerLink('')`); los dispositivos
+emparejados por Bluetooth se llaman por su nombre («Dispositivo
+emparejado · Audífonos», no «sala pública»); la invitación del deep
+link EXPIRA a los 2 minutos (el QR de ayer ya no llena el formulario de
+hoy). **(3) ACCESIBILIDAD AA:** la cuenta brasileña encabeza como
+BRASIL con su bandera (el duplicado de la UI se quedó atrás de la
+v53); la cortina de conexión es MODAL para TalkBack (scope propio +
+anuncios en vivo del paso y del error); celdas del código «completa» y
+«llena» a tinta plena (estaban ~2.2:1); el lado activo del Conversor
+con anillo primario pleno (estaba al 28 %, ~1.6:1); la tecla del pad
+crece con el textScaler y su doc vuelve a decir la verdad (h 50); la
+pista del PIN cuenta («llevas 2 · son 3 o 4»); el cursor del teléfono
+VE queda donde editas (patrón MoneyField); los banners de sala con la
+piel completa (border 100 % + radio 16); tipografía dentro del canon
+(11/13.5/17/30). **(4) DOCS SIN DRIFT:** MVP-CRUD §9 en «VE · CO · MX ·
+US · BR», README con los 68 bancos reales (BR por monograma), GUIA al
+día (v54, BR, suite, typos) y la cabecera de HALLAZGOS_v53 matizada.
+Gate visual VLM: LIMPIO (goldens regenerados y auditados). analyze 0 ·
+523/523.
+
 ## v53 — Refinamiento de la ronda del dueño: la sala honesta, la lista pulida y las cuentas de verdad
 
 Ronda de refinamiento sobre lo entregado en v50–v52 (cada frente re-auditado
@@ -69,40 +108,3 @@ personas con gobierno · lista compartida con alta rápida) — más el
 banner de sala activa encabezando la Lista. Gate visual VLM: 15/15
 LIMPIO (3 capturas nuevas de sala). analyze 0 · 498/498.
 
-
-## v51 — Ronda diaria Goldfish EGM: el histórico del Conversor vuelve a decir la verdad
-
-Ronda Goldfish (3 contextos frescos y read-only) sobre la v50 del
-dueño — su código nuevo concentró los hallazgos. **(1) El modo
-histórico del Conversor** («Ayer»/«Fecha») hereda los PUNTOS del
-promedio y los pares manuales del contexto vivo (antes re-derivaba con
-los DEFAULT: la cifra contradecía tu configuración) y el punto USDT
-cae al LIBRO LOCAL cuando la serie remota no existe — antes lanzaba y
-el Promedio de «Ayer» era solo-BCV con red y (BCV+USDT)/2 sin red, dos
-verdades para el mismo día. El sello de frescura del histórico dice el
-DÍA de la tasa («tasa del 12-dic-2026»), no un «hace X min» del
-tablero vivo. **(2) El RFC de México vuelve a ser TECLEABLE** — el teclado
-numérico de la mejora VE/CO no tenía letras y el campo quedó
-inservible (solo pegable). **(3) El Promedio respeta la CANCELACIÓN**
-(selecciona solo si GUARDASTE puntos; `showAvgPointsEditor` devuelve
-bool) y su lápiz anuncia «Editar puntos del promedio»; «⌫» anuncia el
-borrado ANTES DEL CURSOR (contrato v50). **(4) Divisas honesto**: el
-error «sin snapshots» ya no se pinta sobre una gráfica USDT local que
-SÍ tiene datos. **(5) Golpe 44** en el «Agregar» de la galería de
-widgets (era un FilledButton crudo a 34 px). **(6) El nativo del
-widget ya no promete el «Paralelo»**: la description del picker y el
-texto inicial del preview dicen «referencia USDT» / «USDT —», y los
-recursos huérfanos de la familia retirada salieron (2 strings, 4
-colores, 2 PNG). **(7) `spikeWatch` purgado de ids retirados cae al
-default** («Picos de tasa» no muere en silencio con la alerta ON;
-`parseSpikeWatch`, mismo patrón que `parseAvgPoints`). **(8) Higiene y
-drift documental de la v50 cerrado**: `deriveUsdtVesFromGlobal` muerta
-fuera (con su no-op y su grupo de test), 8 comentarios de la era
-paralelo alineados, y MVP-CRUD (§3/§5/§9/§12/§13), README, GUIA,
-docs/NOTIFICACIONES, docs/NOMENCLATURA y las descripciones web ya
-saben que el mercado vive en USDT y que «De/A» se retiraron (el
-9.º comentario: el detalle de la fuente EUR ya dice «Dólar BCV»). Suite
-480/480 (16 tests nuevos en `v51_test.dart` − 3 del grupo de la
-derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
-goldens cambian: 3 saludos por hora del día + 1 código de sala
-aleatorio — ninguno por diseño).

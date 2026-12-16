@@ -16,13 +16,16 @@ import '../../core/theme.dart';
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart'
     show RoomAd, RoomMode, RoomModeX, RoomProtocol, RoomStatus, SalaInvite;
-import '../../services/deep_link.dart' show salaInviteRequest;
+import '../../services/deep_link.dart'
+    show SalaInviteRequest, salaInviteRequest;
 import '../../widgets/ui.dart';
 import '../../features/scanner/scanner_screen.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
+
 import 'code_cells.dart';
 import 'connection_overlay.dart';
 import 'pin_emoji.dart';
@@ -109,9 +112,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   void _onDeepLink() => _consume(salaInviteRequest.value);
 
-  void _consume(SalaInvite? inv) {
-    if (inv == null) return;
+  /// v54 (GF-A8): consume la invitación pendiente — una invitación
+  /// EXPIRADA se limpia sin llenar el formulario (contexto fantasma).
+  void _consume(SalaInviteRequest? req) {
+    if (req == null) return;
     salaInviteRequest.value = null;
+    if (req.expired) return;
+    final inv = req.invite;
     setState(() {
       _invite = inv;
       _ad = null;
@@ -131,7 +138,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   /// El overlay vive mientras dialing O en fallo (la caja de error con
   /// Reintentar es parte de la cortina — v53).
-  bool get _overlayUp => _phase == _ConnPhase.dialing || _phase == _ConnPhase.fail;
+  bool get _overlayUp =>
+      _phase == _ConnPhase.dialing || _phase == _ConnPhase.fail;
 
   bool get _canTry =>
       !_busy &&
@@ -147,7 +155,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       return 'Completa el código de 8 caracteres';
     }
     if (_askPin && !isValidPin(_pin)) {
-      return 'Marca el PIN de emojis (${_pin.characters.isEmpty ? '3 o 4' : 'faltan'})';
+      // v54 (GF-B4): la pista no pierde el dato — «faltan» a secas no
+      // decía cuántos llevabas ni cuántos son.
+      return _pin.characters.isEmpty
+          ? 'Marca el PIN de emojis (son 3 o 4)'
+          : 'Marca el PIN de emojis (llevas ${_pin.characters.length} · son 3 o 4)';
     }
     return '';
   }
@@ -201,7 +213,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       setState(() => _phase = _ConnPhase.ok);
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (!mounted) return;
-      showToast(context, 'En sala · la lista se sincroniza', kind: ToastKind.ok);
+      showToast(
+        context,
+        'En sala · la lista se sincroniza',
+        kind: ToastKind.ok,
+      );
       context.go('/lista');
       return;
     }
@@ -371,8 +387,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                       // ── Error a la vista (fuera del overlay) ──
                       // v53: con la cortina de fallo arriba, el error ya
                       // vive EN ella — pintarlo dos veces es ruido.
-                      if (_error != null &&
-                          _phase != _ConnPhase.fail) ...[
+                      if (_error != null && _phase != _ConnPhase.fail) ...[
                         const SizedBox(height: 12),
                         _ErrorRow(msg: _error!),
                       ],
@@ -423,7 +438,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
               ? 'Uniendo a «$inviteLabel»'
               : 'Buscando la sala',
           steps: switch (_phase) {
-            _ConnPhase.dialing => const [VeStep.active, VeStep.wait, VeStep.wait],
+            _ConnPhase.dialing => const [
+              VeStep.active,
+              VeStep.wait,
+              VeStep.wait,
+            ],
             _ConnPhase.ok => const [VeStep.done, VeStep.done, VeStep.done],
             _ConnPhase.fail => const [VeStep.fail, VeStep.wait, VeStep.wait],
             _ConnPhase.idle => const [VeStep.wait, VeStep.wait, VeStep.wait],
@@ -732,11 +751,7 @@ class _CodeCard extends StatelessWidget {
                   label: 'Borrar código',
                 )
               else
-                Icon(
-                  LucideIcons.logIn,
-                  size: 17,
-                  color: scheme.primary,
-                ),
+                Icon(LucideIcons.logIn, size: 17, color: scheme.primary),
             ],
           ),
           const SizedBox(height: 12),
@@ -790,11 +805,7 @@ class _InviteContextChip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            LucideIcons.qrCode,
-            size: 15,
-            color: scheme.foreground,
-          ),
+          Icon(LucideIcons.qrCode, size: 15, color: scheme.foreground),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

@@ -22,6 +22,7 @@ import '../../room/room_transport.dart'
 import '../../services/deep_link.dart' show salaInviteRequest;
 import '../../widgets/ui.dart';
 import 'join_screen.dart' show JoinContext;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -43,8 +44,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     // llena, jamás entra automático.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final inv = salaInviteRequest.value;
-      if (inv != null) {
+      final req = salaInviteRequest.value;
+      // v54 (GF-A8): solo navega con invitaciones VIVAS — una expirada se
+      // ignora y la limpiará el consumo de «Unirme» al abrirse.
+      if (req != null && !req.expired) {
         context.push('/sala/unirse');
       }
     });
@@ -111,14 +114,17 @@ class _BannerSalaActiva extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => context.push('/sala-viva'),
-          borderRadius: BorderRadius.circular(18),
+          // v54 (GF-B2): la piel del banner de sala (v53 B-4) también aquí
+          // — superficie + hairline al 100 % + radio 16 (el 18 solitario
+          // y el borde al 20 % del foreground sobrevivían en el hub).
+          borderRadius: BorderRadius.circular(16),
           child: Container(
             key: const Key('lobby-banner-activa'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: scheme.card,
-              border: Border.all(color: scheme.foreground.withValues(alpha: 0.2)),
-              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: scheme.border),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
@@ -171,8 +177,9 @@ class _BannerSalaActiva extends StatelessWidget {
 }
 
 /// «XXXX-XXXX» — el formato en que el código se dice.
-String _fmtCode(String c) =>
-    c.length == RoomProtocol.codeLength ? '${c.substring(0, 4)}-${c.substring(4)}' : c;
+String _fmtCode(String c) => c.length == RoomProtocol.codeLength
+    ? '${c.substring(0, 4)}-${c.substring(4)}'
+    : c;
 
 // ─── Tarjeta MODO DE CONEXIÓN ───────────────────────────────────────────────
 
@@ -245,7 +252,13 @@ class _ModeCardState extends State<_ModeCard> {
             children: [
               VeChip(
                 icon: LucideIcons.cpu,
-                child: Text(room.mode.tech, style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11)),
+                child: Text(
+                  room.mode.tech,
+                  style: const TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                  ),
+                ),
               ),
             ],
           ),
@@ -440,9 +453,7 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
               )
               .toList();
     filtered.sort(
-      (a, b) => _byName
-          ? a.label.compareTo(b.label)
-          : b.seen.compareTo(a.seen),
+      (a, b) => _byName ? a.label.compareTo(b.label) : b.seen.compareTo(a.seen),
     );
     return filtered;
   }
@@ -481,12 +492,8 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                       ? VeBtnVariant.ghost
                       : VeBtnVariant.secondary,
                   size: VeBtnSize.sm,
-                  icon: scanning
-                      ? LucideIcons.circleStop
-                      : LucideIcons.radar,
-                  onPressed: scanning
-                      ? room.stopScan
-                      : room.startScan,
+                  icon: scanning ? LucideIcons.circleStop : LucideIcons.radar,
+                  onPressed: scanning ? room.stopScan : room.startScan,
                   child: Text(scanning ? 'Parar' : 'Escuchar'),
                 ),
             ],
@@ -498,7 +505,7 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
             // sección explica su propio porqué.
             esServidor
                 ? 'En modo Servidor las salas no se anuncian en la red — se '
-                    'entra con el código de 8 o con el QR del anfitrión.'
+                      'entra con el código de 8 o con el QR del anfitrión.'
                 : 'Salas públicas por ${room.modeLabel} — toca «Escuchar».',
             style: TextStyle(
               fontFamily: 'Inter',
@@ -543,7 +550,6 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 ),
               ],
             )
-
           // ── Reposo sin resultados: la invitación a escuchar ──
           else if (!hasResults)
             Column(
@@ -561,7 +567,6 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 ),
               ],
             )
-
           // ── Resultados: orden + búsqueda + las salas ──
           else ...[
             Row(
@@ -592,8 +597,10 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 isCollapsed: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 10,
+                ),
                 hintText: 'Buscar sala por nombre o anfitrión',
                 hintStyle: TextStyle(
                   fontFamily: 'Inter',
@@ -639,10 +646,8 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
               for (final ad in _sorted)
                 _AdTile(
                   ad: ad,
-                  onTap: () => context.push(
-                    '/sala/unirse',
-                    extra: JoinContext(ad: ad),
-                  ),
+                  onTap: () =>
+                      context.push('/sala/unirse', extra: JoinContext(ad: ad)),
                 ),
           ],
 

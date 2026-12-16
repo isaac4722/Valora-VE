@@ -37,6 +37,7 @@ import '../../widgets/rate_sheet.dart';
 import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart' hide categoryInk;
 import 'pago_movil_sheet.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -103,7 +104,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           selection: TextSelection.collapsed(offset: start),
         );
       } else {
-        var pos = sel.isValid && sel.baseOffset >= 0 ? sel.baseOffset : t.length;
+        var pos = sel.isValid && sel.baseOffset >= 0
+            ? sel.baseOffset
+            : t.length;
         if (pos > t.length) pos = t.length;
         if (pos <= 0) return; // cursor al inicio: no hay nada antes que borrar
         t = t.substring(0, pos - 1) + t.substring(pos);
@@ -129,7 +132,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         end.clamp(0, t.length),
         ',',
       );
-      if (!candidate.contains(',') || candidate.indexOf(',') != candidate.lastIndexOf(',')) {
+      if (!candidate.contains(',') ||
+          candidate.indexOf(',') != candidate.lastIndexOf(',')) {
         // Ya había otra coma fuera del rango reemplazado: no entra.
       } else {
         value = TextEditingValue(
@@ -461,7 +465,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     _ => DateTime.now(),
   };
 
-  Future<Uint8List?> _renderCard({ShareFormat format = ShareFormat.chat}) async {
+  Future<Uint8List?> _renderCard({
+    ShareFormat format = ShareFormat.chat,
+  }) async {
     final store = ref.read(appStoreProvider);
     final ctx = _context(store);
     final from = CurrencyX.from(store.data.converter.from);
@@ -836,11 +842,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            pisoAcciones,
-            const SizedBox(height: 8),
-            pisoPad,
-          ],
+          children: [pisoAcciones, const SizedBox(height: 8), pisoPad],
         ),
       ),
     );
@@ -1155,8 +1157,7 @@ class _DualInput extends ConsumerWidget {
       final a = path[i];
       final b = path[i + 1];
       for (final s in RateSource.all) {
-        if ((s.base == a && s.quote == b) ||
-            (s.base == b && s.quote == a)) {
+        if ((s.base == a && s.quote == b) || (s.base == b && s.quote == a)) {
           if (!out.contains(s)) out.add(s);
         }
       }
@@ -1209,9 +1210,10 @@ class _DualInput extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: activo
-                  ? scheme.primary.withValues(alpha: 0.28)
-                  : Colors.transparent,
+              // v54 (GF-B7): el lado ACTIVO era el único indicador de estado
+              // y su borde al 28 % medía ~1.6:1 claro / ~2.2:1 oscuro (bajo
+              // el 3:1 del 1.4.11) — anillo pleno, visible en ambos temas.
+              color: activo ? scheme.primary : Colors.transparent,
             ),
           ),
           child: Row(
@@ -1226,9 +1228,7 @@ class _DualInput extends ConsumerWidget {
                   // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el
                   // w600 renderizaba Bold en silencio (matching arriba).
                   fontWeight: FontWeight.w700,
-                  color: activo
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
+                  color: activo ? scheme.onSurface : scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 6),
@@ -1274,7 +1274,8 @@ class _DualInput extends ConsumerWidget {
     // escrito monto — el selector jamás dice «sin tasa» solo porque los
     // inputs están vacíos. El sello de actualización (frescura) vive
     // SIEMPRE presente; «sin tasa» solo cuando la fuente no tiene dato.
-    final bool tieneTasa = (plan?.rate ?? 0) > 0 || ctx.rate(activeSourceId) > 0;
+    final bool tieneTasa =
+        (plan?.rate ?? 0) > 0 || ctx.rate(activeSourceId) > 0;
     // v34 · tinta de la categoría de la tasa activa — pinta el nombre y el
     // difuminado del selector (orden del dueño). v53: un par manual del
     // usuario (id 'VES/USD') pinta con la tinta manual, no neutra.
@@ -1348,9 +1349,7 @@ class _DualInput extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: tieneTasa
-                            ? tipoText
-                            : scheme.onSurfaceVariant,
+                        color: tieneTasa ? tipoText : scheme.onSurfaceVariant,
                       ),
                     ),
                   ),

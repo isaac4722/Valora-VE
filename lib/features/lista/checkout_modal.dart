@@ -453,6 +453,14 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
     final t = _totals;
     final groups = _groupedByStore();
     final matchesList = _cart.where((c) => (_matches[c.id] != null)).toList();
+    // v54 (GF-A3): honestidad §1.2 — una línea cuya divisa no tiene tasa
+    // NO se convierte a 0,00 USD decorativo: se marca «sin tasa» y el
+    // aviso de abajo advierte antes de guardar.
+    final sinTasaItems = _cart.where((it) => !_hasRate(it)).length;
+    final sinTasaMonedas = {
+      for (final it in _cart)
+        if (!_hasRate(it)) it.currency,
+    }.toList()..sort();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +536,8 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: LedgerRow(
                 label: '${it.quantity} × ${it.name}',
-                value: fmtUSD(_itemUsd(it)),
+                // v54 (GF-A3): «sin tasa» en vez de un 0,00 USD que miente.
+                value: _hasRate(it) ? fmtUSD(_itemUsd(it)) : 'sin tasa',
               ),
             ),
           const RuleDouble(),
@@ -559,6 +568,35 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
                   onChanged: (v) => _setItemStore(it, v),
                 ),
               ),
+        ],
+        // v54 (GF-A3): aviso honesto — las líneas sin tasa no suman al
+        // total en USD ni a la divisa de cálculo; la compra se guarda con
+        // lo que SÍ tiene tasa (el historial conserva precio y moneda
+        // originales de cada ítem).
+        if (sinTasaItems > 0) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(
+                LucideIcons.triangleAlert,
+                size: 13,
+                color: VeColors.of(context).warn,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Sin tasa viva para ${sinTasaMonedas.join(' · ')}: '
+                  '$sinTasaItems ${sinTasaItems == 1 ? 'ítem no suma' : 'ítems no suman'} '
+                  'al total en USD. Se guardan con su precio y moneda originales.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
         const SizedBox(height: 12),
         // Toggle multitienda (requisito F).
@@ -707,6 +745,12 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
         ),
       ],
     );
+  }
+
+  /// v54 (GF-A3): ¿la divisa del ítem tiene tasa viva para convertir a USD?
+  bool _hasRate(CartItem it) {
+    final u = _ctx.unitsPerUSD(CurrencyX.from(it.currency)) ?? 0;
+    return u > 0;
   }
 
   double _itemUsd(CartItem it) {

@@ -12,10 +12,12 @@ import '../../core/theme.dart';
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart' show RoomMode, RoomModeX, RoomStatus;
 import '../../widgets/ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
+
 import 'connection_overlay.dart';
 import 'join_screen.dart' show showModeSheetPicker;
 import 'pin_emoji.dart';
@@ -67,8 +69,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
     super.dispose();
   }
 
-  RoomMode get _mode =>
-      _modeOverride ?? ref.read(roomControllerProvider).mode;
+  RoomMode get _mode => _modeOverride ?? ref.read(roomControllerProvider).mode;
 
   bool get _busy => _phase == _ConnPhase.dialing;
 
@@ -120,7 +121,8 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       children: [
         PushScreen(
           title: 'Crear una sala',
-          subtitle: 'Tu teléfono es la sala · comparte el código de 8 caracteres',
+          subtitle:
+              'Tu teléfono es la sala · comparte el código de 8 caracteres',
           child: VeEntry(
             child: Column(
               children: [
@@ -143,7 +145,12 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         label: 'NOMBRE DE LA SALA',
                         child: VeInput(
                           controller: _roomCtrl,
-                          label: 'Compra del sábado',
+                          // v54 (GF-B10): el RÓTULO dice el campo y el
+                          // PLACEHOLDER es el ejemplo (el flotante de
+                          // Material persiste y «Compra del sábado» se
+                          // leía como el nombre del campo).
+                          label: 'Nombre de la sala',
+                          placeholder: 'Compra del sábado',
                           semantic: 'Nombre de la sala (opcional)',
                           onChanged: (_) => setState(() {}),
                         ),
@@ -218,8 +225,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
                       // v53: con la cortina de fallo arriba, el error ya
                       // vive EN ella (nada de pintarlo dos veces).
-                      if (_error != null &&
-                          _phase != _ConnPhase.fail) ...[
+                      if (_error != null && _phase != _ConnPhase.fail) ...[
                         const SizedBox(height: 12),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,7 +298,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
           title: 'Preparando tu sala',
           labels: kVeConnCreateSteps,
           steps: switch (_phase) {
-            _ConnPhase.dialing => const [VeStep.done, VeStep.active, VeStep.wait],
+            _ConnPhase.dialing => const [
+              VeStep.done,
+              VeStep.active,
+              VeStep.wait,
+            ],
             _ConnPhase.ok => const [VeStep.done, VeStep.done, VeStep.active],
             _ConnPhase.fail => const [VeStep.done, VeStep.fail, VeStep.wait],
             _ConnPhase.idle => const [VeStep.wait, VeStep.wait, VeStep.wait],
@@ -332,7 +342,11 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       setState(() => _phase = _ConnPhase.ok);
       await Future<void>.delayed(const Duration(milliseconds: 450));
       if (!mounted) return;
-      showToast(context, 'Sala creada — comparte el código', kind: ToastKind.ok);
+      showToast(
+        context,
+        'Sala creada — comparte el código',
+        kind: ToastKind.ok,
+      );
       context.go('/sala-viva');
       return;
     }

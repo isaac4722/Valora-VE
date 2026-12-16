@@ -44,7 +44,8 @@ import 'package:valorave/services/alerts.dart' show AlertEngine;
 import 'package:valorave/state/app_state.dart' show ThemeController, RatesPoller;
 import 'package:valorave/features/room/create_screen.dart';
 import 'package:valorave/features/room/join_screen.dart';
-import 'package:valorave/services/deep_link.dart' show salaInviteRequest;
+import 'package:valorave/services/deep_link.dart'
+    show SalaInviteRequest, salaInviteRequest;
 import 'package:valorave/widgets/ui.dart' show VeInput, VeBtn;
 import 'package:valorave/widgets/app_tour.dart' show TourKeys;
 import 'package:valorave/providers/providers.dart';
@@ -488,11 +489,15 @@ void main() {
           ),
         );
         // Llega la invitación (deep link externo / QR escaneado).
-        salaInviteRequest.value = const SalaInvite(
-          roomId: 'K7MA2Q9F',
-          roomName: 'Compra del sábado',
-          hostName: 'Ana',
-          hasPin: true,
+        // v54: la petición viaja con sello de tiempo (SalaInviteRequest).
+        salaInviteRequest.value = SalaInviteRequest(
+          const SalaInvite(
+            roomId: 'K7MA2Q9F',
+            roomName: 'Compra del sábado',
+            hostName: 'Ana',
+            hasPin: true,
+          ),
+          DateTime.now(),
         );
         await tester.pump();
         // El contexto SE LLENA...

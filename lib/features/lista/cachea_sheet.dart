@@ -58,8 +58,15 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // v54 (GF-A2): con la tasa de la divisa de cálculo muerta el total en
+    // esa moneda es 0 — la simulación RESPIRA en USD (el resto de la hoja
+    // ya pinta el camino hasCalc:false). El aviso de carrito vacío solo
+    // cabe cuando no hay nada que simular de verdad.
+    final double quoteBasis = widget.totalInCalc > 0
+        ? widget.totalInCalc
+        : widget.totalUsd;
     final quote = cacheaQuote(
-      total: widget.totalInCalc,
+      total: quoteBasis,
       initialPct: _initialPct,
       quotas: _quotas,
     );
@@ -153,22 +160,22 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
             spacing: 6,
             runSpacing: 6,
             children: [
-                for (final l in kCacheaLevels)
-                  VeChip(
-                    active: _initialPct == l.initialPct && _quotas == l.maxQuotas,
-                    onTap: () => setState(() {
-                      _initialPct = l.initialPct;
-                      _quotas = l.maxQuotas;
-                    }),
-                    child: Text('${l.name}: ${l.initialPct}%·${l.maxQuotas}c'),
-                  ),
-                for (final p in [20, 25, 30, 40, 50, 60])
-                  VeChip(
-                    active: _initialPct == p,
-                    onTap: () => setState(() => _initialPct = p),
-                    child: Text('$p%'),
-                  ),
-              ],
+              for (final l in kCacheaLevels)
+                VeChip(
+                  active: _initialPct == l.initialPct && _quotas == l.maxQuotas,
+                  onTap: () => setState(() {
+                    _initialPct = l.initialPct;
+                    _quotas = l.maxQuotas;
+                  }),
+                  child: Text('${l.name}: ${l.initialPct}%·${l.maxQuotas}c'),
+                ),
+              for (final p in [20, 25, 30, 40, 50, 60])
+                VeChip(
+                  active: _initialPct == p,
+                  onTap: () => setState(() => _initialPct = p),
+                  child: Text('$p%'),
+                ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
@@ -180,11 +187,11 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
             spacing: 6,
             runSpacing: 6,
             children: [
-                for (final q in kCacheaQuotas)
-                  VeChip(
-                    active: _quotas == q,
-                    onTap: () => setState(() => _quotas = q),
-                    child: Text('$q cuotas'),
+              for (final q in kCacheaQuotas)
+                VeChip(
+                  active: _quotas == q,
+                  onTap: () => setState(() => _quotas = q),
+                  child: Text('$q cuotas'),
                 ),
             ],
           ),
@@ -309,7 +316,9 @@ class _CacheaTile extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 15,
+                // v54 (GF-B9): 13.5 — cifra de tile dentro del canon
+                // (11/13.5/17/30); el 15 era un intermedio sin dueño.
+                fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
                 color: scheme.onSurface,

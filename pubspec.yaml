@@ -2,22 +2,20 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+77 — REFINAMIENTO DE LA RONDA DEL DUEÑO:
-# «Unirme» reacciona al teclear y la VÍA elegida manda en el dial (antes
-# viajaba por el modo del QR/hub y el rótulo mentía); el fallo de conexión
-# vive EN la cortina con «Reintentar» (la caja del prototipo era código
-# muerto) y los PASOS DEL CREADOR por fin se ven («Generando el código»);
-# el sello «Sincronizado» dice la verdad (ámbar «Sincronizando…» con cola
-# o enlace caído); el overlay ya no crashea al mostrarse (Positioned
-# dentro de AnimatedSwitcher — bug latente cazado por el propio gate);
-# cuentas: teléfono VE en vivo «0414-123 4567» + aviso de prefijo móvil,
-# pasaporte alfanumérico, RIF para J/G, la cuenta US sin «Corriente» y
-# BRASIL completo (CPF · CNPJ · agência · catálogo); el par manual del
-# conversor dice su nombre («Manual VES/USD» · «tu tasa manual»); la
-# Lista habla «Marcados» en el tope, con chips por divisa («500 Bs») y
-# «Vaciar» que confirma; etiquetas flotantes en el editor de ítems y en
-# el autocompletado de tienda.
-version: 1.18.0-beta+77
+# 1.18.0-beta+78 — RONDA DIARIA EGM (GOLDFISH · 3 AUDITORÍAS):
+# lista honesta: en sala el checkbox atribuye el NOMBRE real (no «Yo»), el
+# checkout marca «sin tasa» y avisa antes de guardar (adiós al «0,00 USD»
+# decorativo) y el Cálculo Cashea respira en USD sin tasa de cálculo;
+# sala que cumple: «Cerrar sala» difunde room_closed (el anfitrión sin
+# co-prop ya no «se pierde»), el tope de 120 ítems se impone
+# (kRoomListCap · room_error list_full), Servidor sin URL falla temprano
+# («Pega la URL de tu servidor»), BT emparejado se llama por su nombre y
+# la invitación del deep link EXPIRA a los 2 minutos; AA: BRASIL en la
+# cabecera de cuentas, cortina modal para TalkBack con anuncios en vivo,
+# celdas y lado activo a tinta plena, tecla del pad que escala con el
+# textScaler, pista del PIN con conteo y cursor del teléfono donde
+# editas; docs sin drift (MVP-CRUD §9 BR · README 68 bancos · GUIA v54).
+version: 1.18.0-beta+78
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

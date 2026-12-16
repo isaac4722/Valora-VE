@@ -531,8 +531,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                   30,
                                   color: scheme.onSurface,
                                 ),
-                                decimals:
-                                    smartDecimals(totalInCalc, calcCur),
+                                decimals: smartDecimals(totalInCalc, calcCur),
                               ),
                               // v52 (rebranding, orden del dueño): la
                               // denominación VIAJA con la cifra — 17 w800
@@ -810,9 +809,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   size: VeBtnSize.sm,
                   // v53: borrar TODO el trabajo de captura exige confirmar
                   // — un tropiezo sobre «Vaciar» no puede desnudar la lista.
-                  onPressed: viewOnly
-                      ? null
-                      : () => _confirmarVaciar(store),
+                  onPressed: viewOnly ? null : () => _confirmarVaciar(store),
                   child: const Text('Vaciar'),
                 ),
                 child: const Text('EN LA LISTA'),
@@ -1164,6 +1161,9 @@ class _CartRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shad = context.ve;
     final scheme = shad.colorScheme;
+    // v54 (GF-A1): en sala la atribución es el NOMBRE real — «marcó Yo»
+    // a cualquier par no dice quién fue (la Sala Viva ya lo hacía bien).
+    final room = ref.watch(roomControllerProvider);
     final c = CurrencyX.from(item.currency);
     // Detalle multitienda + peso capturado (v17.2), si existe.
     final extras = <String>[
@@ -1188,7 +1188,8 @@ class _CartRow extends ConsumerWidget {
           children: [
             VeCheckbox(
               value: item.checked,
-              onChanged: () => onChecked(!item.checked, 'Yo'),
+              onChanged: () =>
+                  onChecked(!item.checked, room.connected ? room.myName : 'Yo'),
               label: 'Marcar ${item.name}',
             ),
             const SizedBox(width: 12),
@@ -1404,7 +1405,10 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
               maxLines: 1,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 15,
+                // v54 (GF-B9): 17 — título de sección dentro del canon
+                // de EXACTAMENTE 4 tamaños (11/13.5/17/30); el 15 era un
+                // intermedio sin dueño.
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: scheme.foreground,
               ),
@@ -1596,9 +1600,7 @@ class _SalaBanner extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: live
-          ? 'Volver a la sala activa: $title'
-          : 'Abrir la sala en vivo',
+      label: live ? 'Volver a la sala activa: $title' : 'Abrir la sala en vivo',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1608,11 +1610,10 @@ class _SalaBanner extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: scheme.surface,
-              border: Border.all(
-                color: live
-                    ? ve.foreground.withValues(alpha: 0.2)
-                    : ve.border,
-              ),
+              // v54 (GF-B2): la rama VIVA también con el hairline al 100 %
+              // (el borde al 20 % del foreground ~1.35:1 contradecía la
+              // piel v53 y el §8 — borde SIEMPRE pleno).
+              border: Border.all(color: ve.border),
               // v53: radio 16 — el mismo del héroe, la captura y el tope
               // (el 18 solitario rompía la fila de tarjetas de la Lista).
               borderRadius: BorderRadius.circular(16),
@@ -1650,7 +1651,7 @@ class _SalaBanner extends StatelessWidget {
                       Text(
                         live
                             ? '$_fmt · $people '
-                              '${people == 1 ? 'dispositivo' : 'dispositivos'}'
+                                  '${people == 1 ? 'dispositivo' : 'dispositivos'}'
                             : 'Sincroniza la lista P2P — sin internet, sin cuentas',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

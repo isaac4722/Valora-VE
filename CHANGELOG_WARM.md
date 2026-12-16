@@ -1,6 +1,43 @@
 # Changelog
 
 
+## v51 — Ronda diaria Goldfish EGM: el histórico del Conversor vuelve a decir la verdad
+
+Ronda Goldfish (3 contextos frescos y read-only) sobre la v50 del
+dueño — su código nuevo concentró los hallazgos. **(1) El modo
+histórico del Conversor** («Ayer»/«Fecha») hereda los PUNTOS del
+promedio y los pares manuales del contexto vivo (antes re-derivaba con
+los DEFAULT: la cifra contradecía tu configuración) y el punto USDT
+cae al LIBRO LOCAL cuando la serie remota no existe — antes lanzaba y
+el Promedio de «Ayer» era solo-BCV con red y (BCV+USDT)/2 sin red, dos
+verdades para el mismo día. El sello de frescura del histórico dice el
+DÍA de la tasa («tasa del 12-dic-2026»), no un «hace X min» del
+tablero vivo. **(2) El RFC de México vuelve a ser TECLEABLE** — el teclado
+numérico de la mejora VE/CO no tenía letras y el campo quedó
+inservible (solo pegable). **(3) El Promedio respeta la CANCELACIÓN**
+(selecciona solo si GUARDASTE puntos; `showAvgPointsEditor` devuelve
+bool) y su lápiz anuncia «Editar puntos del promedio»; «⌫» anuncia el
+borrado ANTES DEL CURSOR (contrato v50). **(4) Divisas honesto**: el
+error «sin snapshots» ya no se pinta sobre una gráfica USDT local que
+SÍ tiene datos. **(5) Golpe 44** en el «Agregar» de la galería de
+widgets (era un FilledButton crudo a 34 px). **(6) El nativo del
+widget ya no promete el «Paralelo»**: la description del picker y el
+texto inicial del preview dicen «referencia USDT» / «USDT —», y los
+recursos huérfanos de la familia retirada salieron (2 strings, 4
+colores, 2 PNG). **(7) `spikeWatch` purgado de ids retirados cae al
+default** («Picos de tasa» no muere en silencio con la alerta ON;
+`parseSpikeWatch`, mismo patrón que `parseAvgPoints`). **(8) Higiene y
+drift documental de la v50 cerrado**: `deriveUsdtVesFromGlobal` muerta
+fuera (con su no-op y su grupo de test), 8 comentarios de la era
+paralelo alineados, y MVP-CRUD (§3/§5/§9/§12/§13), README, GUIA,
+docs/NOTIFICACIONES, docs/NOMENCLATURA y las descripciones web ya
+saben que el mercado vive en USDT y que «De/A» se retiraron (el
+9.º comentario: el detalle de la fuente EUR ya dice «Dólar BCV»). Suite
+480/480 (16 tests nuevos en `v51_test.dart` − 3 del grupo de la
+derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
+goldens cambian: 3 saludos por hora del día + 1 código de sala
+aleatorio — ninguno por diseño).
+
 ## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
 
 Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
@@ -363,52 +400,3 @@ GUI/drift) sobre el estado `24c3f79` (v42). Registro completo en
   su carpeta de skill.
 - **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
   defectos bloqueantes; hallazgos menores aplicados (aire del código).
-
-## v42 — Corrección integral de la app: 16 pedidos del dueño
-
-Ronda de corrección sobre `v1.1.0-dp4-paridad` con revisión Goldfish EGM
-de entrada (código, sala P2P, divisas, cuentas, imágenes, GUI) y gate
-visual de contraste/accesibilidad. Todos los pedidos del dueño quedaron
-atendidos; los hallazgos y su reparación se resumen abajo.
-
-- **Imágenes para compartir (1)**: el conversor elige el formato según el
-  destino — chat 1:1 (1080×1080), estado/historia 9:16 (1080×1920) e
-  Instagram feed 1:1. Nueva `StoryConversionShareCard` con la misma marca;
-  `renderOffstagePng` acepta alto lógico.
-- **Espacios y contraste (2 · 3)**: `VeBtn` encoge su etiqueta en vez de
-  partir en dos líneas; la barra de Lista ya no deja bandas muertas;
-  tokens zinc con más separación papel/tarjeta y bordes de control
-  visibles; `VeCard` siempre pinta superficie + hairline (Presupuesto y
-  héroes ya no flotan como texto).
-- **Cuentas por país (4)**: Cuentas se muda a «Más» (ruta `/cuentas`,
-  deep link viejo redirige). El alta elige país (VE · CO · MX · US): banco
-  del catálogo local, campos y validaciones propios, insignia por color de
-  marca. `PayAccount.country` viaja en el respaldo.
-- **Errores y registros (5)**: `VeLog.install()` engancha
-  `FlutterError.onError`, `PlatformDispatcher.onError` y `runZonedGuarded`
-  en el arranque; los stacks ya no se pierden y el buffer se exporta como
-  texto para un reporte.
-- **Sala en vivo (6)**: `setMode` ya no muta una sala viva; el modo viaja
-  como argumento al `join`; `welcome` entrega `roomId` (el invitado vuelve
-  a tener QR), el QR lleva `IP:puerto` del anfitrión WiFi, `leave()` cierra
-  el saludo pendiente, `startScan` captura errores de plugin y el host
-  ignora `room_error` de peers. El lobby pone el modo ANTES de crear/unirse
-  y las hojas reservan el teclado.
-- **Historial (7)**: botones de exportación con etiqueta en una línea.
-- **Calendario y gráfica (8)**: cada día del heatmap lleva su número con
-  tinta según luminancia; la gráfica se pinta si CUALQUIERA de las dos
-  series tiene datos y la brecha tolera ±1 día (BCV no publica fines de
-  semana).
-- **Presupuesto (9)**: misma maquetación de tarjeta que agregar producto.
-- **Lista (10)**: el selector de moneda de cálculo sube junto al total.
-- **Cashea (11)**: chips compactos sin renglones vacíos y tiles de 100 px
-  con cifra de 15.
-- **Todas las conversiones (12)**: la matriz completa resuelve por arista
-  directa, cruce por USD o tasa manual de PAR («1 COP = X VES»); EUR tiene
-  arista manual propia y la manual USDT ya no rompe `unitsPerUSD`.
-- **Ver Tasas (13)**: héroe «Cualquier par» con dos divisas, tasa efectiva,
-  origen (directa/cruzada/manual) y editor simple de par; lista de tasas
-  propias de par.
-- **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
-- **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
-  principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.

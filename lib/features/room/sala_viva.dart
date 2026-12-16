@@ -118,7 +118,20 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    await ref.read(roomControllerProvider).leave();
+    // v54 (GF-A4): el anfitrión SIN co-propietario no «sale» — CIERRA la
+    // sala (§6: cierre explícito para todos). leave() nunca difunde
+    // room_closed y los invitados acababan leyendo «Se perdió al
+    // anfitrión» tras una caída de socket (el diálogo ya decía
+    // «¿Cerrar tu sala?»).
+    final ctrl = ref.read(roomControllerProvider);
+    // Goldfish final v54: closeRoom tiene guard interno (!canAdmin ||
+    // !connected) — con el enlace ya caído sería un no-op silencioso; el
+    // fallback leave() limpia igual (el cierre explícito ya no viaja).
+    if (ctrl.isHost && !ctrl.hasCoprop && ctrl.connected) {
+      await ctrl.closeRoom();
+    } else {
+      await ctrl.leave();
+    }
     if (mounted) context.go('/lista');
   }
 
@@ -209,7 +222,9 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
             if (room.isViewer) const _AvisoVisualizador(),
 
             // ── LA SALA: el héroe del código (o del anfitrión) ─────────
-            room.isHost ? _HostHero(room: room, qrKey: _qrKey) : _GuestHero(room: room),
+            room.isHost
+                ? _HostHero(room: room, qrKey: _qrKey)
+                : _GuestHero(room: room),
 
             const SizedBox(height: 14),
 
@@ -297,7 +312,9 @@ class _HostHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: VeEyebrow(child: Text('CÓDIGO DE LA SALA'))),
+              const Expanded(
+                child: VeEyebrow(child: Text('CÓDIGO DE LA SALA')),
+              ),
               _CopyBtn(get: () => room.code),
             ],
           ),
@@ -407,11 +424,7 @@ class _HostHero extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  LucideIcons.wifi,
-                  size: 13,
-                  color: scheme.mutedForeground,
-                ),
+                Icon(LucideIcons.wifi, size: 13, color: scheme.mutedForeground),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -428,9 +441,9 @@ class _HostHero extends StatelessWidget {
               ],
             ),
           ],
-          ],
-        ),
-      );
+        ],
+      ),
+    );
   }
 }
 
@@ -495,7 +508,10 @@ class _QrSectionState extends State<_QrSection> {
               onTap: () => setState(() => _open = !_open),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 11,
+                  horizontal: 4,
+                ),
                 child: Row(
                   children: [
                     Icon(
@@ -554,7 +570,8 @@ class _QrSectionState extends State<_QrSection> {
                               // v40 (VIS-2): el tile SIEMPRE claro — el QR
                               // viaja con módulos oscuros sobre superficie
                               // clara en ambos brillos.
-                              color: Theme.of(context).brightness ==
+                              color:
+                                  Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? Colors.white
                                   : scheme.muted,
@@ -758,10 +775,7 @@ class _PersonasCard extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: VeEyebrow(child: Text('PERSONAS'))),
-              VeChip(
-                icon: LucideIcons.users,
-                child: Text('${members.length}'),
-              ),
+              VeChip(icon: LucideIcons.users, child: Text('${members.length}')),
             ],
           ),
           for (final m in members)
@@ -861,15 +875,17 @@ class _FilaMiembro extends StatelessWidget {
                         ],
                         if (isHostRow) ...[
                           const SizedBox(width: 6),
-                          _MiniChip(label: 'Anfitrión', scheme: scheme, solid: true),
+                          _MiniChip(
+                            label: 'Anfitrión',
+                            scheme: scheme,
+                            solid: true,
+                          ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      m.typing
-                          ? 'escribe…'
-                          : (_roleLabel[m.role] ?? 'Editor'),
+                      m.typing ? 'escribe…' : (_roleLabel[m.role] ?? 'Editor'),
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11,
@@ -896,7 +912,11 @@ class _FilaMiembro extends StatelessWidget {
 
 /// Mini chip «Tú»/«Anfitrión» (el lenguaje del prototipo).
 class _MiniChip extends StatelessWidget {
-  const _MiniChip({required this.label, required this.scheme, this.solid = false});
+  const _MiniChip({
+    required this.label,
+    required this.scheme,
+    this.solid = false,
+  });
 
   final String label;
   final VeScheme scheme;
@@ -1032,11 +1052,7 @@ class _HojaGobierno extends StatelessWidget {
         const SizedBox(height: 4),
         Row(
           children: [
-            Icon(
-              LucideIcons.info,
-              size: 12,
-              color: scheme.mutedForeground,
-            ),
+            Icon(LucideIcons.info, size: 12, color: scheme.mutedForeground),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -1126,18 +1142,17 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     final name = _addCtrl.text.trim();
     if (name.isEmpty) return;
     HapticFeedback.lightImpact();
-    ref.read(appStoreProvider).addToCart(
-      CartItem(
-        id: '',
-        name: name,
-        quantity: 1,
-        price: 0,
-        currency: 'USD',
-      ),
-    );
+    ref
+        .read(appStoreProvider)
+        .addToCart(
+          CartItem(id: '', name: name, quantity: 1, price: 0, currency: 'USD'),
+        );
     _addCtrl.clear();
-    showToast(context, '«$name» en la lista · ponle precio en la Lista',
-        kind: ToastKind.ok);
+    showToast(
+      context,
+      '«$name» en la lista · ponle precio en la Lista',
+      kind: ToastKind.ok,
+    );
   }
 
   @override
@@ -1171,7 +1186,9 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
               // Sello de sincronía: verde con check cuando fluye · ámbar
               // «Sincronizando…» mientras la cola vacía o el enlace cae.
               Semantics(
-                label: syncing ? 'Sincronizando la lista' : 'Lista sincronizada',
+                label: syncing
+                    ? 'Sincronizando la lista'
+                    : 'Lista sincronizada',
                 child: Row(
                   children: [
                     Icon(
@@ -1229,14 +1246,16 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
               viewOnly: room.connected && room.isViewer,
               onChecked: (v) => room.connected && room.isViewer
                   ? _warnViewer()
-                  : ref.read(appStoreProvider).updateCartItem(
-                      item.id,
-                      item.copyWith(
-                        checked: v,
-                        checkedBy: v ? (room.myName) : null,
-                        clearCheckedBy: !v,
-                      ),
-                    ),
+                  : ref
+                        .read(appStoreProvider)
+                        .updateCartItem(
+                          item.id,
+                          item.copyWith(
+                            checked: v,
+                            checkedBy: v ? (room.myName) : null,
+                            clearCheckedBy: !v,
+                          ),
+                        ),
               onRemove: () => room.connected && room.isViewer
                   ? _warnViewer()
                   : ref.read(appStoreProvider).removeFromCart(item.id),
@@ -1308,7 +1327,9 @@ class _SalaItemRow extends StatelessWidget {
                     fontFamily: 'Inter',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
-                    decoration: item.checked ? TextDecoration.lineThrough : null,
+                    decoration: item.checked
+                        ? TextDecoration.lineThrough
+                        : null,
                     color: item.checked
                         ? scheme.mutedForeground
                         : scheme.foreground,

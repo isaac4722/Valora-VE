@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
 import '../../room/room_transport.dart' show RoomProtocol;
+
 import 'package:valorave/core/ve_theme.dart';
 
 /// Formatea a MAYÚSCULAS mientras se escribe (v36/F12): el código es
@@ -129,9 +130,7 @@ class _CodeCellsState extends State<CodeCells> {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
                     _UpperFormatter(),
-                    LengthLimitingTextInputFormatter(
-                      RoomProtocol.codeLength,
-                    ),
+                    LengthLimitingTextInputFormatter(RoomProtocol.codeLength),
                   ],
                   decoration: const InputDecoration(
                     border: InputBorder.none,
@@ -202,17 +201,18 @@ class _CodeCellsState extends State<CodeCells> {
         // La celda ACTIVA lleva borde de TINTA a 2 px (v40 VIS-5: el
         // «acento» --hover daba 1.14:1 — foco invisible, WCAG 2.4.7);
         // error, neg; completa, positivo tenue.
+        // v54 (GF-B6): «completa» al 55 % (~2.2:1) y «llena» al 35 % quedaban
+        // bajo el 3:1 del 1.4.11 — TINTA PLENA en ambos (mismo patrón de la
+        // celda activa); el relleno tenue del fondo ya distingue el estado.
         border: Border.all(
           width: isActive && _focus.hasFocus ? 2 : 1,
           color: widget.error
               ? ink.neg
               : done
-              ? ink.pos.withValues(alpha: 0.55)
+              ? ink.pos
               : (isActive && _focus.hasFocus
                     ? scheme.primary
-                    : (filled
-                          ? scheme.foreground.withValues(alpha: 0.35)
-                          : scheme.border)),
+                    : (filled ? scheme.foreground : scheme.border)),
         ),
         borderRadius: BorderRadius.circular(12),
       ),

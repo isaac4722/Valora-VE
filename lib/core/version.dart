@@ -30,4 +30,11 @@ library;
 /// completo (CPF · CNPJ · agência); el par manual del conversor dice su
 /// nombre; el tope de la Lista habla «Marcados» con chips por divisa y
 /// «Vaciar» confirma — CHANGELOG v53).
-const String kAppVersionVisible = '54';
+/// Versión visible (ronda v54 · Goldfish diario: en sala el checkbox
+/// atribuye el NOMBRE real; Cashea respira en USD sin tasa de cálculo; el
+/// checkout marca «sin tasa» y avisa; «Cerrar sala» cierra de verdad; el
+/// tope de 120 ítems se impone (list_full); Servidor sin URL falla
+/// temprano; la invitación del deep link expira; BRASIL encabeza bien;
+/// cortina, celdas y lado activo a contraste AA; tecla del pad que escala;
+/// pista del PIN con conteo — CHANGELOG v54).
+const String kAppVersionVisible = '55';

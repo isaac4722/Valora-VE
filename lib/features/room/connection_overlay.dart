@@ -10,6 +10,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
 import 'package:valorave/room/room_transport.dart';
@@ -108,152 +109,170 @@ class _VeConnOverlayState extends State<VeConnOverlay>
         duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
         switchInCurve: kEaseVe,
         child: widget.visible
-            ? DecoratedBox(
-                key: const ValueKey('conn-on'),
-                // Cortina: el plano de la pantalla se ve atenuado detrás.
-                decoration: BoxDecoration(
-                  color: scheme.background.withValues(alpha: 0.92),
-                ),
-                child: SafeArea(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 330),
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: scheme.card,
-                          border: Border.all(color: scheme.border),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Ícono del modo con anillos expandiéndose.
-                            Center(
-                              child: SizedBox(
-                                width: 78,
-                                height: 78,
-                                child: AnimatedBuilder(
-                                  animation: _rings,
-                                  builder: (_, _) => CustomPaint(
-                                    painter: _RingsPainter(
-                                      progress: reduce ? 0.0 : _rings.value,
-                                      color: scheme.primary,
-                                    ),
-                                    child: Center(
-                                      child: Icon(
-                                        _iconOf(widget.mode),
-                                        size: 30,
-                                        color: scheme.foreground,
+            // v54 (GF-B5): la cortina es MODAL para TalkBack — scope propio
+            // (el lector ya no pasea el formulario oculto detrás) y el
+            // título anuncia sus cambios (liveRegion).
+            ? Semantics(
+                container: true,
+                scopesRoute: true,
+                explicitChildNodes: true,
+                child: DecoratedBox(
+                  key: const ValueKey('conn-on'),
+                  // Cortina: el plano de la pantalla se ve atenuado detrás.
+                  decoration: BoxDecoration(
+                    color: scheme.background.withValues(alpha: 0.92),
+                  ),
+                  child: SafeArea(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 330),
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: scheme.card,
+                            border: Border.all(color: scheme.border),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Ícono del modo con anillos expandiéndose.
+                              Center(
+                                child: SizedBox(
+                                  width: 78,
+                                  height: 78,
+                                  child: AnimatedBuilder(
+                                    animation: _rings,
+                                    builder: (_, _) => CustomPaint(
+                                      painter: _RingsPainter(
+                                        progress: reduce ? 0.0 : _rings.value,
+                                        color: scheme.primary,
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          _iconOf(widget.mode),
+                                          size: 30,
+                                          color: scheme.foreground,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Center(
-                              child: Text(
-                                widget.title,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: scheme.foreground,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Center(
-                              child: Text(
-                                'Conectando por ${widget.mode.label}',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  color: scheme.mutedForeground,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            // Los pasos, uno por línea.
-                            for (var i = 0; i < widget.steps.length; i++) ...[
-                              _StepRow(
-                                label: (widget.labels ?? _stepsFor(widget.steps.length))[i],
-                                state: widget.steps[i],
-                              ),
-                              if (i < widget.steps.length - 1)
-                                const SizedBox(height: 10),
-                            ],
-                            // Caja de error honesta (con reintentar).
-                            if (widget.error != null) ...[
-                              const SizedBox(height: 14),
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: ink.neg.withValues(alpha: 0.06),
-                                  border: Border.all(
-                                    color: ink.neg.withValues(alpha: 0.35),
+                              const SizedBox(height: 10),
+                              Center(
+                                // v54 (GF-B5): el cambio de paso se ANUNCIA.
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    widget.title,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: scheme.foreground,
+                                    ),
                                   ),
-                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                                child: Column(
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                              ),
+                              const SizedBox(height: 2),
+                              Center(
+                                child: Text(
+                                  'Conectando por ${widget.mode.label}',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13.5,
+                                    color: scheme.mutedForeground,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              // Los pasos, uno por línea.
+                              for (var i = 0; i < widget.steps.length; i++) ...[
+                                _StepRow(
+                                  label:
+                                      (widget.labels ??
+                                      _stepsFor(widget.steps.length))[i],
+                                  state: widget.steps[i],
+                                ),
+                                if (i < widget.steps.length - 1)
+                                  const SizedBox(height: 10),
+                              ],
+                              // Caja de error honesta (con reintentar).
+                              if (widget.error != null) ...[
+                                const SizedBox(height: 14),
+                                // v54 (GF-B5): el error se ANUNCIA en vivo.
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: ink.neg.withValues(alpha: 0.06),
+                                      border: Border.all(
+                                        color: ink.neg.withValues(alpha: 0.35),
+                                      ),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Column(
                                       children: [
-                                        Icon(
-                                          LucideIcons.triangleAlert,
-                                          size: 17,
-                                          color: ink.neg,
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.triangleAlert,
+                                              size: 17,
+                                              color: ink.neg,
+                                            ),
+                                            const SizedBox(width: 7),
+                                            Text(
+                                              'No se pudo conectar',
+                                              style: TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: ink.neg,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: 7),
+                                        const SizedBox(height: 6),
                                         Text(
-                                          'No se pudo conectar',
+                                          widget.error!,
+                                          textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontFamily: 'Inter',
                                             fontSize: 13.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: ink.neg,
+                                            height: 1.45,
+                                            color: scheme.mutedForeground,
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      widget.error!,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontFamily: 'Inter',
-                                        fontSize: 13.5,
-                                        height: 1.45,
-                                        color: scheme.mutedForeground,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 14),
+                              // Cancelar — o Reintentar si la operación falló
+                              // (la caja de error viaja en [error]; v53 la
+                              // pantalla FINALLY la usa: «Reintentar» era
+                              // código muerto que nadie alcanzaba).
+                              TextButton(
+                                onPressed: widget.error != null
+                                    ? widget.onRetry
+                                    : widget.onCancel,
+                                child: Text(
+                                  widget.error != null
+                                      ? 'Reintentar'
+                                      : 'Cancelar',
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 14),
-                            // Cancelar — o Reintentar si la operación falló
-                            // (la caja de error viaja en [error]; v53 la
-                            // pantalla FINALLY la usa: «Reintentar» era
-                            // código muerto que nadie alcanzaba).
-                            TextButton(
-                              onPressed: widget.error != null
-                                  ? widget.onRetry
-                                  : widget.onCancel,
-                              child: Text(
-                                widget.error != null
-                                    ? 'Reintentar'
-                                    : 'Cancelar',
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -352,16 +371,8 @@ class _StepRow extends StatelessWidget {
               padding: EdgeInsets.all(1.5),
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            VeStep.done => Icon(
-              LucideIcons.check,
-              size: 17,
-              color: ink.pos,
-            ),
-            VeStep.fail => Icon(
-              LucideIcons.x,
-              size: 17,
-              color: ink.neg,
-            ),
+            VeStep.done => Icon(LucideIcons.check, size: 17, color: ink.pos),
+            VeStep.fail => Icon(LucideIcons.x, size: 17, color: ink.neg),
           },
         ),
         const SizedBox(width: 11),

@@ -20,10 +20,24 @@ import 'package:go_router/go_router.dart';
 
 import '../room/room_transport.dart';
 
+/// v54 (GF-A8): la invitación pendiente VIAJA CON SELLO DE TIEMPO y
+/// EXPIRA — un QR visto hace horas no debe llenar el formulario de
+/// «Unirme» como contexto fantasma de una sala que ya murió.
+class SalaInviteRequest {
+  const SalaInviteRequest(this.invite, this.at);
+  final SalaInvite invite;
+  final DateTime at;
+
+  /// Ventana de gracia: la app puede estar arrancando (cold start) o el
+  /// usuario eligiendo; dos minutos es margen de sobra para eso y corto
+  /// para «un QR de ayer».
+  bool get expired =>
+      DateTime.now().difference(at) > const Duration(minutes: 2);
+}
+
 /// Invitación pendiente de un deep link: el lobby la consume al abrirse.
-final ValueNotifier<SalaInvite?> salaInviteRequest = ValueNotifier<SalaInvite?>(
-  null,
-);
+final ValueNotifier<SalaInviteRequest?> salaInviteRequest =
+    ValueNotifier<SalaInviteRequest?>(null);
 
 class DeepLinkService {
   DeepLinkService._();
@@ -59,7 +73,7 @@ class DeepLinkService {
   static void _handle(String raw) {
     final invite = SalaInvite.tryParse(raw);
     if (invite == null) return;
-    salaInviteRequest.value = invite;
+    salaInviteRequest.value = SalaInviteRequest(invite, DateTime.now());
     // Lleva al lobby de la Sala: la pantalla consume la invitación y
     // abre la hoja de unirse. Si el router aún no existe (arranque
     // temprano), la invitación queda pendiente para cuando el lobby se
