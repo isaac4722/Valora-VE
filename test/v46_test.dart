@@ -14,23 +14,12 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:valorave/core/cachea.dart';
 import 'package:valorave/core/currencies.dart';
-import 'package:valorave/core/models.dart';
 import 'package:valorave/core/theme.dart';
-import 'package:valorave/data/store.dart';
-import 'package:valorave/features/insights/insights_screen.dart';
-import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_transport.dart' show RoomProtocol;
-import 'package:valorave/services/alerts.dart';
-import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart'
-    show RatesPoller, ThemeController;
 import 'package:valorave/widgets/share_card.dart';
-import 'package:valorave/widgets/ve/controls.dart' show VeChip;
 
 /// Dimensiones del PNG desde su firma: IHDR width/height (bytes 16-24 BE).
 (int, int) pngDims(Uint8List bytes) {
@@ -148,100 +137,5 @@ void main() {
         timeout: const Timeout(Duration(seconds: 60)),
       );
     }
-  });
-
-  group('Análisis · selector Dólar BCV/USDT (v46 COD-A3a · v50)', () {
-    late AppStore store;
-    late SharedPreferences prefs;
-    late RatesPoller poller;
-    late AlertEngine alerts;
-
-    Future<void> pumpInsights(WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({});
-      prefs = await SharedPreferences.getInstance();
-      alerts = AlertEngine(prefs);
-      poller = RatesPoller(store, NotificationsService(), alerts);
-
-      // Series locales para el fallback honesto (la red falla en tests):
-      // 5 días de BCV y 5 de USDT → ambas con datos, selector vivo.
-      final hoy = DateTime.now();
-      String day(int d) {
-        final f = hoy.subtract(Duration(days: d));
-        return '${f.year}-${f.month.toString().padLeft(2, '0')}-'
-            '${f.day.toString().padLeft(2, '0')}';
-      }
-
-      store.snapshots.addAll([
-        for (var i = 4; i >= 0; i--) ...[
-          SnapshotPoint(sourceId: 'ves-bcv', day: day(i), rate: 50 + i * 0.1),
-          SnapshotPoint(
-            sourceId: 'usdt-ves',
-            day: day(i),
-            rate: 52 + i * 0.2,
-          ),
-        ],
-      ]);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appStoreProvider.overrideWith(
-              (ref) => store,
-              disposeNotifier: false,
-            ),
-            themeControllerProvider.overrideWith(
-              (ref) => ThemeController(),
-              disposeNotifier: false,
-            ),
-            ratesPollerProvider.overrideWith(
-              (ref) => poller,
-              disposeNotifier: false,
-            ),
-            alertsProvider.overrideWith((ref) => alerts),
-            notificationsProvider.overrideWith((ref) => NotificationsService()),
-            sharedPreferencesProvider.overrideWithValue(prefs),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: const Scaffold(body: InsightsScreen()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    setUp(() {
-      store = AppStore.withData(const AppData());
-    });
-
-    testWidgets('los chips Dólar BCV y USDT conmutan: «Ambas» solo con datos '
-        'de ambas series', (tester) async {
-      await pumpInsights(tester);
-
-      // El aviso de «Ambas» vive SOLO con ambas series y modo both.
-      const aviso =
-          'Cuando una serie tiene menos historial, toca su chip para '
-          'verla sola: la comparación día a día exige ambas tasas.';
-      expect(find.textContaining(aviso.substring(0, 40)), findsOneWidget);
-
-      // El chip de la divisa: SOLO el VeChip del kit (otros textos «Dólar
-      // BCV» de la pantalla son rótulos de tarjetas/panel).
-      final chipBcv = find.descendant(
-        of: find.byType(VeChip),
-        matching: find.text('Dólar BCV'),
-      );
-      expect(chipBcv, findsOneWidget);
-
-      // Toca Dólar BCV → una serie (el aviso de «Ambas» desaparece).
-      await tester.tap(chipBcv);
-      await tester.pumpAndSettle();
-      expect(find.textContaining(aviso.substring(0, 40)), findsNothing);
-
-      // Vuelve a Dólar BCV → «Ambas» regresa SOLO porque ambas series
-      // tienen datos (con una vacía el chip vendría deshabilitado).
-      await tester.tap(chipBcv);
-      await tester.pumpAndSettle();
-      expect(find.textContaining(aviso.substring(0, 40)), findsOneWidget);
-    });
   });
 }

@@ -1,24 +1,21 @@
-/// ─── Router declarativo (GUI dp4: shell 5 pestañas móvil + 8 ramas) ────────
-/// shell: home:/ · conversor:/conversor · lista:/lista · análisis:/analisis ·
-/// más:/mas (+ ramas sin tab: productos:/productos · historial:/historial ·
-/// ajustes:/ajustes) y top-level: /bienvenida · /tasas · /legal ·
-/// /actualizaciones · /tickets · /sala · /sala-viva · /ajustes/cuentas.
+/// ─── Router declarativo (GUI dp4: shell 4 pestañas móvil) ──────────────────
+/// shell: home:/ · conversor:/conversor · lista:/lista · más:/mas
+/// (+ ramas sin tab: productos:/productos · historial:/historial ·
+/// ajustes:/ajustes) y top-level: /tasas · /legal · /actualizaciones ·
+/// /tickets · /sala · /sala-viva · /ajustes/cuentas.
 /// La constancia NO es ruta: se abre con MaterialPageRoute desde Historial.
-/// v17.8: la pestaña Finanzas se retiró (orden del dueño) — los gastos
-/// viven en Análisis → «Gastos», alimentados por las compras de Lista.
+/// v17.8: la pestaña Finanzas se retiró (orden del dueño).
 /// v30 (H-41/H-42): la ruta huérfana `/escanear` salió del router (el
 /// escáner vive donde se usa: captura de Lista y ficha de Productos) y
 /// las subpantallas de Ajustes murieron — solo `/ajustes/cuentas`
 /// sobrevive como deep link (redirige a la pantalla única).
+/// v55 (orden del dueño): bienvenida/tutorial y módulo Análisis
+/// retirados — la app abre directa en Inicio.
 ///
 /// ⚠️ CONTRATO DE CICLO DE VIDA: el GoRouter se crea UNA SOLA VEZ por sesión
 /// (desde ValoraApp, nunca dentro de build()) — recrearlo en cada rebuild
-/// reseteaba la navegación a initialLocation y dejaba al usuario atrapado en
-/// el onboarding (cada mutación del store — setCountry, tasas nuevas cada
-/// 60 s — fabricaba un router nuevo). El estado `onboarded` se resuelve con
-/// `refreshListenable` + `redirect`, el patrón canónico de go_router para
-/// flujos de acceso: la navegación viva se conserva y el redirect solo
-/// empuja /bienvenida ↔ / cuando de verdad cambia el flag.
+/// reseteaba la navegación a initialLocation. El store sigue como
+/// refreshListenable (deep links de cuentas), pero sin gate de onboarding.
 library;
 
 import 'package:flutter/material.dart';
@@ -30,7 +27,6 @@ import '../features/actualizaciones/actualizaciones_screen.dart';
 import '../features/converter/converter_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
-import '../features/insights/insights_screen.dart';
 import '../features/legal/legal_screen.dart';
 import '../features/more/cuentas_screen.dart';
 import '../features/more/more_screen.dart';
@@ -44,23 +40,20 @@ import '../features/room/sala_viva.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/main_shell.dart';
 import '../features/tickets/tickets_screen.dart';
-import '../features/welcome/welcome_screen.dart';
 
-/// Claves para widget tests (GUI dp4) y anclas del tour (v17.8: GlobalKeys
-/// reales — el motor del tour mide su rect en pantalla).
+/// Claves para widget tests (GUI dp4).
 final GlobalKey kNavBarKey = GlobalKey(debugLabel: 'nav-bar');
 final GlobalKey kHeaderActionsKey = GlobalKey(debugLabel: 'header-actions');
 final GlobalKey kHeroRateKey = GlobalKey(debugLabel: 'hero-rate');
 
 /// Rutas top-level válidas para deep link web (v24.1). Fuera de la lista
 /// (rutas inexistentes o assets) el router decide con su mecanismo propio.
+/// v55: '/bienvenida' y '/analisis' salen de la lista (retirados).
 const Set<String> kDeepLinkRoutes = <String>{
   '/',
-  '/bienvenida',
   '/conversor',
   '/lista',
   '/productos',
-  '/analisis',
   '/historial',
   '/ajustes',
   '/mas',
@@ -118,31 +111,20 @@ GoRouter buildRouter({required AppStore store}) {
   final String? entradaWeb = webEntryRoute;
   return GoRouter(
     // Deep link web (v20.3→v24.1): la ruta de arranque es la URL REAL del
-    // navegador (explicita) o, en nativo, el mecanismo propio del router.
-    // El gate de onboarding lo resuelve el redirect de abajo (nativo
-    // incluido: sin URL el default es '/' y el redirect manda a /bienvenida
-    // si falta).
-    initialLocation: !store.settings.onboarded ? '/bienvenida' : entradaWeb,
+    // navegador (explícita) o, en nativo, el mecanismo propio del router.
+    // v55: sin gate de onboarding — la app abre directa en Inicio.
+    initialLocation: entradaWeb,
     overridePlatformDefaultLocation: entradaWeb != null,
     // El store (ChangeNotifier) re-evalúa el redirect en cada mutación sin
-    // perder el estado de navegación: onboarding 0→1 con setCountry ya no
-    // rebota al paso 0, y el tutorial rejugable vuelve a enganchar solo.
+    // perder el estado de navegación.
     refreshListenable: store,
     redirect: (context, state) {
-      final onboarded = store.settings.onboarded;
-      final inWelcome = state.matchedLocation == '/bienvenida';
-      if (!onboarded && !inWelcome) return '/bienvenida';
-      if (onboarded && inWelcome) return '/';
       // v30 (H-42): las subpantallas de Ajustes murieron — sus rutas
       // redirigen a la pantalla única (deep links viejos incluidos).
       if (_kAjustesLegacy.contains(state.matchedLocation)) return '/ajustes';
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/bienvenida',
-        builder: (context, state) => const WelcomeScreen(),
-      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
         branches: [
@@ -162,22 +144,15 @@ GoRouter buildRouter({required AppStore store}) {
               GoRoute(path: '/lista', builder: (_, _) => const ListaScreen()),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/analisis',
-                builder: (_, _) => const InsightsScreen(),
-              ),
-            ],
-          ),
-          // v27: la quinta pestaña es el hub «Más» — el resto de módulos
-          // vive a un toque y con buscador propio.
+          // v27: la cuarta pestaña es el hub «Más» — el resto de módulos
+          // vive a un toque y con buscador propio. v55: «Análisis» se
+          // retiró (orden del dueño) — el shell queda en 4 pestañas.
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/mas', builder: (_, _) => const MoreScreen()),
             ],
           ),
-          // Rutas extra (sin tab): se abren desde Más, el Inicio o el tour.
+          // Rutas extra (sin tab): se abren desde Más o el Inicio.
           StatefulShellBranch(
             routes: [
               GoRoute(

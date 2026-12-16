@@ -6,6 +6,8 @@
 /// sin red NO se finge «Buscando tasas…» ni se martillea cada 60 s: la app
 /// client-side funciona completa con lo guardado y se actualiza sola al
 /// volver la conexión.
+/// v55 (orden del dueño): sin registro de errores (el buffer talker se
+/// retiró — no hacía nada) y sin sesiones de tips (motor retirado).
 library;
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -30,24 +32,13 @@ import 'services/photo_compress.dart';
 import 'services/quick_actions.dart';
 import 'services/widget_service.dart';
 import 'services/workmanager_service.dart';
-import 'services/ve_log.dart';
 import 'state/app_state.dart';
 import 'widgets/app_router.dart';
-import 'widgets/app_tips.dart' show kSessionsKey;
 
 /// [documentsDir] es un seam de pruebas: null en producción (path_provider
 /// resuelve el directorio); en tests/host se pasa un directorio temporal
 /// para que Hive hidrate sin canales de plataforma.
-Future<void> main({String? documentsDir}) async {
-  // v42: el registro de errores se engancha ANTES de cualquier await del
-  // arranque. Antes solo existía el visor: los errores del framework y los
-  // async no capturados nunca llegaban al buffer (el apartado era adorno).
-  VeLog.install();
-  return runZonedGuarded<Future<void>>(
-    () => bootstrap(documentsDir: documentsDir),
-    (error, stack) => VeLog.e('boot', error, stack),
-  );
-}
+Future<void> main({String? documentsDir}) => bootstrap(documentsDir: documentsDir);
 
 /// Cuerpo real del arranque (v42): separado para que el zone-guarded de
 /// [main] cubra también la hidratación y los plugins previos a runApp.
@@ -92,10 +83,6 @@ Future<void> bootstrap({String? documentsDir}) async {
     unawaited(migrateTicketPhotosToFiles(store));
   }
   final prefs = await SharedPreferences.getInstance();
-  // Sesiones para el motor de tips (v19): los tips contextuales empiezan a
-  // partir de la SEGUNDA apertura — nunca «de una vez» tras el tutorial.
-  final sessions = prefs.getInt(kSessionsKey) ?? 0;
-  await prefs.setInt(kSessionsKey, sessions + 1);
   final theme = ThemeController();
   await theme.load(prefs);
   // Señal de red (v17.8): tolerante — si el canal no existe (host de

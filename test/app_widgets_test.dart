@@ -20,7 +20,6 @@ import 'package:valorave/state/app_state.dart';
 import 'package:valorave/widgets/app_router.dart';
 import 'package:valorave/features/home/app_widgets.dart';
 import 'package:valorave/features/more/more_screen.dart';
-import 'package:valorave/widgets/app_tour.dart' show kTourDoneKey;
 import 'package:valorave/providers/providers.dart';
 
 Purchase _compra(int i) => Purchase(
@@ -59,7 +58,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     // El tour auto-arrancaría y taparía la UI: ya visto.
-    await prefs.setBool(kTourDoneKey, true);
+    await prefs.setBool('valorave.tour-done', true); // v55: literal — el motor se retiró
     store = AppStore.withData(
       AppData(
         settings: const Settings(onboarded: true),

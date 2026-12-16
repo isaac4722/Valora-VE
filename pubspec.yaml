@@ -2,20 +2,15 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+78 — RONDA DIARIA EGM (GOLDFISH · 3 AUDITORÍAS):
-# lista honesta: en sala el checkbox atribuye el NOMBRE real (no «Yo»), el
-# checkout marca «sin tasa» y avisa antes de guardar (adiós al «0,00 USD»
-# decorativo) y el Cálculo Cashea respira en USD sin tasa de cálculo;
-# sala que cumple: «Cerrar sala» difunde room_closed (el anfitrión sin
-# co-prop ya no «se pierde»), el tope de 120 ítems se impone
-# (kRoomListCap · room_error list_full), Servidor sin URL falla temprano
-# («Pega la URL de tu servidor»), BT emparejado se llama por su nombre y
-# la invitación del deep link EXPIRA a los 2 minutos; AA: BRASIL en la
-# cabecera de cuentas, cortina modal para TalkBack con anuncios en vivo,
-# celdas y lado activo a tinta plena, tecla del pad que escala con el
-# textScaler, pista del PIN con conteo y cursor del teléfono donde
-# editas; docs sin drift (MVP-CRUD §9 BR · README 68 bancos · GUIA v54).
-version: 1.18.0-beta+78
+# 1.18.0-beta+79 — LA LIMPIEZA DEL DUEÑO (v55 · orden directa):
+# fuera el outbox de sala (cola offline que no hacía nada: sin enlace el
+# evento no sale), fuera el registro de errores (buffer talker + visor
+# «Registros» en Ajustes), fuera la bienvenida/tutorial/tips (la app abre
+# directa en Inicio) y fuera el módulo Análisis (pestaña, ruta y botones);
+# Lista: la tarjeta de total se aplana (el cálculo en UNA fila plana con
+# la píldora de moneda — sin cajas sobre cajas) y el banner de la sala
+# baja bajo la zona de captura (deja de vivir pegado al total).
+version: 1.18.0-beta+79
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
@@ -87,9 +82,6 @@ dependencies:
                                     # exigen Dart 3.10.1 — hoy instalable con el
                                     # floor 3.13, subir es decisión del dueño,
                                     # AGENT.md «preguntar primero»)
-  talker_flutter: ^5.1.20           # observabilidad 100 % LOCAL: buffer en el
-                                    # teléfono, visor en Ajustes → Diagnóstico.
-                                    # Nada sale del dispositivo (privacidad).
   dynamic_color: ^1.7.0             # Material You opcional
   qr_flutter: ^4.1.0                # QR de sala
   pdf: ^3.11.1                      # constancias PDF

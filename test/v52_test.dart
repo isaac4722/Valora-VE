@@ -47,7 +47,6 @@ import 'package:valorave/features/room/join_screen.dart';
 import 'package:valorave/services/deep_link.dart'
     show SalaInviteRequest, salaInviteRequest;
 import 'package:valorave/widgets/ui.dart' show VeInput, VeBtn;
-import 'package:valorave/widgets/app_tour.dart' show TourKeys;
 import 'package:valorave/providers/providers.dart';
 
 AppStore _store() => AppStore.withData(const AppData());
@@ -106,11 +105,13 @@ void main() {
         store.setSetting('calcCurrency', 'VES');
         await tester.pumpWidget(await _listaHarness(store));
         await tester.pumpAndSettle();
-        final calcY = tester.getTopLeft(find.text('La lista se suma en')).dy;
+        // v55: la zona de cálculo es PLANA — su rótulo propio
+        // «CÁLCULO DE LA LISTA» sigue viviendo SOBRE del total.
+        final calcY = tester.getTopLeft(find.text('CÁLCULO DE LA LISTA')).dy;
         final totalY = tester.getTopLeft(find.text('TOTAL DE LA COMPRA')).dy;
         expect(calcY, lessThan(totalY),
             reason: 'el cálculo de lista va SOBRE la tarjeta del total');
-        // El selector de tasa también vive arriba del total (su título
+        // La fuente de la tasa también vive arriba del total (su nombre
         // visible: «Dólar BCV»).
         final tasaY = tester.getTopLeft(find.text('Dólar BCV')).dy;
         expect(tasaY, lessThan(totalY));
@@ -137,7 +138,7 @@ void main() {
         await tester.pumpWidget(await _listaHarness(store));
         await tester.pumpAndSettle();
         final hero = tester.getSize(find.byKey(const Key('lista-hero-total')));
-        final capture = tester.getSize(find.byKey(TourKeys.listaAgregar));
+        final capture = tester.getSize(find.byKey(const Key('lista-captura')));
         expect(hero.width, capture.width,
             reason: 'el dueño: «la tarjeta total no es igual de ancha» — '
                 'ahora sí');

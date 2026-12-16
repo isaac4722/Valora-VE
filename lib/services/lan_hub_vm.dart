@@ -18,7 +18,6 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../room/room_transport.dart';
-import 've_log.dart';
 
 class LanHubImpl {
   /// TCP de la sala (el host escucha aquí) y UDP donde escuchan los invitados.
@@ -411,10 +410,7 @@ class LanHubImpl {
     // mande megas sin '\n' no crece la memoria sin techo: buffer fuera y
     // socket cortado (el estado honesto lo pinta el onError/onDone).
     if (_guestBuffer.length > RoomProtocol.maxRxBuffer) {
-      VeLog.w(
-        'lan',
-        'Buffer del invitado rebasado (${_guestBuffer.length} chars) — par cortado',
-      );
+      // Tope de recepción rebasado: buffer fuera y socket cortado.
       _guestBuffer = '';
       _guestSocket?.destroy();
       _guestSocket = null;
@@ -515,10 +511,7 @@ class LanHubImpl {
     // v47 (COD-7): mismo tope del invitado — un invitado forjador no
     // infla la memoria del anfitrión; se corta SOLO a ese par.
     if (_buffers[id]!.length > RoomProtocol.maxRxBuffer) {
-      VeLog.w(
-        'lan',
-        'Buffer de $id rebasado (${_buffers[id]!.length} chars) — par cortado',
-      );
+      // Tope de recepción rebasado: se corta SOLO a ese par.
       _dropClient(id);
       return;
     }

@@ -1,9 +1,13 @@
 /// ─── ValoraVE · Store central (§2 · todas las acciones) ────────────────────
-/// Offline-first con Hive: 4 cajas de JSON (data · snapshots · notifs ·
-/// outbox de sala). Persistencia atómica por clave, migraciones por
+/// Offline-first con Hive: 3 cajas de JSON (data · snapshots · notifs).
+/// Persistencia atómica por clave, migraciones por
 /// DATA_VERSION y semilla offline con tasas públicas REALES (BCV 234,89 del
 /// 12-sep-2025… tomadas del respaldo histórico del web v15 — prohibido
 /// inventar cifras).
+///
+/// v55 (orden del dueño): el OUTBOX de sala se retiró — la cola offline no
+/// hacía nada en la práctica (los cambios se difieren, no se encolan: sin
+/// enlace el evento simplemente no sale).
 library;
 
 import 'dart:async';
@@ -25,7 +29,6 @@ import 'ins_server.dart';
 const kBoxData = 'valorave.data';
 const kBoxSnapshots = 'valorave.snapshots';
 const kBoxNotifs = 'valorave.notifs';
-const kBoxOutbox = 'valorave.outbox';
 
 /// Clave del snapshot único de estado (spec web: preciove-store).
 const _kDataKey = 'store';
@@ -35,7 +38,6 @@ class AppStore extends ChangeNotifier {
   AppData _data = const AppData();
   final List<NotificationItem> notifs = [];
   final List<SnapshotPoint> snapshots = [];
-  final List<Map<String, dynamic>> outbox = [];
 
   bool _hydrated = false;
   bool get hydrated => _hydrated;
@@ -283,9 +285,6 @@ class AppStore extends ChangeNotifier {
     );
     _persist();
   }
-
-  void reopenTutorial() => _patchSettings(onboarded: false);
-  void finishOnboarding() => _patchSettings(onboarded: true);
 
   void _patchSettings({
     String? country,
@@ -1103,8 +1102,8 @@ class AppStore extends ChangeNotifier {
   /// · rateSource → defaults oficiales del modelo (AppData.rateSource).
   /// · rateHistory (snapshots) → BORRADA (no se conserva).
   /// · centro de notificaciones → vaciado.
-  /// El outbox de sala y las quick-tools de prefs NO se tocan (colas de
-  /// sincronización/operación, no datos del usuario).
+  /// · cajas de prefs (quick-tools): colas de operación, no datos del
+  ///   usuario — no se tocan.
   void resetAll() {
     final liveBoard = _data.board;
     _data = AppData(board: liveBoard);
@@ -1121,7 +1120,6 @@ class AppStore extends ChangeNotifier {
   _BoxRef? _boxData;
   _BoxRef? _boxSnapshots;
   _BoxRef? _boxNotifs;
-  _BoxRef? _boxOutbox;
 
   /// [testDir] habilita hidratación en tests (Hive.init plano, sin plugins).
   ///
@@ -1153,9 +1151,6 @@ class AppStore extends ChangeNotifier {
       _boxNotifs = _BoxRef.fromIsolated(
         await IsolatedHive.openBox<String>(kBoxNotifs),
       );
-      _boxOutbox = _BoxRef.fromIsolated(
-        await IsolatedHive.openBox<String>(kBoxOutbox),
-      );
     } else {
       if (testDir != null) {
         Hive.init(testDir);
@@ -1167,7 +1162,6 @@ class AppStore extends ChangeNotifier {
         await Hive.openBox<String>(kBoxSnapshots),
       );
       _boxNotifs = _BoxRef.fromBox(await Hive.openBox<String>(kBoxNotifs));
-      _boxOutbox = _BoxRef.fromBox(await Hive.openBox<String>(kBoxOutbox));
     }
     prefs = await SharedPreferences.getInstance();
 
@@ -1183,9 +1177,9 @@ class AppStore extends ChangeNotifier {
     } else {
       _data = const AppData();
     }
-    // Notificaciones. v44 (Goldfish COD-5): mismo blindaje que snapshots/
-    // outbox — un ring corrupto lanzaba FormatException dentro de hydrate
-    // y la app quedaba en blanco tras el splash (contrato: nunca lanza).
+    // Notificaciones. v44 (Goldfish COD-5): mismo blindaje que snapshots —
+    // un ring corrupto lanzaba FormatException dentro de hydrate y la app
+    // quedaba en blanco tras el splash (contrato: nunca lanza).
     final ringRaw = await _boxNotifs!.get('ring');
     if (ringRaw != null && ringRaw.toString().isNotEmpty) {
       try {
@@ -1213,19 +1207,6 @@ class AppStore extends ChangeNotifier {
           ..addAll(
             ((jsonDecode(snapRaw) as List?) ?? const []).whereType<Map>().map(
               (e) => SnapshotPoint.fromJson(Map<String, dynamic>.from(e)),
-            ),
-          );
-      } catch (_) {}
-    }
-    // Outbox.
-    final outRaw = await _boxOutbox!.get('queue');
-    if (outRaw != null) {
-      try {
-        outbox
-          ..clear()
-          ..addAll(
-            ((jsonDecode(outRaw) as List?) ?? const []).whereType<Map>().map(
-              (e) => Map<String, dynamic>.from(e),
             ),
           );
       } catch (_) {}
@@ -1286,9 +1267,6 @@ class AppStore extends ChangeNotifier {
       await _boxData?.flush();
       await _boxNotifs?.flush();
       await _boxSnapshots?.flush();
-      // v47: el outbox (v41) es el único dato de sala que sobrevive al kill
-      // para reconectar — MVP §10 promete el flush final de LAS 4 cajas.
-      await _boxOutbox?.flush();
     } catch (_) {
       // Sin caja abierta (host de pruebas, isolate en cierre): no bloquea.
     }
@@ -1305,13 +1283,6 @@ class AppStore extends ChangeNotifier {
             )
             .catchError((_) {}),
       );
-    }
-  }
-
-  void persistOutbox() {
-    final box = _boxOutbox;
-    if (box != null) {
-      unawaited(box.put('queue', jsonEncode(outbox)).catchError((_) {}));
     }
   }
 

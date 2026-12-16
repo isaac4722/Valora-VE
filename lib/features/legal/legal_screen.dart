@@ -4,7 +4,7 @@
 /// respaldos), nunca a través de servidores propios de terceros.
 /// v40 (rescate v38 C-5): Legal ya no es la única pantalla fuera del
 /// sistema — PushScreen (cabecera hairline + vuelta 44) y secciones
-/// delineadas (superficie + hairline + radio 12), el patrón de Análisis.
+/// delineadas (superficie + hairline + radio 12).
 library;
 
 import 'package:flutter/material.dart';
@@ -62,7 +62,7 @@ class LegalScreen extends StatelessWidget {
                 'empaquetadas localmente para que la primera ejecución sin red '
                 'mantenga la misma tipografía. Plugins oficiales de pub.dev con su licencia '
                 'BSD/MIT correspondiente (Flutter, provider, hive_ce, dio, '
-                'uuid, csv, talker, flutter_local_notifications, entre otros).',
+                'uuid, csv, flutter_local_notifications, entre otros).',
           ),
         ],
       ),
@@ -70,8 +70,8 @@ class LegalScreen extends StatelessWidget {
   }
 }
 
-/// Sección delineada: superficie + hairline + radio 12 (v40 · C-5) — el
-/// patrón de la intro de Análisis; el cardTheme disolvía las Cards en
+/// Sección delineada: superficie + hairline + radio 12 (v40 · C-5); el
+/// cardTheme disolvía las Cards en
 /// texto suelto sin jerarquía.
 class _SeccionLegal extends StatelessWidget {
   const _SeccionLegal({required this.titulo, required this.cuerpo});

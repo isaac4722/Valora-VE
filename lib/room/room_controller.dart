@@ -4,8 +4,9 @@
 /// asigna roles, retransmite) y el invitado solo está «en sala» cuando
 /// recibió `welcome` — join() JAMÁS devuelve éxito sin la confirmación del
 /// anfitrión (el viejo devolvía null apenas emitía join_room: quedaban
-/// salas fantasma). Guard baseline+suppress + diff del store → item_* con
-/// outbox offline.
+/// salas fantasma). Guard baseline+suppress + diff del store → item_*.
+/// v55 (orden del dueño): el outbox offline se retiró — sin enlace el
+/// evento no sale (no hay cola intermedia).
 /// v19.8: la sala puede pedir un PIN de 3 o 4 emojis al unirse (candado de
 /// puerta, orden del dueño; la longitud la elige el anfitrión desde v39):
 /// viaja en el hello y lo valida el anfitrión.
@@ -19,7 +20,6 @@ import 'package:flutter/foundation.dart';
 
 import '../core/models.dart';
 import '../data/store.dart';
-import '../services/ve_log.dart';
 import 'room_transport.dart';
 
 /// Roles de la sala (v39): 'host' (propietario) · 'coprop' (co-propietario,
@@ -328,12 +328,6 @@ class RoomController extends ChangeNotifier {
     _myRole = 'host';
     _lastError = null;
     _members.clear();
-    // v41 (COD-4): una sala NUEVA no hereda la cola de la anterior — el
-    // outbox es de la sesión que lo llenó.
-    if (_store.outbox.isNotEmpty) {
-      _store.outbox.clear();
-      _store.persistOutbox();
-    }
 
     // v43 (Goldfish P3 · re-chequeo del Goldfish final): SIN awaits entre
     // el check y «connecting» — antes el bloque iba tras _teardown/_wire y
@@ -377,7 +371,6 @@ class RoomController extends ChangeNotifier {
       return null;
     } catch (e) {
       await leave();
-      VeLog.e('sala:crear', e);
       // Mensaje humano si el Exception trae un reason conocido (v40/COD-20:
       // una sola asignación — la primera era código muerto).
       final raw = '$e'.replaceAll('Exception: ', '');
@@ -506,7 +499,6 @@ class RoomController extends ChangeNotifier {
       return null;
     } catch (e) {
       await leave();
-      VeLog.e('sala:unir', e);
       final raw = '$e'.replaceAll('Exception: ', '');
       final human = RoomProtocol.errorMessage(raw);
       return human == 'Error: $raw' ? 'No se pudo conectar: $raw' : human;
@@ -564,9 +556,8 @@ class RoomController extends ChangeNotifier {
     _sub = link.events.listen(
       _onEvent,
       onError: (Object e) {
-        VeLog.e('sala:evento', e);
-        // Sorpresa del borde de red con rastro: el estado refleja el fallo
-        // honesto (misma ruta que room_error), no muere en el zone guard.
+        // Sorpresa del borde de red: el estado refleja el fallo honesto
+        // (misma ruta que room_error), no muere en silencio.
         _lastError = RoomProtocol.errorMessage('bad_update');
         if (_status == RoomStatus.connected && !_disposed) {
           _status = RoomStatus.error;
@@ -648,8 +639,8 @@ class RoomController extends ChangeNotifier {
       // v41 (COD-1): el anfitrión ES la autoridad — los eventos de gobierno
       // (members · role_change · your_role · kicked · host_transfer ·
       // room_closed · room_renamed) solo viajan DEL anfitrión a los
-      // miembros. Si le llegan a ÉL, son forjados o ecos: se ignoran con
-      // rastro en el log (un mensaje ya no vacía ni secuestra la sala).
+      // miembros. Si le llegan a ÉL, son forjados o ecos: se ignoran
+      // (un mensaje ya no vacía ni secuestra la sala).
       case 'members' ||
               'role_change' ||
               'your_role' ||
@@ -658,10 +649,9 @@ class RoomController extends ChangeNotifier {
               'room_closed' ||
               'room_renamed'
           when _isHost:
-        VeLog.w(
-          'sala',
-          'evento de gobierno "${ev.type}" descartado: llegó al anfitrión',
-        );
+        // Eventos de gobierno que llegan AL anfitrión: forjados o ecos.
+        // Se ignoran (un mensaje ya no vacía ni secuestra la sala).
+        break;
 
       case 'members':
         _applyMembers(ev.payload['members']);
@@ -894,7 +884,7 @@ class RoomController extends ChangeNotifier {
               .where((m) => m.id != _myPeerId && m.id != 'host'),
         );
       // La lista del anfitrión saliente es la verdad final: se aplica
-      // suprimida (sin eco) y el outbox local sale después (flush).
+      // suprimida (sin eco).
       _suppress = true;
       _store.applyRemoteRoomEvent('list_replace', {
         'items': (p['items'] as List?) ?? const [],
@@ -903,7 +893,6 @@ class RoomController extends ChangeNotifier {
       _snapshot = _sanitizedCart();
       _startTimers(); // rama anfitrión: barrido + pulso
       unawaited(_broadcast('members', {'members': _allMembers()}));
-      unawaited(flushOutbox());
       _store.pushNotification(
         kind: NotifKind.info,
         title: 'La sala es tuya',
@@ -1009,7 +998,6 @@ class RoomController extends ChangeNotifier {
     _suppress = false;
     _status = RoomStatus.connected;
     if (_welcome != null && !_welcome!.isCompleted) _welcome!.complete(null);
-    unawaited(flushOutbox());
   }
 
   void _applyMembers(dynamic raw) {
@@ -1320,10 +1308,9 @@ class RoomController extends ChangeNotifier {
   /// REMOTAS llegan suprimidas y solo refrescan el snapshot.
   void _onStoreChanged() {
     final now = _sanitizedCart();
-    // v40 (COD-6): §6 cumple — «los cambios salen al reconectar». El
-    // ANFITRIÓN cuya sala sigue viva (el enlace murió, la sala no) sigue
-    // difiriendo al outbox; el invitado sin enlace YA salió (host_lost),
-    // no tiene sala que reconstruir.
+    // v40 (COD-6): el ANFITRIÓN cuya sala sigue viva (el enlace murió, la
+    // sala no) difiere la salida de sus eventos; el invitado sin enlace YA
+    // salió (host_lost), no tiene sala que reconstruir.
     final wasSuppressed =
         _suppress || (!_isHost && (!connected || _link == null));
     if (!wasSuppressed) {
@@ -1418,12 +1405,11 @@ class RoomController extends ChangeNotifier {
         const Duration(seconds: 4),
         (_) => _pruneAds(),
       );
-    } catch (e, st) {
+    } catch (e) {
       // v42 (Goldfish M-9): un plugin de red puede lanzar (permisos,
       // Bluetooth apagado, hotspot sin MULTICAST). Antes la excepción se
       // perdía en el fire-and-forget y la UI quedaba en «Buscando…» eterno.
       _scanning = false;
-      VeLog.e('sala:scan', e, st);
       // v53: el error vive en el canal de ESCUCHA (el hub lo pinta bajo
       // SALAS CERCANAS; ya no contamina con errores de join/create).
       _lastScanError =
@@ -1533,7 +1519,7 @@ class RoomController extends ChangeNotifier {
     if (_foundRooms.length != before) notifyListeners();
   }
 
-  // ── Emisión con outbox: sin conexión → encola ─────────────────────────────
+  // ── Emisión directa: sin enlace el evento no sale (v55: sin cola) ─────
 
   Future<void> _emit(String type, Map<String, dynamic> payload) async {
     // Gate de observador: un viewer VE la lista pero no la toca.
@@ -1543,22 +1529,10 @@ class RoomController extends ChangeNotifier {
             type == 'list_clear')) {
       return;
     }
-    if (_link == null || !connected) {
-      _store.outbox.add({
-        'type': type,
-        ...payload,
-        'queuedAt': DateTime.now().toIso8601String(),
-        // v41 (COD-4): la cola se sella con la sala que la creó — al
-        // reconectar SOLO sale lo de ESTA sala (jamás una ajena).
-        'roomId': _roomId,
-      });
-      _store.persistOutbox();
-      return;
-    }
+    if (_link == null || !connected) return;
     if (RoomProtocol.tooLarge(payload)) {
-      // v40 (COD-17): nada se descarta en silencio — el tope de 16 KB
-      // deja rastro en el log.
-      VeLog.w('sala', 'evento $type descartado (payload > 16 KB)');
+      // v40 (COD-17): el tope de 16 KB del protocolo se respeta — el
+      // evento simplemente no viaja.
       return;
     }
     await _link!.send(type, payload);
@@ -1582,52 +1556,6 @@ class RoomController extends ChangeNotifier {
     } else {
       await _link!.send(type, payload);
     }
-  }
-
-  /// Vacía el outbox al reconectar (contrato actual). v41 (COD-4): la
-  /// cola pertenece a ESTA sala — lo que quedó de otra (o de una sesión
-  /// que murió sin salir) se descarta con rastro, jamás se dispara contra
-  /// una sala ajena.
-  Future<void> flushOutbox() async {
-    if (!connected || _store.outbox.isEmpty || _link == null) return;
-    var foreign = 0;
-    _store.outbox.removeWhere((m) {
-      if ('${m['roomId'] ?? ''}' == _roomId) return false;
-      foreign++;
-      return true;
-    });
-    if (foreign > 0) {
-      VeLog.w('sala', 'outbox: $foreign eventos de otra sala descartados');
-      _store.persistOutbox();
-    }
-    if (_store.outbox.isEmpty) return;
-    final queue = [..._store.outbox];
-    for (final msg in queue) {
-      final type = '${msg['type']}';
-      // v40 (COD-6): un viewer degradado con cola residual no emite
-      // mutaciones (mismo gate que _emit).
-      if (isViewer &&
-          (type.startsWith('item_') ||
-              type == 'list_replace' ||
-              type == 'list_clear')) {
-        _store.outbox.remove(msg);
-        continue;
-      }
-      // roomId/queuedAt son metadatos de la cola: no viajan a los pares.
-      final out = Map<String, dynamic>.of(msg)
-        ..remove('roomId')
-        ..remove('queuedAt');
-      // v49 (GF-A5): captura local del enlace — _teardown pone _link = null
-      // durante un drenaje concurrente (el flush corre unawaited desde
-      // _onWelcome/_onHostTransfer) y el `_link!` después del await lanzaba
-      // null-check en un futuro unawaited (familia COD-A1 v46). Con enlace
-      // nulo se corta el drenaje: la cola sellada sale al reconectar (v41).
-      final link = _link;
-      if (link == null) break;
-      await link.send(type, out);
-      _store.outbox.remove(msg);
-    }
-    _store.persistOutbox();
   }
 
   /// Sale de la sala. v39: si el ANFITRIÓN sale con [handoff] y hay
@@ -1667,12 +1595,6 @@ class RoomController extends ChangeNotifier {
     _lastSeenMs.clear();
     _typingUntilMs.clear();
     _snapshot = const [];
-    // v40 (COD-6): la cola es de ESTA sala — al salir no se arrastra nada
-    // a la próxima (fuga entre salas latente desde v19).
-    if (_store.outbox.isNotEmpty) {
-      _store.outbox.clear();
-      _store.persistOutbox();
-    }
     if (!_disposed) notifyListeners(); // v47 (COD-5): tras awaits del leave
   }
 
@@ -1706,11 +1628,6 @@ class RoomController extends ChangeNotifier {
     final deadline = _dialTimeout() + debugConnectGuardMargin;
     _connectGuard = Timer(deadline, () {
       if (_disposed || _status != RoomStatus.connecting) return;
-      VeLog.w(
-        'sala',
-        'watchdog: «conectando» cortado tras ${deadline.inSeconds} s '
-            '(transporte mudo) — leave() honesto',
-      );
       _lastError =
           'La conexión tardó demasiado y se canceló. Revisa que ambos '
           'teléfonos usen el mismo modo y estén cerca.';

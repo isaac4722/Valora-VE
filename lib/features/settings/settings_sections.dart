@@ -1,6 +1,6 @@
 /// ─── Ajustes · secciones de datos (parte de settings_screen.dart) ──────────
 /// País · monedas y tasas (por módulo + manuales) · apariencia (tema,
-/// Material You, biometría) · diagnóstico de fuentes · registros. Parte
+/// Material You, biometría) · diagnóstico de fuentes. Parte
 /// del archivo principal (v30 · H-42: UNA pantalla por secciones).
 /// v32: GUI plana — sin cajas, encabezado ÚNICO por sección (lo pone la
 /// pantalla principal), filas del kit y switches del kit.
@@ -951,86 +951,6 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
               ),
             ),
         ],
-      ],
-    );
-  }
-}
-
-/// ─── Registros de la app (v20.4 · observabilidad 100 % local) ──────────────
-/// Visor del buffer talker: errores de red del tablero, reconexiones SSE,
-/// fallos del worker en 2º plano y eventos de la Sala Viva. PRIVACIDAD: el
-/// buffer vive SOLO en la memoria del teléfono (rotación 500) — no hay
-/// envío a ningún servidor, coherente con «Tus datos viven en tu teléfono».
-class _Registros extends ConsumerWidget {
-  const _Registros();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 10),
-        GhostButton(
-          'Ver registros',
-          icon: Icons.receipt_long_outlined,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => TalkerScreen(
-                talker: veTalker,
-                appBarTitle: 'Registros de la app',
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        GhostButton(
-          'Exportar registros',
-          icon: Icons.ios_share,
-          // v42: el buffer ya se puede adjuntar a un reporte — antes el
-          // visor solo servía para mirar y el error se perdía al cerrar.
-          onPressed: () => showExportSheet(
-            context,
-            ExportSpec(
-              title: 'Registros de la app',
-              subtitle: 'Solo este teléfono · nada sale de aquí',
-              formats: [
-                ExportFormat(
-                  icon: Icons.text_snippet,
-                  label: 'Texto',
-                  hint: 'El buffer completo con fechas y stacks',
-                  kind: ExportKind.texto,
-                  run: (mode) async {
-                    final text = VeLog.exportText();
-                    if (text.trim().isEmpty) {
-                      return 'No hay registros todavía.';
-                    }
-                    if (mode == ExportMode.guardar) {
-                      final path = await downloadText(
-                        text,
-                        fileName: 'valorave-registros.txt',
-                      );
-                      return path == null
-                          ? 'No se pudo guardar el registro.'
-                          : 'Guardado en: $path';
-                    }
-                    return copiarTexto(text, 'Registros copiados');
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Errores de red y eventos de la sala. Solo en este teléfono; nada '
-          'sale de aquí.',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.35,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
       ],
     );
   }

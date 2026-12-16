@@ -23,7 +23,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import '../room/room_transport.dart' show RoomEvent, RoomStatus, RoomProtocol;
-import 've_log.dart';
 
 /// Hub Bluetooth clásico: mismo contrato que LanHubImpl/NearbyHubImpl.
 class BtHubImpl {
@@ -285,9 +284,9 @@ class BtHubImpl {
     // v47 (COD-7): tope de recepción — el límite de 16 KB solo aplica al
     // ENVIAR; un par forjador que mande megas sin '\n' crecía la memoria
     // sin techo mientras la sala viviera. Al rebotar: buffer fuera y par
-    // cortado (member_left honesto si es anfitrión), con rastro VeLog.
+    // cortado (member_left honesto si es anfitrión).
     if (b.length > RoomProtocol.maxRxBuffer) {
-      VeLog.w('bt', 'Buffer de recepción de $id rebasado — par cortado');
+      // Tope de recepción rebasado: buffer fuera y par cortado.
       _rx.remove(id);
       if (isHost) {
         _trackPeer(id, false);

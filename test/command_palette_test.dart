@@ -1,7 +1,7 @@
 /// ─── Tests del command palette ⌘K (TASK-33 p2) ──────────────────────────────
 /// Cobertura del contrato de la pieza 2:
 /// 1. El palette abre y muestra los módulos con sus grupos.
-/// 2. El matching sin acentos sigue vivo («analisis» halla «Análisis»).
+/// 2. El matching sin acentos sigue vivo («historial» halla «Historial»).
 /// 3. El teclado mueve la marca (↑↓) y ↵ navega al resultado marcado.
 /// 4. Productos y compras aparecen cuando el store tiene datos.
 /// 5. Sin resultados muestra el estado honesto (nada de pantalla rota).
@@ -25,7 +25,6 @@ import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
-import 'package:valorave/widgets/app_tour.dart' show kTourDoneKey;
 import 'package:valorave/providers/providers.dart';
 
 /// Store con un producto y una compra para los grupos de datos.
@@ -132,7 +131,9 @@ void main() {
     // Grupo visible + los módulos del shell.
     expect(find.text('MÓDULOS'), findsOneWidget);
     expect(find.text('Inicio'), findsOneWidget);
-    expect(find.text('Análisis'), findsOneWidget);
+    // v55: «Análisis» se retiró del palette con el módulo — el hub
+    // «Tickets» sigue ahí de testigo.
+    expect(find.text('Tickets'), findsOneWidget);
     // v47 (B-4): las filas de resultados subieron su golpe a 44 (piso §9) —
     // el último módulo queda bajo el pliegue del viewport y se llega
     // SCROLLEANDO (la lista siempre fue scrollable), como haría un usuario.
@@ -167,15 +168,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('matching sin acentos: «analisis» halla «Análisis»', (
+  testWidgets('matching sin acentos: «historial» halla «Historial» (v55)', (
     tester,
   ) async {
     final store = _storeConDatos();
     await _abrirPalette(tester, store);
 
-    await tester.enterText(find.byType(TextField), 'analisis');
+    // v55: «Análisis» se retiró — el matching sin acentos se prueba con
+    // otro ítem del palette (misma garantía, módulo vivo).
+    await tester.enterText(find.byType(TextField), 'historial');
     await tester.pump();
-    expect(find.text('Análisis'), findsOneWidget);
+    expect(find.text('Historial'), findsOneWidget);
     expect(find.text('Inicio'), findsNothing);
     expect(find.text('Conversor'), findsNothing);
   });
@@ -222,7 +225,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     // El tour auto-arranca con prefs frescas y deja timers pendientes —
     // este test es del header: tour ya visto (patrón del test del shell).
-    await prefs.setBool(kTourDoneKey, true);
+    await prefs.setBool('valorave.tour-done', true); // v55: literal — el motor se retiró
     final poller = RatesPoller(
       store,
       NotificationsService(),

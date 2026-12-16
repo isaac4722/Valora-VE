@@ -28,7 +28,6 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/features/history/history_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
-import 'package:valorave/features/insights/insights_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
 import 'package:valorave/features/room/create_screen.dart';
@@ -42,7 +41,6 @@ import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
-import 'package:valorave/widgets/app_tour.dart' show kTourDoneKey;
 import 'package:valorave/providers/providers.dart';
 
 /// Carga las fuentes reales (Inter · SpaceGrotesk · JetBrains · Lucide ·
@@ -296,7 +294,7 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(kTourDoneKey, true);
+    await prefs.setBool('valorave.tour-done', true); // v55: literal — motor retirado
     final poller = RatesPoller(
       store,
       NotificationsService(),
@@ -333,14 +331,6 @@ void main() {
                 GoRoute(
                   path: '/productos',
                   builder: (_, _) => const ProductsScreen(),
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: '/analisis',
-                  builder: (_, _) => const InsightsScreen(),
                 ),
               ],
             ),
@@ -504,15 +494,6 @@ void main() {
       nombre: 'vg_desktop_productos',
       size: const Size(1280, 860),
       ruta: '/productos',
-    );
-  });
-
-  testWidgets('VG móvil · análisis', (tester) async {
-    await captura(
-      tester,
-      nombre: 'vg_movil_analisis',
-      size: const Size(390, 844),
-      ruta: '/analisis',
     );
   });
 

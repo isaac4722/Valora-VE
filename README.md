@@ -16,9 +16,8 @@
 **ValoraVE** es una app Android nativa (Flutter/Dart puro) para saber
 cuánto vale tu dinero en Venezuela: Dólar BCV y referencia USDT, conversor
 multi-divisa (USD · VES · EUR · COP · BRL · MXN · USDT), lista de compras
-compartida en vivo, libro de precios por producto, gastos automáticos
-de tus compras y análisis de devaluación — todo **offline-first**, en tu
-teléfono.
+compartida en vivo y libro de precios por producto — todo
+**offline-first**, en tu teléfono.
 
 ## Módulos
 | Módulo | Qué hace |
@@ -28,9 +27,8 @@ teléfono.
 | **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
-| **Análisis** | brecha Dólar BCV ↔ USDT, devaluación, inflación personal, rankings, canasta, **gastos por tienda y por mes (auto, con tus compras)** |
 | **Tasas** | cotización completa por divisa, héroe «Cualquier par» (tasa directa, cruzada o manual de par), tus tasas con nombre y el estado de cada fuente |
-| **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Ajustes, Actualizaciones y Privacidad (Análisis y Sala viven en sus sitios) |
+| **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Ajustes, Actualizaciones y Privacidad (la Sala vive en la Lista) |
 | **Ajustes** | una pantalla por secciones: Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia (con la tarjeta principal del Inicio), Respaldo y Acerca de |
 
 La sala en vivo tiene **cuatro transportes** con el mismo protocolo
@@ -38,8 +36,8 @@ La sala en vivo tiene **cuatro transportes** con el mismo protocolo
 `server/lista-sync/`, listo para desplegar con Bun o Node ≥ 23.6), **Cerca**
 (Google Nearby Connections: WiFi-Direct/Bluetooth, sin internet),
 **Bluetooth clásico** (RFCOMM/SPP) y **WiFi local** (mismo SSID,
-descubrimiento por broadcast). Sin conexión, los cambios quedan en outbox
-y salen al reconectar.
+descubrimiento por broadcast). Sin conexión, los cambios de la lista
+simplemente no salen (v55: sin cola offline).
 
 ## Cómo compilar
 ```bash

@@ -31,8 +31,6 @@ import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../room/room_controller.dart';
 import '../../services/quick_actions.dart' show scanRequest;
-import '../../widgets/app_tips.dart';
-import '../../widgets/app_tour.dart' show TourKeys;
 import '../../widgets/rate_sheet.dart';
 import '../../widgets/ui.dart';
 import 'cachea_sheet.dart';
@@ -426,17 +424,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
             sub: Text('Presupuesto y vuelto'),
             child: Text('Lista de compras'),
           ),
-          const TipsTrigger(scope: 'lista'),
-          // ── 0 · SALA ACTIVA (v52 · prototipo del dueño): el banner
-          // encabeza la lista — punto que late, código y dispositivos, y
-          // «Volver» directo a la sala. Sin sala: la puerta neutra al hub.
-          KeyedSubtree(
-            key: TourKeys.listaSala,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 4),
-              child: _SalaBanner(room: room, onTap: () => _openRoom(context)),
-            ),
-          ),
           // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
           // orden del dueño: «el cálculo de lista debería estar SOBRE la
           // tarjeta del total»). Tres prototipos pasados por la skin de
@@ -579,209 +566,215 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               ),
             ),
           ),
-          // ── 2 · Zona de captura (ancla del tour v17.8) · v34: SUBE justo
-          // debajo del total — es lo que se hace TODOS los días; la
-          // configuración vive abajo.
-          KeyedSubtree(
-            key: TourKeys.listaAgregar,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  VeEyebrow(child: const Text('AGREGAR PRODUCTO')),
-                  // v40 (COD-13): el visualizador VE la lista — el aviso
-                  // ocupa el puesto de la captura.
-                  if (viewOnly)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.eye,
-                            size: 13,
-                            color: context.ve.colorScheme.mutedForeground,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Eres visualizador: puedes VER la lista, pero '
-                              'no modificarla.',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                height: 1.35,
-                                color: context.ve.colorScheme.mutedForeground,
-                              ),
+          // ── 2 · Zona de captura · v34: SUBE justo debajo del total — es
+          // lo que se hace TODOS los días; la configuración vive abajo.
+          // v55: Key estable (el ancla del tour se retiró con el motor).
+          Padding(
+            key: const Key('lista-captura'),
+            padding: const EdgeInsets.only(top: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                VeEyebrow(child: const Text('AGREGAR PRODUCTO')),
+                // v40 (COD-13): el visualizador VE la lista — el aviso
+                // ocupa el puesto de la captura.
+                if (viewOnly)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.eye,
+                          size: 13,
+                          color: context.ve.colorScheme.mutedForeground,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Eres visualizador: puedes VER la lista, pero '
+                            'no modificarla.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11,
+                              height: 1.35,
+                              color: context.ve.colorScheme.mutedForeground,
                             ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                // v39 (orden del dueño): UN SOLO punto de entrada — la
+                // alta rápida por nombre se RETIRA (input redundante):
+                // quien busca el libro usa «Elegir de mis productos» o el
+                // escáner; la captura manual vive en SU PROPIA tarjeta.
+                const SizedBox(height: 8),
+                // Captura manual con detalle: nombre · cantidad ·
+                // escáner · precio + moneda · tienda (sugerencia).
+                // v39 (orden del dueño): los campos viven en una caja
+                // CLARAMENTE DEFINIDA — superficie + hairline + radio 16,
+                // la misma piel del héroe del total (VeCard sin onTap no
+                // pinta borde: quedaba flotando sin contenedor).
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    border: Border.all(color: context.ve.colorScheme.border),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      // v29 (H-34): captura por espacios lógicos — QUÉ
+                      // (Producto · escáner) · CUÁNTO (Cant. · Precio ·
+                      // moneda) · DÓNDE (Tienda en fila propia) · acción
+                      // a todo lo ancho.
+                      // ── QUÉ ──
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: VeInput(
+                              key: const Key('lista-nombre'),
+                              controller: _nameCtrl,
+                              // v52 (orden del dueño): etiqueta FLOTANTE —
+                              // después de teclear el campo DECÍA qué es
+                              // (el placeholder desaparecía y quedaba
+                              // mudo).
+                              label: 'Producto',
+                              semantic: 'Nombre del producto',
+                              // v40 (COD-11): el circuito «escribiendo…»
+                              // nace aquí (el controlador hace throttle).
+                              onChanged: (_) =>
+                                  ref.read(roomControllerProvider).sendTyping(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // v32 (orden del dueño): el ESCANER se ve — 40
+                          // visual / 18 de glifo, centrado contra el input.
+                          VeIconBtn(
+                            icon: LucideIcons.scanBarcode,
+                            size: 40,
+                            iconSize: 18,
+                            onTap: () => _scanItem(store),
+                            label: 'Escanear código de barras',
                           ),
                         ],
                       ),
-                    ),
-                  // v39 (orden del dueño): UN SOLO punto de entrada — la
-                  // alta rápida por nombre se RETIRA (input redundante):
-                  // quien busca el libro usa «Elegir de mis productos» o el
-                  // escáner; la captura manual vive en SU PROPIA tarjeta.
-                  const SizedBox(height: 8),
-                  // Captura manual con detalle: nombre · cantidad ·
-                  // escáner · precio + moneda · tienda (sugerencia).
-                  // v39 (orden del dueño): los campos viven en una caja
-                  // CLARAMENTE DEFINIDA — superficie + hairline + radio 16,
-                  // la misma piel del héroe del total (VeCard sin onTap no
-                  // pinta borde: quedaba flotando sin contenedor).
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      border: Border.all(color: context.ve.colorScheme.border),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        // v29 (H-34): captura por espacios lógicos — QUÉ
-                        // (Producto · escáner) · CUÁNTO (Cant. · Precio ·
-                        // moneda) · DÓNDE (Tienda en fila propia) · acción
-                        // a todo lo ancho.
-                        // ── QUÉ ──
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: VeInput(
-                                key: const Key('lista-nombre'),
-                                controller: _nameCtrl,
-                                // v52 (orden del dueño): etiqueta FLOTANTE —
-                                // después de teclear el campo DECÍA qué es
-                                // (el placeholder desaparecía y quedaba
-                                // mudo).
-                                label: 'Producto',
-                                semantic: 'Nombre del producto',
-                                // v40 (COD-11): el circuito «escribiendo…»
-                                // nace aquí (el controlador hace throttle).
-                                onChanged: (_) => ref
-                                    .read(roomControllerProvider)
-                                    .sendTyping(),
-                              ),
+                      const SizedBox(height: 8),
+                      // ── CUÁNTO ──
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            width: 76,
+                            child: VeInput(
+                              key: const Key('lista-cant'),
+                              controller: _qtyCtrl,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              label: 'Cant.',
+                              semantic: 'Cantidad',
                             ),
-                            const SizedBox(width: 8),
-                            // v32 (orden del dueño): el ESCANER se ve — 40
-                            // visual / 18 de glifo, centrado contra el input.
-                            VeIconBtn(
-                              icon: LucideIcons.scanBarcode,
-                              size: 40,
-                              iconSize: 18,
-                              onTap: () => _scanItem(store),
-                              label: 'Escanear código de barras',
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: VeInput(
+                              key: const Key('lista-precio'),
+                              controller: _priceCtrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              label: 'Precio',
+                              semantic: 'Precio unitario',
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // ── CUÁNTO ──
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            SizedBox(
-                              width: 76,
-                              child: VeInput(
-                                key: const Key('lista-cant'),
-                                controller: _qtyCtrl,
-                                keyboardType: TextInputType.number,
-                                textAlign: TextAlign.center,
-                                label: 'Cant.',
-                                semantic: 'Cantidad',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: VeInput(
-                                key: const Key('lista-precio'),
-                                controller: _priceCtrl,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                label: 'Precio',
-                                semantic: 'Precio unitario',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            CurrencySelect(
-                              value: CurrencyX.from(_addCurrency),
-                              onChanged: (c) =>
-                                  setState(() => _addCurrency = c.code),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // ── DÓNDE ──
-                        VeInput(
-                          key: const Key('lista-tienda'),
-                          controller: _storeCtrl,
-                          onChanged: (v) => setState(() => _storeName = v),
-                          label: 'Tienda',
-                          semantic: 'Tienda',
-                        ),
-                        if (suggestion != null)
-                          // Sugerencia PASIVA anti-duplicado: nunca bloquea
-                          // el alta. v47 (B-5): botón con nombre + pista 44 —
-                          // era un TapScale de ~19 px que TalkBack leía como
-                          // texto (el tap REPLAZA el campo tienda).
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Semantics(
-                              button: true,
-                              label: 'Usar la tienda «$suggestion»',
-                              child: SizedBox(
-                                height: 44,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: TapScale(
-                                    onTap: () {
-                                      _storeCtrl.text = suggestion;
-                                      setState(() => _storeName = suggestion);
-                                    },
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          LucideIcons.lightbulb,
-                                          size: 13,
-                                          color: scheme.primary,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            '¿Quizá quisiste «$suggestion»?',
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: scheme.primary,
-                                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          CurrencySelect(
+                            value: CurrencyX.from(_addCurrency),
+                            onChanged: (c) =>
+                                setState(() => _addCurrency = c.code),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // ── DÓNDE ──
+                      VeInput(
+                        key: const Key('lista-tienda'),
+                        controller: _storeCtrl,
+                        onChanged: (v) => setState(() => _storeName = v),
+                        label: 'Tienda',
+                        semantic: 'Tienda',
+                      ),
+                      if (suggestion != null)
+                        // Sugerencia PASIVA anti-duplicado: nunca bloquea
+                        // el alta. v47 (B-5): botón con nombre + pista 44 —
+                        // era un TapScale de ~19 px que TalkBack leía como
+                        // texto (el tap REPLAZA el campo tienda).
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Semantics(
+                            button: true,
+                            label: 'Usar la tienda «$suggestion»',
+                            child: SizedBox(
+                              height: 44,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: TapScale(
+                                  onTap: () {
+                                    _storeCtrl.text = suggestion;
+                                    setState(() => _storeName = suggestion);
+                                  },
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        LucideIcons.lightbulb,
+                                        size: 13,
+                                        color: scheme.primary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          '¿Quizá quisiste «$suggestion»?',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: scheme.primary,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        const SizedBox(height: 12),
-                        VeBtn(
-                          variant: VeBtnVariant.primary,
-                          expands: true,
-                          icon: LucideIcons.plus,
-                          onPressed: () => _addItem(store),
-                          child: const Text('Agregar a la lista'),
                         ),
-                      ],
-                    ),
+                      const SizedBox(height: 12),
+                      VeBtn(
+                        variant: VeBtnVariant.primary,
+                        expands: true,
+                        icon: LucideIcons.plus,
+                        onPressed: () => _addItem(store),
+                        child: const Text('Agregar a la lista'),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          // ── 3 · Lista de compras (lo capturado, a la vista).
+          // ── 3 · SALA (v55 · orden del dueño: fuera del tope): el banner
+          // de la sala baja BAJO la zona de captura — pegado al héroe del
+          // total amontonaba el tope («muy pegada la sala», ronda v55).
+          // Punto que late, código y dispositivos, «Volver» directo a la
+          // sala; sin sala, la puerta neutra al hub.
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _SalaBanner(room: room, onTap: () => _openRoom(context)),
+          ),
+          // ── 4 · Lista de compras (lo capturado, a la vista).
           if (!hasCart)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -942,6 +935,12 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
 /// hoja de fuentes del módulo Lista (RateModule.calculator — el override
 /// por módulo §9.3; sin override cae a la global). Con cálculo en USD no
 /// hay tasa que elegir: el dólar es la base de toda la app.
+/// ─── Cálculo de la lista (v55 · orden del dueño: PLANO) ───────────────────
+/// UNA fila plana: la fuente de la tasa y su cifra a la izquierda (se toca
+/// para elegir fuente) y la moneda del cálculo a la derecha. v52 ponía dos
+/// cajas más DENTRO de la tarjeta héroe (el selector de moneda y el selector
+/// de tasa delineado con gradiente) — «cajas sobre cajas» que amontonaban el
+/// tope de la Lista; v55 aplana: texto y aire, cero contenedores internos.
 class _CalculosLista extends StatelessWidget {
   const _CalculosLista({
     required this.store,
@@ -955,69 +954,26 @@ class _CalculosLista extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // v52: sin eyebrow propio — el contexto lo da la tarjeta héroe.
-        // Moneda en que se suma TODO lo capturado.
-        Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'La lista se suma en',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            CurrencySelect(value: calcCur, onChanged: onCalcCurrency),
-          ],
+        // La fuente de la tasa: fila plana tocable (abre la hoja de fuentes).
+        Expanded(
+          child: _FuenteCalculo(store: store, currency: calcCur),
         ),
-        const SizedBox(height: 10),
-        if (RateSource.sourcesFor(calcCur).isNotEmpty)
-          _SelectorTasa(store: store, currency: calcCur)
-        else
-          // USD: la base del cálculo — no hay tasa que elegir.
-          Row(
-            children: [
-              Icon(LucideIcons.info, size: 13, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'El cálculo en USD es directo — el dólar es la base de la app.',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(width: 12),
+        // La moneda en que se suma TODO lo capturado (píldora compacta).
+        CurrencySelect(value: calcCur, onChanged: onCalcCurrency),
       ],
     );
   }
 }
 
-/// v29 (H-33): selector de tasa GRANDE — el mismo lenguaje del Conversor
-/// (H-24): control delineado a todo lo ancho, sello + nombre + tasa viva +
-/// frescura + chevron. Abre la hoja de fuentes (todas las opciones con su
-/// cifra, la activa marcada).
-class _SelectorTasa extends ConsumerWidget {
-  const _SelectorTasa({required this.store, required this.currency});
+/// La fuente activa del cálculo, PLANA (v55): rótulo + nombre con la tinta de
+/// su categoría + cifra viva con su frescura. Sin borde, sin gradiente — el
+/// chevron a la derecha del nombre dice que se toca.
+class _FuenteCalculo extends ConsumerWidget {
+  const _FuenteCalculo({required this.store, required this.currency});
 
   final AppStore store;
   final Currency currency;
@@ -1039,6 +995,7 @@ class _SelectorTasa extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final hasSources = RateSource.sourcesFor(currency).isNotEmpty;
     final currentId = store.sourceFor(currency, module: RateModule.calculator);
     final current = RateSource.of(currentId);
     final ctx = store.contextOf(module: RateModule.calculator);
@@ -1054,7 +1011,6 @@ class _SelectorTasa extends ConsumerWidget {
     final frescura = current?.category == SourceCategory.manual
         ? 'tu tasa manual'
         : (when != null ? timeAgo(when) : 'sin fecha aún');
-    final ink = current?.category.ink(context) ?? scheme.onSurface;
     final textInk = current?.category.textInk(context) ?? scheme.onSurface;
 
     return Semantics(
@@ -1063,69 +1019,77 @@ class _SelectorTasa extends ConsumerWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _openSourcesSheet(context, ref),
+          onTap: hasSources ? () => _openSourcesSheet(context, ref) : null,
           borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.ve.colorScheme.border),
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  ink.withValues(alpha: 0.12),
-                  ink.withValues(alpha: 0.01),
-                ],
-              ),
-            ),
-            child: Row(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                // Rótulo: qué se configura aquí.
+                Text(
+                  'CÁLCULO DE LA LISTA',
+                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 3),
+                if (hasSources) ...[
+                  // Nombre de la fuente (tinta de su tipo) + chevron: se toca.
+                  Row(
                     children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          current?.label ?? currency.code,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: textInk,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            current?.label ?? currency.code,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: textInk,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          rate > 0
-                              ? '1 USD = ${fmtRatePrecise(rate, store.settings.precision)} ${currency.code} · $frescura'
-                              : 'Sin tasa disponible para ${currency.code}',
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w500,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.chevronDown,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  LucideIcons.chevronDown,
-                  size: 17,
-                  color: scheme.onSurfaceVariant,
-                ),
+                  const SizedBox(height: 2),
+                  // Cifra viva + frescura (una sola línea).
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      rate > 0
+                          ? '1 USD = ${fmtRatePrecise(rate, store.settings.precision)} ${currency.code} · $frescura'
+                          : 'Sin tasa disponible para ${currency.code}',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ] else
+                  // USD: la base del cálculo — no hay tasa que elegir.
+                  Text(
+                    'Directo — el dólar es la base de la app.',
+                    maxLines: 2,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1652,7 +1616,7 @@ class _SalaBanner extends StatelessWidget {
                         live
                             ? '$_fmt · $people '
                                   '${people == 1 ? 'dispositivo' : 'dispositivos'}'
-                            : 'Sincroniza la lista P2P — sin internet, sin cuentas',
+                            : 'Lista compartida sin internet',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

@@ -1,5 +1,31 @@
 # Changelog
 
+## v55 — La limpieza del dueño: fuera lo que no hace nada
+
+Ronda de órdenes directas del dueño sobre lo que sobraba. **(1) FUERA EL
+OUTBOX DE SALA (la dependencia sobre los box de Hive):** la cola offline
+no hacía nada en la práctica — se retiró entera (caja `valorave.outbox`,
+`persistOutbox`, `flushOutbox` y la lógica de encolado de `_emit`); sin
+enlace el evento simplemente no sale y el sello de la Sala Viva solo
+mira el enlace. **(2) FUERA EL REGISTRO DE ERRORES:** el buffer talker +
+el visor «Registros de la app» en Ajustes → Acerca de se retiraron
+(dependencia `talker_flutter` fuera del pubspec; los errores de red
+siguen siendo honestos en la UI, solo que sin buffer invisible). **(3)
+FUERA TIPS Y TUTORIALES:** la bienvenida de 4 slides, el tour guiado con
+coach marks, el motor de tips contextuales y sus replays en Ajustes se
+retiraron — la app abre DIRECTA en Inicio con 4 pestañas y la guía vive
+en la descripción de cada sección. **(4) FUERA EL MÓDULO ANÁLISIS:**
+pestaña, ruta `/analisis`, paleta ⌘K y el botón «Ver análisis» del
+Inicio — el shell queda en 4 pestañas (Inicio · Conversor · Lista ·
+Más). **(5) LISTA, LA INTERFAZ CORREGIDA (el tope amontonado):** la
+tarjeta de total se APLANA — el cálculo vive en UNA fila plana (rótulo
+«CÁLCULO DE LA LISTA» + fuente con su tinta + cifra viva a la izquierda,
+píldora de moneda a la derecha; sin el selector delineado con gradiente
+que ponía cajas sobre cajas dentro del héroe) y el banner de la sala BAJA
+a su sitio bajo la zona de captura — deja de vivir pegado al total.
+Suite 487/487 · analyze 0 · gate visual VLM LIMPIO (goldens
+regenerados: 4 pestañas y Lista plana).
+
 ## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
 
 Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y

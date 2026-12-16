@@ -2,7 +2,8 @@
 /// · COD-1: «Guardar compra» VACÍA el carrito (regresión TASK-34 — el
 ///   checkout en hoja perdió la limpieza; una segunda compra duplicaba el
 ///   asiento y «Tu mes»/Análisis contaban doble).
-/// · COD-2/C-16: flushAll drena LAS 4 cajas — el outbox de sala (v41)
+/// v55: el test del outbox (COD-2) se retiró con la cola (orden del
+/// dueño); flushAll drena las 3 cajas vivas.
 ///   sobrevive al kill para reconectar (MVP §10 prometía «las 4»).
 /// · COD-3: el flip del Modo offline re-sincroniza el stream SSE (el
 ///   «NO consulta ninguna API» vale también con el SSE ya configurado).
@@ -147,36 +148,43 @@ void main() {
     });
   });
 
-  group('flushAll drena LAS 4 cajas (v47 COD-2/C-16)', () {
-    test('el outbox de sala sobrevive al flush final de detached', () async {
-      final tmp = await Directory.systemTemp.createTemp('valorave_v47');
-      SharedPreferences.setMockInitialValues({});
-      final store = AppStore();
-      await store.hydrate(testDir: tmp.path);
+  group('flushAll drena LAS 3 cajas (v47 COD-2/C-16 · v55 sin outbox)', () {
+    test(
+      'el drenaje final sobrevive al kill: data y notifs en disco',
+      () async {
+        final tmp = await Directory.systemTemp.createTemp('v47_flush_v55');
+        final store = AppStore();
+        await store.hydrate(testDir: tmp.path);
+        store.addToCart(
+          const CartItem(
+            id: 'x',
+            name: 'Café',
+            quantity: 1,
+            price: 2,
+            currency: 'USD',
+          ),
+        );
+        store.pushNotification(
+          kind: NotifKind.info,
+          title: 'Sala',
+          body: 'prueba de drenaje',
+        );
+        await store.flushAll();
 
-      store.outbox.add({
-        'type': 'item_add',
-        'roomId': 'ROOM0001',
-        'payload': {'id': 'i1', 'name': 'Café', 'quantity': 1},
-      });
-      store.persistOutbox();
-      await store.flushAll();
+        await Hive.close(); // aísla cajas entre aperturas
+        final store2 = AppStore();
+        await store2.hydrate(testDir: tmp.path);
+        expect(
+          store2.cart.length,
+          1,
+          reason: 'COD-2: el carrito sobrevive al kill (drenaje final)',
+        );
+        expect(store2.notifs.length, 1);
 
-      await Hive.close(); // aísla cajas entre aperturas
-      final store2 = AppStore();
-      await store2.hydrate(testDir: tmp.path);
-      expect(
-        store2.outbox.length,
-        1,
-        reason:
-            'COD-2: el outbox YA está en el drenaje final (v41: la cola '
-            'sellada es lo único que sobrevive al kill para reconectar)',
-      );
-      expect(store2.outbox.first['roomId'], 'ROOM0001');
-
-      await Hive.close();
-      await tmp.delete(recursive: true);
-    });
+        await Hive.close();
+        await tmp.delete(recursive: true);
+      },
+    );
   });
 
   group('Modo offline manda sobre el SSE (v47 COD-3)', () {

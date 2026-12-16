@@ -19,14 +19,13 @@ import '../../core/theme.dart';
 import '../../core/ve_theme.dart';
 import '../../state/app_state.dart';
 import '../../widgets/app_router.dart' show kHeroRateKey;
-import '../../widgets/app_tips.dart';
-import '../../widgets/app_tour.dart' show TourKeys;
 import '../../widgets/ui.dart';
 // v32: la lupa salió del header — el import del command palette muere aquí
 // (el sidebar de escritorio sigue teniendo su ⌘K propio).
 import '../shell/main_shell.dart' show toggleVeTheme, veEffectiveDark;
 import '../shell/notifs_center.dart' show showNotificationCenter;
 import '../rates/rates_screen.dart' show editManualRate;
+
 import 'package:valorave/providers/providers.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -53,7 +52,6 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            const TipsTrigger(scope: 'home'),
             const _HomeHeader(),
             const SizedBox(height: 18),
             hero,
@@ -243,168 +241,165 @@ class _RateCard extends ConsumerWidget {
     // manual. El tipo lo dice el color.
     final Color nombreInk = s.category.textInk(context);
 
-    return KeyedSubtree(
-      key: TourKeys.cotizacion,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          border: Border.all(color: context.ve.colorScheme.border),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Nombre de la tasa (color de su tipo) + frescura ──
-            Row(
-              children: [
-                Expanded(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border.all(color: context.ve.colorScheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Nombre de la tasa (color de su tipo) + frescura ──
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    s.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: nombreInk,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (poller.loading)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.8),
+                )
+              else
+                Text(
+                  timeAgo(freshnessAt),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          // ── La equivalencia (héroe): 1 USD = 915,38 Bs ──
+          // El «=» como pieza gráfica en tinta primaria compone la
+          // lectura de conversión: jamás se lee «BCV a 900 USD».
+          Semantics(
+            label:
+                '1 ${s.base.code} igual a ${fmtRatePrecise(displayRate, precision)} ${s.quote.code}',
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                // Baseline (v28.1 · hallazgo Goldfish): la cifra y el «=»
+                // de 30 comparten línea de base con «1 USD» y «Bs» de 17 —
+                // lectura tipográfica firme, sin piezas flotando.
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '1 ${s.base.code}',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '=',
+                    style: VeText.displayNum(
+                      30,
+                      color: scheme.primary,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    fmtRatePrecise(displayRate, precision),
+                    key: kHeroRateKey,
+                    style: VeText.displayNum(30, color: scheme.onSurface),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    s.quote.symbol,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // ── Composición VS + porcentaje (vs ayer) ──
+          Row(
+            children: [
+              Text(
+                'VS',
+                style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: 8),
+              if (vsAyer != null) ...[
+                Container(width: 1, height: 12, color: scheme.outlineVariant),
+                const SizedBox(width: 8),
+                TrendBadge(vsAyer),
+                const SizedBox(width: 6),
+                Text(
+                  'ayer',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else
+                Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      s.label,
-                      maxLines: 1,
+                      'sin dato del día anterior',
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: nombreInk,
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (poller.loading)
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 1.8),
-                  )
-                else
-                  Text(
-                    timeAgo(freshnessAt),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            // ── La equivalencia (héroe): 1 USD = 915,38 Bs ──
-            // El «=» como pieza gráfica en tinta primaria compone la
-            // lectura de conversión: jamás se lee «BCV a 900 USD».
-            Semantics(
-              label:
-                  '1 ${s.base.code} igual a ${fmtRatePrecise(displayRate, precision)} ${s.quote.code}',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  // Baseline (v28.1 · hallazgo Goldfish): la cifra y el «=»
-                  // de 30 comparten línea de base con «1 USD» y «Bs» de 17 —
-                  // lectura tipográfica firme, sin piezas flotando.
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '1 ${s.base.code}',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '=',
-                      style: VeText.displayNum(
-                        30,
-                        color: scheme.primary,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      fmtRatePrecise(displayRate, precision),
-                      key: kHeroRateKey,
-                      style: VeText.displayNum(30, color: scheme.onSurface),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      s.quote.symbol,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: VeBtn(
+                  variant: VeBtnVariant.primary,
+                  onPressed: () => context.go('/conversor'),
+                  child: const Text('Convertir'),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            // ── Composición VS + porcentaje (vs ayer) ──
-            Row(
-              children: [
-                Text(
-                  'VS',
-                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  onPressed: () => context.push('/tasas'),
+                  child: const Text('Ver tasas'),
                 ),
-                const SizedBox(width: 8),
-                if (vsAyer != null) ...[
-                  Container(width: 1, height: 12, color: scheme.outlineVariant),
-                  const SizedBox(width: 8),
-                  TrendBadge(vsAyer),
-                  const SizedBox(width: 6),
-                  Text(
-                    'ayer',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ] else
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'sin dato del día anterior',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: VeBtn(
-                    variant: VeBtnVariant.primary,
-                    onPressed: () => context.go('/conversor'),
-                    child: const Text('Convertir'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: VeBtn(
-                    variant: VeBtnVariant.secondary,
-                    onPressed: () => context.push('/tasas'),
-                    child: const Text('Ver tasas'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -623,20 +618,18 @@ class _MonthSummary extends ConsumerWidget {
     final budUnits = store
         .contextOf(module: RateModule.calculator)
         .unitsPerUSD(budgetCurrency);
-    final budgetUsd = (budUnits != null && budUnits > 0) ? budget / budUnits : 0.0;
+    final budgetUsd = (budUnits != null && budUnits > 0)
+        ? budget / budUnits
+        : 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // v55: sin botón «Ver análisis» — el módulo se retiró (orden del
+        // dueño); el resumen del mes se basta a sí mismo.
         VeEyebrow(
           top: 0,
           hint: 'Lo que llevas gastado en ${kMeses[now.month - 1]}.',
-          right: VeBtn(
-            variant: VeBtnVariant.ghost,
-            size: VeBtnSize.sm,
-            onPressed: () => context.go('/analisis'),
-            child: const Text('Ver análisis'),
-          ),
           child: const Text('TU MES'),
         ),
         const SizedBox(height: 2),
@@ -692,9 +685,7 @@ class _MonthSummary extends ConsumerWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
-                value: budgetUsd > 0
-                    ? (spent / budgetUsd).clamp(0, 1)
-                    : 0.0,
+                value: budgetUsd > 0 ? (spent / budgetUsd).clamp(0, 1) : 0.0,
                 minHeight: 4,
                 backgroundColor: context.ve.colorScheme.muted,
                 color: context.ve.colorScheme.foreground,
@@ -763,7 +754,9 @@ class _RecentActivity extends ConsumerWidget {
                   child: Row(
                     children: [
                       StoreAvatar(
-                        (p.store ?? '').trim().isEmpty ? 'Sin tienda' : p.store!,
+                        (p.store ?? '').trim().isEmpty
+                            ? 'Sin tienda'
+                            : p.store!,
                         size: 30,
                       ),
                       const SizedBox(width: 10),

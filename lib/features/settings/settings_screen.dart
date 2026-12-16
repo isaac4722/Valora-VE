@@ -33,13 +33,9 @@ import '../../data/store.dart';
 import '../../services/biometric.dart';
 import '../../services/sharing.dart';
 import '../../services/ticket_files.dart';
-import '../../services/ve_log.dart';
-
-import 'package:talker_flutter/talker_flutter.dart';
 
 import '../../widgets/export_sheet.dart';
 import '../../widgets/bank_badge.dart';
-import '../../widgets/app_tour.dart';
 import '../../widgets/rate_sheet.dart';
 import '../../widgets/share_card.dart'
     show renderAccountPng, showShareFormatSheet;
@@ -174,29 +170,22 @@ class SettingsScreen extends ConsumerWidget {
                   'cuando cambies de equipo.',
               child: _Respaldo(store: store),
             ),
-            // 9 · Repetir eventos (v36/F10): bienvenida, tutorial, avisos
-            // y estado de la sala — todo local, sin cuentas.
+            // 9 · Repetir eventos (v36/F10 · v55 sin bienvenida/tutorial):
+            // avisos y estado de la sala — todo local, sin cuentas.
             _AjustesSeccion(
               icono: LucideIcons.rotateCcw,
               titulo: 'Repetir eventos',
               pista:
-                  'Vuelve a ver la bienvenida, el tutorial, los avisos o '
-                  'el estado de la sala.',
+                  'Vuelve a ver los avisos o reinicia el estado de la sala.',
               child: _ReplayEventos(store: store),
             ),
             const _AjustesGrupo('ACERCA DE'),
-            // 10 · Acerca de: registros, actualizaciones, legal.
+            // 10 · Acerca de: actualizaciones, legal y versión.
             _AjustesSeccion(
               icono: LucideIcons.info,
               titulo: 'Acerca de',
-              pista: 'La versión, los registros y los papeles de la casa.',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _Registros(),
-                  _TutorialLegal(store: store),
-                ],
-              ),
+              pista: 'La versión y los papeles de la casa.',
+              child: _TutorialLegal(store: store),
             ),
           ],
         ),
@@ -495,57 +484,48 @@ class _DatosConexion extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Ancla del tour (v17.8): el paso «Datos y conexión» enfoca este bloque.
-        KeyedSubtree(
-          key: TourKeys.conexion,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        _FilaSwitch(
+          titulo: 'No consultar tasas automáticamente',
+          sub: s.offlineMode
+              ? 'Encendido: la app no consulta ninguna API. Todo sale '
+                    'de tu libro y tus tasas manuales.'
+              : 'Apagado: la app consulta las tasas según el intervalo '
+                    'de abajo.',
+          value: s.offlineMode,
+          onChanged: (v) {
+            store.setOfflineMode(v);
+            if (v) {
+              poller.stopAuto(); // offline total: sin más consultas
+            } else {
+              poller.markActive(); // reanuda el ciclo ya
+              poller.refreshNow();
+            }
+          },
+        ),
+        if (!s.offlineMode) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Intervalo de consulta de tasas',
+            style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              _FilaSwitch(
-                titulo: 'No consultar tasas automáticamente',
-                sub: s.offlineMode
-                    ? 'Encendido: la app no consulta ninguna API. Todo sale '
-                          'de tu libro y tus tasas manuales.'
-                    : 'Apagado: la app consulta las tasas según el intervalo '
-                          'de abajo.',
-                value: s.offlineMode,
-                onChanged: (v) {
-                  store.setOfflineMode(v);
-                  if (v) {
-                    poller.stopAuto(); // offline total: sin más consultas
-                  } else {
-                    poller.markActive(); // reanuda el ciclo ya
-                    poller.refreshNow();
-                  }
-                },
-              ),
-              if (!s.offlineMode) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Intervalo de consulta de tasas',
-                  style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+              for (final e in _intervalos.entries)
+                VeChip(
+                  // v41 (VIS-22): del kit (golpe 44 + Semantics).
+                  active: s.pollMinutes == e.key,
+                  onTap: () {
+                    store.setPollMinutes(e.key);
+                    poller.markActive(); // reprograma el ciclo
+                  },
+                  child: Text(e.value),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final e in _intervalos.entries)
-                      VeChip(
-                        // v41 (VIS-22): del kit (golpe 44 + Semantics).
-                        active: s.pollMinutes == e.key,
-                        onTap: () {
-                          store.setPollMinutes(e.key);
-                          poller.markActive(); // reprograma el ciclo
-                        },
-                        child: Text(e.value),
-                      ),
-                  ],
-                ),
-              ],
             ],
           ),
-        ),
+        ],
         const SizedBox(height: 10),
         // SSE en vivo (17.7): fila plana con LED de estado honesto.
         // v46 (COD-B7): botón para TalkBack (abre/edita la URL del

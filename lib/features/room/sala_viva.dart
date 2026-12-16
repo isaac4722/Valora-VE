@@ -1163,10 +1163,11 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     final items = store.cart;
     final done = items.where((i) => i.checked).length;
     final room = widget.room;
-    // v53: el sello dice la VERDAD — sincronizando cuando hay cola
-    // pendiente (outbox) o el enlace no está conectado; verde solo cuando
-    // todo fluye (antes pintaba «Sincronizado» fijo con el enlace caído).
-    final syncing = !room.connected || store.outbox.isNotEmpty;
+    // v53: el sello dice la VERDAD — sincronizando cuando el enlace no
+    // está conectado; verde solo cuando todo fluye (antes pintaba
+    // «Sincronizado» fijo con el enlace caído). v55: sin outbox — la cola
+    // offline se retiró; el sello solo mira el enlace.
+    final syncing = !room.connected;
 
     return Container(
       key: const Key('sala-lista'),
@@ -1184,7 +1185,7 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
             children: [
               const Expanded(child: VeEyebrow(child: Text('LISTA COMPARTIDA'))),
               // Sello de sincronía: verde con check cuando fluye · ámbar
-              // «Sincronizando…» mientras la cola vacía o el enlace cae.
+              // «Sincronizando…» mientras el enlace está caído.
               Semantics(
                 label: syncing
                     ? 'Sincronizando la lista'

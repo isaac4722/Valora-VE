@@ -14,7 +14,6 @@ import 'package:workmanager/workmanager.dart';
 import '../data/store.dart';
 import 'alerts.dart';
 import 'ticket_files.dart';
-import 've_log.dart';
 import 'notifications.dart';
 import 'widget_service.dart';
 
@@ -40,9 +39,8 @@ void callbackDispatcher() {
               usdt: rates['usdt-ves'],
             );
           }
-        } catch (e) {
+        } catch (_) {
           // Sin red u origen caído: el widget queda con la última lectura.
-          VeLog.e('worker:rates-sync', e);
         }
         // Recordatorio diario con app cerrada (precisión horaria; el claim
         // por día en AlertEngine evita duplicar con el camino in-app) +
@@ -68,9 +66,8 @@ void callbackDispatcher() {
           );
           await engine.drain();
           await store.flushNotifications();
-        } catch (e) {
-          // Sin canal de notifs: no bloquea (queda en el registro local).
-          VeLog.w('worker:rates-sync', 'alertas en fondo: $e');
+        } catch (_) {
+          // Sin canal de notifs: no bloquea.
         }
         return true;
       case kBackupTask:
@@ -131,10 +128,9 @@ Future<Map<String, double>> fetchBoardSimple() async {
       // El Worker caído no tumba el fetch del oficial — el widget muestra
       // la secundaria en guion.
     }
-  } catch (e) {
-    // v46 (COD-A2): el fallo del respaldo del widget deja rastro, no muere
-    // en silencio (el worker no tiene UI que lo muestre).
-    VeLog.w('respaldo-widget:dolares', '$e');
+  } catch (_) {
+    // v46 (COD-A2): sin red u origen caído — el widget queda con la
+    // última lectura.
   } finally {
     client.close(force: true);
   }
@@ -155,7 +151,6 @@ Future<void> autoBackup(AppStore store) async {
       d.transactions.isEmpty &&
       d.customRates.isEmpty &&
       d.accounts.isEmpty) {
-    VeLog.w('worker:backup', 'respaldo omitido: store vacío (¿datos perdidos?)');
     return;
   }
   try {
@@ -184,12 +179,9 @@ Future<void> autoBackup(AppStore store) async {
     for (final f in files.skip(4)) {
       await f.delete();
     }
-  } catch (e) {
-    // v48 (COD-4): el respaldo semanal NUNCA falla en silencio — disco
-    // lleno, path_provider sin resolver o permiso revocado dejaba el
-    // worker verde sin UNA línea de rastro (patrón v46 COD-A2 del resto
-    // del archivo).
-    VeLog.w('worker:backup', 'respaldo semanal falló: $e');
+  } catch (_) {
+    // v48 (COD-4): el respaldo semanal jamás tumba el worker — disco
+    // lleno o permiso revocado no rompen el ciclo horario.
   }
 }
 

@@ -31,8 +31,6 @@ import '../../data/history_api.dart';
 import '../../data/rate_history.dart';
 import '../../data/store.dart';
 import '../../services/sharing.dart';
-import '../../widgets/app_tips.dart';
-import '../../widgets/app_tour.dart' show TourKeys;
 import '../../widgets/rate_sheet.dart';
 import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart' hide categoryInk;
@@ -658,7 +656,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const TipsTrigger(scope: 'conversor'),
           // v29 (H-21): título SOLO — la tasa vive en su selector (H-24).
           // v36 (F5): la precisión vive en la cabecera, a la vista y sin
           // competir con la fecha; es un ajuste del conversor completo.
@@ -669,74 +666,68 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
             ),
             child: const Text('Conversor'),
           ),
-          KeyedSubtree(
-            key: TourKeys.convFecha,
-            child: _FechaTasas(
-              mode: _dateMode,
-              customDate: _customDate,
-              loading: _historicLoading,
-              sinDatos:
-                  _historicRates != null &&
-                  !_historicLoading &&
-                  (plan == null || plan.rate <= 0),
-              onMode: (m) {
-                setState(() => _dateMode = m);
-                _applyRateContext();
-              },
-              onOpenCalendar: _openHistoricCalendar,
-            ),
+          _FechaTasas(
+            mode: _dateMode,
+            customDate: _customDate,
+            loading: _historicLoading,
+            sinDatos:
+                _historicRates != null &&
+                !_historicLoading &&
+                (plan == null || plan.rate <= 0),
+            onMode: (m) {
+              setState(() => _dateMode = m);
+              _applyRateContext();
+            },
+            onOpenCalendar: _openHistoricCalendar,
           ),
           const SizedBox(height: 12),
-          KeyedSubtree(
-            key: TourKeys.convFuente,
-            child: RepaintBoundary(
-              child: _DualInput(
-                precision: precision,
-                fromCtrl: _fromCtrl,
-                toCtrl: _toCtrl,
-                from: from,
-                to: to,
-                result: result,
-                plan: plan,
-                ctx: ctx,
-                driver: _driver,
-                activeSourceId: primaryId,
-                frescura: frescura,
-                hasOverride: _hasOverride(store, fuenteCur),
-                // v24.1 (patrón calculadora): tocar el lado INACTIVO abre
-                // una entrada NUEVA (el valor pasivo se sustituye, no se
-                // concatena); tocar el lado ya activo no borra lo tecleado.
-                // v53: el cambio de lado también SUELTA el foco del campo
-                // anterior — el cursor seguía parpadeando en el lado pasivo
-                // si el toque caía fuera del TextField (símbolo · aire).
-                onDriverTap: (d) {
-                  if (_driver == d) return;
-                  FocusScope.of(context).unfocus();
-                  setState(() {
-                    _driver = d;
-                    _lastSyncedPassive = '';
-                    if (d == 'to') {
-                      _toTyped = 0;
-                      _toCtrl.text = '';
-                    } else {
-                      _fromTyped = 0;
-                      _fromCtrl.text = '';
-                    }
-                  });
-                },
-                onSwap: () => _swapSides(store, from, to, plan, result),
-                onFrom: (c) => c == to
-                    ? _swapSides(store, from, to, plan, result)
-                    : store.setConverterPair(c.code, to.code),
-                onTo: (c) => c == from
-                    ? _swapSides(store, from, to, plan, result)
-                    : store.setConverterPair(from.code, c.code),
-                onPickSource: _pickSource,
-                onClearOverride: () => store.setModuleRateSource(
-                  RateModule.converter,
-                  fuenteCur,
-                  null,
-                ),
+          RepaintBoundary(
+            child: _DualInput(
+              precision: precision,
+              fromCtrl: _fromCtrl,
+              toCtrl: _toCtrl,
+              from: from,
+              to: to,
+              result: result,
+              plan: plan,
+              ctx: ctx,
+              driver: _driver,
+              activeSourceId: primaryId,
+              frescura: frescura,
+              hasOverride: _hasOverride(store, fuenteCur),
+              // v24.1 (patrón calculadora): tocar el lado INACTIVO abre
+              // una entrada NUEVA (el valor pasivo se sustituye, no se
+              // concatena); tocar el lado ya activo no borra lo tecleado.
+              // v53: el cambio de lado también SUELTA el foco del campo
+              // anterior — el cursor seguía parpadeando en el lado pasivo
+              // si el toque caía fuera del TextField (símbolo · aire).
+              onDriverTap: (d) {
+                if (_driver == d) return;
+                FocusScope.of(context).unfocus();
+                setState(() {
+                  _driver = d;
+                  _lastSyncedPassive = '';
+                  if (d == 'to') {
+                    _toTyped = 0;
+                    _toCtrl.text = '';
+                  } else {
+                    _fromTyped = 0;
+                    _fromCtrl.text = '';
+                  }
+                });
+              },
+              onSwap: () => _swapSides(store, from, to, plan, result),
+              onFrom: (c) => c == to
+                  ? _swapSides(store, from, to, plan, result)
+                  : store.setConverterPair(c.code, to.code),
+              onTo: (c) => c == from
+                  ? _swapSides(store, from, to, plan, result)
+                  : store.setConverterPair(from.code, c.code),
+              onPickSource: _pickSource,
+              onClearOverride: () => store.setModuleRateSource(
+                RateModule.converter,
+                fuenteCur,
+                null,
               ),
             ),
           ),

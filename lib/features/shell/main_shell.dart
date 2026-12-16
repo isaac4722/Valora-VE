@@ -1,16 +1,16 @@
 /// ─── Shell «Ve» · sidebar desktop + tabs móviles del prototipo (TASK-34) ──
 /// Port del App.tsx de referencia: en escritorio (≥700 px) sidebar de 224 px
-/// con marca, búsqueda ⌘K, navegación de 5 pestañas + sección «Libro»
+/// con marca, búsqueda ⌘K, navegación de 4 pestañas + sección «Libro»
 /// (Historial · Tickets · Ajustes) y pie de tasas con punto en vivo; en móvil
-/// barra inferior de 5 pestañas plana (tinta activa / faint inactivo) y FAB
-/// de búsqueda flotante — oculto en las pantallas con búsqueda propia, como
-/// el original. El fondo ambiental (radiales + puntos) vive detrás de todo.
+/// barra inferior de 4 pestañas plana (tinta activa / faint inactivo).
+/// El fondo ambiental (radiales + puntos) vive detrás de todo.
 /// Estado real intacto: banner de salud, campana del centro de
-/// notificaciones, badge del carrito y anclas del tour
-/// (kNavBarKey · kHeaderActionsKey).
+/// notificaciones y badge del carrito.
 /// v26 (orden del dueño): la CINTA de cotizaciones de Inicio SE RETIRA —
 /// las tasas ya viven en la Cotización y el papel gana su espacio; sus
 /// tres ajustes (modo/tamaño/velocidad) salieron con ella.
+/// v55 (orden del dueño): la pestaña Análisis se retiró (módulo fuera) —
+/// el shell queda en 4 pestañas y sin disparador de tour (retirado).
 library;
 
 import 'package:flutter/material.dart';
@@ -22,7 +22,6 @@ import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../state/app_state.dart';
-import '../../widgets/app_tour.dart';
 import '../../widgets/ui.dart';
 import 'command_palette.dart';
 import '../../widgets/app_router.dart' show kNavBarKey;
@@ -141,13 +140,9 @@ class MainShell extends ConsumerWidget {
       icon: LucideIcons.shoppingCart,
       label: 'Lista',
     ),
-    _TabSpec(
-      location: '/analisis',
-      icon: LucideIcons.chartColumn,
-      label: 'Análisis',
-    ),
-    // v27: la quinta pestaña es «Más» — el hub con buscador que reúne
-    // Productos, Historial, Tickets, Sala, Cuentas y Ajustes.
+    // v27: la cuarta pestaña es «Más» — el hub con buscador que reúne
+    // Productos, Historial, Tickets, Sala, Cuentas y Ajustes. v55
+    // (orden del dueño): «Análisis» se retiró — el shell queda en 4.
     _TabSpec(location: '/mas', icon: LucideIcons.layoutGrid, label: 'Más'),
   ];
 
@@ -222,13 +217,6 @@ class MainShell extends ConsumerWidget {
                   )
                 : const SizedBox(width: double.infinity),
           ),
-          const _TourTrigger(),
-          // v20 (orden del dueño): la LUPA flotante móvil SE RETIRA — tapaba
-          // contenido en pantallas que no la necesitan. La paleta ⌘K sigue
-          // en escritorio (sidebar) y teclado físico.
-          // v27.3 · teclado: el shell YA se redimensiona con el IME; las
-          // pantallas internas no deben volver a restar el mismo inset (eso
-          // dejaba una franja vacía entre el contenido y el teclado).
           Expanded(
             child: MediaQuery.removeViewInsets(
               context: context,
@@ -347,12 +335,6 @@ const List<_SideItem> _sideMain = [
     location: '/lista',
     branch: 2,
   ),
-  _SideItem(
-    icon: LucideIcons.chartColumn,
-    label: 'Análisis',
-    location: '/analisis',
-    branch: 3,
-  ),
 ];
 
 const List<_SideItem> _sideLibro = [
@@ -360,20 +342,20 @@ const List<_SideItem> _sideLibro = [
     icon: LucideIcons.package,
     label: 'Productos',
     location: '/productos',
-    branch: 5,
+    branch: 4,
   ),
   _SideItem(
     icon: LucideIcons.history,
     label: 'Historial',
     location: '/historial',
-    branch: 6,
+    branch: 5,
   ),
   _SideItem(icon: LucideIcons.receipt, label: 'Tickets', location: '/tickets'),
   _SideItem(
     icon: LucideIcons.settings,
     label: 'Ajustes',
     location: '/ajustes',
-    branch: 7,
+    branch: 6,
   ),
 ];
 
@@ -986,32 +968,3 @@ class _TabButton extends ConsumerWidget {
 
 // (v20) FAB de búsqueda móvil retirado por orden del dueño: la lupa
 // flotante tapaba contenido en pantallas que no la necesitaban.
-
-// ────────────────────────────────────────────────────── Disparadores ───────
-
-/// Dispara el tour completo UNA vez por instalación (v17.8): al primer
-/// arranque del shell, tras la bienvenida o en la primera apertura tras la
-/// actualización. Replay manual en Ajustes → Tutorial. Widget de cero
-/// píxeles; tolerante sin `Provider<SharedPreferences>` (tests/previews).
-class _TourTrigger extends ConsumerStatefulWidget {
-  const _TourTrigger();
-
-  @override
-  ConsumerState<_TourTrigger> createState() => _TourTriggerState();
-}
-
-class _TourTriggerState extends ConsumerState<_TourTrigger> {
-  @override
-  void initState() {
-    super.initState();
-    // Post-frame: el layout del shell ya existe — las anclas del primer
-    // segmento se pueden medir.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      maybeRunTourOnce(context, ref);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}

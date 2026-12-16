@@ -24,7 +24,6 @@ import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/widgets/app_router.dart';
-import 'package:valorave/widgets/app_tour.dart';
 import 'package:valorave/widgets/ui.dart' show VeSegmented;
 
 /// Store ligero para widget tests (sin Hive: FakeAsync no hace file IO).
@@ -124,33 +123,35 @@ Future<void> main() async {
         phone: '04121234567',
         concept: 'Compra #1023',
       );
-      expect(
-        a.dataLines.last,
-        ('Concepto', 'Compra #1023'),
-        reason: 'el concepto OPCIONAL viaja con el cobro si existe',
-      );
+      expect(a.dataLines.last, (
+        'Concepto',
+        'Compra #1023',
+      ), reason: 'el concepto OPCIONAL viaja con el cobro si existe');
     });
 
-    test('Transferencia: Banco(código) · Cuenta · C.I (R-30b: sin Teléfono)', () {
-      const a = PayAccount(
-        id: 'tr',
-        kind: PayAccountKind.transferencia,
-        bank: 'Mercantil',
-        type: 'ahorro',
-        number: '01050000000000000000',
-        docType: 'E',
-        docId: 'E12345678',
-        phone: '04141234567', // exista o no: jamás se renderiza
-      );
-      // v50: cuenta de 20 dígitos agrupada de 4 en 4 para leerla entera.
-      expect(a.dataLines, [
-        ('Banco', 'Mercantil · 0105'),
-        ('Cuenta ahorro', '0105 0000 0000 0000 0000'),
-        ('C.I', 'E-12.345.678'),
-      ]);
-      expect(a.cobraEnBs, isTrue);
-      expect(a.displayLabel, 'Mercantil · Ahorro');
-    });
+    test(
+      'Transferencia: Banco(código) · Cuenta · C.I (R-30b: sin Teléfono)',
+      () {
+        const a = PayAccount(
+          id: 'tr',
+          kind: PayAccountKind.transferencia,
+          bank: 'Mercantil',
+          type: 'ahorro',
+          number: '01050000000000000000',
+          docType: 'E',
+          docId: 'E12345678',
+          phone: '04141234567', // exista o no: jamás se renderiza
+        );
+        // v50: cuenta de 20 dígitos agrupada de 4 en 4 para leerla entera.
+        expect(a.dataLines, [
+          ('Banco', 'Mercantil · 0105'),
+          ('Cuenta ahorro', '0105 0000 0000 0000 0000'),
+          ('C.I', 'E-12.345.678'),
+        ]);
+        expect(a.cobraEnBs, isTrue);
+        expect(a.displayLabel, 'Mercantil · Ahorro');
+      },
+    );
 
     test('Zelle: Titular · Zelle (en dólares — no cobra en Bs)', () {
       const a = PayAccount(
@@ -573,40 +574,5 @@ Future<void> main() async {
         );
       },
     );
-  });
-
-  group('R-30h · el tour habla del v30', () {
-    test('Más y conexión al día; Análisis con las 4 secciones', () {
-      final navbar = kTourSegments
-          .firstWhere((s) => s.location == '/')
-          .steps
-          .firstWhere((s) => s.id == 'inicio.navbar');
-      // «Más» reúne los 5 módulos de verdad (H-41).
-      expect(navbar.body, contains('Privacidad'));
-      expect(navbar.body, isNot(contains('Sala')));
-
-      final analisis = kTourSegments
-          .firstWhere((s) => s.location == '/analisis')
-          .steps
-          .firstWhere((s) => s.id == 'analisis.anclas');
-      // H-40: 4 secciones — «productos» salió del copy.
-      expect(analisis.body, contains('canasta'));
-      expect(analisis.body, isNot(contains('productos')));
-
-      final rango = kTourSegments
-          .firstWhere((s) => s.location == '/analisis')
-          .steps
-          .firstWhere((s) => s.id == 'analisis.rango');
-      // El rango es una barra (no chips) y no existe en Canasta.
-      expect(rango.body, contains('barra'));
-      expect(rango.body, contains('Canasta'));
-
-      final conexion = kTourSegments
-          .firstWhere((s) => s.location == '/ajustes')
-          .steps
-          .firstWhere((s) => s.id == 'ajustes.conexion');
-      // Ajustes en una pantalla (H-42).
-      expect(conexion.body, contains('UNA pantalla'));
-    });
   });
 }

@@ -20,9 +20,7 @@ import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
 import 'package:valorave/widgets/app_router.dart';
-import 'package:valorave/widgets/app_tour.dart' show kTourDoneKey;
 import 'package:valorave/widgets/ve/ve.dart' show showVeSheet;
-import 'package:valorave/features/welcome/welcome_screen.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -55,7 +53,9 @@ Future<void> main() async {
   await una('JetBrainsMono', [root.load('assets/fonts/JetBrainsMono.ttf')]);
 
   Future<(AppStore, ThemeController, SharedPreferences)> prep() async {
-    SharedPreferences.setMockInitialValues({kTourDoneKey: true});
+    SharedPreferences.setMockInitialValues({
+      'valorave.tour-done': true,
+    }); // v55: literal
     final prefs = await SharedPreferences.getInstance();
     // Onboarded: el router manda directo a Inicio (no a la bienvenida).
     final store = AppStore.withData(
@@ -70,21 +70,25 @@ Future<void> main() async {
     return ProviderScope(
       overrides: [
         appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-        themeControllerProvider.overrideWith((ref) => theme, disposeNotifier: false),
+        themeControllerProvider.overrideWith(
+          (ref) => theme,
+          disposeNotifier: false,
+        ),
         ratesPollerProvider.overrideWith(
-          (ref) => RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
+          (ref) =>
+              RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
           disposeNotifier: false,
         ),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: MaterialApp.router(
-            // v20: sin banner DEBUG — ensuciaba los goldens (cinta diagonal
-            // roja arriba a la derecha que el VLM marcaba como slop).
-            debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          routerConfig: router,
-        ),
+        // v20: sin banner DEBUG — ensuciaba los goldens (cinta diagonal
+        // roja arriba a la derecha que el VLM marcaba como slop).
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        routerConfig: router,
+      ),
     );
   }
 
@@ -191,36 +195,39 @@ Future<void> main() async {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => theme, disposeNotifier: false),
+          themeControllerProvider.overrideWith(
+            (ref) => theme,
+            disposeNotifier: false,
+          ),
           sharedPreferencesProvider.overrideWithValue(prefs),
         ],
         child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            home: Scaffold(
-              backgroundColor: Colors.white,
-              body: Builder(
-                builder: (context) => Center(
-                  child: ElevatedButton(
-                    onPressed: () => showVeSheet<void>(
-                      context: context,
-                      title: 'Hoja de prueba',
-                      builder: (_) => Column(
-                        children: List.generate(
-                          60,
-                          (i) => Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text('fila $i'),
-                          ),
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          home: Scaffold(
+            backgroundColor: Colors.white,
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showVeSheet<void>(
+                    context: context,
+                    title: 'Hoja de prueba',
+                    builder: (_) => Column(
+                      children: List.generate(
+                        60,
+                        (i) => Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text('fila $i'),
                         ),
                       ),
                     ),
-                    child: const Text('abrir'),
                   ),
+                  child: const Text('abrir'),
                 ),
               ),
             ),
           ),
+        ),
       ),
     );
     await tester.tap(find.text('abrir'));
@@ -279,25 +286,38 @@ Future<void> main() async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-            themeControllerProvider.overrideWith((ref) => theme, disposeNotifier: false),
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
+            themeControllerProvider.overrideWith(
+              (ref) => theme,
+              disposeNotifier: false,
+            ),
             ratesPollerProvider.overrideWith(
-              (ref) => RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
+              (ref) => RatesPoller(
+                store,
+                NotificationsService(),
+                AlertEngine(prefs),
+              ),
               disposeNotifier: false,
             ),
             // v18.0 · Sala Viva: la Lista y /sala comparten el controlador
             // de aplicación — sin él la auditoría no puede navegar a /lista.
-            roomControllerProvider.overrideWith((ref) => RoomController(store), disposeNotifier: false),
+            roomControllerProvider.overrideWith(
+              (ref) => RoomController(store),
+              disposeNotifier: false,
+            ),
             sharedPreferencesProvider.overrideWithValue(prefs),
           ],
           child: MaterialApp.router(
             // v20: sin banner DEBUG — ensuciaba los goldens (cinta diagonal
             // roja arriba a la derecha que el VLM marcaba como slop).
             debugShowCheckedModeBanner: false,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
-              routerConfig: router,
-            ),
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            routerConfig: router,
+          ),
         ),
       );
       debugPrint("RUTA-AUDIT: $path");
@@ -315,42 +335,5 @@ Future<void> main() async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 100));
     }
-  });
-
-  testWidgets('bienvenida (sin onboard): completa sin overflow a 320', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final store = AppStore.withData(const AppData());
-    final theme = ThemeController();
-    tester.view
-      ..physicalSize = const Size(640, 1414) // 320×707: el más estrecho
-      ..devicePixelRatio = 2.0
-      ..padding = FakeViewPadding(top: 118, bottom: 68);
-    addTearDown(tester.view.reset);
-
-    final router = buildRouter(store: store);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => theme, disposeNotifier: false),
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
-        child: MaterialApp.router(
-            // v20: sin banner DEBUG — ensuciaba los goldens (cinta diagonal
-            // roja arriba a la derecha que el VLM marcaba como slop).
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            routerConfig: router,
-          ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(WelcomeScreen), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
   });
 }

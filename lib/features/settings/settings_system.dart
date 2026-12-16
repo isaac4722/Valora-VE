@@ -247,10 +247,9 @@ class _Respaldo extends StatelessWidget {
   }
 }
 
-/// Ancla tutorial + legal + versión (v32 filas del kit).
-/// v17.8: UN solo tutorial completo (rejugable) — la lista de recorridos por
-/// módulo se retiró con el nuevo motor (orden del dueño: no una lista, un
-/// único walkthrough completo).
+/// Legal + versión (v32 filas del kit). v55 (orden del dueño): sin
+/// bienvenida ni tutorial — la app abre directa y la guía vive en la
+/// descripción de cada sección.
 class _TutorialLegal extends StatelessWidget {
   const _TutorialLegal({required this.store});
   final AppStore store;
@@ -262,42 +261,36 @@ class _TutorialLegal extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
-        // Ancla del tour (v17.8): el paso final explica este mismo sitio.
-        KeyedSubtree(
-          key: TourKeys.tutorial,
-          child: VeGroup(
-            semantic: 'Acerca de ValoraVE',
-            children: [
-              // v36 (F10): la bienvenida y el tutorial viven en la sección
-              // «Repetir eventos»; aquí queda solo lo de la casa.
-              // Canal dev (v22.3): la app se entera de las Releases de
-              // GitHub del repo — comprueba si hay APK más nuevo que el
-              // build instalado y deja descargarlo desde el navegador.
-              VeRow(
-                label: const Text('Buscar actualizaciones'),
-                sub: const Text('APK de cada ronda en GitHub Releases.'),
-                showChevron: true,
-                semantic: 'Buscar actualizaciones',
-                onTap: () => context.push('/actualizaciones'),
-              ),
-              VeRow(
-                label: const Text('Licencias y privacidad'),
-                showChevron: true,
-                semantic: 'Licencias y privacidad',
-                onTap: () => context.push('/legal'),
-              ),
-              FutureBuilder<PackageInfo>(
-                future: PackageInfo.fromPlatform(),
-                builder: (context, snap) => VeRow(
-                  label: const Text('Acerca de ValoraVE'),
-                  sub: Text(
-                    'ValoraVE $kAppVersionVisible · build '
-                    '${snap.data?.buildNumber} · es-VE · offline-first',
-                  ),
+        VeGroup(
+          semantic: 'Acerca de ValoraVE',
+          children: [
+            // Canal dev (v22.3): la app se entera de las Releases de
+            // GitHub del repo — comprueba si hay APK más nuevo que el
+            // build instalado y deja descargarlo desde el navegador.
+            VeRow(
+              label: const Text('Buscar actualizaciones'),
+              sub: const Text('APK de cada ronda en GitHub Releases.'),
+              showChevron: true,
+              semantic: 'Buscar actualizaciones',
+              onTap: () => context.push('/actualizaciones'),
+            ),
+            VeRow(
+              label: const Text('Licencias y privacidad'),
+              showChevron: true,
+              semantic: 'Licencias y privacidad',
+              onTap: () => context.push('/legal'),
+            ),
+            FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (context, snap) => VeRow(
+                label: const Text('Acerca de ValoraVE'),
+                sub: Text(
+                  'ValoraVE $kAppVersionVisible · build '
+                  '${snap.data?.buildNumber} · es-VE · offline-first',
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(
@@ -314,8 +307,9 @@ class _TutorialLegal extends StatelessWidget {
   }
 }
 
-/// v36 (F10): eventos ya ocurridos que el usuario puede volver a ver —
-/// bienvenida, tutorial, avisos leídos y estado de la sala. Todo local.
+/// v36 (F10): eventos ya ocurridos que el usuario puede repetir — avisos
+/// leídos y estado de la sala. Todo local. v55: sin bienvenida ni tutorial
+/// (retirados por orden del dueño).
 class _ReplayEventos extends ConsumerWidget {
   const _ReplayEventos({required this.store});
 
@@ -326,23 +320,6 @@ class _ReplayEventos extends ConsumerWidget {
     return VeGroup(
       semantic: 'Repetir eventos y reactivar avisos',
       children: [
-        VeRow(
-          label: const Text('Volver a ver la bienvenida'),
-          sub: const Text('La pantalla inicial de 4 pasos.'),
-          showChevron: true,
-          semantic: 'Volver a ver la bienvenida',
-          onTap: () {
-            store.reopenTutorial();
-            context.go('/bienvenida');
-          },
-        ),
-        VeRow(
-          label: const Text('Repetir el tutorial'),
-          sub: const Text('Recorre la app de nuevo, pantalla por pantalla.'),
-          showChevron: true,
-          semantic: 'Repetir el tutorial',
-          onTap: () => runAppTour(context),
-        ),
         VeRow(
           label: const Text('Marcar avisos como no leídos'),
           sub: const Text(

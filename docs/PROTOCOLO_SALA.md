@@ -10,7 +10,7 @@ misma en todos.
 | Pieza | Qué es | Dónde viaja |
 |---|---|---|
 | `roomId` | Identidad **pública** de la sala (8 caracteres A-Z 0-9). Sirve para elegirla en el escaneo y para el QR. | QR, anuncio P2P, lista de salas cercanas. |
-| `roomCode` | Credencial **secreta** de la sala (8 caracteres A-Z 0-9, generada con RNG seguro desde v40). La escribe el invitado a mano. | Solo en el handshake `hello` (como HMAC) o, en uniones manuales por Servidor, como su SHA-256 (`codeHash`). Nunca en claro en QR, anuncio, outbox, `welcome`, UI ni logs. |
+| `roomCode` | Credencial **secreta** de la sala (8 caracteres A-Z 0-9, generada con RNG seguro desde v40). La escribe el invitado a mano. | Solo en el handshake `hello` (como HMAC) o, en uniones manuales por Servidor, como su SHA-256 (`codeHash`). Nunca en claro en QR, anuncio, `welcome`, UI ni logs. |
 | PIN | Segundo factor opcional (3 o 4 emojis de una paleta fija). Lo fija el anfitrión. | Solo en `hello`; el anfitrión lo valida. |
 
 `roomId` y `roomCode` se generan por separado y NUNCA coinciden (invariant
@@ -64,7 +64,7 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
 
 - No autocompleta el código desde el QR, el anuncio ni una sala avistada.
 - No muestra el código en la lista de salas cercanas.
-- No guarda el código en el outbox, en `welcome`, en prefs ni en logs.
+- No guarda el código en `welcome`, en prefs ni en logs.
 - No usa el código como identidad pública ni como clave de difusión.
 - No envía el código en claro por el relay: el handshake viaja como HMAC y
   las uniones manuales del modo Servidor viajan como `codeHash`
@@ -105,9 +105,9 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
   (split-brain) — v40.
 - El relay es un transporte sordo: la caída del socket es error honesto
   (sin reconexión automática que dejara la sala zombi) — v40.
-- v41 (COD-4): el outbox queda sellado con su `roomId` — al reconectar
-  solo sale lo de ESA sala; lo de otra (o de una sesión que murió sin
-  salir) se descarta con rastro, jamás se dispara contra una sala ajena.
+- v55 (orden del dueño): el outbox se retiró — sin enlace el evento no
+  sale (no hay cola intermedia ni fuga entre salas: sin cola no hay nada
+  que drenar ni sellar).
 
 ## 7. Pruebas de aceptación
 
@@ -118,7 +118,7 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
 4. El QR no contiene el código (solo `r`, `n`, `h`, `m`, `p`).
 5. QR antiguo `?c=...`: se marca legacy y el código se pide a mano.
 6. La lista de salas cercanas muestra nombre y anfitrión, nunca el código.
-7. El outbox y el `welcome` no contienen el código.
+7. El `welcome` no contiene el código.
 8. Un `hello` con prueba HMAC incorrecta recibe `not_found`; con la prueba
    correcta recibe `welcome` aunque el código nunca haya viajado.
 9. v40: unión manual por Servidor con `codeHash` entra sin que el código

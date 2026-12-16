@@ -13,7 +13,6 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import 'package:valorave/core/models.dart';
-import 'package:valorave/services/ve_log.dart';
 
 final Dio _dio = () {
   final d = Dio(
@@ -303,7 +302,6 @@ Future<RegionBlock> _veBlock() async {
     dolarapiVivo = sources.isNotEmpty;
   } catch (e) {
     errors.add('ve.dolarapi/dolares: $e');
-    VeLog.e('board', e);
   }
   // Respaldo VE (v21.3): DolarVZLA — solo si el OFICIAL no llegó, porque no
   // (solo publica oficial). Cubre USD y EUR oficiales en una sola llamada; si el
@@ -324,7 +322,6 @@ Future<RegionBlock> _veBlock() async {
       if (b != null || eur != null) providers.add('dolarvzla.com');
     } catch (e) {
       errors.add('dolarvzla (respaldo VE): $e');
-      VeLog.e('board', e);
     }
   }
   if (dolarapiVivo) providers.add('dolarapi.com');
@@ -346,7 +343,6 @@ Future<RegionBlock> _veBlock() async {
     }
   } catch (e) {
     errors.add('ve.dolarapi/euros: $e');
-    VeLog.e('board', e);
   }
   // Respaldo VE #2 (v23.2): el Worker público de CalculaYa — mismo valor
   // oficial que DolarAPI (verificado en vivo). Solo llena los oficiales que

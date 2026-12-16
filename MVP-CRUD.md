@@ -17,7 +17,7 @@ este documento con la orden del dueño.
 ## §1 · Principios
 
 1. **Offline-first:** la app vive del teléfono; la red es un lujo.
-   Todo funciona sin conexión (outbox, caché, estados honestos).
+   Todo funciona sin conexión (caché, estados honestos; v55: sin outbox).
 2. **Honestidad de datos:** nada de cifras inventadas. Sin fuente hay
    «sin dato» visible, jamás un número decorativo.
 3. **es-VE:** idioma, formato (1.234,56) y vocabulario local
@@ -147,8 +147,8 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   desde la cámara/navegador abre la app (BROWSABLE) y abre la pantalla de
   UNIRSE con el contexto LLENO (v52: el QR y el escáner interno SOLO
   llenan — jamás entran solos); el código NUNCA viaja en el QR.
-- **Offline:** outbox común sellado con la sala (v41); los cambios salen al
-  reconectar a ESA sala — jamás a otra.
+- **Offline (v55):** el outbox se retiró (orden del dueño — no hacía nada
+  en la práctica); sin enlace el evento no sale, sin cola intermedia.
 - **v52 — lobby (prototipo del dueño):** el hub tiene la tarjeta MODO
   DE CONEXIÓN (4 modos segmentados + URL del servidor propio), dos
   PUERTAS con pantalla propia — Unirme (nombre · 8 celdas del código ·
@@ -183,15 +183,13 @@ evoluciona; no se reemplaza.**
 
 | Módulo | Pantalla | Flujo esencial |
 |---|---|---|
-| Bienvenida | `welcome_screen` | 0+país+done; tutorial rejugable (13 pasos) |
-| Shell | `main_shell` | 8 rutas / móvil 5 tabs; tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
+| Shell | `main_shell` | 8 rutas / móvil 4 tabs (v55: sin bienvenida — la app abre directa en Inicio, ni tutorial ni tips); tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
 | Inicio | `home_screen` | v23: héroe fresco + «vs ayer»; cotización + divisas del foco + tu mes a la vista; «TODO LO DEMÁS · Ver todo» (despliegue progresivo: alertas, tiendas, registros, herramientas, App Widgets); bloque «Libro» (Historial·Tickets·Ajustes) siempre visible al pie; tasas propias «TUS TASAS» con GapChip vs Dólar BCV (aplicar = mecanismo manual). v23.2: RateTile compacto (~50dp), Divisas del foco + Tu mes tras «Ver todo», estados offline/primera carga a una línea |
 | Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso (2 ↔ todos los decimales, con chip «Completo» en Ajustes desde v40); puente USD + EUR visible, fecha histórica honesta; v50: selector «Tasa:» al lateral con sello de frescura SIEMPRE presente («sin tasa» solo sin dato), teclado full-width y cursor vivo (inserta/borra EN el cursor); v44.1: compartir como imagen — v50 ofrece los estándares de compartir chat 1:1 · historia 9:16 (el motor conserva feed 4:5 · publicación 16:9; el papel lo manda el spec, `shareFormatSpec`) |
 | Lista | `lista_screen` (+checkout, item_editor) | tope de gasto del mes (rebranding v39 del presupuesto), **Cálculo Cashea** en la barra (v39), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa) |
 | Productos | `products_screen` (+product_sheet) | libro de precios, sparklines, metas, CSV⇄, escáner. v23.2: chips de categoría en una línea deslizable |
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
-| Análisis | `insights_*` | barra segmentada de 4 secciones — Divisas · Inflación · Canasta · Gastos (Gastos alimentado por compras) —, brecha, proyección amortiguada, heatmap con meses con datos, rankings, canasta, exportación. v23.3: barra FIJA (título+secciones+rango fuera del scroll), gráficos a 184, pestañas con Semantics(selected); v44.1: selector Dólar BCV/USDT cuando las series no comparten fechas (una a la vez, «Ambas» solo con datos — v50: la serie de mercado es la USDT de snapshots locales) |
 | Sala | `room_*` + `sala_viva` + `join_screen` + `create_screen` + `connection_overlay` + `pin_emoji` | hub (modos + puertas + cercanas), unirse, crear, sala viva (código+QR+PIN+personas+lista compartida), PIN emojis, QR |
 | Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE·CO·MX·US) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
 | Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (v53: VE · CO · MX · US · **BR**): catálogo de bancos propio con LOGO por banco (`BankBadge`, assets Wikimedia; BR con monogramas de color de marca), campos por país (CLABE 18 en MX, ROUTING ABA de 9 dígitos en transferencia US, sin cédula en US, CPF/CNPJ + Agência en BR), teléfono VE formateado en vivo («0414-123 4567») y el deep link del Conversor aterriza aquí |
@@ -239,7 +237,8 @@ Todo módulo exporta por el componente unificado `export_sheet.dart`
 movimientos, constancias, PNG del conversor y del cobro en los estándares de
 compartir (chat 1:1 · historia 9:16 — v50; el motor conserva feed/post)
 más la tarjeta CUENTA+DATOS con QR (misma Visual de Cuenta que la de
-monto), JSON de respaldo, exportaciones de Análisis. Foto 1024px comprimida ≤12MB; print nativo.
+monto), JSON de respaldo. Foto 1024px comprimida ≤12MB; print nativo. (v55:
+las exportaciones de Análisis se retiraron con el módulo.)
 
 ## §14 · Matriz de paridad
 

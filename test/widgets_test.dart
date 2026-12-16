@@ -14,7 +14,6 @@ import 'package:valorave/core/theme.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
-import 'package:valorave/features/insights/insights_screen.dart';
 import 'package:valorave/features/legal/legal_screen.dart';
 import 'package:valorave/features/lista/checkout_modal.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
@@ -24,9 +23,6 @@ import 'package:valorave/features/shell/main_shell.dart';
 import 'package:valorave/features/shell/notifs_center.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/widgets/app_router.dart';
-import 'package:valorave/widgets/app_tour.dart';
-import 'package:valorave/widgets/coach_mark.dart';
-import 'package:valorave/features/welcome/welcome_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
@@ -182,7 +178,9 @@ Future<void> main() async {
       expect(picked, Currency.eur);
     });
 
-    testWidgets('VeChip marca el activo y notifica (v41 · VIS-22)', (tester) async {
+    testWidgets('VeChip marca el activo y notifica (v41 · VIS-22)', (
+      tester,
+    ) async {
       var value = 'a';
       await tester.pumpWidget(
         MaterialApp(
@@ -280,91 +278,6 @@ Future<void> main() async {
   });
 
   group('Pantallas', () {
-    testWidgets('Bienvenida: 4 slides PageView, avanzar/retroceder y país', (
-      tester,
-    ) async {
-      final store = _pumpedStore(tester, dir: 'w1');
-      await _initServices(store);
-      final router2 = GoRouter(
-        initialLocation: '/bienvenida',
-        routes: [
-          GoRoute(
-            path: '/bienvenida',
-            builder: (_, _) => const WelcomeScreen(),
-          ),
-          GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
-        ],
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appStoreProvider.overrideWith(
-              (ref) => store,
-              disposeNotifier: false,
-            ),
-            themeControllerProvider.overrideWith(
-              (ref) => ThemeController(),
-              disposeNotifier: false,
-            ),
-            ratesPollerProvider.overrideWith(
-              (ref) => _poller,
-              disposeNotifier: false,
-            ),
-            sharedPreferencesProvider.overrideWithValue(_prefs),
-          ],
-          child: MaterialApp.router(
-            theme: AppTheme.light(),
-            routerConfig: router2,
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      // v19.0: la bienvenida es un PageView de 4 slides (orden del dueño).
-      expect(find.byType(PageView), findsOneWidget);
-      // Slide 1: marca (RichText «Valora»+«VE») y su subtítulo.
-      expect(find.text('Precios y divisas de Venezuela'), findsOneWidget);
-      expect(find.text('Siguiente'), findsOneWidget);
-      // v21.4: en el slide 1 «Atrás» está en el árbol pero DESVANECIDO e
-      // inerte (control muerto fuera de la vista; el hueco se reserva).
-      final atrasSlide1 = find.text('Atrás');
-      expect(atrasSlide1, findsOneWidget);
-      expect(
-        tester
-            .widget<AnimatedOpacity>(
-              find
-                  .ancestor(
-                    of: atrasSlide1,
-                    matching: find.byType(AnimatedOpacity),
-                  )
-                  .first,
-            )
-            .opacity,
-        0,
-      );
-      // Avanzar slide por slide hasta el país.
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Siguiente'));
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      }
-      // Slide 4: chips de país con banderas + botón Comenzar.
-      expect(find.text('Comenzar'), findsOneWidget);
-      expect(find.text('Atrás'), findsOneWidget);
-      await tester.tap(find.text('Colombia'));
-      await tester.pump();
-      // Retroceder y volver: el país elegido se conserva.
-      await tester.tap(find.text('Atrás'));
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Siguiente'));
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Comenzar'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(store.settings.country, 'CO');
-      expect(store.settings.onboarded, isTrue);
-    });
-
     testWidgets('Home: héroe + resumen de compras + herramientas', (
       tester,
     ) async {
@@ -526,7 +439,10 @@ Future<void> main() async {
       // El selector de tasa comparte fila con el panel (queda a la
       // izquierda — v34: H-24 lo pinta a todo lo ancho del cuerpo, con
       // el nombre SOLO coloreado por tipo).
-      expect(tester.getTopLeft(find.textContaining('BCV').first).dx, lessThan(pad.dx));
+      expect(
+        tester.getTopLeft(find.textContaining('BCV').first).dx,
+        lessThan(pad.dx),
+      );
       // Y el pad FUNCIONA en su nueva casa: teclas 2 + 4 → «124».
       Finder tecla(String k) =>
           find.descendant(of: find.byType(VeKeypad), matching: find.text(k));
@@ -774,100 +690,6 @@ Future<void> main() async {
       expect(find.text('AJUSTES DEL PRODUCTO'), findsOneWidget);
     });
 
-    testWidgets('Análisis: Gastos alimentado por compras de Lista', (
-      tester,
-    ) async {
-      final store = _pumpedStore(tester, dir: 'w6');
-      await _initServices(store);
-      store.addPurchase(
-        Purchase(
-          id: 'p1',
-          date: DateTime.now(),
-          store: 'Súper A',
-          items: const [],
-          totalUSD: 25,
-          totalBS: 1000,
-          rate: 40,
-        ),
-      );
-      store.addPurchase(
-        Purchase(
-          id: 'p2',
-          date: DateTime.now().subtract(const Duration(days: 1)),
-          store: 'Bodega B',
-          items: const [],
-          totalUSD: 10,
-          totalBS: 400,
-          rate: 40,
-        ),
-      );
-      await tester.pumpWidget(_wrap(const InsightsScreen(), store: store));
-      await tester.pumpAndSettle();
-      // Sección Gastos (v17.8): sin carga manual, con compras entra la vista.
-      await tester.tap(find.text('Gastos'));
-      await tester.pumpAndSettle();
-      expect(find.text('Gastado · 1 M'), findsOneWidget);
-      expect(find.text('POR TIENDA'), findsOneWidget);
-    });
-
-    testWidgets('Análisis (v30 · H-39): 4 secciones conmutan y el rango es '
-        'condicional', (tester) async {
-      final store = _pumpedStore(tester, dir: 'w7');
-      await _initServices(store);
-      await tester.pumpWidget(_wrap(const InsightsScreen(), store: store));
-      await tester.pumpAndSettle();
-      // La barra de secciones es el MISMO control del Conversor: 44 px con
-      // píldora — y SOLO 4 secciones. v48 (B-2): el RANGO de análisis
-      // también va a 44 (gemelo del piso del kit, la fila táctil más
-      // pequeña del tablero era 28), así que la pantalla monta DOS
-      // VeSegmented a 44: la barra y el rango condicional.
-      expect(
-        find.byWidgetPredicate((w) => w is VeSegmented<int> && w.height == 44),
-        findsNWidgets(2),
-      );
-      expect(
-        find.descendant(
-          of: find.byWidgetPredicate(
-            (w) => w is VeSegmented<int> && w.height == 44,
-          ),
-          matching: find.text('Divisas'),
-        ),
-        findsOneWidget,
-        reason: 'la barra de secciones (la que tiene «Divisas») '
-            'sigue siendo el control de 44',
-      );
-      for (final s in ['Divisas', 'Inflación', 'Canasta', 'Gastos']) {
-        expect(find.text(s), findsOneWidget, reason: s);
-      }
-      // H-40: «Productos» y «Tasa» salieron del tablero.
-      expect(find.text('Tasa'), findsNothing);
-      // El rango existe en Divisas…
-      expect(
-        find.byWidgetPredicate((w) => w is Offstage && w.offstage),
-        findsNothing,
-      );
-      // …y NO en Canasta (R-30f: Offstage — montado, invisible).
-      await tester.tap(find.text('Canasta'));
-      await tester.pumpAndSettle();
-      expect(find.text('Canasta vacía'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((w) => w is Offstage && w.offstage),
-        findsOneWidget,
-      );
-      // H-40: el lookup de fecha del Conversor ya no se repite aquí.
-      expect(find.text('Consultar tasa por fecha'), findsNothing);
-    });
-
-    testWidgets('Análisis: Gastos vacío honesto sin compras', (tester) async {
-      final store = _pumpedStore(tester, dir: 'w7b');
-      await _initServices(store);
-      await tester.pumpWidget(_wrap(const InsightsScreen(), store: store));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Gastos'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sin compras en el rango'), findsOneWidget);
-    });
-
     testWidgets('Centro de notificaciones vacío honesto', (tester) async {
       final store = _pumpedStore(tester, dir: 'w8');
       await _initServices(store);
@@ -904,7 +726,7 @@ Future<void> main() async {
   });
 
   group('Shell', () {
-    testWidgets('navega 5 pestañas y badge de carrito', (tester) async {
+    testWidgets('navega 4 pestañas y badge de carrito (v55)', (tester) async {
       // TASK-34 (p4): shell adaptativo — este test es de la BARRA MÓVIL,
       // así que la superficie se fija a un teléfono (390×844 lógicos).
       tester.view.physicalSize = const Size(390, 844);
@@ -912,10 +734,6 @@ Future<void> main() async {
       addTearDown(tester.view.reset);
       final store = _pumpedStore(tester, dir: 'w9');
       await _initServices(store);
-      // El tour auto-arranca con prefs frescas (como en la app real) y su
-      // barrera bloquea el navbar: este test es de NAVEGACIÓN — el tour
-      // ya visto, como un usuario que lo completó.
-      await _prefs.setBool(kTourDoneKey, true);
       store.addToCart(
         const CartItem(
           id: 'k',
@@ -957,14 +775,6 @@ Future<void> main() async {
                   GoRoute(
                     path: '/productos',
                     builder: (_, _) => const ProductsScreen(),
-                  ),
-                ],
-              ),
-              StatefulShellBranch(
-                routes: [
-                  GoRoute(
-                    path: '/analisis',
-                    builder: (_, _) => const InsightsScreen(),
                   ),
                 ],
               ),
@@ -1126,222 +936,6 @@ Future<void> main() async {
       expect(find.textContaining('no se actualiza'), findsNothing);
       // La fila Manual está ACTIVA en la lista de cotización.
       expect(find.text('Manual'), findsOneWidget);
-    });
-  });
-
-  group('Tour completo (v19.0 · motor propio, un solo tutorial)', () {
-    test('integridad: 6 segmentos, ids únicos, anclas GlobalKeys', () {
-      // El tour es UNO y cubre toda la app: 5 pestañas + Ajustes.
-      expect(kTourSegments.map((s) => s.location).toList(), [
-        '/',
-        '/conversor',
-        '/lista',
-        '/productos',
-        '/analisis',
-        '/ajustes',
-      ]);
-      final ids = [
-        for (final s in kTourSegments)
-          for (final st in s.steps) st.id,
-      ];
-      expect(ids.toSet().length, ids.length, reason: 'ids de pasos únicos');
-      expect(ids.length, greaterThanOrEqualTo(12));
-      // v19: SOLO la introducción va sin ancla (tarjeta centrada arriba);
-      // todo lo demás enfoca su zona real — nada de focos muertos.
-      final sinAncla = [
-        for (final s in kTourSegments)
-          for (final st in s.steps)
-            if (st.anchor == null) st.id,
-      ];
-      expect(sinAncla, [
-        'inicio.bienvenida',
-      ], reason: 'solo el primer paso es centrado; el resto enfoca zonas');
-      // Las anclas son únicas (un GlobalKey no puede enfocar dos widgets).
-      final anchors = [
-        for (final s in kTourSegments)
-          for (final st in s.steps) st.anchor,
-      ];
-      expect(
-        anchors.toSet().length,
-        anchors.length,
-        reason: 'anclas sin duplicar',
-      );
-    });
-
-    test('flag una-sola-vez: marcar hecho y no repetir', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      expect(isTourDone(prefs), isFalse);
-      await markTourDone(prefs);
-      expect(isTourDone(prefs), isTrue);
-    });
-
-    testWidgets('v28 · el tour NUNCA arranca solo (sin sobrecapas)', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final store = _pumpedStore(tester, dir: 'w10');
-      await _initServices(store);
-      // Onboarding YA hecho: el router arranca en '/' y el shell monta con
-      // su _TourTrigger. Con la regla v28 del dueño («sin sobrecapas»), el
-      // tour automático quedó DESACTIVADO: el shell monta LIMPIO y el flag
-      // se marca para que ningún disparo futuro reintente el overlay.
-      store.finishOnboarding();
-      store.setRateBoard(
-        RateBoard(
-          sources: {
-            'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime.now()),
-            'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime.now()),
-          },
-        ),
-      );
-      final router = buildRouter(store: store);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appStoreProvider.overrideWith(
-              (ref) => store,
-              disposeNotifier: false,
-            ),
-            themeControllerProvider.overrideWith(
-              (ref) => ThemeController(),
-              disposeNotifier: false,
-            ),
-            ratesPollerProvider.overrideWith(
-              (ref) => _poller,
-              disposeNotifier: false,
-            ),
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            // v18.0: el shell/Lista leen el controlador de sala del árbol.
-            roomControllerProvider.overrideWith(
-              (ref) => RoomController(store),
-              disposeNotifier: false,
-            ),
-          ],
-          child: MaterialApp.router(
-            theme: AppTheme.light(),
-            routerConfig: router,
-          ),
-        ),
-      );
-      // Frames de sobra: si algún overlay intentara montarse, aparecería.
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 150));
-      }
-      // NINGÚN coach mark sobre la pantalla.
-      expect(find.text('Tus datos viven en tu teléfono'), findsNothing);
-      expect(find.text('1/12'), findsNothing);
-      // El disparador marcó el tour como visto (una sola oportunidad).
-      expect(isTourDone(prefs), isTrue);
-      // El usuario sigue donde estaba: sin navegación forzada.
-      expect(router.routerDelegate.currentConfiguration.uri.toString(), '/');
-    });
-  });
-
-  group('Burbuja de coach mark (TIPs/Tutorial)', () {
-    // v25 «HOJA»: popover PLANO — radio 20 · elevación 0 · sin borde. El
-    // Material de la tarjeta es el único con radius 20 + elev 0 del overlay.
-    final cardFinder = find.byWidgetPredicate(
-      (w) =>
-          w is Material &&
-          w.elevation == 0 &&
-          w.borderRadius == BorderRadius.circular(20),
-    );
-
-    testWidgets('mide su contenido: sin espacio en blanco bajo el texto', (
-      tester,
-    ) async {
-      // Pantalla 800×600: ancla ARRIBA → el hueco de la tarjeta es el resto
-      // de la pantalla (~510 px). Con texto corto la tarjeta debe medir su
-      // contenido, no llenar el hueco (fix del aire muerto).
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                key: key,
-                width: 220,
-                height: 44,
-                child: const ColoredBox(color: Colors.red),
-              ),
-            ),
-          ),
-        ),
-      );
-      final future = showCoachMark(
-        tester.element(find.byType(Scaffold)),
-        anchor: key,
-        card: const CoachCardData(
-          segment: 'TIP',
-          title: 'Título corto',
-          body: 'Cuerpo de dos líneas como máximo.',
-          cta: 'Entendido',
-        ),
-      );
-      await tester.pump();
-      expect(cardFinder, findsOneWidget);
-      final size = tester.getSize(cardFinder);
-      // Antes del fix: ~510 px (todo el hueco). Ahora: contenido + botones.
-      expect(
-        size.height,
-        lessThan(260),
-        reason: 'la tarjeta encoge a su texto',
-      );
-      // Cuelga del borde superior del hueco: arranca justo bajo el ancla.
-      expect(
-        tester.getTopLeft(cardFinder).dy,
-        closeTo(44 + 10 + 14, 2),
-        reason: 'pegada al foco, sin aire arriba',
-      );
-      await tester.tap(find.text('Entendido'));
-      await tester.pump();
-      expect(await future, isTrue);
-    });
-
-    testWidgets('sobre el foco se apoya en su borde inferior', (tester) async {
-      // Ancla ABAJO → la tarjeta vive en el hueco superior y debe quedarse
-      // pegada al foco por abajo (bottomCenter del hueco), no colgada del
-      // techo de la pantalla dejando el aire en el medio.
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                key: key,
-                width: 220,
-                height: 44,
-                child: const ColoredBox(color: Colors.red),
-              ),
-            ),
-          ),
-        ),
-      );
-      final future = showCoachMark(
-        tester.element(find.byType(Scaffold)),
-        anchor: key,
-        card: const CoachCardData(
-          segment: 'INICIO',
-          title: 'Otro título',
-          body: 'Cuerpo corto igual.',
-        ),
-      );
-      await tester.pump();
-      expect(cardFinder, findsOneWidget);
-      expect(
-        tester.getBottomLeft(cardFinder).dy,
-        closeTo(600 - 44 - 10 - 14, 2),
-        reason: 'apoyada sobre el foco',
-      );
-      await tester.tap(find.text('Saltar'));
-      await tester.pump();
-      expect(await future, isFalse);
     });
   });
 

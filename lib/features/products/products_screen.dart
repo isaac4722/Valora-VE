@@ -22,10 +22,9 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import 'product_sheet.dart';
-import '../../widgets/app_tips.dart';
-import '../../widgets/app_tour.dart' show TourKeys;
 import '../../widgets/ui.dart';
 import '../../widgets/export_sheet.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -231,37 +230,33 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             ),
             child: Text('Productos'),
           ),
-          const TipsTrigger(scope: 'productos'),
           // v36 (F8): hero del libro — cuántos productos, cuántos con meta,
           // sin stock y tiendas, antes del buscador y los filtros.
           _LibroHero(store: store),
           const SizedBox(height: 12),
-          // Buscador + escáner (ancla del tour v17.8).
-          KeyedSubtree(
-            key: TourKeys.prodBusqueda,
-            child: Row(
-              children: [
-                Expanded(
-                  child: VeInput(
-                    controller: _searchCtrl,
-                    placeholder: 'Buscar producto…',
-                    onChanged: (v) {
-                      setState(() {
-                        _query = v;
-                        _page = 0;
-                      });
-                    },
-                    semantic: 'Buscar producto',
-                  ),
+          // Buscador + escáner.
+          Row(
+            children: [
+              Expanded(
+                child: VeInput(
+                  controller: _searchCtrl,
+                  placeholder: 'Buscar producto…',
+                  onChanged: (v) {
+                    setState(() {
+                      _query = v;
+                      _page = 0;
+                    });
+                  },
+                  semantic: 'Buscar producto',
                 ),
-                const SizedBox(width: 8),
-                VeIconBtn(
-                  icon: LucideIcons.scanBarcode,
-                  onTap: _scanCode,
-                  label: 'Escanear código de barras',
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              VeIconBtn(
+                icon: LucideIcons.scanBarcode,
+                onTap: _scanCode,
+                label: 'Escanear código de barras',
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           // Chips de categoría (activo = tinta invertida). v23.2:
@@ -529,75 +524,75 @@ class _ProductRow extends ConsumerWidget {
         // filas eran texto plano amontonado y la lista de registrados llevaba
         // una gráfica por producto (satura y no aporta en la vista general).
         child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: scheme.card,
-          border: Border.all(color: shad.colorScheme.border),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            product.name,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.foreground,
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: scheme.card,
+            border: Border.all(color: shad.colorScheme.border),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              product.name,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.foreground,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      VeBadge(tone: st.tone, child: Text(st.label)),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      sub,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                        color: scheme.mutedForeground,
+                        const SizedBox(width: 6),
+                        VeBadge(tone: st.tone, child: Text(st.label)),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        sub,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          color: scheme.mutedForeground,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              last == null ? '—' : fmtUSD(last.price),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: last == null
-                    ? scheme.mutedForeground
-                    : scheme.foreground,
+              const SizedBox(width: 12),
+              Text(
+                last == null ? '—' : fmtUSD(last.price),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: last == null
+                      ? scheme.mutedForeground
+                      : scheme.foreground,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
