@@ -426,21 +426,12 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           ),
           // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
           // orden del dueño: «el cálculo de lista debería estar SOBRE la
-          // tarjeta del total»). Tres prototipos pasados por la skin de
-          // diseño y luego por accesibilidad:
-          // · V1 «unidos» (esta): el cálculo vive ARRIBA del total dentro
-          //   de la MISMA tarjeta — se lee causa→efecto («en qué sumas,
-          //   con qué tasa → total»), un solo contenedor alineado con el
-          //   resto de la pantalla y la moneda viaja con la cifra.
-          // · V2 «separados» (dos tarjetas apiladas): duplicaba
-          //   contenedores en el tope y la «desocupación» que molestaba
-          //   al dueño crecía.
-          // · V3 «cabecera fusionada» (selectores en la fila del
-          //   rótulo): a 390 px el sello de tasa («Dólar BCV · 1 USD =
-          //   X · hace N h») no cabía y se truncaba la frescura.
-          // v52 (rebranding del total, orden del dueño): la denominación
-          // monetaria es PARTE de la cifra — etiqueta al lado del número
-          // (no un texto pequeño perdido) + USD de referencia al lado.
+          // tarjeta del total» — se conserva). v55 (orden del dueño):
+          // el cálculo vive en UNA FILA PLANA dentro de la tarjeta (fuente
+          // + cifra a la izquierda · píldora de moneda a la derecha) —
+          // sin el selector delineado con gradiente que metía cajas sobre
+          // cajas en el tope. La denominación monetaria sigue siendo PARTE
+          // de la cifra: etiqueta al lado del número + USD de referencia.
           ReadWindow(
             key: const Key('lista-hero-total'),
             semanticLabel:
