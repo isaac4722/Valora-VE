@@ -153,10 +153,15 @@ tests» (suite real 515) · typos «la puerta de la banner» y «Vía odo]».
 **Fix:** pasada única al estándar v54.
 
 ### GF-C4 · P2 — `main` sin fast-forward al cierre (política CONF-6 de HALLAZGOS_v41)
-Los workflows también disparan sobre `main` → el verde de la rama
-principal certificaba código viejo. **Fix de proceso:** fast-forward de
-`main` al commit de cierre de esta ronda (ejecutado tras el push de
-paridad).
+**Evidencia:** `main` (aa84ada) NO es ancestro de la rama de trabajo —
+divergieron en `4d8ec24` (era v1.0.3-beta): el fast-forward que pide la
+política es IMPOSIBLE sin reescribir historia (force-push) o sin un
+merge. Los workflows también disparan sobre `main` → el verde de la
+rama principal certifica código viejo (aa84ada) hasta que el dueño
+decida.
+**Resolución v54:** ESCALADO AL DUEÑO (ver Escalados) — no se fuerza
+nada sin orden expresa; el repo queda tal cual y la excepción queda
+documentada aquí.
 
 ### GF-C5 · P3 — HALLAZGOS_v53 prometía «cada hallazgo con test»
 6 P2 de pulido quedaron sin test dedicado. **Fix:** cabecera matizada
@@ -190,6 +195,14 @@ de proceso; sin cambio en el repo.
 
 ## E · Escalados
 
+- **ESC-7 (nuevo · GF-C4):** la política CONF-6 («fast-forward de main
+  al cierre de cada versión») es INEJECUTABLE desde hace rondas —
+  `main` (aa84ada, v1.0.3-beta) divergió de la rama de trabajo en
+  `4d8ec24` y ya no es ancestro. Requiere ORDEN DEL DUEÑO: (a)
+  force-push de main a la punta de paridad (reescribe la punta de
+  main) o (b) merge de paridad → main (historia con merge) o (c)
+  retirar la política y documentar main como rama congelada. Mientras
+  tanto, CI/Build siguen también sobre main certificando código viejo.
 - **ESC-4 / ESC-5 / ESC-6 y csv 7/8:** siguen en pie (decisión del dueño).
 - **Tofu de emojis en goldens:** el entorno de tests no carga fuente de
   emojis — el pad del PIN pinta ▯ en las capturas del gate visual. En
