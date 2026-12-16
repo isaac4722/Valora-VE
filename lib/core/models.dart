@@ -1360,14 +1360,16 @@ String fmtDocVe(String s) {
   return tieneTipo ? '$tipo-$millares' : '$millares';
 }
 
-/// Teléfono móvil venezolano legible: «04141234567» → «0414-1234567»
-/// (prefijo operador + guion + 7 dígitos). Otras longitudes se devuelven
-/// con su agrupación natural por pares desde el final (fijos 0212…).
+/// Teléfono móvil venezolano legible: «04141234567» → «0414-123 4567»
+/// (v53: prefijo + guion + 3 + espacio + 4 — como lo pinta cualquier app
+/// bancaria al confirmar; antes los 7 restantes viajaban pegados). Otras
+/// longitudes se devuelven con su agrupación natural por pares desde el
+/// final (fijos 0212…).
 String fmtPhoneVe(String s) {
   final d = soloDigitos(s);
   if (d.isEmpty) return '';
   if (d.length == 11 && d.startsWith('0')) {
-    return '${d.substring(0, 4)}-${d.substring(4)}';
+    return '${d.substring(0, 4)}-${d.substring(4, 7)} ${d.substring(7)}';
   }
   if (d.length == 10) return '${d.substring(0, 3)}-${d.substring(3, 6)}-${d.substring(6)}';
   return d;
@@ -1390,25 +1392,37 @@ String fmtDigits4(String s) {
 
 /// Número de cuenta por país: VE agrupa de 4 en 4 (20 dígitos), MX agrupa
 /// la CLABE de 4 en 4 (18), US agrupa de 4 en 4 cuando es largo y el
-/// routing de 9 queda entero.
+/// routing de 9 queda entero, CO agrupa las cuentas largas (v53: se
+/// quedaba pegado — la «lectura facilitada» v50 era para todos).
 String fmtAccountNumber(String s, String country) =>
-    country == 'MX' || country == 'VE' || country == 'US'
+    country == 'MX' || country == 'VE' || country == 'US' || country == 'CO'
         ? fmtDigits4(s)
         : s.trim();
 
 /// Tipos de documento de identidad por país (v50 · calibración del dueño:
 /// «¿qué necesita una operación de verdad?»). Venezuela: V (venezolano) ·
 /// E (extranjero) · J (jurídico) · G (gobierno) · P (pasaporte) — los cinco
-/// que acepta el Pago Móvil. Colombia: CC · CE · NIT · TI · PA.
+/// que acepta el Pago Móvil. Colombia: CC · CE · NIT · TI · PA. Brasil:
+/// CPF · CNPJ (v53).
 const Map<String, List<String>> kDocTypesByCountry = {
   'VE': ['V', 'E', 'J', 'G', 'P'],
   'CO': ['CC', 'CE', 'NIT', 'TI', 'PA'],
+  'BR': ['CPF', 'CNPJ'],
 };
 
 /// Documento legible del país: VE «V-12.345.678» (tipo elegido + dígitos)
 /// · CO «CC 1.020.304.050» (con puntos de miles) · resto tal cual (RFC/US
 /// no se fragmentan). Acepta el docId venga con o sin prefijo de tipo.
 String docDisplay(String country, String docType, String docId) {
+  // v53: el PASAPORTE es alfanumérico (p. ej. «VA123456») — soloDigitos lo
+  // degollaba a «P-123.456». Se conserva tal cual, en mayúsculas.
+  if (country == 'VE' && docType == 'P') {
+    final alnum = docId
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    return alnum.isEmpty ? '' : 'P-$alnum';
+  }
   final digits = soloDigitos(docId);
   if (country == 'VE') {
     // Con tipo elegido: tipo + dígitos; sin tipo (respaldo viejo): el
@@ -1421,6 +1435,21 @@ String docDisplay(String country, String docType, String docId) {
   if (country == 'CO') {
     final dots = digits.isEmpty ? docId.trim() : _groupThousands(digits);
     return docType.isEmpty ? dots : '$docType $dots';
+  }
+  if (country == 'BR') {
+    // v53: CPF 123.456.789-01 · CNPJ 12.345.678/0001-90 — la presentación
+    // estándar en la que un cajero brasileño confirma la cuenta.
+    if (docType == 'CPF' && digits.length == 11) {
+      return 'CPF ${digits.substring(0, 3)}.${digits.substring(3, 6)}.'
+          '${digits.substring(6, 9)}-${digits.substring(9)}';
+    }
+    if (docType == 'CNPJ' && digits.length == 14) {
+      return 'CNPJ ${digits.substring(0, 2)}.${digits.substring(2, 5)}.'
+          '${digits.substring(5, 8)}/${digits.substring(8, 12)}-'
+          '${digits.substring(12)}';
+    }
+    final grouped = digits.isEmpty ? docId.trim() : _groupThousands(digits);
+    return docType.isEmpty ? grouped : '$docType $grouped';
   }
   return docId.trim();
 }
@@ -1547,6 +1576,7 @@ class PayAccount {
     'CO' => 'Colombia',
     'MX' => 'México',
     'US' => 'Estados Unidos',
+    'BR' => 'Brasil',
     _ => 'Venezuela',
   };
 
@@ -1554,6 +1584,7 @@ class PayAccount {
     'CO' => 'assets/flags/co.png',
     'MX' => 'assets/flags/mx.png',
     'US' => 'assets/flags/us.png',
+    'BR' => 'assets/flags/br.png',
     _ => 'assets/flags/ve.png',
   };
 
@@ -1572,43 +1603,62 @@ class PayAccount {
     };
   }
 
+  /// v53: el rótulo del documento venezolano dice lo que ES — RIF para
+  /// J/G (lo que pide la operación), Doc. para pasaporte; «C.I» solo
+  /// para cédulas V/E.
+  String get _docLabelVe => switch (docType) {
+    'J' || 'G' => 'RIF',
+    'P' => 'Doc.',
+    _ => 'C.I',
+  };
+
   /// Las líneas EXACTAS del tipo (v30 · H-43 + v50): única fuente de verdad
   /// de la fila, la copia, el mensaje de cobro y la tarjeta. Ningún campo
   /// cruzado fuera (R-30b: la transferencia NO renderiza «Teléfono»); los
   /// campos vacíos (respaldos viejos migrados) no pintan línea.
   /// v50 · LECTURA FACILITADA (orden del dueño): cada dato viaja con su
   /// formato humano — «Banesco · 0134» (nombre + id de la red bancaria) ·
-  /// «C.I: V-12.345.678» · «0414-1234567» — y el tipo de documento se
+  /// «C.I: V-12.345.678» · «0414-123 4567» — y el tipo de documento se
   /// antepone porque la operación lo exige.
   List<(String, String)> get dataLines => [
     for (final (label, value) in switch (kind) {
       PayAccountKind.pagoMovil => [
         ('Banco', country == 'VE' ? bankWithCode(bank) : bank),
-        ('C.I', docDisplay('VE', docType, docId)),
+        (_docLabelVe, docDisplay('VE', docType, docId)),
         ('Teléfono', fmtPhoneVe(phone)),
         if (concept.trim().isNotEmpty) ('Concepto', concept.trim()),
       ],
       PayAccountKind.transferencia => switch (country) {
         'US' => [
-          ('Banco', bank),
-          ('Routing', routing),
-          ('Cuenta $typeLabel', fmtAccountNumber(number, 'US')),
-        ],
+            ('Banco', bank),
+            ('Routing', routing),
+            // v53: sin «Cuenta Corriente» — el tipo no existe en el alta
+            // de EE. UU. (no se pregunta) y el default ve-cismo mentía.
+            ('Cuenta', fmtAccountNumber(number, 'US')),
+          ],
         'MX' => [
-          ('Banco', bank),
-          ('CLABE', fmtAccountNumber(number, 'MX')),
-          ('RFC', docId),
-        ],
+            ('Banco', bank),
+            ('CLABE', fmtAccountNumber(number, 'MX')),
+            ('RFC', docId),
+          ],
         'CO' => [
-          ('Banco', bank),
-          ('Cuenta $typeLabel', fmtAccountNumber(number, 'CO')),
-          ('Cédula', docDisplay('CO', docType, docId)),
-        ],
+            ('Banco', bank),
+            ('Cuenta ${typeLabel.toLowerCase()}', fmtAccountNumber(number, 'CO')),
+            ('Cédula', docDisplay('CO', docType, docId)),
+          ],
+        'BR' => [
+            // v53: Brasil — agência + cuenta + documento (la operación
+            // real de un banco brasileño; el «routing» guarda la agência).
+            ('Banco', bank),
+            ('Agência', routing),
+            ('Cuenta', number),
+            (docType.isEmpty ? 'Documento' : docType, docDisplay('BR', docType, docId)),
+          ],
         _ => [
-          ('Banco', bankWithCode(bank)),
-          ('Cuenta ${typeLabel.toLowerCase()}', fmtAccountNumber(number, 'VE')),
-          ('C.I', docDisplay('VE', docType, docId)),
-        ],
+            ('Banco', bankWithCode(bank)),
+            ('Cuenta ${typeLabel.toLowerCase()}', fmtAccountNumber(number, 'VE')),
+            (_docLabelVe, docDisplay('VE', docType, docId)),
+          ],
       },
       PayAccountKind.zelle => [
         ('Titular', holderName.trim()),
@@ -1632,6 +1682,8 @@ class PayAccount {
     PayAccountKind.transferencia => [
       if (bank.trim().isEmpty) 'el banco',
       if (country == 'US' && routing.trim().isEmpty) 'el routing (9 dígitos)',
+      // v53: en Brasil la agência es parte de la operación (routing).
+      if (country == 'BR' && routing.trim().isEmpty) 'la agência (4 o 5 dígitos)',
       if (number.trim().isEmpty)
         country == 'MX' ? 'la CLABE (18 dígitos)' : 'el número de cuenta',
       if (country != 'US' && country != 'MX' && docId.trim().isEmpty)
@@ -1743,6 +1795,7 @@ class PayAccount {
             'CO',
             'MX',
             'US',
+            'BR',
           }.contains(sOf(j['country'], 'VE').toUpperCase())
           ? sOf(j['country'], 'VE').toUpperCase()
           : 'VE',

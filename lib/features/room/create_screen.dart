@@ -10,7 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../room/room_controller.dart';
-import '../../room/room_transport.dart' show RoomMode, RoomModeX;
+import '../../room/room_transport.dart' show RoomMode, RoomModeX, RoomStatus;
 import '../../widgets/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
@@ -41,6 +41,13 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   _ConnPhase _phase = _ConnPhase.idle;
   String? _error;
 
+  /// v53: generación del intento (cortes de UI ignoran creates tardíos) y
+  /// el status de la sala en la última notificación (la transición
+  /// connecting→disconnected corta el overlay si el transporte mudo no
+  /// devuelve NUNCA — el guardián ya bajó el controlador).
+  int _attemptGen = 0;
+  RoomStatus _lastRoomStatus = RoomStatus.disconnected;
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +72,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
 
   bool get _busy => _phase == _ConnPhase.dialing;
 
+  /// v53: la cortina también cubre el FALLO (caja con Reintentar).
+  bool get _overlayUp =>
+      _phase == _ConnPhase.dialing || _phase == _ConnPhase.fail;
+
   bool get _canTry =>
       !_busy &&
       _nameCtrl.text.trim().length >= 2 &&
@@ -86,6 +97,22 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   @override
   Widget build(BuildContext context) {
     final room = ref.watch(roomControllerProvider);
+    // v53: mismo guardián de UI que Unirse — si el controlador cae a
+    // disconnected mientras la cortina está arriba, la pantalla se corta
+    // sola con el error honesto (el Future del create puede no volver).
+    ref.listen(roomControllerProvider, (_, next) {
+      final was = _lastRoomStatus;
+      _lastRoomStatus = next.status;
+      if (_phase != _ConnPhase.dialing) return;
+      if (was == RoomStatus.connecting &&
+          next.status == RoomStatus.disconnected) {
+        setState(() {
+          _phase = _ConnPhase.fail;
+          _error =
+              next.lastError ?? 'La creación se cortó. Vuelve a intentarlo.';
+        });
+      }
+    });
     final scheme = context.ve.colorScheme;
     final mode = _mode;
 
@@ -189,7 +216,10 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                         _BtNoteCreate(),
                       ],
 
-                      if (_error != null) ...[
+                      // v53: con la cortina de fallo arriba, el error ya
+                      // vive EN ella (nada de pintarlo dos veces).
+                      if (_error != null &&
+                          _phase != _ConnPhase.fail) ...[
                         const SizedBox(height: 12),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,18 +283,29 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
             ),
           ),
         ),
-        // v52: overlay de conexión con los pasos del creador.
+        // v52: overlay de conexión con los pasos del creador (v53: los
+        // textos EXPLÍCITOS — antes el adivino por longitud elegía
+        // SIEMPRE los del invitado y «Generando el código» jamás se veía).
         VeConnOverlay(
-          visible: _busy,
+          visible: _overlayUp,
           mode: mode,
           title: 'Preparando tu sala',
+          labels: kVeConnCreateSteps,
           steps: switch (_phase) {
             _ConnPhase.dialing => const [VeStep.done, VeStep.active, VeStep.wait],
             _ConnPhase.ok => const [VeStep.done, VeStep.done, VeStep.active],
+            _ConnPhase.fail => const [VeStep.done, VeStep.fail, VeStep.wait],
             _ConnPhase.idle => const [VeStep.wait, VeStep.wait, VeStep.wait],
           },
-          error: null,
-          onCancel: () => ref.read(roomControllerProvider).leave(),
+          error: _phase == _ConnPhase.fail ? _error : null,
+          onRetry: _phase == _ConnPhase.fail ? _attempt : null,
+          onCancel: () {
+            // v53: Cancelar corta de verdad (gen++) — el Future vivo no
+            // mantiene la cortina clavada.
+            _attemptGen++;
+            ref.read(roomControllerProvider).leave();
+            setState(() => _phase = _ConnPhase.idle);
+          },
         ),
       ],
     );
@@ -273,6 +314,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
   Future<void> _attempt() async {
     if (_busy) return;
     final room = ref.read(roomControllerProvider);
+    final gen = ++_attemptGen;
     FocusScope.of(context).unfocus();
     setState(() {
       _phase = _ConnPhase.dialing;
@@ -285,7 +327,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       mode: _mode,
       pin: _usePin ? _currentPin : '',
     );
-    if (!mounted) return;
+    if (!mounted || gen != _attemptGen) return; // v53: intento ya cortado
     if (err == null) {
       setState(() => _phase = _ConnPhase.ok);
       await Future<void>.delayed(const Duration(milliseconds: 450));
@@ -294,14 +336,15 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       context.go('/sala-viva');
       return;
     }
+    // v53: el fallo vive EN la cortina — caja honesta con Reintentar.
     setState(() {
-      _phase = _ConnPhase.idle;
+      _phase = _ConnPhase.fail;
       _error = err;
     });
   }
 }
 
-enum _ConnPhase { idle, dialing, ok }
+enum _ConnPhase { idle, dialing, ok, fail }
 
 // ─── Piezas privadas de la pantalla ─────────────────────────────────────────
 
@@ -539,7 +582,9 @@ class _SwitchesCard extends StatelessWidget {
           _SwitchRow(
             icon: LucideIcons.eye,
             title: 'Sala pública',
-            desc: 'Aparece en el escaneo de salas cercanas',
+            // v53 (terminología del dueño): escuchar es la palabra — el
+            // «escaneo» es el QR, no la búsqueda de salas.
+            desc: 'Aparece en Salas cercanas al escuchar',
             value: isPublic,
             onChanged: onPublic,
           ),
@@ -727,17 +772,25 @@ class _LenChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: selected ? scheme.background : scheme.foreground,
+          child: SizedBox(
+            // v53 (golpe 44): la píldora VISUAL sigue en 32 pero viaja
+            // centrada en una pista de 44 — igual que VeChip/VeIconBtn del
+            // kit; las teclas del flujo de PIN tenían 32 reales.
+            height: 44,
+            child: Center(
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? scheme.background : scheme.foreground,
+                  ),
+                ),
               ),
             ),
           ),

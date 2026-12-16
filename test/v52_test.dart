@@ -538,6 +538,19 @@ void main() {
         await tester.pumpAndSettle();
         expect(room.hasPin, isTrue);
         expect(find.text('Muéstralos en persona a quien se una; deberá marcarlos para entrar.'), findsOneWidget);
+        // v53: los chips del PIN ganaron su pista de 44 (golpe del
+        // producto) y la tarjeta creció — la línea de vía scrollea hasta
+        // la vista antes de verificarse (el botón vive en la barra fija).
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('create-mode-line')),
+          120,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(find.byKey(const Key('create-mode-line')), findsOneWidget);
         expect(find.text('Crear por Cerca'), findsOneWidget);
       },

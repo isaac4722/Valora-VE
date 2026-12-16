@@ -105,24 +105,31 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       final ctrl = TextEditingController();
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Código a mano'),
-          content: TextField(
-            controller: ctrl,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'Código de barras'),
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialog) => AlertDialog(
+            title: const Text('Código a mano'),
+            content: TextField(
+              controller: ctrl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setDialog(() {}),
+              decoration: const InputDecoration(hintText: 'Código de barras'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                // v53: «Buscar» con el campo vacío era un no-op mudo — el
+                // botón nace apagado y se enciende al teclear.
+                onPressed: ctrl.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: const Text('Buscar'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Buscar'),
-            ),
-          ],
         ),
       );
       // El texto se lee ANTES de disponer el controller (fix leak: cada
@@ -306,6 +313,34 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     'Eres visualizador: puedes VER la lista, pero no modificarla',
     kind: ToastKind.warn,
   );
+
+  /// v53: «Vaciar» confirma antes de borrar TODA la lista — la acción
+  /// destructiva masiva no puede vivir en un botón fantasma de 36 px.
+  Future<void> _confirmarVaciar(AppStore store) async {
+    final n = store.cart.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Vaciar la lista?'),
+        content: Text(
+          n == 1
+              ? 'Se quita el único ítem de la lista.'
+              : 'Se quitan los $n ítems de la lista.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Conservar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) store.clearCart();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -773,7 +808,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 right: VeBtn(
                   variant: VeBtnVariant.ghost,
                   size: VeBtnSize.sm,
-                  onPressed: viewOnly ? null : () => store.clearCart(),
+                  // v53: borrar TODO el trabajo de captura exige confirmar
+                  // — un tropiezo sobre «Vaciar» no puede desnudar la lista.
+                  onPressed: viewOnly
+                      ? null
+                      : () => _confirmarVaciar(store),
                   child: const Text('Vaciar'),
                 ),
                 child: const Text('EN LA LISTA'),
@@ -1269,6 +1308,16 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
   final _ctrl = TextEditingController();
   late Currency _cur;
 
+  /// v53: montos rápidos QUE HACEN SENTIDO en la divisa elegida — 30 de
+  /// nada no ayuda a nadie en bolívares o pesos colombianos.
+  List<int> get _presets => switch (_cur.code) {
+    'VES' => const [500, 1000, 2000, 5000],
+    'COP' => const [50000, 100000, 200000, 500000],
+    'MXN' => const [300, 500, 1000, 2000],
+    'BRL' => const [100, 250, 500, 1000],
+    _ => const [30, 60, 100, 200],
+  };
+
   @override
   void initState() {
     super.initState();
@@ -1309,7 +1358,9 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
     final fill = over ? ink.neg : (pct > 80 ? ink.warn : scheme.foreground);
     final hasTope = budget.amount > 0;
 
-    // «En carrito»: ítems marcados + su monto convertido.
+    // «Marcados» (v53): solo los ítems tachados — antes «En lista: 2
+    // ítems» chocaba con el «N ítems» del héroe (que cuenta TODO el
+    // carrito) y no se sabía contra qué cifra corría el presupuesto.
     var cartUsd = 0.0;
     var cartCount = 0;
     for (final it in widget.store.cart.where((c) => c.checked)) {
@@ -1318,14 +1369,23 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
       if (iu > 0) cartUsd += it.price * it.quantity / iu;
     }
     final cartText = u > 0
-        ? 'En lista: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
+        ? 'Marcados: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}'
               ' · ${fmtMoney(cartUsd * u, _cur)}'
-        : 'En lista: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
+        : 'Marcados: $cartCount ${cartCount == 1 ? 'ítem' : 'ítems'}';
 
     final diffB = u > 0 ? (budgetUsd - widget.totalUsd) * u : 0.0;
 
-    return VeCard(
+    // v53: la MISMA piel del héroe y de la captura (superficie + hairline +
+    // radio 16) — el VeCard del kit (radio 10) dejaba el tope con otra
+    // esquina que sus dos hermanos de arriba en el mismo scroll.
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: scheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1372,9 +1432,12 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                   controller: _ctrl,
                   onSubmitted: (_) => _save(),
                   decoration: InputDecoration(
+                    // v53: etiqueta FLOTANTE — el campo quedaba mudo al
+                    // teclear (el mismo requisito de v52 en la captura).
+                    labelText: 'Monto del tope',
                     hintText: hasTope
                         ? fmtMoney(budget.amount, _cur)
-                        : 'Monto del tope',
+                        : 'Cuánto puedes gastar',
                   ),
                 ),
               ),
@@ -1395,17 +1458,19 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
             ],
           ),
           const SizedBox(height: 10),
-          // Montos rápidos: llenan el input; «Fijar tope» confirma.
+          // Montos rápidos (v53): el SÍMBOLO de la divisa (como todo el
+          // sistema) y cifras que hacen sentido en cada moneda — «30 VES»
+          // era ruido y 30 Bs no compra ni un chicle.
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final x in const [30, 60, 100, 200])
+              for (final x in _presets)
                 VeChip(
                   onTap: () => setState(() => _ctrl.text = '$x'),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('$x ${_cur.code}'),
+                    child: Text('$x ${_cur.symbol}'),
                   ),
                 ),
             ],
@@ -1538,7 +1603,7 @@ class _SalaBanner extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -1548,7 +1613,9 @@ class _SalaBanner extends StatelessWidget {
                     ? ve.foreground.withValues(alpha: 0.2)
                     : ve.border,
               ),
-              borderRadius: BorderRadius.circular(18),
+              // v53: radio 16 — el mismo del héroe, la captura y el tope
+              // (el 18 solitario rompía la fila de tarjetas de la Lista).
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
@@ -1588,7 +1655,10 @@ class _SalaBanner extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'JetBrainsMono',
+                          // v53: mono SOLO para el código — la promesa P2P
+                          // es texto de la interfaz y va en Inter como el
+                          // resto de los subtítulos.
+                          fontFamily: live ? 'JetBrainsMono' : 'Inter',
                           fontSize: 11,
                           color: scheme.onSurfaceVariant,
                         ),

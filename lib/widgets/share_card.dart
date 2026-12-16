@@ -422,6 +422,11 @@ class AccountShareCard extends StatelessWidget {
                   ),
                   child: QrImageView(
                     data: _text,
+                    // v53 (medición real): la carta chat SOLO tiene 4,9 px
+                    // de holgura con 3 filas — un QR de 76 la desborda en
+                    // 9,1 px (verificado con renderAccountPng chat). El
+                    // espacio para un QR grande exige rediseñar la carta:
+                    // queda registrado como ESC-6 para el dueño.
                     size: compact ? 62.0 : 82.0,
                     padding: EdgeInsets.zero,
                     backgroundColor: Colors.white,
@@ -992,18 +997,26 @@ class PagoMovilShareCard extends StatelessWidget {
               ],
             ),
             const Spacer(),
-            Text(
-              // v43 (Goldfish P2): el encabezado dice el TIPO del cobro —
-              // con transferencia MX/CO/US el «Pago Móvil» mentía.
-              account.kind == PayAccountKind.transferencia
-                  ? 'COBRO POR TRANSFERENCIA'
-                  : 'COBRO POR PAGO MÓVIL',
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: _muted,
-                letterSpacing: 1.2,
+            // v53: la insignia del banco VIAJA con el cobro — la tarjeta de
+            // la cuenta ya la llevaba en su héroe y «la misma Visual de
+            // Cuenta» (orden del dueño v50) es bidireccional.
+            if (account.kind == PayAccountKind.zelle)
+              ZelleBadge(size: 34)
+            else if (account.bank.trim().isNotEmpty)
+              BankBadge(bank: account.bank, size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                account.kind == PayAccountKind.transferencia
+                    ? 'COBRO POR TRANSFERENCIA'
+                    : 'COBRO POR PAGO MÓVIL',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: _muted,
+                  letterSpacing: 1.2,
+                ),
               ),
             ),
             const SizedBox(height: 4),

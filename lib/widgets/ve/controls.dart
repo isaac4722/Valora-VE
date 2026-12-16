@@ -13,6 +13,8 @@
 ///   Input 36 SUBRAYADO (reposo 1px · foco 2px tinta)
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -25,7 +27,8 @@ import '../../core/ve_theme.dart';
 /// Variante visual de [VeBtn], 1:1 con el `Btn` del prototipo.
 enum VeBtnVariant { primary, secondary, ghost, danger }
 
-/// Tamaño de [VeBtn] (sm 28 · md 36 · lg 44 px).
+/// Tamaño de [VeBtn] (sm 36 · md 44 · lg 52 px — v53: el doc decía
+/// 28/36/44 y mentía desde v32).
 enum VeBtnSize { sm, md, lg }
 
 /// Botón del sistema sobre [_VeRawButton] — Material 3 puro con la piel
@@ -866,10 +869,15 @@ class _PopCheckState extends State<_PopCheck>
 // ────────────────────────────────────────────────────────── Segmented ──────
 
 /// Segmento del [VeSegmented].
+/// v53: [semantic] es la etiqueta HABLADA — p. ej. el tipo de documento
+/// VE «V» se anuncia como «Venezolano», no como la letra suelta.
 class VeSegment<T> {
-  const VeSegment({required this.value, required this.label});
+  const VeSegment({required this.value, required this.label, this.semantic});
   final T value;
   final String label;
+
+  /// Etiqueta para lectores de pantalla (null = [label]).
+  final String? semantic;
 }
 
 /// Control segmentado v25 «HOJA»: contenedor transparente y la pastilla
@@ -948,7 +956,10 @@ class VeSegmented<T> extends StatelessWidget {
                           child: Semantics(
                             button: true,
                             selected: i == active,
-                            label: segments[i].label,
+                            // v53: el segmento puede traer SU etiqueta
+                            // hablada (letras sueltas como «V» dicen qué es
+                            // el control sin obligar a mirar la pantalla).
+                            label: segments[i].semantic ?? segments[i].label,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: AnimatedDefaultTextStyle(
@@ -1072,7 +1083,7 @@ class VeStepper extends StatelessWidget {
 /// «Agregar producto» quedaban mudos). Patrón Material clásico sobre el
 /// subrayado: reposo la etiqueta hace de hint; al escribir (o enfocar)
 /// sube a un rótulo 11 encima de la línea y NUNCA se va. Con label el
-/// campo mide 48 px (aloja el rótulo flotado); sin label queda el 36 px
+/// campo mide 56 px (aloja el rótulo flotado); sin label queda el 36 px
 /// histórico — ninguna pantalla existente cambia.
 class VeInput extends StatelessWidget {
   const VeInput({
@@ -1156,8 +1167,12 @@ class VeInput extends StatelessWidget {
       label: semantic,
       textField: true,
       child: SizedBox(
-        height: label == null ? 36 : 56,
-        // v52: con etiqueta el campo se pega al FONDO de su caja de 48 —
+        // v53 (a11y · WCAG 1.4.4): con etiqueta, la caja CRECE con el
+        // escalado de texto del sistema — antes los 56 fijos recortaban el
+        // rótulo flotado con escala ≥1,5 (texto 200 % imposible).
+        height: (label == null ? 36.0 : 56.0) *
+            math.max(1, MediaQuery.textScalerOf(context).scale(13.5) / 13.5),
+        // v52: con etiqueta el campo se pega al FONDO de su caja de 56 —
         // el subrayado queda al ras del borde y alinea con los controles
         // vecinos de 44 (p. ej. la píldora de moneda en la captura de
         // producto); con Center flotaba 3 px.
@@ -1169,7 +1184,7 @@ class VeInput extends StatelessWidget {
   }
 
   /// Decoración compartida del campo (v52: extraída para no duplicar la
-  /// pila entre la variante 36 y la etiquetada de 48).
+  /// pila entre la variante 36 y la etiquetada de 56).
   InputDecoration _decoration(
     VeScheme scheme, {
     required bool dark,

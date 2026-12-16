@@ -247,12 +247,21 @@ const List<String> kUsBanks = <String>[
   'TD Bank', 'Truist', 'U.S. Bank', 'Charles Schwab',
 ];
 
+/// v53: Brasil entra al alta de cuentas (el tablero ya hablaba BRL y la
+/// cuenta caía EN SILENCIO a Venezuela). Los grandes de siempre + los
+/// digitales que la gente usa todos los días.
+const List<String> kBrBanks = <String>[
+  'Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Santander Brasil',
+  'Caixa Econômica', 'Banco Inter', 'C6 Bank', 'BTG Pactual', 'Original',
+];
+
 /// Catálogo de bancos por país (la clave es el código ISO del país).
 const Map<String, List<String>> kBankCatalogs = <String, List<String>>{
   'VE': kVkBanks,
   'CO': kCoBanks,
   'MX': kMxBanks,
   'US': kUsBanks,
+  'BR': kBrBanks,
 };
 
 /// Bancos del país (desconocido → Venezuela, que es el foco del producto).
@@ -293,6 +302,17 @@ const Map<String, int> kBankBadgeColorsLatam = <String, int>{
   'Truist': 0xFF1A1A1A,
   'U.S. Bank': 0xFF0C2074,
   'Charles Schwab': 0xFF0090D0,
+  // v53: Brasil (monogramas con el color de marca).
+  'Nubank': 0xFF820AD1,
+  'Itaú': 0xFFEC7000,
+  'Bradesco': 0xFFCC092F,
+  'Banco do Brasil': 0xFFFAA61A,
+  'Santander Brasil': 0xFFEC0000,
+  'Caixa Econômica': 0xFF003399,
+  'Banco Inter': 0xFFFF7A00,
+  'C6 Bank': 0xFF242424,
+  'BTG Pactual': 0xFF00B2A9,
+  'Original': 0xFF1C1C1C,
 };
 
 /// Color de marca de un banco (catálogo VE + catálogo internacional).

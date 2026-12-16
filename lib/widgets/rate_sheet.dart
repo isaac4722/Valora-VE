@@ -38,7 +38,16 @@ Color categoryInk(BuildContext context, SourceCategory cat) {
 /// Puntos ELEGIBLES del promedio (v50): fuentes VES vivas o manuales que el
 /// usuario puede promediar — jamás el propio promedio. Se muestran con su
 /// valor actual para decidir con la cifra a la vista.
-const List<String> kAvgPointIds = ['ves-bcv', 'usdt-ves', 'ves-manual'];
+/// v53: entra `usdt-manual` — `parseAvgPoints` (models) lo ACEPTA desde
+/// v50 pero el editor no lo listaba: un respaldo con ese punto promediaba
+/// EN INVISIBLE sin fila para quitarlo (y «Guardar» nacía habilitado con
+/// nada marcado en pantalla).
+const List<String> kAvgPointIds = [
+  'ves-bcv',
+  'usdt-ves',
+  'ves-manual',
+  'usdt-manual',
+];
 
 /// Editor de los PUNTOS del Promedio (v50 · orden del dueño): «incluir una
 /// nueva de Promedio (no por API) donde el usuario seleccione los puntos a
@@ -144,10 +153,17 @@ class _AvgPointRow extends StatelessWidget {
     if (s == null) return const SizedBox.shrink();
     final has = rate > 0;
     final ink = categoryInk(context, s.category);
+    // v53: dos puntos «Manual» (VES y USDT) — el rótulo dice de cuál para
+    // no elegir a ciegas (la línea de abajo ya trae el par ISO).
+    final name = switch (id) {
+      'ves-manual' => 'Manual (VES)',
+      'usdt-manual' => 'Manual (USDT)',
+      _ => s.shortLabel,
+    };
     return Semantics(
       button: true,
       checked: checked,
-      label: '${s.shortLabel}: ${checked ? 'incluido' : 'fuera'} del promedio',
+      label: '$name: ${checked ? 'incluido' : 'fuera'} del promedio',
       child: InkWell(
         onTap: () => onChanged(!checked),
         borderRadius: BorderRadius.circular(12),
@@ -180,7 +196,7 @@ class _AvgPointRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    s.shortLabel,
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

@@ -307,7 +307,7 @@ Future<void> main() async {
       // v50: «Banesco · 0134» (nombre + código) y formatos legibles.
       expect(msg, contains('Banco: Banesco · 0134'));
       expect(msg, contains('C.I: V-12.345.678'));
-      expect(msg, contains('Teléfono: 0414-1234567'));
+      expect(msg, contains('Teléfono: 0414-123 4567'));
       expect(msg, isNot(contains('Cuenta')));
     });
 
@@ -658,7 +658,7 @@ Future<void> main() async {
       // La fila renderiza las líneas del tipo (banco · C.I · teléfono) con
       // los formatos legibles de la v50.
       expect(find.textContaining('C.I: V-12.345.678'), findsOneWidget);
-      expect(find.textContaining('Teléfono: 0414-1234567'), findsOneWidget);
+      expect(find.textContaining('Teléfono: 0414-123 4567'), findsOneWidget);
     });
   });
 

@@ -22,4 +22,12 @@ library;
 /// la galería de widgets; nativo del widget ya sin «Paralelo» ni recursos
 /// huérfanos; spikeWatch purgado cae al default; drift documental v50
 /// cerrado en MVP-CRUD/README/GUIA/docs/web — CHANGELOG v51).
-const String kAppVersionVisible = '53';
+/// Versión visible (ronda v53 · refinamiento: «Unirme» reacciona al tecleo
+/// y la vía elegida MANDA en el dial; el fallo de conexión vive EN la
+/// cortina con «Reintentar» y los pasos del creador por fin se ven; el
+/// sello «Sincronizado» dice la verdad; cuentas con teléfono en vivo
+/// «0414-123 4567», pasaporte alfanumérico, RIF para J/G y BRASIL
+/// completo (CPF · CNPJ · agência); el par manual del conversor dice su
+/// nombre; el tope de la Lista habla «Marcados» con chips por divisa y
+/// «Vaciar» confirma — CHANGELOG v53).
+const String kAppVersionVisible = '54';

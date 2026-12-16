@@ -355,7 +355,10 @@ class _HostHero extends StatelessWidget {
                 icon: room.isPublic ? LucideIcons.eye : LucideIcons.eyeOff,
                 active: room.isPublic,
                 child: Text(
-                  room.isPublic ? 'Pública · visible en el escaneo' : 'Privada · solo con código',
+                  // v53 (terminología del dueño): la palabra es ESCUCHAR.
+                  room.isPublic
+                      ? 'Pública · visible al escuchar'
+                      : 'Privada · solo con código',
                 ),
               ),
               VeChip(
@@ -1145,6 +1148,10 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     final items = store.cart;
     final done = items.where((i) => i.checked).length;
     final room = widget.room;
+    // v53: el sello dice la VERDAD — sincronizando cuando hay cola
+    // pendiente (outbox) o el enlace no está conectado; verde solo cuando
+    // todo fluye (antes pintaba «Sincronizado» fijo con el enlace caído).
+    final syncing = !room.connected || store.outbox.isNotEmpty;
 
     return Container(
       key: const Key('sala-lista'),
@@ -1161,22 +1168,30 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
           Row(
             children: [
               const Expanded(child: VeEyebrow(child: Text('LISTA COMPARTIDA'))),
-              // Sello de sincronía: verde con check cuando fluye.
-              Row(
-                children: [
-                  Icon(LucideIcons.check, size: 13, color: ink.pos),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Sincronizado',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                      color: ink.pos,
+              // Sello de sincronía: verde con check cuando fluye · ámbar
+              // «Sincronizando…» mientras la cola vacía o el enlace cae.
+              Semantics(
+                label: syncing ? 'Sincronizando la lista' : 'Lista sincronizada',
+                child: Row(
+                  children: [
+                    Icon(
+                      syncing ? LucideIcons.cloudUpload : LucideIcons.check,
+                      size: 13,
+                      color: syncing ? ink.warn : ink.pos,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Text(
+                      syncing ? 'Sincronizando…' : 'Sincronizado',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: syncing ? ink.warn : ink.pos,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

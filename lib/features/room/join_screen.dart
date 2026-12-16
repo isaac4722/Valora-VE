@@ -15,7 +15,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart'
-    show RoomAd, RoomMode, RoomModeX, RoomProtocol, SalaInvite;
+    show RoomAd, RoomMode, RoomModeX, RoomProtocol, RoomStatus, SalaInvite;
 import '../../services/deep_link.dart' show salaInviteRequest;
 import '../../widgets/ui.dart';
 import '../../features/scanner/scanner_screen.dart';
@@ -57,10 +57,22 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   bool _askPin = false;
   bool _pinError = false;
 
-  /// Máquina del overlay: idle (nada) · dialing (join en vuelo) · ok.
+  /// Máquina del overlay: idle (nada) · dialing (join en vuelo) · ok ·
+  /// fail (caja de error + Reintentar — v53).
   _ConnPhase _phase = _ConnPhase.idle;
   String? _error;
   RoomMode? _modeOverride;
+
+  /// v53: generación del intento en vuelo — un «Cancelar»/guardián corta
+  /// y un `join()` tardío que responde después ya NO toca la UI (el
+  /// overlay podía quedarse eterno justo en el caso que el guardián
+  /// venía a curar: el transporte mudo jamás devolvía el Future).
+  int _attemptGen = 0;
+
+  /// v53: el status de la sala en la ÚLTIMA notificación — con un
+  /// ChangeNotifierProvider prev y next son la MISMA instancia mutada,
+  /// así que la transición connecting→disconnected se rastrea aquí.
+  RoomStatus _lastRoomStatus = RoomStatus.disconnected;
 
   @override
   void initState() {
@@ -68,6 +80,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final room = ref.read(roomControllerProvider);
     _nameCtrl = TextEditingController(text: room.myName);
     _codeCtrl = TextEditingController();
+    // v53 (P0): el padre ESCUCHA el código — las celdas escriben en el
+    // controller y sin este listener «Unirme» no se habilitaba al teclear
+    // (el estado solo se evaluaba en rebuilds ajenos).
+    _codeCtrl.addListener(_onCodeChanged);
     _invite = widget.ctx?.invite;
     _ad = widget.ctx?.ad;
     _askPin = _invite?.hasPin ?? false;
@@ -77,9 +93,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     salaInviteRequest.addListener(_onDeepLink);
   }
 
+  void _onCodeChanged() {
+    // Cada tecla de las 8 celdas reevalúa _canTry/_hint/hasCode.
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     salaInviteRequest.removeListener(_onDeepLink);
+    _codeCtrl.removeListener(_onCodeChanged);
     _nameCtrl.dispose();
     _codeCtrl.dispose();
     super.dispose();
@@ -106,6 +128,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       ref.read(roomControllerProvider).mode;
 
   bool get _busy => _phase == _ConnPhase.dialing;
+
+  /// El overlay vive mientras dialing O en fallo (la caja de error con
+  /// Reintentar es parte de la cortina — v53).
+  bool get _overlayUp => _phase == _ConnPhase.dialing || _phase == _ConnPhase.fail;
 
   bool get _canTry =>
       !_busy &&
@@ -146,6 +172,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   Future<void> _attempt() async {
     if (_busy) return;
     final room = ref.read(roomControllerProvider);
+    final gen = ++_attemptGen;
     FocusScope.of(context).unfocus();
     setState(() {
       _phase = _ConnPhase.dialing;
@@ -160,13 +187,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       ad: _ad,
       // v40 (COD-1): la identidad pública del QR llega al join.
       roomId: _invite?.roomId,
-      // v42 (M-10): el modo de la invitación manda; sin ella, el del hub.
-      mode: _invite?.mode ?? _ad?.mode,
+      // v53 (P1): la VÍA elegida en esta pantalla MANDA — antes el botón
+      // decía «Unirme por WiFi» y el dial salía por el modo del QR o del
+      // hub (el override solo vivía en el rótulo).
+      mode: _modeOverride ?? _invite?.mode ?? _ad?.mode,
       // v42 (M-11): la IP:puerto del QR/deep link evita el broadcast.
       host: _invite?.host.isNotEmpty == true ? _invite!.host : null,
       port: _invite?.port == 0 ? null : _invite?.port,
     );
-    if (!mounted) return;
+    if (!mounted || gen != _attemptGen) return; // v53: intento ya cortado
     if (err == null) {
       // Éxito: a la Lista (la entrada «Sala en vivo» lleva a la Sala Viva).
       setState(() => _phase = _ConnPhase.ok);
@@ -176,7 +205,8 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       context.go('/lista');
       return;
     }
-    // PIN incorrecto: vuelve a pedirlo con el error a la vista (v39).
+    // PIN incorrecto: vuelve a pedirlo con el error a la vista (v39) —
+    // cortina abajo para tocar el pad de emojis.
     if (err.contains('PIN')) {
       setState(() {
         _phase = _ConnPhase.idle;
@@ -187,8 +217,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       });
       return;
     }
+    // v53: el resto de fallos vive EN el overlay (caja honesta con
+    // «Reintentar» — la pieza del prototipo que nadie alcanzaba).
     setState(() {
-      _phase = _ConnPhase.idle;
+      _phase = _ConnPhase.fail;
       _error = err;
     });
   }
@@ -196,6 +228,23 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   @override
   Widget build(BuildContext context) {
     final room = ref.watch(roomControllerProvider);
+    // v53: si el GUARDIÁN del «conectando» corta (transporte mudo), el
+    // controlador baja a disconnected pero el Future del join puede no
+    // volver NUNCA — la pantalla se corta sola al oírlo y muestra el error
+    // honesto con Reintentar (antes: cortina eterna de «Uniendo…»).
+    ref.listen(roomControllerProvider, (_, next) {
+      final was = _lastRoomStatus;
+      _lastRoomStatus = next.status;
+      if (_phase != _ConnPhase.dialing) return;
+      if (was == RoomStatus.connecting &&
+          next.status == RoomStatus.disconnected) {
+        setState(() {
+          _phase = _ConnPhase.fail;
+          _error =
+              next.lastError ?? 'La conexión se cortó. Vuelve a intentarlo.';
+        });
+      }
+    });
     final scheme = context.ve.colorScheme;
     final mode = _mode;
     final inviteLabel = _invite?.roomName.isNotEmpty == true
@@ -215,7 +264,13 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     children: [
                       // ── Tu nombre ──
-                      _NameField(controller: _nameCtrl),
+                      _NameField(
+                        controller: _nameCtrl,
+                        // v53 (P0): el padre reevalúa _canTry/_hint al
+                        // teclear — antes onChanged era un no-op y el
+                        // botón «Unirme» se quedaba gris para siempre.
+                        onChanged: (_) => setState(() {}),
+                      ),
                       const SizedBox(height: 14),
 
                       // ── El HÉROE: las 8 celdas del código ──
@@ -238,7 +293,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                           onClear: () => setState(() {
                             _invite = null;
                             _ad = null;
-                            if (!_askPin) _pinError = false;
+                            // v53: quitar el contexto también suelta el
+                            // requisito de PIN que traía — el pad se iba
+                            // pero el botón seguía gris sin razón visible.
+                            _askPin = false;
+                            _pin = '';
+                            _pinError = false;
                           }),
                         ),
                         const SizedBox(height: 12),
@@ -309,7 +369,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                       ),
 
                       // ── Error a la vista (fuera del overlay) ──
-                      if (_error != null) ...[
+                      // v53: con la cortina de fallo arriba, el error ya
+                      // vive EN ella — pintarlo dos veces es ruido.
+                      if (_error != null &&
+                          _phase != _ConnPhase.fail) ...[
                         const SizedBox(height: 12),
                         _ErrorRow(msg: _error!),
                       ],
@@ -354,7 +417,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         ),
         // v52: overlay de conexión (pasos honestos + reintentar).
         VeConnOverlay(
-          visible: _busy,
+          visible: _overlayUp,
           mode: mode,
           title: inviteLabel.isNotEmpty
               ? 'Uniendo a «$inviteLabel»'
@@ -362,17 +425,26 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
           steps: switch (_phase) {
             _ConnPhase.dialing => const [VeStep.active, VeStep.wait, VeStep.wait],
             _ConnPhase.ok => const [VeStep.done, VeStep.done, VeStep.done],
+            _ConnPhase.fail => const [VeStep.fail, VeStep.wait, VeStep.wait],
             _ConnPhase.idle => const [VeStep.wait, VeStep.wait, VeStep.wait],
           },
-          error: null,
-          onCancel: () => ref.read(roomControllerProvider).leave(),
+          error: _phase == _ConnPhase.fail ? _error : null,
+          onRetry: _phase == _ConnPhase.fail ? _attempt : null,
+          onCancel: () {
+            // v53: Cancelar de VERDAD corta la cortina — antes solo
+            // llamaba leave() y el Future vivo mantenía el overlay
+            // clavado hasta que el transporte respondiera.
+            _attemptGen++;
+            ref.read(roomControllerProvider).leave();
+            setState(() => _phase = _ConnPhase.idle);
+          },
         ),
       ],
     );
   }
 }
 
-enum _ConnPhase { idle, dialing, ok }
+enum _ConnPhase { idle, dialing, ok, fail }
 
 /// Abre la hoja de modos y devuelve el elegido (null = cerró sin elegir).
 Future<RoomMode?> showModeSheetPicker(BuildContext context) async {
@@ -561,9 +633,12 @@ class _ModeRowPublic extends StatelessWidget {
 // ─── Piezas privadas de la pantalla ─────────────────────────────────────────
 
 class _NameField extends StatelessWidget {
-  const _NameField({required this.controller});
+  const _NameField({required this.controller, this.onChanged});
 
   final TextEditingController controller;
+
+  /// v53: el padre reacciona al texto (habilita «Unirme» al escribir).
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -607,7 +682,7 @@ class _NameField extends StatelessWidget {
                 controller: controller,
                 label: 'Tu nombre (comprador)',
                 semantic: 'Tu nombre en la sala',
-                onChanged: (_) {},
+                onChanged: onChanged,
               ),
             ),
           ],

@@ -103,11 +103,11 @@ Future<void> main() async {
       );
       // v50: el banco viaja con su id de la red bancaria y los datos con
       // su formato legible («Banesco · 0134» · «V-12.345.678» ·
-      // «0414-1234567») — lo que pide la operación de verdad.
+      // «0414-123 4567») — lo que pide la operación de verdad.
       expect(a.dataLines, [
         ('Banco', 'Banesco · 0134'),
         ('C.I', 'V-12.345.678'),
-        ('Teléfono', '0414-1234567'),
+        ('Teléfono', '0414-123 4567'),
       ]);
       expect(a.cobraEnBs, isTrue);
       expect(a.displayLabel, 'Banesco · Pago Móvil');
@@ -282,7 +282,7 @@ Future<void> main() async {
       // v50: BDV no tiene código verificado en la red → solo el nombre.
       expect(msgPm, contains('Banco: BDV'));
       expect(msgPm, contains('C.I: V-12.345.678'));
-      expect(msgPm, contains('Teléfono: 0414-1234567'));
+      expect(msgPm, contains('Teléfono: 0414-123 4567'));
       expect(msgPm, isNot(contains('Cuenta')));
 
       const ze = PayAccount(
@@ -406,7 +406,7 @@ Future<void> main() async {
       // el mensaje: la hoja arma el cobro con el pago móvil en Bs.
       expect(find.textContaining('Zelle'), findsNothing);
       // v50: el teléfono viaja con su formato legible.
-      expect(find.textContaining('Teléfono: 0414-1234567'), findsOneWidget);
+      expect(find.textContaining('Teléfono: 0414-123 4567'), findsOneWidget);
       expect(find.text('40,00 Bs'), findsOneWidget);
     });
   });

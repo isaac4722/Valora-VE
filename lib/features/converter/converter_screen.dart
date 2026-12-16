@@ -113,15 +113,30 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         );
       }
     } else if (k == ',') {
-      if (!t.contains(',')) {
-        final pos = sel.isValid && sel.baseOffset >= 0 && sel.baseOffset <= t.length
-            ? sel.baseOffset
-            : t.length;
-        t = t.replaceRange(pos, pos, ',');
+      // v53: la coma también RESPETA una selección activa — el dígito la
+      // reemplazaba, la coma la saltaba por encima (se insertaba dentro y
+      // la selección quedaba viva). Misma regla que un dígito: la selección
+      // se sustituye, y solo puede quedar UNA coma en el resultado.
+      final hasSel = sel.isValid && !sel.isCollapsed;
+      final pos = hasSel
+          ? sel.start
+          : (sel.isValid && sel.baseOffset >= 0 && sel.baseOffset <= t.length
+                ? sel.baseOffset
+                : t.length);
+      final end = hasSel ? sel.end : pos;
+      final candidate = t.replaceRange(
+        pos.clamp(0, t.length),
+        end.clamp(0, t.length),
+        ',',
+      );
+      if (!candidate.contains(',') || candidate.indexOf(',') != candidate.lastIndexOf(',')) {
+        // Ya había otra coma fuera del rango reemplazado: no entra.
+      } else {
         value = TextEditingValue(
-          text: t,
+          text: candidate,
           selection: TextSelection.collapsed(offset: pos + 1),
         );
+        t = candidate;
       }
     } else {
       final pos = sel.isValid && !sel.isCollapsed
@@ -342,14 +357,21 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         ? _toTyped
         : (rate > 0 && result > 0 ? result : _fromTyped);
     store.setConverterPair(to.code, from.code);
+    // v53: display == valor — el texto mostrado se redondeaba a 2 decimales
+    // pero el interno conservaba la cifra completa: USD 1 @ 36,5678 → swap
+    // mostraba «36,57» mientras calculaba con 36,5678 (en COP, peor:
+    // mostraba «1.235» y calculaba 1234,5). El interno se ajusta a lo que
+    // el usuario VE.
+    final shown = nuevo > 0
+        ? fmtNum(nuevo, decimals: smartDecimals(nuevo, to))
+        : '';
+    final snapped = nuevo > 0 ? (parseLocaleNum(shown) ?? nuevo) : 0.0;
     setState(() {
-      _fromTyped = nuevo > 0 ? nuevo : 0;
+      _fromTyped = snapped;
       _toTyped = 0;
       _driver = 'from';
       _lastSyncedPassive = '';
-      _fromCtrl.text = nuevo > 0
-          ? fmtNum(_fromTyped, decimals: smartDecimals(_fromTyped, to))
-          : '';
+      _fromCtrl.text = shown;
       _toCtrl.text = '';
     });
   }
@@ -581,13 +603,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final when = src?.category == SourceCategory.manual
         ? (entry?.updatedAt ?? store.board.fetchedAt)
         : (store.board.fetchedAt ?? entry?.updatedAt);
+    // v53 (P1): un PAR MANUAL del usuario (v42, id 'VES/USD') no es fuente
+    // del catálogo — antes el sello caía a la rama del tablero vivo y
+    // decía «hace 12 min» sobre TU tasa fija.
+    final bool parManual = src == null && primaryId.contains('/');
     // v51 (B-5): en fecha histórica («Ayer»/«Fecha») el sello dice el
     // DÍA de la tasa — el «hace X min» del tablero vivo mentiría al lado
     // de una cifra de otro día.
     final bool esHistorico =
         (_dateMode == 'yesterday' || _dateMode == 'custom') &&
         _historicRates != null;
-    final frescura = src?.category == SourceCategory.manual
+    final frescura = (src?.category == SourceCategory.manual || parManual)
         ? 'tu tasa manual'
         : (esHistorico
               ? 'tasa del ${fmtDate(_fechaActiva())}'
@@ -674,18 +700,24 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                 // v24.1 (patrón calculadora): tocar el lado INACTIVO abre
                 // una entrada NUEVA (el valor pasivo se sustituye, no se
                 // concatena); tocar el lado ya activo no borra lo tecleado.
-                onDriverTap: (d) => setState(() {
+                // v53: el cambio de lado también SUELTA el foco del campo
+                // anterior — el cursor seguía parpadeando en el lado pasivo
+                // si el toque caía fuera del TextField (símbolo · aire).
+                onDriverTap: (d) {
                   if (_driver == d) return;
-                  _driver = d;
-                  _lastSyncedPassive = '';
-                  if (d == 'to') {
-                    _toTyped = 0;
-                    _toCtrl.text = '';
-                  } else {
-                    _fromTyped = 0;
-                    _fromCtrl.text = '';
-                  }
-                }),
+                  FocusScope.of(context).unfocus();
+                  setState(() {
+                    _driver = d;
+                    _lastSyncedPassive = '';
+                    if (d == 'to') {
+                      _toTyped = 0;
+                      _toCtrl.text = '';
+                    } else {
+                      _fromTyped = 0;
+                      _fromCtrl.text = '';
+                    }
+                  });
+                },
                 onSwap: () => _swapSides(store, from, to, plan, result),
                 onFrom: (c) => c == to
                     ? _swapSides(store, from, to, plan, result)
@@ -1039,8 +1071,7 @@ class _PrecisionPill extends StatelessWidget {
 /// actualización debajo (sin la línea «1 USD = X», orden del dueño),
 /// campos GEMELOS (mismo MoneyField + símbolo tras el número +
 /// CurrencySelect, display 30, tinta plena en el lado activo) con el swap
-/// entre ambos como BOTÓN delineado de verdad, y la línea «≈» SOLO cuando
-/// la vista recorta decimales reales (V-2/H-26). Estética «HOJA»: sin caja
+/// entre ambos como BOTÓN delineado de verdad. Estética «HOJA»: sin caja
 /// envolvente — el control delineado es la única pieza con borde (es un
 /// CONTROL, no una tarjeta de contenido).
 class _DualInput extends ConsumerWidget {
@@ -1090,7 +1121,12 @@ class _DualInput extends ConsumerWidget {
         ? plan!.sourceIds.first
         : activeSourceId;
     final src = RateSource.of(id);
-    return src?.shortLabel ?? id;
+    if (src != null) return src.shortLabel;
+    // v53 (P1): par manual del usuario (v42, p. ej. 'VES/USD') — no es
+    // fuente del catálogo y antes se pintaba la CLAVE cruda en el
+    // selector. Etiqueta amable con la tinta de categoría manual.
+    if (id.contains('/')) return 'Manual $id';
+    return id;
   }
 
   /// La divisa cuyas fuentes alimentan el par (H-24): la de origen si
@@ -1100,8 +1136,9 @@ class _DualInput extends ConsumerWidget {
       RateSource.sourcesFor(from).isNotEmpty ? from : to;
 
   /// v36 (F6): TODAS las fuentes que existen entre el par. Si hay arista
-  /// directa (USD → VES: BCV · Paralelo · Promedio · Manual) devuelve las
-  /// cuatro; si el par va por un puente (EUR → VES → USD) devuelve las
+  /// directa (USD → VES: Dólar BCV · Promedio · Manual — v53: Paralelo se
+  /// retiró en v50 y el comentario seguía contando cuatro) devuelve las
+  /// tres; si el par va por un puente (EUR → VES → USD) devuelve las
   /// fuentes de cada tramo, sin colar divisas que no participan.
   List<RateSource> _sourcesForPair() {
     final direct = RateSource.all
@@ -1239,14 +1276,20 @@ class _DualInput extends ConsumerWidget {
     // SIEMPRE presente; «sin tasa» solo cuando la fuente no tiene dato.
     final bool tieneTasa = (plan?.rate ?? 0) > 0 || ctx.rate(activeSourceId) > 0;
     // v34 · tinta de la categoría de la tasa activa — pinta el nombre y el
-    // difuminado del selector (orden del dueño).
+    // difuminado del selector (orden del dueño). v53: un par manual del
+    // usuario (id 'VES/USD') pinta con la tinta manual, no neutra.
+    final bool parManual = activeSrc == null && activeSourceId.contains('/');
     final Color tipoInk = activeSrc == null
-        ? scheme.onSurface
+        ? (parManual
+              ? categoryInk(context, SourceCategory.manual)
+              : scheme.onSurface)
         : categoryInk(context, activeSrc.category);
     // Texto en la tinta oscurecida para AA sobre el difuminado; el
     // degradado conserva la tinta plena.
     final Color tipoText = activeSrc == null
-        ? scheme.onSurface
+        ? (parManual
+              ? SourceCategory.manual.textInk(context)
+              : scheme.onSurface)
         : activeSrc.category.textInk(context);
 
     return Column(
@@ -1316,13 +1359,22 @@ class _DualInput extends ConsumerWidget {
                   // inputs vacíos también (era el bug: «sin tasa» mentía
                   // hasta que el usuario tecleaba). «sin tasa» SOLO cuando
                   // la fuente de verdad no tiene dato.
-                  Text(
-                    tieneTasa ? frescura : 'sin tasa',
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.onSurfaceVariant,
+                  // v53: FittedBox — con el sello más largo («tasa del
+                  // 02-feb-2026» · textScale alto) el nombre y el sello se
+                  // reparten el ancho en vez de desbordar la fila.
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tieneTasa ? frescura : 'sin tasa',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -1382,7 +1434,9 @@ class _DualInput extends ConsumerWidget {
           cur: to,
           activo: driver == 'to',
           conValor: ok,
-          hint: 'Resultado',
+          // v53: hint neutro — el campo pasivo TAMBIÉN es editable (v19) y
+          // «Resultado» reinstalaba el sesgo direccional que retiró «De/A».
+          hint: 'Monto',
           onTap: () => onDriverTap('to'),
           onPick: onTo,
         ),

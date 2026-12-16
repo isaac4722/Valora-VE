@@ -104,14 +104,37 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
             style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          Text(
-            hasCalc
-                ? fmtMoney(widget.totalInCalc, widget.calcCur)
-                : fmtUSD(widget.totalUsd),
-            style: VeText.displayNum(
-              30,
-              color: scheme.onSurface,
-              weight: FontWeight.w700,
+          // v53 (rebranding v52 que no llegó aquí): la denominación VIAJA
+          // con la cifra — un «219,06» desnudo a 30 px no dice en qué
+          // moneda está el total de la simulación.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  hasCalc
+                      ? fmtMoney(widget.totalInCalc, widget.calcCur)
+                      : fmtUSD(widget.totalUsd),
+                  style: VeText.displayNum(
+                    30,
+                    color: scheme.onSurface,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  hasCalc ? widget.calcCur.symbol : 'USD',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
           if (widget.calcCur != Currency.usd && widget.totalUsd > 0)

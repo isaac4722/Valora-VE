@@ -521,7 +521,10 @@ void main() {
         (tester) async {
       final store = AppStore.withData(const AppData());
       final room = RoomController(store);
-      room.setMode(RoomMode.servidor);
+      // v53: en modo Servidor la sección YA no ofrece escucha (el relay no
+      // anuncia salas — botón retirado); el harness de cercanas usa WiFi:
+      // los anuncios siguen entrando por el seam `debugInjectAd`.
+      room.setMode(RoomMode.wifi);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -605,7 +608,8 @@ void main() {
         (tester) async {
       final store = AppStore.withData(const AppData());
       final room = RoomController(store);
-      room.setMode(RoomMode.servidor);
+      // v53: idem — modo WiFi (en Servidor ya no existe el botón Escuchar).
+      room.setMode(RoomMode.wifi);
       // v52: el tap EMPUJA la ruta /sala/unirse — el harness monta el
       // GoRouter real (mismo mapa que app_router.dart).
       final router = GoRouter(

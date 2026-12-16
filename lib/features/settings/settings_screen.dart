@@ -16,6 +16,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+// v53: TextInputFormatter del teléfono VE en vivo (cuentas_pago_movil).
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';

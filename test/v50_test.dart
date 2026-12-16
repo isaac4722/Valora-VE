@@ -33,10 +33,12 @@ void main() {
       expect(fmtDocVe(''), '');
     });
 
-    test('Teléfono legible: «04141234567» → «0414-1234567»', () {
-      expect(fmtPhoneVe('04141234567'), '0414-1234567');
-      expect(fmtPhoneVe('0412-1234567'), '0412-1234567'); // idempotente
-      expect(fmtPhoneVe('02121234567'), '0212-1234567');
+    test('Teléfono legible: «04141234567» → «0414-123 4567»', () {
+      // v53: los 7 restantes viajan 3+4 con espacio — como lo pinta
+      // cualquier app bancaria al confirmar la operación.
+      expect(fmtPhoneVe('04141234567'), '0414-123 4567');
+      expect(fmtPhoneVe('0412-123 4567'), '0412-123 4567'); // idempotente
+      expect(fmtPhoneVe('02121234567'), '0212-123 4567');
       expect(fmtPhoneVe(''), '');
     });
 

@@ -35,7 +35,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!store.settings.accountsBiometric || _abierta) ...[
-          for (final c in const ['VE', 'CO', 'MX', 'US'])
+          for (final c in const ['VE', 'CO', 'MX', 'US', 'BR'])
             if (store.data.accounts.any((a) => a.country == c)) ...[
               _CountryHeader(country: c),
               for (final a in store.data.accounts)
@@ -242,6 +242,9 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     VeSegment(value: 'CO', label: 'CO'),
                     VeSegment(value: 'MX', label: 'MX'),
                     VeSegment(value: 'US', label: 'US'),
+                    // v53: Brasil entra al alta — el tablero ya hablaba BRL
+                    // y la cuenta caía en silencio a Venezuela.
+                    VeSegment(value: 'BR', label: 'BR'),
                   ],
                 ),
               ),
@@ -322,6 +325,24 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   ),
                   const SizedBox(height: 10),
                 ],
+                // v53: Brasil — la AGÊNCIA es la mitad de la operación
+                // (banco + agência + conta); viaja en el campo routing.
+                if (country == 'BR') ...[
+                  VeField(
+                    label: 'Agência',
+                    hint: '4 o 5 dígitos (sin el dígito verificador)',
+                    child: VeInput(
+                      controller: routingCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 5,
+                      placeholder: '1234',
+                      semantic: 'Agência del banco',
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => FocusScope.of(ctx).nextFocus(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 VeField(
                   label: country == 'MX' ? 'CLABE' : 'Número de cuenta',
                   hint: switch (country) {
@@ -377,8 +398,14 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                       value: docType,
                       onChanged: (v) => setSheet(() => docType = v),
                       segments: [
+                        // v53: etiqueta HABLADA — el segmented anunciaba
+                        // «V, botón» sin decir qué se estaba eligiendo.
                         for (final t in kDocTypesByCountry[country]!)
-                          VeSegment(value: t, label: t),
+                          VeSegment(
+                            value: t,
+                            label: t,
+                            semantic: _docSemantic(country, t),
+                          ),
                       ],
                     ),
                   ),
@@ -398,16 +425,23 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                     // v51 (B-1): el RFC de México es alfanumérico — el
                     // teclado numérico (mejora VE/CO de v50) no tiene
                     // letras y dejaba el campo inservible para MX.
-                    keyboardType: country == 'MX'
+                    // v53: el PASAPORTE (VE tipo P) también es alfanumérico
+                    // («VA123456») — mismo teclado de texto.
+                    keyboardType: country == 'MX' ||
+                            (country == 'VE' && docType == 'P')
                         ? TextInputType.text
                         : TextInputType.number,
-                    maxLength: country == 'MX' ? 13 : 10,
+                    maxLength: country == 'MX'
+                        ? 13
+                        : (country == 'BR' ? 14 : 10),
                     placeholder: country == 'MX'
                         ? 'XXXX000000XXX'
-                        : (country == 'VE' ? '12345678' : '1020304050'),
+                        : (country == 'VE'
+                            ? (docType == 'P' ? 'VA123456' : '12345678')
+                            : '1020304050'),
                     semantic: country == 'MX' ? 'RFC' : 'Número de documento',
                     // El teléfono sigue SOLO en pago móvil — en
-                    // transferencia VE/CO/MX el documento cierra el alta.
+                    // transferencia VE/CO/MX/BR el documento cierra el alta.
                     textInputAction: kind == PayAccountKind.pagoMovil
                         ? TextInputAction.next
                         : TextInputAction.done,
@@ -421,11 +455,13 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
               if (kind == PayAccountKind.pagoMovil)
                 VeField(
                   label: 'Teléfono',
-                  hint: 'Se comparte como 0414-1234567',
+                  hint: 'Se comparte como 0414-123 4567',
                   child: VeInput(
                     controller: phoneCtrl,
                     keyboardType: TextInputType.phone,
-                    maxLength: 11,
+                    // 13 con el formato en vivo (11 dígitos + guion + espacio).
+                    maxLength: 13,
+                    inputFormatters: [_PhoneVeFormatter()],
                     placeholder: '04141234567',
                     semantic: 'Teléfono',
                     textInputAction: TextInputAction.next,
@@ -768,6 +804,9 @@ List<String> accountSoftWarnings(PayAccount a) {
   final avisos = <String>[];
 
   void cedula(String docId, {int min = 5, int max = 9}) {
+    // v53: el pasaporte es ALFANUMÉRICO — contarle solo dígitos mentía
+    // (un «VA123456» sano alertaba «3 dígitos»).
+    if (a.country == 'VE' && a.docType == 'P') return;
     final n = digitos(docId);
     if (docId.isNotEmpty && (n < min || n > max)) {
       avisos.add('la cédula tiene $n dígitos, no entre $min y $max');
@@ -805,6 +844,22 @@ List<String> accountSoftWarnings(PayAccount a) {
             );
           }
           cedula(a.docId, min: 6, max: 10);
+        case 'BR':
+          // v53: agência 4-5 · CPF 11 · CNPJ 14.
+          final nAg = digitos(a.routing);
+          if (a.routing.isNotEmpty && (nAg < 4 || nAg > 5)) {
+            avisos.add('la agência tiene $nAg dígitos, no 4 o 5');
+          }
+          final nDoc = digitos(a.docId);
+          if (a.docId.isNotEmpty && nDoc != 11 && nDoc != 14) {
+            avisos.add('el documento tiene $nDoc dígitos (CPF 11 · CNPJ 14)');
+          }
+          final nCuenta = digitos(a.number);
+          if (a.number.isNotEmpty && (nCuenta < 4 || nCuenta > 14)) {
+            avisos.add(
+              'la cuenta tiene $nCuenta dígitos. Revisa que esté completa',
+            );
+          }
         default:
           final nCuenta = digitos(a.number);
           if (a.number.isNotEmpty && nCuenta != 20) {
@@ -823,6 +878,18 @@ List<String> accountSoftWarnings(PayAccount a) {
           'el teléfono tiene $nTel dígitos, no 11. Revisa que esté completo',
         );
       }
+      // v53: prefijo MÓVIL de verdad — un fijo 0212 o un 0800 pasaban sin
+      // ninguna señal y el cobro Pago Móvil no llega a fijos.
+      const moviles = {'0412', '0414', '0416', '0424', '0426'};
+      if (nTel == 11) {
+        final pref = a.phone.replaceAll(RegExp('[^0-9]'), '').substring(0, 4);
+        if (!moviles.contains(pref)) {
+          avisos.add(
+            'el prefijo $pref no es de un móvil (0412 · 0414 · 0416 · '
+            '0424 · 0426)',
+          );
+        }
+      }
     case PayAccountKind.zelle:
       final c = a.phone.trim();
       if (c.contains('@')) {
@@ -839,4 +906,57 @@ List<String> accountSoftWarnings(PayAccount a) {
       }
   }
   return avisos;
+}
+
+/// v53: etiqueta HABLADA de un tipo de documento — el segmented del alta
+/// anunciaba «V, botón» y un lector de pantalla no tenía forma de saber
+/// qué era V.
+String _docSemantic(String country, String t) {
+  if (country == 'VE') {
+    return switch (t) {
+      'V' => 'Venezolano',
+      'E' => 'Extranjero',
+      'J' => 'Jurídico, RIF',
+      'G' => 'Gobierno, RIF',
+      'P' => 'Pasaporte',
+      _ => t,
+    };
+  }
+  if (country == 'BR') {
+    return switch (t) {
+      'CPF' => 'CPF, persona física',
+      'CNPJ' => 'CNPJ, empresa',
+      _ => t,
+    };
+  }
+  return t;
+}
+
+/// v53: formateo EN VIVO del teléfono móvil venezolano — «04141234567» se
+/// teclea y se ve «0414-123 4567» (la legibilidad v50 pero mientras se
+/// escribe, no solo al compartir). Puro: dígitos → prefijo-guion-grupos.
+class _PhoneVeFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    if (digits.isEmpty) return TextEditingValue.empty;
+    final d = digits.length > 11 ? digits.substring(0, 11) : digits;
+    String out;
+    if (d.length <= 4) {
+      out = d;
+    } else if (d.length <= 7) {
+      out = '${d.substring(0, 4)}-${d.substring(4)}';
+    } else {
+      out = '${d.substring(0, 4)}-${d.substring(4, 7)} ${d.substring(7)}';
+    }
+    // El cursor sigue al último dígito tecleado (el formato no se pelea
+    // con la edición: borrar un guion deja los dígitos que quedaron).
+    return TextEditingValue(
+      text: out,
+      selection: TextSelection.collapsed(offset: out.length),
+    );
+  }
 }

@@ -27,6 +27,7 @@ class VeConnOverlay extends StatefulWidget {
     required this.title,
     required this.steps,
     required this.error,
+    this.labels,
     this.onCancel,
     this.onRetry,
   });
@@ -43,6 +44,10 @@ class VeConnOverlay extends StatefulWidget {
   /// Pasos con su estado (índice → estado).
   final List<VeStep> steps;
 
+  /// v53: textos de los pasos EXPLÍCITOS ([kVeConnJoinSteps] ·
+  /// [kVeConnCreateSteps]) — null = los de unirse (compatibilidad).
+  final List<String>? labels;
+
   /// Error humano a la vista (null = sin error): caja con Reintentar.
   final String? error;
 
@@ -58,7 +63,27 @@ class _VeConnOverlayState extends State<VeConnOverlay>
   late final AnimationController _rings = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1800),
-  )..repeat();
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // v53: los anillos solo respiran con la operación VIVA — visible y
+    // sin error (antes el ticker corría aunque la cortina estuviera
+    // guardada: frames gastados en toda la visita a Unirse/Crear).
+    if (widget.visible && widget.error == null) _rings.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant VeConnOverlay old) {
+    super.didUpdateWidget(old);
+    final running = widget.visible && widget.error == null;
+    if (running && !_rings.isAnimating) {
+      _rings.repeat();
+    } else if (!running && _rings.isAnimating) {
+      _rings.stop();
+    }
+  }
 
   @override
   void dispose() {
@@ -72,13 +97,19 @@ class _VeConnOverlayState extends State<VeConnOverlay>
     final ink = VeColors.of(context);
     final reduce = MediaQuery.of(context).disableAnimations;
 
-    return AnimatedSwitcher(
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
-      switchInCurve: kEaseVe,
-      child: widget.visible
-          ? Positioned.fill(
-              key: const ValueKey('conn-on'),
-              child: DecoratedBox(
+    // v53 (bug latente): el hijo del AnimatedSwitcher NO puede ser un
+    // Positioned — el switcher lo envuelve en FadeTransition y el
+    // Positioned pierde a su Stack (ParentData error la PRIMERA vez que
+    // la cortina se mostraba; ningún test/golden la había pintado).
+    // El Positioned.fill vive AHORA en la raíz: el padre es el Stack de
+    // la pantalla, como corresponde.
+    return Positioned.fill(
+      child: AnimatedSwitcher(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+        switchInCurve: kEaseVe,
+        child: widget.visible
+            ? DecoratedBox(
+                key: const ValueKey('conn-on'),
                 // Cortina: el plano de la pantalla se ve atenuado detrás.
                 decoration: BoxDecoration(
                   color: scheme.background.withValues(alpha: 0.92),
@@ -151,7 +182,7 @@ class _VeConnOverlayState extends State<VeConnOverlay>
                             // Los pasos, uno por línea.
                             for (var i = 0; i < widget.steps.length; i++) ...[
                               _StepRow(
-                                label: _stepsFor(widget.steps.length)[i],
+                                label: (widget.labels ?? _stepsFor(widget.steps.length))[i],
                                 state: widget.steps[i],
                               ),
                               if (i < widget.steps.length - 1)
@@ -208,7 +239,10 @@ class _VeConnOverlayState extends State<VeConnOverlay>
                               ),
                             ],
                             const SizedBox(height: 14),
-                            // Cancelar (o reintentar si falló).
+                            // Cancelar — o Reintentar si la operación falló
+                            // (la caja de error viaja en [error]; v53 la
+                            // pantalla FINALLY la usa: «Reintentar» era
+                            // código muerto que nadie alcanzaba).
                             TextButton(
                               onPressed: widget.error != null
                                   ? widget.onRetry
@@ -225,27 +259,32 @@ class _VeConnOverlayState extends State<VeConnOverlay>
                     ),
                   ),
                 ),
-              ),
-            )
-          : const SizedBox.shrink(key: ValueKey('conn-off')),
+              )
+            : const SizedBox.shrink(key: ValueKey('conn-off')),
+      ),
     );
   }
 }
 
 /// Pasos por operación (los textos del prototipo, es-VE).
-const List<String> _kJoinSteps = [
+/// v53: el overlay recibe los textos EXPLÍCITOS del caller — antes los
+/// adivinaba por la LONGITUD de la lista de estados y, como ambas miden
+/// 3, el creador veía los pasos del invitado («Buscando al anfitrión» en
+/// pantalla de crear) y `_kCreateSteps` era código muerto.
+const List<String> kVeConnJoinSteps = [
   'Buscando al anfitrión',
   'Sincronizando la lista',
   'En la sala',
 ];
-const List<String> _kCreateSteps = [
+const List<String> kVeConnCreateSteps = [
   'Generando el código',
   'Abriendo el canal',
   'Esperando invitados',
 ];
 
+/// Textos por defecto (compatibilidad): los pasos de UNIRSE.
 List<String> _stepsFor(int n) =>
-    n == _kJoinSteps.length ? _kJoinSteps : _kCreateSteps;
+    n == kVeConnJoinSteps.length ? kVeConnJoinSteps : kVeConnCreateSteps;
 
 IconData _iconOf(RoomMode m) => switch (m) {
   RoomMode.cerca => LucideIcons.radioTower,

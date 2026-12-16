@@ -453,6 +453,10 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
     final scheme = context.ve.colorScheme;
     final scanning = room.scanning;
     final hasResults = room.foundRooms.isNotEmpty;
+    // v53: en modo Servidor NO hay escucha — el relay no anuncia salas.
+    // Antes el botón «Escuchar» era un botón muerto (startScan retorna en
+    // silencio para este modo).
+    final esServidor = room.mode == RoomMode.servidor;
 
     return Container(
       key: const Key('lobby-cercanas'),
@@ -469,26 +473,33 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
           Row(
             children: [
               const Expanded(child: VeEyebrow(child: Text('SALAS CERCANAS'))),
-              VeBtn(
-                variant: scanning
-                    ? VeBtnVariant.ghost
-                    : VeBtnVariant.secondary,
-                size: VeBtnSize.sm,
-                icon: scanning
-                    ? LucideIcons.circleStop
-                    : LucideIcons.radar,
-                onPressed: scanning
-                    ? room.stopScan
-                    : room.startScan,
-                child: Text(scanning ? 'Parar' : 'Escuchar'),
-              ),
+              // v53: en Servidor el relay no anuncia salas — el botón no
+              // existe (antes: «Escuchar» muerto sin feedback).
+              if (!esServidor)
+                VeBtn(
+                  variant: scanning
+                      ? VeBtnVariant.ghost
+                      : VeBtnVariant.secondary,
+                  size: VeBtnSize.sm,
+                  icon: scanning
+                      ? LucideIcons.circleStop
+                      : LucideIcons.radar,
+                  onPressed: scanning
+                      ? room.stopScan
+                      : room.startScan,
+                  child: Text(scanning ? 'Parar' : 'Escuchar'),
+                ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             // v52 (gate visual): sin repetir el hint del modo — ya vive en
-            // la tarjeta MODO DE CONEXIÓN de arriba.
-            'Salas públicas por ${room.modeLabel} — toca «Escuchar».',
+            // la tarjeta MODO DE CONEXIÓN de arriba. v53: en Servidor la
+            // sección explica su propio porqué.
+            esServidor
+                ? 'En modo Servidor las salas no se anuncian en la red — se '
+                    'entra con el código de 8 o con el QR del anfitrión.'
+                : 'Salas públicas por ${room.modeLabel} — toca «Escuchar».',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 11,
@@ -499,13 +510,19 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
           const SizedBox(height: 12),
 
           // ── Radar: escuchando o en reposo ──
-          if (scanning && !hasResults)
+          if (esServidor)
+            // v53: sin escucha en Servidor — la nota ya lo explica arriba.
+            const SizedBox.shrink()
+          else if (scanning && !hasResults)
             Column(
               children: [
                 _Radar(active: true),
                 const SizedBox(height: 6),
                 Text(
-                  'Buscando salas públicas…',
+                  // v53 (terminología): ESCUCHAR es la palabra — el dueño:
+                  // «escanear es para ver cuáles están abiertas» y el QR es
+                  // lo que se escanea.
+                  'Escuchando salas públicas…',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Inter',
@@ -629,8 +646,11 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 ),
           ],
 
-          // Error honesto del escaneo (permisos · radio · red).
-          if (room.lastError != null && scanning == false) ...[
+          // Error honesto de la ESCUCHA (permisos · radio · red).
+          // v53: canal propio [lastScanError] — antes un error de
+          // join/create (p. ej. «Te sacaron de la sala») sobrevivía a
+          // volver al hub y se pintaba aquí, fuera de contexto.
+          if (room.lastScanError != null && !scanning) ...[
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -643,7 +663,7 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    room.lastError!,
+                    room.lastScanError!,
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 13.5,

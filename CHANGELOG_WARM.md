@@ -1,6 +1,42 @@
 # Changelog
 
 
+## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
+
+Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
+Las tasas **«Paralelo» se retiran** (VES y EUR — las conocidas por ese
+nombre, no la categoría «Mercado»: la referencia del mercado vive en la
+**P2P USDT**, que se queda): motor (`RateSource`), ingesta (`board.dart`
+ya no ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela,
+y la derivación Bs/USDT se retiró con su insumo), metas de tasa (la
+«Paralelo» se fue con su fuente), brecha (ahora Dólar BCV ↔ USDT),
+widgets de pantalla (Dólar BCV con secundario USDT; «Paralelo» y
+«Brecha» retirados del manifest y sus layouts borrados), Análisis
+(ancla Divisas con la serie USDT local de snapshots) y atajos. **(2)**
+El **Promedio es NUEVO y del usuario**: ya NO calcula (BCV+paralelo)/2 —
+el usuario **elige los puntos a promediar** (Dólar BCV · USDT · Manual)
+desde el lápiz de la fila Promedio (`showAvgPointsEditor`, `avgPoints`
+en settings con default honesto, `avgVes()` promedia solo los vivos). **(3)**
+**Rebranding**: «BCV» a secas ya no existe en la UI — **«Dólar BCV»**
+(fuentes, alertas, tour, bienvenida, leyenda, Análisis, atajos, canal). **(4)**
+**Conversor**: el selector de tasa dice «Tasa:» al lateral y su sello de
+actualización vive SIEMPRE presente («sin tasa» solo cuando la fuente no
+tiene dato — antes mentía con los inputs vacíos); sin «De»/«A»; el teclado
+usa **todo el ancho** en una franja separada del contenido con hairline
+superior; y la lógica respeta el **cursor** (inserta y borra EN el cursor,
+no «el último» a ciegas). **(5) Cuentas calibradas con la operación real**
+(verificado contra las guías públicas de Pago Móvil y la tabla IBP del
+BCV): tipo de documento elegible (VE V·E·J·G·P · CO CC·CE·NIT·TI·PA),
+banco con su **código de la red bancaria** («Banesco · 0134»), concepto
+OPCIONAL del cobro y lectura facilitada de los datos («C.I:
+V-12.345.678» · «0414-1234567» · cuentas agrupadas de 4 en 4). **(6)**
+El generador de imágenes comparte en los **estándares de compartir**
+(chat 1:1 e historia 9:16 — feed/post siguen respondiendo en el motor
+pero ya no se ofrecen: no es un publicador a redes) y la tarjeta de
+cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
+marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
+en `v50_test.dart`) · analyze 0 · gate local verde.
+
 ## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
@@ -376,67 +412,3 @@ atendidos; los hallazgos y su reparación se resumen abajo.
 - **Productos (15)**: lista de cards; las gráficas viven solo en la ficha.
 - **Personalización (16 · 10)**: Ajustes → Apariencia elige la tarjeta
   principal del Inicio (Tasa · Tu mes · Actividad); `Settings.homeCard`.
-
-## v41 — Ronda Goldfish EGM: la sala blindada y el gate visual con oscuro
-
-Revisión de 5 Goldfish EGM con contextos frescos (49 hallazgos: código ·
-configuración · dependencias/permisos · visual/accesibilidad · zoom-out).
-Registro completo en `HALLAZGOS_v41.md`. Scanners del propio repo de
-entrada: flutter-unslop 37/100 · craftlint FAIL 80/WARN 54/REFLEX 1013.
-
-- **Sala · estrella sobre el relay (P1)**: el servidor lista-sync ya no
-  difunde `room_event` de cualquiera: solo el TITULAR difunde a todos; un
-  invitado le habla SOLO al anfitrión (que valida y reenvía 1:1) — y con
-  el anfitrión VIVO ni un `host_transfer` fraguado se entrega: queda como
-  reclamo en espera que solo se ejecuta cuando el titular cae (revisión
-  de diff pre-push: ataque reproducido y cerrado). El anfitrión ignora
-  eventos de gobierno forjados y no obedece mutaciones de no-miembros —
-  con el roomId (público) ya nadie vacía ni secuestra la sala.
-- **Sala · relevo honesto (P1)**: el relevo por silencio (> 30 s) pasa a
-  ser EXCLUSIVO del modo Servidor (donde el relay re-enruta y el
-  `host_transfer` entrega la titularidad); en Cerca/WiFi/Bluetooth la
-  topología estrella no puede repartirlo: la sala cierra con `host_lost`
-  honesto en vez de partirse en silencio.
-- **Sala · salas cercanas de Cerca viven (P1)**: el aviso de Nearby
-  recupera la identidad `r` (roomId) — desde v36/F12 la lista de salas
-  cercanas quedaba SIEMPRE vacía en Cerca.
-- **Sala · outbox sellado (P2)**: la cola viaja marcada con su roomId —
-  al reconectar solo sale lo de ESA sala; lo de otra se descarta con
-  rastro (antes: la cola de una sesión muerta se disparaba contra la
-  próxima sala). Typing por id (homónimos ya no encienden juntos);
-  `room_full` con el cupo real; `online` muerto fuera.
-- **Servidor**: `allowEIO3: true` — la app habla socket.io 2.x (engine.io
-  v3) y el handshake contra server 4.x moría «Unsupported protocol
-  version» (smoke 9/9 con el cliente real de la app); lockfile del
-  servidor + `start:node` para Node ≥ 23.6.
-- **Accesibilidad AA**: golpe 44 en el toggle de precisión del Conversor
-  (~22) y en los CTAs de recuperación (Reintentar del banner y acción del
-  toast, ~19); ChipTag retirado — sus 6 selectores migrados a VeChip del
-  kit (44 + Semantics); fila de periodos del Historial sin clamp de 30;
-  puntos de la Bienvenida visibles (1.17:1) con golpe 44 y Semantics;
-  placeholder de la paleta y texto del sidebar de búsqueda a AA.
-- **Gate visual (VIS-27)**: los goldens ya corren TAMBIÉN en oscuro (los
-  P1 dark de v40 eran invisibles para el gate) + Sala Viva, Ajustes e
-  Historial reales (antes stubs) — 12 capturas auditadas con VLM.
-- **Config/estándares**: CI y Build en Flutter 3.47.5 (portada la
-  decisión de main; §4.16 corregida: la stable 3.50 deprecó
-  material.dart), rama muerta «safe/» fuera de los workflows, PR hacia
-  la rama activa también corre gates; `enableJetifier` y wrapper `-all`
-  fuera; `.gitattributes` (LF determinista de los .sh), `.editorconfig`,
-  dependabot de actions; splash real de Android (drawable-v21) y web
-  con el papel EXACTO del tema (#FAFAFA/#08080A); iOS con sus llaves NS*
-  y «ValoraVE»; skills-lock 67/67 con hashes verificables (57
-  regenerados).
-- **Limpieza**: cupertino_icons (0 usos) y 7 assets muertos (~112 KB por
-  build) fuera; SpaceGrotesk w600→w700 en 3 sitios (renderizaba Bold en
-  silencio); tres componentes muertos del kit fuera (SectionTitle,
-  SegmentedChips, SheetHeader); tooltips en los steppers de la Canasta.
-- **Docs/bitácora**: la ronda v38 restituida (sección en CHANGELOG +
-  líneas v38/v34 en la bitácora — el ZOO-4 de v40 quedó a medias);
-  divulgación de endpoints COMPLETA (Frankfurter, CoinGecko, CalculaYa);
-  PROTOCOLO_SALA con los DOS formatos reales de anuncio + modelo de
-  amenaza con la estrella; MVP-CRUD §3/§6/§9 al día (relevo servidor,
-  outbox sellado, «Cuentas y cobro»).
-
-Versión 1.18.0-beta+64 · visible 41 · analyze 0 · 405/405 · gate VERDE
-(smoke del relay 10/10 · revisión de diff pre-push corregida)

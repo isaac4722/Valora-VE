@@ -554,7 +554,8 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
                 child: StoreAutocompleteField(
                   stores: _store.stores,
                   initialValue: it.store,
-                  hint: 'Tienda de ${it.name}',
+                  // v53: etiqueta flotante (antes hint que desaparecía).
+                  label: 'Tienda de ${it.name}',
                   onChanged: (v) => _setItemStore(it, v),
                 ),
               ),
@@ -598,7 +599,8 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
           StoreAutocompleteField(
             stores: _store.stores,
             initialValue: _singleStore,
-            hint: 'Tienda de la compra (opcional)',
+            // v53: etiqueta flotante (antes hint que desaparecía).
+            label: 'Tienda de la compra (opcional)',
             onChanged: (v) => setState(() {
               _singleStore = v;
               // El match «ya existe» depende de la tienda en juego.

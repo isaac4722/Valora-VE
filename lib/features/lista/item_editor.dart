@@ -23,6 +23,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import 'package:valorave/core/ve_theme.dart';
 import '../../data/store.dart';
 import '../../widgets/ui.dart';
 import 'roi_scanner.dart';
@@ -86,14 +87,18 @@ Future<ItemEditorResult?> showItemEditorSheet(
 
 /// Campo de tienda con autocompletado sobre las tiendas conocidas del libro.
 /// Libre (editable y borrable — null al vaciar); las opciones filtran sin
-/// acentos. Reutilizado por el checkout (tienda única y multitienda).
+/// acentos. Reutilizado por el checkout (tienda única y multitienda) y por
+/// el editor de ítems.
+/// v53: etiqueta FLOTANTE persistente ([label]) — la misma piel del kit
+/// VeInput (subrayado + rótulo 11 al escribir): tras teclear, el campo
+/// seguía diciendo qué es (el placeholder se iba y quedaba mudo).
 class StoreAutocompleteField extends StatelessWidget {
   const StoreAutocompleteField({
     super.key,
     required this.stores,
     this.initialValue,
     required this.onChanged,
-    this.hint = 'Tienda (opcional)',
+    this.label = 'Tienda (opcional)',
   });
 
   final List<String> stores;
@@ -101,83 +106,128 @@ class StoreAutocompleteField extends StatelessWidget {
 
   /// Texto vigente (null = vacío). Dispara en cada cambio Y al elegir opción.
   final ValueChanged<String?> onChanged;
-  final String hint;
+
+  /// v53: etiqueta flotante persistente del campo.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Autocomplete<String>(
-      initialValue: initialValue == null
-          ? null
-          : TextEditingValue(text: initialValue!),
-      displayStringForOption: (s) => s,
-      optionsBuilder: (TextEditingValue v) {
-        final q = fold(v.text.toLowerCase());
-        if (q.isEmpty) return const Iterable<String>.empty();
-        return stores.where((s) => fold(s.toLowerCase()).contains(q));
-      },
-      onSelected: (s) => onChanged(s),
-      fieldViewBuilder: (context, ctrl, focus, onFieldSubmitted) {
-        return TextField(
-          controller: ctrl,
-          focusNode: focus,
-          onSubmitted: (_) => onFieldSubmitted(),
-          onChanged: (v) => onChanged(v.trim().isEmpty ? null : v.trim()),
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: const Icon(Icons.storefront_outlined, size: 17),
-            suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: ctrl,
-              builder: (context, val, _) => val.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      tooltip: 'Borrar tienda',
-                      icon: const Icon(Icons.close, size: 15),
-                      onPressed: () {
-                        ctrl.clear();
-                        onChanged(null);
-                      },
-                    ),
-            ),
-          ),
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) {
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            // v25 «HOJA»: popover PLANO — radio 20, elev 0, sombra
-            // transparente (la superficie card lo distingue del papel).
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 190, maxWidth: 320),
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                children: [
-                  for (final s in options.take(6))
-                    // v48 (B-3): las opciones del autocompletado anuncian su
-                    // rol y su acción (gemelo B-5 v47 de la sugerencia de
-                    // tienda en pantalla) — sin cambiar un píxel.
-                    Semantics(
-                      button: true,
-                      label: 'Usar la tienda «$s»',
-                      child: ListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        leading: const Icon(Icons.storefront_outlined, size: 16),
-                        title: Text(s, style: const TextStyle(fontSize: 13.5)),
-                        onTap: () => onSelected(s),
-                      ),
-                    ),
-                ],
+    final scheme = context.ve.colorScheme;
+    final bool dark = context.ve.brightness == Brightness.dark;
+    return SizedBox(
+      // v53: la misma caja de 56 px del VeInput etiquetado (subrayado al
+      // ras abajo) — alineado con los demás campos del editor.
+      height: 56,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Autocomplete<String>(
+          initialValue: initialValue == null
+              ? null
+              : TextEditingValue(text: initialValue!),
+          displayStringForOption: (s) => s,
+          optionsBuilder: (TextEditingValue v) {
+            final q = fold(v.text.toLowerCase());
+            if (q.isEmpty) return const Iterable<String>.empty();
+            return stores.where((s) => fold(s.toLowerCase()).contains(q));
+          },
+          onSelected: (s) => onChanged(s),
+          fieldViewBuilder: (context, ctrl, focus, onFieldSubmitted) {
+            return TextField(
+              controller: ctrl,
+              focusNode: focus,
+              onSubmitted: (_) => onFieldSubmitted(),
+              onChanged: (v) => onChanged(v.trim().isEmpty ? null : v.trim()),
+              decoration: InputDecoration(
+                // v53: piel del kit — subrayado + etiqueta flotante (nada
+                // de fill ni caja: la misma gramática del VeInput).
+                labelText: label,
+                labelStyle: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  color: scheme.mutedForeground,
+                ),
+                floatingLabelStyle: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.mutedForeground,
+                ),
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.fromLTRB(2, 22, 2, 12),
+                border: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: dark
+                        ? VeColors.lineStrongDark
+                        : VeColors.lineStrongLight,
+                  ),
+                ),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: scheme.border),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: scheme.primary, width: 2),
+                ),
+                prefixIcon: Icon(
+                  Icons.storefront_outlined,
+                  size: 17,
+                  color: scheme.mutedForeground,
+                ),
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: ctrl,
+                  builder: (context, val, _) => val.text.isEmpty
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          tooltip: 'Borrar tienda',
+                          icon: const Icon(Icons.close, size: 15),
+                          onPressed: () {
+                            ctrl.clear();
+                            onChanged(null);
+                          },
+                        ),
+                ),
               ),
-            ),
-          ),
-        );
-      },
+            );
+          },
+          optionsViewBuilder: (context, onSelected, options) {
+            return Align(
+              alignment: Alignment.topLeft,
+              child: Material(
+                // v25 «HOJA»: popover PLANO — radio 20, elev 0, sombra
+                // transparente (la superficie card lo distingue del papel).
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 190, maxWidth: 320),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    children: [
+                      for (final s in options.take(6))
+                        // v48 (B-3): las opciones del autocompletado anuncian su
+                        // rol y su acción (gemelo B-5 v47 de la sugerencia de
+                        // tienda en pantalla) — sin cambiar un píxel.
+                        Semantics(
+                          button: true,
+                          label: 'Usar la tienda «$s»',
+                          child: ListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            leading: const Icon(Icons.storefront_outlined, size: 16),
+                            title: Text(s, style: const TextStyle(fontSize: 13.5)),
+                            onTap: () => onSelected(s),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -342,15 +392,14 @@ class _ItemEditorState extends State<_ItemEditor> {
           style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 14),
-        // Nombre.
-        VeField(
-          label: 'Nombre',
-          child: VeInput(
-            controller: _nameCtrl,
-            autofocus: !editing && widget.presetName == null,
-            placeholder: 'Producto',
-            semantic: 'Nombre del producto',
-          ),
+        // Nombre (v53: etiqueta FLOTANTE y el MISMO término de la captura
+        // — «Producto» en todas partes, no «Nombre» aquí y allá).
+        VeInput(
+          controller: _nameCtrl,
+          autofocus: !editing && widget.presetName == null,
+          label: 'Producto',
+          placeholder: '¿Qué estás comprando?',
+          semantic: 'Nombre del producto',
         ),
         const SizedBox(height: 12),
         // Precio + moneda.
@@ -358,17 +407,15 @@ class _ItemEditorState extends State<_ItemEditor> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: VeField(
-                label: 'Precio unitario',
-                child: VeInput(
-                  controller: _priceCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  placeholder: '0,00',
-                  semantic: 'Precio unitario',
+              child: VeInput(
+                controller: _priceCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
+                onChanged: (_) => setState(() {}),
+                label: 'Precio unitario',
+                placeholder: '0,00',
+                semantic: 'Precio unitario',
               ),
             ),
             const SizedBox(width: 8),
@@ -406,12 +453,14 @@ class _ItemEditorState extends State<_ItemEditor> {
         const SizedBox(height: 12),
         // Código de barras (a mano o escaneado con ROI).
         Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: VeInput(
                 controller: _barcodeCtrl,
                 keyboardType: TextInputType.number,
-                placeholder: 'Código de barras (opcional)',
+                label: 'Código de barras',
+                placeholder: 'Opcional — o escanéalo',
                 semantic: 'Código de barras',
               ),
             ),
@@ -460,6 +509,7 @@ class _ItemEditorState extends State<_ItemEditor> {
         if (_mode != _SizeMode.none) ...[
           const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: VeInput(
@@ -468,9 +518,8 @@ class _ItemEditorState extends State<_ItemEditor> {
                     decimal: true,
                   ),
                   onChanged: (_) => setState(() {}),
-                  placeholder: _mode == _SizeMode.weight
-                      ? 'Contenido (600)'
-                      : 'Contenido (500)',
+                  label: 'Contenido',
+                  placeholder: _mode == _SizeMode.weight ? '600 (g)' : '500 (ml)',
                   semantic: 'Contenido',
                 ),
               ),

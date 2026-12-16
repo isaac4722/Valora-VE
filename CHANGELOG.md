@@ -1,5 +1,47 @@
 # Changelog
 
+## v53 — Refinamiento de la ronda del dueño: la sala honesta, la lista pulida y las cuentas de verdad
+
+Ronda de refinamiento sobre lo entregado en v50–v52 (cada frente re-auditado
+hasta el detalle). **(1) LA UNIÓN SE TOCA DE VERDAD:** el botón «Unirme»
+reacciona al teclear nombre y código (el `onChanged` era un no-op y el
+estado solo se evaluaba en rebuilds ajenos), la VÍA elegida en la pantalla
+MANDA en el dial (antes el rótulo decía «por WiFi» y conectaba por el modo
+del QR/hub), quitar el contexto de la invitación suelta el requisito de
+PIN que traía, y la coma decimal del pad respeta una selección activa.
+**(2) EL FALLO VIVE EN LA CORTINA:** la caja de error con «Reintentar» del
+prototipo era código muerto (nadie le pasaba `error`) — ahora la fase de
+fallo la usa, «Cancelar» corta de verdad (un `join()` tardío ya no toca la
+UI) y la pantalla se auto-corta si el guardián baja el controlador con el
+transporte mudo colgado. **(3) PASOS HONESTOS:** el creador por fin ve
+«Generando el código · Abriendo el canal · Esperando invitados» (el
+adivino por longitud pintaba SIEMPRE los del invitado) y el overlay ya no
+crashea al mostrarse (Positioned dentro de AnimatedSwitcher — bug latente
+que ningún test/golden había destapado). **(4) EL HUB NO MIENTE:** el error
+de ESCUCHA tiene su canal propio (un «Te sacaron de la sala» ya no se
+pinta como error de radio), `stopScan` se lleva las salas avistadas (nada
+de «Unirse» a anfitriones muertos) y en modo Servidor no existe el botón
+«Escuchar» (el relay no anuncia — la sección lo explica). El sello
+«Sincronizado» dice la verdad: ámbar «Sincronizando…» con cola pendiente o
+enlace caído. **(5) LISTA:** el editor de ítems y el autocompletado de
+tienda ganan etiquetas flotantes (el término «Producto» unificado con la
+captura), el tope dice «Marcados» (chocaba con el «N ítems» del héroe),
+sus chips hablan la divisa («500 Bs», montos con sentido por país), el
+tope lleva la misma piel de tarjeta que el héroe (radio 16), «Vaciar»
+confirma antes de desnudar la lista y el total del Cálculo Cashea también
+viaja con su moneda. **(6) CUENTAS DE VERDAD:** teléfono VE formateado EN
+VIVO «0414-123 4567» + aviso suave de prefijo no-móvil, pasaporte
+alfanumérico (P-VA123456, teclado de texto), RIF para J/G en vez de «C.I»,
+la cuenta de EE. UU. sin el «Corriente» heredado de Venezuela, CO agrupa
+sus cuentas largas y **BRASIL entra al alta** (CPF · CNPJ legibles,
+agência, catálogo con Nubank/Itaú/…, respaldo sin remapeo a VE). **(7)
+CONVERSOR:** el par manual del usuario dice su nombre («Manual VES/USD»,
+sello «tu tasa manual», tinta manual — antes la CLAVE cruda y la frescura
+del tablero vivo), hint neutro en ambos campos, el sello de frescura cede
+antes que desbordar y el punto USDT manual del Promedio es visible y
+elegible. Gate visual VLM: LIMPIO (5 goldens regenerados y auditados).
+analyze 0 · 515/515.
+
 ## v52 — La sala vuelve a funcionar y viste el prototipo del dueño
 
 Ronda del dueño sobre su encargo en cinco frentes. **(1) EL BUG DE LA
@@ -64,39 +106,3 @@ saben que el mercado vive en USDT y que «De/A» se retiraron (el
 derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
 goldens cambian: 3 saludos por hora del día + 1 código de sala
 aleatorio — ninguno por diseño).
-
-## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
-
-Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
-Las tasas **«Paralelo» se retiran** (VES y EUR — las conocidas por ese
-nombre, no la categoría «Mercado»: la referencia del mercado vive en la
-**P2P USDT**, que se queda): motor (`RateSource`), ingesta (`board.dart`
-ya no ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela,
-y la derivación Bs/USDT se retiró con su insumo), metas de tasa (la
-«Paralelo» se fue con su fuente), brecha (ahora Dólar BCV ↔ USDT),
-widgets de pantalla (Dólar BCV con secundario USDT; «Paralelo» y
-«Brecha» retirados del manifest y sus layouts borrados), Análisis
-(ancla Divisas con la serie USDT local de snapshots) y atajos. **(2)**
-El **Promedio es NUEVO y del usuario**: ya NO calcula (BCV+paralelo)/2 —
-el usuario **elige los puntos a promediar** (Dólar BCV · USDT · Manual)
-desde el lápiz de la fila Promedio (`showAvgPointsEditor`, `avgPoints`
-en settings con default honesto, `avgVes()` promedia solo los vivos). **(3)**
-**Rebranding**: «BCV» a secas ya no existe en la UI — **«Dólar BCV»**
-(fuentes, alertas, tour, bienvenida, leyenda, Análisis, atajos, canal). **(4)**
-**Conversor**: el selector de tasa dice «Tasa:» al lateral y su sello de
-actualización vive SIEMPRE presente («sin tasa» solo cuando la fuente no
-tiene dato — antes mentía con los inputs vacíos); sin «De»/«A»; el teclado
-usa **todo el ancho** en una franja separada del contenido con hairline
-superior; y la lógica respeta el **cursor** (inserta y borra EN el cursor,
-no «el último» a ciegas). **(5) Cuentas calibradas con la operación real**
-(verificado contra las guías públicas de Pago Móvil y la tabla IBP del
-BCV): tipo de documento elegible (VE V·E·J·G·P · CO CC·CE·NIT·TI·PA),
-banco con su **código de la red bancaria** («Banesco · 0134»), concepto
-OPCIONAL del cobro y lectura facilitada de los datos («C.I:
-V-12.345.678» · «0414-1234567» · cuentas agrupadas de 4 en 4). **(6)**
-El generador de imágenes comparte en los **estándares de compartir**
-(chat 1:1 e historia 9:16 — feed/post siguen respondiendo en el motor
-pero ya no se ofrecen: no es un publicador a redes) y la tarjeta de
-cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
-marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
-en `v50_test.dart`) · analyze 0 · gate local verde.

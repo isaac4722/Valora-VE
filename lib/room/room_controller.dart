@@ -163,11 +163,21 @@ class RoomController extends ChangeNotifier {
   String get myName => _myName;
   RoomMode get mode => _mode;
   bool get connected => _status == RoomStatus.connected;
+
   List<RoomMember> get members => List.unmodifiable(_members);
   bool get isHost => _isHost;
   String get roomName => _roomName;
   bool get isPublic => _isPublic;
   String? get lastError => _lastError;
+
+  /// v53: error del ÚLTIMO INTENTO DE ESCUCHA — separado de [lastError]
+  /// (el del join/create). Antes un «Te sacaron de la sala» o el corte del
+  /// guardián sobrevivía a volver al hub y se pintaba bajo SALAS CERCANAS
+  /// como si fuera un fallo de la radio («Error honesto del escaneo»),
+  /// fuera de contexto y sin forma de limpiarlo.
+  String? get lastScanError => _lastScanError;
+
+  String? _lastScanError;
   bool get scanning => _scanning;
   List<RoomAd> get foundRooms => List.unmodifiable(_foundRooms);
 
@@ -1321,6 +1331,7 @@ class RoomController extends ChangeNotifier {
     if (_scanning) return;
     _scanning = true;
     _scanMode = _mode;
+    _lastScanError = null; // v53: escucha nueva, pizarra limpia
     _foundRooms.clear();
     notifyListeners();
     try {
@@ -1336,7 +1347,7 @@ class RoomController extends ChangeNotifier {
           _nearAdSub = _nearScanner!.roomAds.listen(_onAd);
           // v47 (COD-4): el bool de retorno es la vía SILENCIOSA de fallo
           // (discovery sin Play Services, bind UDP ocupado) — sin honorarlo
-          // la UI quedaba en «Buscando…» eterno (la v42 M-9 solo cubrió la
+          // la UI quedaba en «Escuchando…» eterno (la v42 M-9 solo cubrió la
           // vía de EXCEPCIÓN).
           if (!await _nearScanner!.startScan()) throw Exception('scan-failed');
         case RoomMode.wifi:
@@ -1366,8 +1377,10 @@ class RoomController extends ChangeNotifier {
       // perdía en el fire-and-forget y la UI quedaba en «Buscando…» eterno.
       _scanning = false;
       VeLog.e('sala:scan', e, st);
-      _lastError =
-          'No se pudo buscar salas por ${_mode.label}: '
+      // v53: el error vive en el canal de ESCUCHA (el hub lo pinta bajo
+      // SALAS CERCANAS; ya no contamina con errores de join/create).
+      _lastScanError =
+          'No se pudo escuchar salas por ${_mode.label}: '
           'revisa los permisos de red y Bluetooth.';
       if (!_disposed) notifyListeners();
     }
@@ -1390,7 +1403,13 @@ class RoomController extends ChangeNotifier {
     await _lanScanner?.stopScan();
     await _nearScanner?.stopScan();
     await _btScanner?.stopScan();
-    if (_scanning) {
+    // v53: al parar, las salas avistadas se van con la escucha — antes la
+    // lista sobrevivía a salir del hub y al volver ofrecía «Unirse» a
+    // anfitriones ya muertos (el prune de 18 s solo corre con el timer
+    // vivo).
+    final hadRooms = _foundRooms.isNotEmpty || _scanning;
+    _foundRooms.clear();
+    if (_scanning || hadRooms) {
       _scanning = false;
       if (!_disposed) notifyListeners(); // v40 (COD-18)
     }
@@ -1403,7 +1422,8 @@ class RoomController extends ChangeNotifier {
     final scanErr = ad['error'];
     if (scanErr != null) {
       _scanning = false;
-      _lastError = RoomProtocol.errorMessage('$scanErr');
+      // v53: error de ESCUCHA en su canal propio (ver [lastScanError]).
+      _lastScanError = RoomProtocol.errorMessage('$scanErr');
       if (!_disposed) notifyListeners();
       return;
     }
