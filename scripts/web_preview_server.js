@@ -8,7 +8,10 @@ const HTTP = require('http');
 const FS = require('fs');
 const PATH = require('path');
 
-const ROOT = '/home/z/my-project/Valora-VE/build/web';
+// v56 (Goldfish): el ROOT nació hardcodeado a un checkout que ya no existe
+// (/home/z/my-project/Valora-VE) — ahora es relativo al repo, con override
+// por entorno para el daemon en otros checkouts.
+const ROOT = process.env.VALORA_WEB_ROOT || PATH.join(__dirname, '..', 'build', 'web');
 const PORT = 3000;
 
 const MIME = {

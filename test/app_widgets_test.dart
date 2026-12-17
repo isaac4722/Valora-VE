@@ -180,7 +180,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Más'), findsWidgets);
     // Scoped a la pantalla (la barra del shell tiene su propia pestaña
-    // «Análisis» y «Más»).
+    // «Más» — 4 pestañas desde v55).
     final mas = find.byType(MoreScreen);
     Finder enMas(String t) => find.descendant(of: mas, matching: find.text(t));
     // Los 6 módulos que quedan (v36/F3: Historial vive aquí).

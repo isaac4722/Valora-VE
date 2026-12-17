@@ -410,6 +410,31 @@ class _ManualField extends ConsumerWidget {
 /// v23 · Editor de tasas propias con nombre (máx 18): lista con borrar y
 /// alta en hoja modal (nombre + Bs/USD). Al tocar una tasa en Inicio se
 /// APLICA como fuente manual — aquí solo vive la gestión.
+///
+/// v56 (Goldfish): la validación de [AppStore.addCustomRate] sale a la luz
+/// — Guardar ya NO cierra la hoja con el alta rechazada en silencio.
+String? validarTasaPropia(
+  String nombre,
+  double bsPerUsd,
+  List<CustomRate> existentes,
+) {
+  final n = nombre.trim();
+  if (n.isEmpty || n.length > 18) {
+    return 'Escribe un nombre de hasta 18 caracteres.';
+  }
+  if (bsPerUsd <= 0 || !bsPerUsd.isFinite) {
+    return 'Escribe un valor mayor que 0.';
+  }
+  if (existentes.length >= AppStore.kMaxCustomRates) {
+    return 'Ya tienes ${AppStore.kMaxCustomRates} tasas: retira una para agregar otra.';
+  }
+  final duplicada = existentes.any(
+    (r) => r.name.toLowerCase() == n.toLowerCase(),
+  );
+  if (duplicada) return 'Ya tienes una tasa con ese nombre.';
+  return null;
+}
+
 class _CustomRates extends ConsumerWidget {
   const _CustomRates();
 
@@ -484,7 +509,19 @@ class _CustomRates extends ConsumerWidget {
       ),
     );
     if (ok == true) {
-      store.addCustomRate(nameCtrl.text, parseLocaleNum(rateCtrl.text) ?? 0);
+      final bs = parseLocaleNum(rateCtrl.text) ?? 0;
+      final String? error = validarTasaPropia(
+        nameCtrl.text,
+        bs,
+        store.data.customRates,
+      );
+      if (error != null) {
+        // v56: el rechazo SE DICE (el patrón R-30c del alta de cuentas) —
+        // antes la hoja cerraba y la tasa simplemente no aparecía.
+        if (context.mounted) showToast(context, error, kind: ToastKind.warn);
+      } else {
+        store.addCustomRate(nameCtrl.text, bs);
+      }
     }
     nameCtrl.dispose();
     rateCtrl.dispose();

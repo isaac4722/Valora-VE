@@ -35,4 +35,4 @@ library;
 /// tips y fuera el módulo Análisis; la tarjeta de total de Lista se aplana
 /// (cálculo en UNA fila plana + píldora de moneda) y el banner de la sala
 /// baja bajo la captura, despegado del total — CHANGELOG v55).
-const String kAppVersionVisible = '56';
+const String kAppVersionVisible = '57';

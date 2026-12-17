@@ -1,5 +1,5 @@
-/// ─── Ajustes · respaldo y tutorial/legal (parte de settings_screen.dart) ───
-/// Respaldo JSON (replace/merge) + zona de peligro + tutorial/legal + acerca.
+/// ─── Ajustes · respaldo y acerca (parte de settings_screen.dart) ───────────
+/// Respaldo JSON (replace/merge) + zona de peligro + acerca de.
 /// Parte del archivo principal: comparte privacidad e imports.
 /// v32: GUI plana — botones del kit a todo lo ancho, filas del kit para el
 /// bloque «Acerca de», zona de peligro en tinta negativa sin caja.

@@ -102,7 +102,8 @@ Purchase buildPurchase({
 }) {
   final rate = ctx.unitsPerUSD(Currency.ves) ?? 0;
   // v44 (Goldfish COD-2): el «MONTO PAGADO» se escribe en la moneda que el
-  // usuario eligió, pero el agregado (Tu mes, Análisis, Tickets) lee USD.
+  // usuario eligió, pero el agregado (Tu mes y Tickets; el módulo Análisis
+  // que también leía USD se retiró en v55) lee USD.
   // Se guarda el monto normalizado a USD en paidTotalUSD — el crudo queda
   // como metadata de display con su moneda.
   double? paidUsd;

@@ -188,11 +188,9 @@ BackupMergeResult mergeBackupData(AppData local, AppData incoming) {
   for (final r in local.customRates) {
     customRates[r.id] = r;
   }
-  int addedCustomRates = 0;
   for (final r in incoming.customRates) {
     if (!customRates.containsKey(r.id) && r.id.isNotEmpty) {
       customRates[r.id] = r;
-      addedCustomRates++;
     }
   }
 
@@ -203,11 +201,9 @@ BackupMergeResult mergeBackupData(AppData local, AppData incoming) {
   for (final a in local.accounts) {
     accounts[a.id] = a;
   }
-  int addedAccounts = 0;
   for (final a in incoming.accounts) {
     if (!accounts.containsKey(a.id) && a.id.isNotEmpty) {
       accounts[a.id] = a;
-      addedAccounts++;
     }
   }
 
@@ -234,6 +230,16 @@ BackupMergeResult mergeBackupData(AppData local, AppData incoming) {
     cart: local.cart,
     budget: local.budget,
     basket: local.basket,
+  );
+
+  // v56 (Goldfish): el conteo vive en la lista FINAL — el tope de 8 tasas /
+  // 4 cuentas descarta entrantes que antes se contaban como agregadas en el
+  // toast (la honestidad de conteos v23.3 también vale en el borde del tope).
+  final addedCustomRates = (merged.customRates.length - local.customRates.length)
+      .clamp(0, merged.customRates.length);
+  final addedAccounts = (merged.accounts.length - local.accounts.length).clamp(
+    0,
+    merged.accounts.length,
   );
 
   return BackupMergeResult(

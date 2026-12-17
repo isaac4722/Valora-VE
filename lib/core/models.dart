@@ -377,8 +377,9 @@ class Product {
 }
 
 // ─── 1.4 Transaction (8 campos, con amountUSD §12.1) ───────────────────────
-// v17.8: el módulo Finanzas se retiró de la UI (orden del dueño — los
-// gastos ahora viven en Análisis, alimentados por las compras de Lista).
+// v17.8: el módulo Finanzas se retiró de la UI (orden del dueño — antes los
+// gastos vivían en Análisis, alimentados por las compras de Lista; el
+// módulo Análisis a su vez se retiró en v55).
 // El modelo SE CONSERVA: respaldos viejos con movimientos siguen
 // restaurando y haciendo round-trip SIN pérdida de datos (Regla honesta).
 
@@ -856,7 +857,7 @@ class Settings {
   // v26: tickerMode/tickerSize/tickerSpeed retirados con la cinta del
   // Inicio (orden del dueño). Los respaldos viejos que aún traigan esas
   // claves cargan igual — fromJson ignora lo que no conoce.
-  final bool onboarded; // bienvenida + tutorial
+  final bool onboarded; // onboarding retirado en v55 — la clave sobrevive por round-trip de respaldos viejos
   final String calcCurrency; // v10 moneda totales Lista (default VES)
   final bool spikeAlerts;
   final double spikeThreshold; // default 2 (%)

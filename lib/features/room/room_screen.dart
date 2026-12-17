@@ -615,7 +615,9 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 filled: true,
                 fillColor: scheme.muted,
                 enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: scheme.border),
+                  // v56 (Goldfish 1.4.11): `border` no llegaba al 3:1 sobre
+                  // el fill `muted` — el token `input` (line-strong) sí.
+                  borderSide: BorderSide(color: scheme.input),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 focusedBorder: OutlineInputBorder(

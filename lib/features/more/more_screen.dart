@@ -1,8 +1,8 @@
 /// ─── Más (v30 · H-41 · v36: Historial) ─────────────────────────────────────
 /// El hub de lo que no vive en la barra: SOLO los módulos autónomos —
 /// Productos · Tickets · Historial · Ajustes · Actualizaciones · Privacidad
-/// y licencias. Análisis, Sala en vivo y Cuentas viven en sus sitios
-/// (pestaña · Lista · Ajustes e Inicio) y Escanear vive donde se usa
+/// y licencias. Sala en vivo y Cuentas viven en sus sitios (Lista · Más —
+/// Análisis se retiró en v55) y Escanear vive donde se usa
 /// (captura de Lista y ficha de Productos). Sin buscador: seis módulos no
 /// lo necesitan.
 library;
@@ -45,7 +45,7 @@ class MoreScreen extends StatelessWidget {
       _ModuleItem(
         icon: LucideIcons.wallet,
         title: 'Cuentas',
-        body: 'Tus datos de cobro por país: VE · CO · MX · US.',
+        body: 'Tus datos de cobro por país: VE · CO · MX · US · BR.',
         route: '/cuentas',
       ),
       _ModuleItem(

@@ -342,16 +342,17 @@ class _AppWidgetPreview extends ConsumerWidget {
 /// existe (launcher sin soporte, Android viejo, canal caído), la guía
 /// manual con los pasos del sistema.
 Future<void> _pinToHome(BuildContext context, String provider) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     await _kPinChannel.invokeMethod<bool>('pinWidget', {'provider': provider});
-    messenger?.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Mira tu pantalla de inicio: el launcher pide confirmar el widget.',
-        ),
-      ),
-    );
+    // v56 (Goldfish): el aviso unificado del kit — mismo lenguaje de
+    // feedback efímero que toda la app (ui.dart: cero SnackBars crudos).
+    if (context.mounted) {
+      showToast(
+        context,
+        'Mira tu pantalla de inicio: el launcher pide confirmar el widget.',
+        kind: ToastKind.info,
+      );
+    }
   } on MissingPluginException {
     // La hoja pudo cerrarse mientras el canal contestaba: solo con la
     // pantalla viva se abre la guía.

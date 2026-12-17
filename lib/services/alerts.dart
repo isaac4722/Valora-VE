@@ -43,7 +43,7 @@ class AlertEngine {
   static const _kFired = 'valorave.alert-fired';
   static const _kThresholds = 'valorave.alert-thresholds';
 
-  // Recordatorio diario (prefs, no modelo — igual que los coach-marks).
+  // Recordatorio diario (prefs, no modelo — patrón del onboarding retirado en v55).
   static const _kReminderEnabled = 'valorave.reminder.enabled';
   static const _kReminderHour = 'valorave.reminder.hour';
 

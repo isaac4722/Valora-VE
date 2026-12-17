@@ -3,17 +3,17 @@
 /// conexión a internet. Reescribe todo sobre esto desde 0 para evitar
 /// inconsistencias o problemas.»
 ///
-/// TRES modos, todos P2P y sin internet, cada uno con SU tecnología:
+/// CUATRO modos, cada uno con SU tecnología:
 ///  · Cerca  — Google Nearby Connections (WiFi-Direct/BT/BLE, P2P_STAR):
 ///             sin configurar nada; requiere Google Play Services.
 ///  · WiFi   — misma red WiFi o el Hotspot del anfitrión: broadcast UDP
 ///             (descubrimiento) + TCP (protocolo).
 ///  · Bltth  — Bluetooth clásico RFCOMM/SPP nativo (BtSppPlugin.kt):
 ///             sin Play Services, con emparejamiento previo.
-///
-/// El modo «Servidor» (socket.io) queda FUERA: no es P2P y necesita
-/// internet — exactamente lo que el dueño pidió evitar. Dependencia
-/// socket_io_client retirada de la app.
+///  · Servidor — relay socket.io del PROPIO usuario (URL configurable):
+///             devuelto por orden del dueño en v19 (ver (d) al pie); es el
+///             único modo donde el relevo del anfitrión entre invitados es
+///             posible — el relay re-enruta al nuevo anfitrión.
 ///
 /// PROTOCOLO (determinista, sin bailes):
 ///  · El anfitrión ES la sala: valida, asigna roles y retransmite (estrella).

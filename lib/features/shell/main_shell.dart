@@ -118,8 +118,14 @@ void toggleVeTheme(WidgetRef ref) {
   theme.setMode(dark ? ThemeMode.light : ThemeMode.dark, prefs);
 }
 
+/// v56 (Goldfish): la pestaña efectiva de la barra móvil — las rutas sin
+/// pestaña propia (Productos · Historial · Ajustes) caen a «Más», índice 3
+/// desde que el shell quedó en 4 pestañas (v55).
+int tabEfectiva(int current, {int tabs = 4}) =>
+    current >= tabs - 1 ? tabs - 1 : current;
+
 /// Rutas con búsqueda propia donde el FAB móvil NO aparece (como el
-/// prototipo: lista · productos · análisis · historial).
+/// prototipo: lista · productos · historial).
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -802,7 +808,7 @@ class _TabSpec {
   final String label;
 }
 
-/// Barra inferior móvil del prototipo: 5 pestañas planas, icono 20 + label
+/// Barra inferior móvil del prototipo: 4 pestañas planas, icono 20 + label
 /// 11, activo en tinta / inactivo en faint, badge del carrito sobre el
 /// icono. Altura flexible por accesibilidad (fix a11y heredado).
 class _MobileTabs extends ConsumerWidget {
@@ -824,7 +830,10 @@ class _MobileTabs extends ConsumerWidget {
 
     // v27: en las rutas sin pestaña propia (Productos · Historial ·
     // Ajustes) la barra marca «Más», que es la puerta desde la que se llegó.
-    final int effective = current >= 4 ? 4 : current;
+    // v56 (Goldfish): el clamp era de la era de 5 pestañas (>= 4) y tras
+    // dejar el shell en 4 (v55) Productos/Historial/Ajustes quedaban SIN
+    // resalto — «Más» es el índice 3.
+    final int effective = tabEfectiva(current);
     return Container(
       key: kNavBarKey,
       decoration: BoxDecoration(

@@ -40,8 +40,8 @@ class HistoryResult {
   const HistoryResult(this.points, this.provider);
 }
 
-/// Caché en memoria (10 min) por endpoint — el array crudo sirve a todas las
-/// consultas del módulo Análisis sin repetir red.
+/// Caché en memoria (10 min) por endpoint — el array crudo sirve a todas
+/// las consultas de histórico (Conversor con fecha) sin repetir red.
 final _cache = <String, (DateTime, HistoryResult)>{};
 
 HistoryResult? _cached(String key) {
@@ -184,10 +184,10 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
   return res;
 }
 
-/// Serie de una divisa según su fuente seleccionada (para «Histórico de
-/// divisas» del Análisis y la fecha histórica del Conversor). v50: sin las
-/// fuentes «Paralelo» retiradas (VES/EUR) — sus ids ya no existen y caen
-/// al default honesto del switch.
+/// Serie de una divisa según su fuente seleccionada (la fecha histórica del
+/// Conversor; el módulo Análisis que también la leía se retiró en v55). v50:
+/// sin las fuentes «Paralelo» retiradas (VES/EUR) — sus ids ya no existen y
+/// caen al default honesto del switch.
 Future<HistoryResult> seriesForSource(String sourceId, int days) async {
   return switch (sourceId) {
     'ves-bcv' => veHistory(eur: false, paralelo: false, days: days),

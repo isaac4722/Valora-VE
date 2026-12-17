@@ -291,10 +291,9 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                   VeField(
                     label: 'Tipo',
                     child: VeSegmented<String>(
-                      // v48 (B-2): golpe 44 — gemelo del segmented del
-                      // rango de Análisis y de los tipos VE/CO de esta
-                      // misma hoja (que ya van a 44); el default 32 daba
-                      // una fila táctil de 28 px.
+                      // v48 (B-2): golpe 44 — gemelo del segmented de los
+                      // tipos de esta misma hoja (que ya van a 44); el
+                      // default 32 daba una fila táctil de 28 px.
                       height: 44,
                       value: type,
                       onChanged: (v) => setSheet(() => type = v),
@@ -521,10 +520,12 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
                 onPressed: () {
                   final falta = candidate('x').missingFields;
                   if (falta.isNotEmpty) {
-                    ScaffoldMessenger.of(sheetCtx).showSnackBar(
-                      SnackBar(
-                        content: Text('Falta ${falta.join(' · falta ')}.'),
-                      ),
+                    // v56 (Goldfish): aviso unificado del kit — mismo
+                    // lenguaje de feedback efímero que toda la app.
+                    showToast(
+                      sheetCtx,
+                      'Falta ${falta.join(' · falta ')}.',
+                      kind: ToastKind.warn,
                     );
                     return;
                   }
@@ -543,9 +544,7 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       // banco; el correo/US se corrige al vuelo).
       final avisos = accountSoftWarnings(nueva);
       if (avisos.isNotEmpty && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Ojo: ${avisos.join(' · ')}.')));
+        showToast(context, 'Ojo: ${avisos.join(' · ')}.', kind: ToastKind.warn);
       }
       store.addAccount(nueva);
     }

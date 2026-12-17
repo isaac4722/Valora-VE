@@ -442,7 +442,8 @@ class VeTimelineSeries {
 /// · Rejilla punteada al 25/50/75 % (línea `--border`).
 /// · Eje X con etiquetas [xLabel] en 0/⅓/⅔/1 y eje Y opcional [yLabel].
 /// · Al tocar/arrastrar: indicador de fl_chart + chip de valores encima
-///   (o [tooltipBuilder] para un chip a medida — TipBox de Análisis).
+///   (o [tooltipBuilder] para un chip a medida — el TipBox del extinto
+///   Análisis fue su primer usuario).
 /// · [onScrub] avisa la fecha bajo el dedo (null al soltar) — la pantalla
 ///   de brecha sincroniza su panel de día con esto.
 /// · [legend] pinta la leyenda abajo (punto de color + nombre).

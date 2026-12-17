@@ -65,11 +65,14 @@ class VeColors {
 
   // ── Bordes fuertes y texto terciario (inputs, chips, kbd) ──
   /// `--line-strong` claro: el borde de controles vivos (inputs, botones
-  /// secundarios) — un punto más decidido que [borderLight].
-  static const Color lineStrongLight = Color(0xFFB9C6D6);
+  /// secundarios) — un punto más decidido que [borderLight]. v56 (Goldfish
+  /// 1.4.11): pasa el 3:1 sobre blanco (3.56), bg (3.37) y el fill `muted`
+  /// del buscador de salas (3.16) — antes 1.73:1.
+  static const Color lineStrongLight = Color(0xFF758AA1);
 
-  /// `--line-strong` oscuro.
-  static const Color lineStrongDark = Color(0xFF3B4A60);
+  /// `--line-strong` oscuro. v56: 3.54 sobre tarjeta, 3.83 sobre bg y
+  /// 3.08 sobre el fill `mutedDark` — antes 1.97:1.
+  static const Color lineStrongDark = Color(0xFF5E7188);
 
   // ── Sombras cortas (elevación 1: píldoras activas del segmentado Ve) ──
   /// v23.3 (pez 2-a): la sombra de la píldora activa en claro — la tinta
@@ -436,13 +439,20 @@ abstract final class AppTheme {
         mainAxisMargin: 2,
       ),
       // v25 «HOJA»: input SUBRAYADO — sin fill, sin caja. Reposo línea 1 px
-      // border; foco línea 2 px tinta.
+      // line-strong (v56: el token AA ≥3:1 del 1.4.11 — la línea de reposo
+      // es la ÚNICA frontera del campo); foco línea 2 px tinta.
       inputDecorationTheme: InputDecorationTheme(
         filled: false,
         contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        border: UnderlineInputBorder(borderSide: BorderSide(color: border)),
+        border: UnderlineInputBorder(
+          borderSide: BorderSide(
+            color: isDark ? VeColors.lineStrongDark : VeColors.lineStrongLight,
+          ),
+        ),
         enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: border),
+          borderSide: BorderSide(
+            color: isDark ? VeColors.lineStrongDark : VeColors.lineStrongLight,
+          ),
         ),
         disabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: border.withValues(alpha: 0.45)),

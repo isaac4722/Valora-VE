@@ -267,12 +267,13 @@ Future<void> main() async {
       '/conversor',
       '/lista',
       '/productos',
-      '/analisis',
       '/historial',
       '/ajustes',
       '/tickets',
       '/sala',
       '/legal',
+      // v56: '/analisis' sale de la lista (ruta retirada en v55 — auditarla
+      // era pintar la página de error del router, un test verde vacío).
     ];
     for (final path in routes) {
       final (store, theme, prefs) = await prep();

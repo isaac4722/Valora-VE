@@ -1,5 +1,81 @@
 # Changelog
 
+## v44 — Ronda diaria Goldfish EGM: el pago en Bs ya suma como Bs, no como dólares
+
+Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
+GUI/accesibilidad y deps/permisos/drift) sobre el estado `9f179a9` (v43).
+Registro completo en `HALLAZGOS_v44.md`; la serie HALLAZGOS quedó
+completa con el backfill `HALLAZGOS_v39.md`.
+
+- **Monto pagado (P1 ×2)**: `paidUSD` devolvía el «MONTO PAGADO» crudo —
+  un ajuste de «50.000 Bs» inflaba a 50.000 $ en Tu mes, Análisis y
+  Tickets. Nuevo `Purchase.paidTotalUSD` normalizado al guardar; legados
+  VES se convierten con la tasa guardada de la compra (tests). Además el
+  REPLACE de Ajustes conservaba el bug v43 a medias: su copia de la
+  construcción borraba los pares manuales — fuera del duplicado ciego.
+- **Presupuesto (P2)**: la barra del tope del Home compara USD contra
+  USD (convierte el tope con la tasa viva, patrón de la Lista).
+- **Robustez (P3 ×4)**: carrera del histórico del Conversor cerrada con
+  token de generación; `hydrate` blindado contra un ring de notificaciones
+  corrupto (ya no queda la app en blanco); el reintento rápido de 60 s
+  sobrevive al callback del poller; el `HttpClient` del worker se cierra
+  siempre.
+- **Honestidad (P3)**: el WeekSpark etiqueta el DÍA real del punto
+  (Hoy/Ayer/Lun.) en vez de llamar «Ayer» a cualquier penúltimo dato.
+- **Accesibilidad (P2 ×3 + P3 ×2)**: el ✕ de las hojas anuncia «Cerrar»
+  (Semantics+Tooltip); montos VES con millones ya no parten la fila ni el
+  tile Cashea (FittedBox); golpe 44 en los chips de país de la
+  Bienvenida; Semantics de botón en la card de Productos y los recientes
+  del Inicio; padding de teclado duplicado fuera (editor de par y alta de
+  cuenta).
+- **Escala tipográfica (P3)**: 10.5/11.5 → 11 y 19/20 → 17; los 15 de
+  Cashea se conservan (agrandamiento v42 del dueño, excepción sancionada).
+- **Widget (P3)**: la línea de hora pasa AA en ambos temas (dark 5.75:1,
+  claro 4.83:1) y el preview replica el valor.
+- **Repo**: comentario del gate a Flutter 3.47.5, `computedHash` de
+  `mobile-design` en el lock, backfill `HALLAZGOS_v39.md`. Escalados
+  nuevos: ESC-4 (Release/tagging huérfanos desde v22.4 — decisión del
+  dueño) y ESC-5 (política de migración para legados COP/MXN).
+- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
+  defectos nuevos (los artefactos señalados son preexistentes y quedaron
+  verificados: scroll bajo barra fija y fuente emoji del entorno de
+  goldens). La revisión Goldfish final del diff rechazó la primera vuelta
+  y cazó dos bloqueantes introducidos por la propia ronda (el ciclo de
+  auto-refresco moría tras el primer fetch; los chips de país se
+  expandían a toda la línea) — corregidos antes del push.
+
+## v43 — Ronda diaria Goldfish EGM: respaldo de pares manuales y cuentas por país al detalle
+
+Revisión diaria con 2 Goldfish EGM de contexto fresco (código/config y
+GUI/drift) sobre el estado `24c3f79` (v42). Registro completo en
+`HALLAZGOS_v43.md`; la ronda v42 quedó documentada en `HALLAZGOS_v42.md`
+(backfill) además del CHANGELOG.
+
+- **Respaldo (P1 ×2)**: `mergeBackupData` borraba en silencio los pares
+  manuales locales y el REPLACE perdía los del respaldo — ambos caminos
+  conservan/restauran `manualPairRates` (tests).
+- **Cuentas por país (P1+P2)**: la transferencia US ya no exige cédula que
+  el alta no muestra; `accountSoftWarnings` respeta el país (CLABE MX = 18,
+  US sin check de cédula); `PayAccount.tryParse` clampea países raros a VE.
+- **Cobro compartido (P2)**: el encabezado/mensaje dice el TIPO del cobro —
+  «Transferencia» cuando la cuenta lo es, no siempre «Pago Móvil».
+- **GUI (P1 ×2 + P3)**: el swap del héroe «Cualquier par» ya no degenera el
+  par a X→X; el texto del heatmap evalúa la luminancia sobre el color
+  compuesto (AA real en claro); `VeCard` tiene UNA sola piel (la
+  interactiva también pinta superficie+hairline); aire entre el código de
+  sala y su rótulo (gate visual VLM).
+- **Motor de divisas (P3 ×2)**: `eur-manual` entra al fallback de
+  `resolveEur` (offline la matriz EUR vuelve a rondar) y la ruta EUR→X ya
+  no repite la bandera USD.
+- **Sala (P3 ×2)**: el socket UDP del invitado se cierra al dejar de
+  escanear; re-chequeo de estado antes de marcar `connecting` (doble tap).
+- **Documentación**: cabecera del pubspec y `version.dart` al día; README,
+  GUIA_DE_LA_APP (ronda v43 + `/cuentas`), MVP-CRUD §9 (fila «Más ·
+  Cuentas») y NOMENCLATURA_TASAS (tasa manual de par); `taste-llms.txt` a
+  su carpeta de skill.
+- **Gate visual**: 12 goldens regenerados y auditados con VLM — sin
+  defectos bloqueantes; hallazgos menores aplicados (aire del código).
+
 ## v42 — Corrección integral de la app: 16 pedidos del dueño
 
 Ronda de corrección sobre `v1.1.0-dp4-paridad` con revisión Goldfish EGM

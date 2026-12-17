@@ -2,15 +2,12 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+79 — LA LIMPIEZA DEL DUEÑO (v55 · orden directa):
-# fuera el outbox de sala (cola offline que no hacía nada: sin enlace el
-# evento no sale), fuera el registro de errores (buffer talker + visor
-# «Registros» en Ajustes), fuera la bienvenida/tutorial/tips (la app abre
-# directa en Inicio) y fuera el módulo Análisis (pestaña, ruta y botones);
-# Lista: la tarjeta de total se aplana (el cálculo en UNA fila plana con
-# la píldora de moneda — sin cajas sobre cajas) y el banner de la sala
-# baja bajo la zona de captura (deja de vivir pegado al total).
-version: 1.18.0-beta+79
+# 1.18.0-beta+80 — RONDA GOLDFISH DIARIA (v56): la Lista honesta (el héroe
+# dice «sin tasa» y avisa con el conteo de ítems por divisa sin tasa), el
+# alta de tasas propias ya no guarda en silencio, el resalto de «Más» en la
+# barra móvil que v55 dejó huérfano y el pulido AA del borde de reposo de
+# los inputs (token line-strong al 3:1 del 1.4.11) + docs sin drift v55.
+version: 1.18.0-beta+80
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
@@ -29,15 +26,17 @@ dependencies:
                                     # manuales, sin codegen — v24; el puente
                                     # legacy ChangeNotifierProvider mantiene
                                     # AppStore/RatesPoller/RoomController)
-  go_router: ^16.3.0                # shell 8 rutas + ramas stateful (GUI dp4)
+  go_router: ^16.3.0                # shell de 7 rutas + ramas stateful (GUI dp4)
   flutter_web_plugins:              # deep link web (v20.3): usePathUrlStrategy —
     sdk: flutter                    # ya venía transitivo por go_router, mismo lock
 
   # ── Persistencia offline-first ───────────────────────────────────────────
-  hive_ce: ^2.20.0                  # libro, snapshots, outbox (Community Edition, v19)
+  hive_ce: ^2.20.0                  # libro, snapshots y notifs (Community Edition,
+                                    # v19 — la caja outbox se retiró en v55)
   hive_ce_flutter: ^2.3.4           # initFlutter (path_provider integrado)
   path_provider: ^2.1.5             # rutas de datos (+ override abajo)
-  shared_preferences: ^2.3.2        # prefs UI (ticker, tema, tips)
+  shared_preferences: ^2.3.2        # prefs UI (tema, recordatorio — el motor de
+                                    # tips se retiró en v55)
   uuid: ^4.6.0                      # IDs únicos P2P (v4): newId() sin colisión
                                     # cuando dos teléfonos editan la Sala Viva
                                     # sin internet (antes era transitiva)

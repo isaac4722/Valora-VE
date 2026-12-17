@@ -1226,7 +1226,10 @@ class VeInput extends StatelessWidget {
         ),
       ),
       enabledBorder: UnderlineInputBorder(
-        borderSide: BorderSide(color: scheme.border),
+        // v56 (Goldfish 1.4.11): la línea de reposo era `border` (~1.4:1) —
+        // el token de controles vivos (`input` = line-strong) es el que el
+        // propio doc del tema prometía y pasa el 3:1.
+        borderSide: BorderSide(color: scheme.input),
       ),
       focusedBorder: UnderlineInputBorder(
         borderSide: BorderSide(color: scheme.primary, width: 2),

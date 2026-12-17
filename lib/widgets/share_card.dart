@@ -775,7 +775,7 @@ class StoryConversionShareCard extends StatelessWidget {
                     text: 'Valora',
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
-                      fontSize: 19,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: _ink,
                     ),
@@ -839,7 +839,7 @@ class StoryConversionShareCard extends StatelessWidget {
               'POR ${fmtNum(inputAmount, decimals: 2)} ${from.code}',
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: _muted,
                 letterSpacing: 1.1,
@@ -853,7 +853,7 @@ class StoryConversionShareCard extends StatelessWidget {
                 fmtMoney(resultAmount, to),
                 style: const TextStyle(
                   fontFamily: 'SpaceGrotesk',
-                  fontSize: 38,
+                  fontSize: 30,
                   height: 1.02,
                   fontWeight: FontWeight.w700,
                   color: _ink,
@@ -867,7 +867,7 @@ class StoryConversionShareCard extends StatelessWidget {
               rateLine,
               style: const TextStyle(
                 fontFamily: 'SpaceGrotesk',
-                fontSize: 16,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: _ink,
               ),
@@ -875,7 +875,7 @@ class StoryConversionShareCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'Fuente: $sourceLabel',
-              style: const TextStyle(fontSize: 12, color: _muted),
+              style: const TextStyle(fontSize: 11, color: _muted),
             ),
             const Spacer(),
             Container(height: 0.5, color: _line),

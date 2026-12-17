@@ -29,6 +29,7 @@ import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/features/history/history_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
+import 'package:valorave/features/more/more_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
 import 'package:valorave/features/room/create_screen.dart';
 import 'package:valorave/features/room/join_screen.dart';
@@ -159,9 +160,10 @@ AppStore _storeConDatos() {
       board: RateBoard(
         sources: {
           'ves-bcv': RateEntry(rate: 36.51, updatedAt: ahora),
-          // Id REAL del paralelo (ves-parallel): con 'ves-paralelo' la
-          // fila salía «sin tasa» en los goldens y el VLM lo marcaba.
-          'ves-parallel': RateEntry(rate: 44.2, updatedAt: ahora),
+          // v56 (Goldfish): id REAL del Promedio (ves-avg) — antes llevaba
+          // 'ves-parallel', retirado con la fuente Paralelo en v50: la
+          // entrada era inerte y el comentario mentía.
+          'ves-avg': RateEntry(rate: 44.2, updatedAt: ahora),
         },
         providers: const ['ve.dolarapi.com'],
         lastUpdate: ahora,
@@ -326,6 +328,15 @@ void main() {
                 GoRoute(path: '/lista', builder: (_, _) => const ListaScreen()),
               ],
             ),
+            // v56 (Goldfish): la cuarta pestaña «Más» entra al gate — era la
+            // única rama del shell sin captura (10 de las 14 capturas previas
+            // montaban el StatefulShellRoute sin ella; sala y sus puertas son
+            // rutas de nivel superior).
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/mas', builder: (_, _) => const MoreScreen()),
+              ],
+            ),
             StatefulShellBranch(
               routes: [
                 GoRoute(
@@ -488,6 +499,16 @@ void main() {
     );
   });
 
+  // v56 (Goldfish): la cuarta pestaña entra al gate por ambos temas.
+  testWidgets('VG móvil · más', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_mas',
+      size: const Size(390, 844),
+      ruta: '/mas',
+    );
+  });
+
   testWidgets('VG escritorio · productos', (tester) async {
     await captura(
       tester,
@@ -515,6 +536,16 @@ void main() {
       nombre: 'vg_movil_lista_dark',
       size: const Size(390, 844),
       ruta: '/lista',
+      dark: true,
+    );
+  });
+
+  testWidgets('VG móvil · más (oscuro)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_mas_dark',
+      size: const Size(390, 844),
+      ruta: '/mas',
       dark: true,
     );
   });

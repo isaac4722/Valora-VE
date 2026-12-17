@@ -43,7 +43,8 @@ este documento con la orden del dueño.
 | `PayAccount` (v23) | cuenta de cobro para Pago Móvil (máx 4) | crear/retirar; candado biométrico opt-in |
 | Semillas | 21 productos de arranque | primera ejecución |
 
-Persistencia: Hive en 4 cajas JSON (`lib/data/store.dart`), migración
+Persistencia: Hive en 3 cajas JSON (`lib/data/store.dart`; v55 retiró la
+caja `valorave.outbox` con el outbox), migración
 tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
 
 ## §3 · Motor de tasas
@@ -183,15 +184,15 @@ evoluciona; no se reemplaza.**
 
 | Módulo | Pantalla | Flujo esencial |
 |---|---|---|
-| Shell | `main_shell` | 8 rutas / móvil 4 tabs (v55: sin bienvenida — la app abre directa en Inicio, ni tutorial ni tips); tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
-| Inicio | `home_screen` | v23: héroe fresco + «vs ayer»; cotización + divisas del foco + tu mes a la vista; «TODO LO DEMÁS · Ver todo» (despliegue progresivo: alertas, tiendas, registros, herramientas, App Widgets); bloque «Libro» (Historial·Tickets·Ajustes) siempre visible al pie; tasas propias «TUS TASAS» con GapChip vs Dólar BCV (aplicar = mecanismo manual). v23.2: RateTile compacto (~50dp), Divisas del foco + Tu mes tras «Ver todo», estados offline/primera carga a una línea |
+| Shell | `main_shell` | 7 rutas / móvil 4 tabs (v55: sin bienvenida — la app abre directa en Inicio, ni tutorial ni tips); tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
+| Inicio | `home_screen` | v42: héroe según la «tarjeta principal» de Ajustes (Tasa · Tu mes · Actividad); las otras dos quedan abajo como tarjetas hermanas (v34: superficie + hairline + radio 16); acciones del día (Convertir · Lista · Precios · Cuentas); cabecera con avisos · tema · ajustes; estados offline/primera carga a una línea |
 | Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Mañana/Fecha) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso (2 ↔ todos los decimales, con chip «Completo» en Ajustes desde v40); puente USD + EUR visible, fecha histórica honesta; v50: selector «Tasa:» al lateral con sello de frescura SIEMPRE presente («sin tasa» solo sin dato), teclado full-width y cursor vivo (inserta/borra EN el cursor); v44.1: compartir como imagen — v50 ofrece los estándares de compartir chat 1:1 · historia 9:16 (el motor conserva feed 4:5 · publicación 16:9; el papel lo manda el spec, `shareFormatSpec`) |
-| Lista | `lista_screen` (+checkout, item_editor) | tope de gasto del mes (rebranding v39 del presupuesto), **Cálculo Cashea** en la barra (v39), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa) |
+| Lista | `lista_screen` (+checkout, item_editor) | tope de gasto del mes (rebranding v39 del presupuesto), **Cálculo Cashea** en la barra (v39), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa). v55: héroe PLANO (CÁLCULO DE LA LISTA + fuente con su tinta + cifra viva y píldora de moneda en una fila) y banner de sala BAJO la zona de captura. v56: el héroe dice «sin tasa» cuando la divisa de cálculo no tiene tasa viva y la Lista avisa con el CONTEO de ítems por divisa sin tasa (el patrón honesto v54 del checkout, ahora también en la Lista) |
 | Productos | `products_screen` (+product_sheet) | libro de precios, sparklines, metas, CSV⇄, escáner. v23.2: chips de categoría en una línea deslizable |
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
 | Sala | `room_*` + `sala_viva` + `join_screen` + `create_screen` + `connection_overlay` + `pin_emoji` | hub (modos + puertas + cercanas), unirse, crear, sala viva (código+QR+PIN+personas+lista compartida), PIN emojis, QR |
-| Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE·CO·MX·US) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn) |
+| Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, biométrico opt-in, alta por país VE · CO · MX · US · BR) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn); v56: el rechazo del alta de tasa propia SE DICE (toast warn, sin guardado silencioso) |
 | Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (v53: VE · CO · MX · US · **BR**): catálogo de bancos propio con LOGO por banco (`BankBadge`, assets Wikimedia; BR con monogramas de color de marca), campos por país (CLABE 18 en MX, ROUTING ABA de 9 dígitos en transferencia US, sin cédula en US, CPF/CNPJ + Agência en BR), teléfono VE formateado en vivo («0414-123 4567») y el deep link del Conversor aterriza aquí |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |
 | Tickets | `tickets_screen` | foto de ticket 1024px ≤12MB, zoom 1–8× |
@@ -205,14 +206,15 @@ fila 36.
 
 ## §10 · Persistencia y respaldo
 
-Hive 4 cajas JSON; `migrate` + merge tolerante; respaldo JSON
+Hive 3 cajas JSON; `migrate` + merge tolerante; respaldo JSON
 replace/merge manual + **automático semanal con retención 4**
 (WorkManager). Round-trip de respaldos viejos garantizado (tests). v23:
 customRates y accounts fusionan por id (unión, empate=local) — distinto
 del criterio local-only de manualRates. v23.3: el modo REPLACE también
 restaura customRates y accounts del respaldo (antes se perdían en
-silencio; conteos en el toast de fusión); `detached` hace flush final de
-las 4 cajas.
+silencio; conteos en el toast de fusión — v56: honestos también en el
+borde del tope, se cuenta lo que ENTRA, no lo que se descarta);
+`detached` hace flush final de las 3 cajas.
 
 ## §11 · Escáner y códigos
 

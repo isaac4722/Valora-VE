@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.18.0-beta (ronda v54)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.18.0-beta (ronda v56)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -22,8 +22,9 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
   tamaño gradualmente antes de romper la línea (`FittedBox.scaleDown`
   solo en valores); los subtítulos ENVUELVEN a 13.5 px reales.
 - **Títulos/headers SOLOS**, con la separación requerida; la puerta de la
-  SALA ACTIVA al tope de la Lista (banner v52, prototipo del dueño: punto vivo + código + dispositivos) y «Cálculo Cashea» en la barra inferior;
-  el Historial de compras vive en Más.
+  SALA ACTIVA bajo la zona de captura de la Lista (banner v55 del
+  prototipo del dueño: punto vivo + código + dispositivos) y «Cálculo
+  Cashea» en la barra inferior; el Historial de compras vive en Más.
 - **Iconos grandes y centrados**: `VeIconBtn` 36/17 por defecto; escáner
   40/18; «atrás» de pantallas internas 40/20.
 
@@ -34,10 +35,9 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | `/` Inicio | Equivalencia «1 USD = X Bs» de la fuente activa (Dólar BCV por defecto), acciones del día, resumen del mes y actividad. Header sin lupa (avisos · tema · ajustes). |
 | `/tasas` | Héroe «Cualquier par» (dos divisas y su tasa efectiva: directa, cruzada o manual de par «1 COP = X VES») + tablero de fuentes por divisa (Oficial · Promedio · Mercado · Manual), brecha, diagnóstico; fuente por módulo. |
 | `/conversor` | Conversión con fecha **Ayer · Hoy · Mañana · Fecha**; precisión Redondeo/Preciso en el conversor (y 2/3/4/«Completo» en Ajustes); panel de cobro (pago móvil, transferencia, Zelle) con Compartir (imagen) y Copiar (texto). |
-| `/lista` | Calculadora de compras: banner de SALA ACTIVA al tope (v52), tarjeta héroe con el CÁLCULO encima del total en la MISMA tarjeta (v52 · V1 «unidos»: «la lista se suma en» + selector de tasa + hairline + total con su denominación al lado de la cifra), captura QUÉ·CUÁNTO·DÓNDE con etiquetas flotantes en tarjeta propia, **tope de gasto del mes** (input a la vista), barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). |
+| `/lista` | Calculadora de compras: tarjeta héroe PLANA (v55: «CÁLCULO DE LA LISTA» + fuente con su tinta + cifra viva y píldora de moneda en UNA fila; total con su denominación al lado), captura QUÉ·CUÁNTO·DÓNDE con etiquetas flotantes en tarjeta propia, banner de SALA ACTIVA bajo la zona de captura, **tope de gasto del mes** (input a la vista), barra pegadiza con **Cálculo Cashea** (inicial + cuotas quincenales, solo cálculo) y **Cerrar compra** (checkout con vuelto multi-divisa, división de cuenta y foto de ticket). Honestidad v56: el héroe dice «sin tasa» cuando la divisa de cálculo no tiene tasa viva y avisa con el conteo de ítems por divisa sin tasa. |
 | `/sala-viva` | La sala en vivo (v52 · prototipo del dueño): héroe del anfitrión con «CÓDIGO DE LA SALA» (código grande XXXX-XXXX, chips pública/PIN, emojis a la vista, QR desplegable con PNG) o del invitado (anfitrión + código), PERSONAS con rangos y gobierno (expulsar), LISTA COMPARTIDA con sello «Sincronizado», progreso y alta rápida; roles anfitrión/co-propietario/editor/visualizador; si el anfitrión se cae en modo Servidor, el primer co-propietario reclama la sala (en Cerca/WiFi/Bluetooth la sala cierra con aviso honesto). |
 | `/sala`, `/sala/unirse`, `/sala/crear` | Hub de la sala (v52 · prototipo del dueño): tarjeta MODO DE CONEXIÓN (Cerca/WiFi/BT/Servidor + URL del servidor propio), dos puertas — **Unirme** (nombre, 8 celdas del código, «Vía [modo]» con hoja de modos, QR/deep link que SOLO LLENA el contexto, PIN de emojis si aplica, overlay de conexión con pasos y reintentar) y **Crear** (anfitrión, sala, pública, PIN 3-4 aleatorio/manual en vista previa) — y SALAS CERCANAS con escucha explícita (radar, orden y búsqueda). La unión manual por código conecta a cualquier sala pública del modo (v52) y el «conectando» jamás es eterno (guardián con corte honesto). |
-| `/analisis` | Divisas · Inflación · Canasta · Gastos (barra segmentada; rango de tiempo solo donde se usa). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |
 | `/cuentas` | Cuentas de cobro (v42: en «Más», fuera de Ajustes): pago móvil, transferencia y Zelle por país — VE · CO · MX · US · BR (v53) con su catálogo de bancos y campos. |
 | `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia (tema + tarjeta principal del Inicio), respaldo, acerca de. |
@@ -87,14 +87,15 @@ actualizaciones (GitHub Releases).
 ## 7. Datos y privacidad
 
 Base local (Hive) · respaldo JSON exportable/importable (reemplazar o
-fusionar) · fotos de tickets viajan dentro del respaldo · registros técnicos
-solo en memoria · candado biométrico opcional al abrir y (aparte) para las
-cuentas.
+fusionar) · fotos de tickets viajan dentro del respaldo · candado
+biométrico opcional al abrir y (aparte) para las cuentas. (v55: el
+buffer de registros técnicos y su visor se retiraron con el módulo.)
 
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (solo infos de deprecación del SDK local).
-- Suite completa verde (515 tests tras la v53; la v54 añade los suyos).
-- Gate visual web 390×844 (servir `build/web` y capturar pantallas).
+- Suite completa verde (500 tests tras la v56).
+- Gate visual: goldens 390×844 regenerados y auditados con VLM
+  (`scripts/visual_gate`).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
   Actions; ambos verdes antes de cerrar la ronda.

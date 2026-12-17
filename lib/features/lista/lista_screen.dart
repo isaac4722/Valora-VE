@@ -357,6 +357,19 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         ? totals.usd * (ctx.unitsPerUSD(calcCur) ?? 0.0)
         : 0.0;
     final uCalc = ctx.unitsPerUSD(calcCur) ?? 0;
+    // v56 (Goldfish): la divisa de cálculo puede quedar sin tasa viva —
+    // el héroe entonces NO pinta «0,00» decorativo (§1.2): dice «sin tasa».
+    final bool calcSinTasa = calcCur != Currency.usd && uCalc <= 0;
+    // v56 (Goldfish): divisas del carrito sin tasa viva — el total USD las
+    // omite en silencio (motor compartido con el checkout, que ya lo avisa
+    // desde v54); la Lista se queda atrás. Cuota de ÍTEMS por divisa.
+    final Map<String, int> itemsSinTasa = {};
+    for (final item in store.cart) {
+      final c = CurrencyX.from(item.currency);
+      if ((ctx.unitsPerUSD(c) ?? 0) <= 0) {
+        itemsSinTasa[c.code] = (itemsSinTasa[c.code] ?? 0) + 1;
+      }
+    }
     // Sugerencia pasiva anti-duplicado de tienda (nunca bloquea).
     final typed = _storeName.trim();
     final String? rawSuggest = typed.length >= 3
@@ -497,7 +510,20 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Row(
+                          child: calcSinTasa && hasCart
+                              // v56: sin tasa viva para la divisa de
+                              // cálculo el héroe dice la verdad (§1.2) —
+                              // «0,00» con el carrito lleno era mentira.
+                              ? Text(
+                                  'sin tasa',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                )
+                              : Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
@@ -834,8 +860,9 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   ),
               ],
             ),
-            // Aviso honesto de tasa faltante para la divisa de cálculo.
-            if (uCalc <= 0 && calcCur != Currency.usd)
+            // Aviso honesto de tasas faltantes (v54: la divisa de cálculo;
+            // v56: también la cuota de ítems por divisa que no suma).
+            if (calcSinTasa && !itemsSinTasa.containsKey(calcCur.code))
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Row(
@@ -859,6 +886,30 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   ],
                 ),
               ),
+            for (final MapEntry(:key, :value) in itemsSinTasa.entries)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.triangleAlert,
+                      size: 13,
+                      color: VeColors.of(context).warn,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Sin tasa viva para $key: $value ${value == 1 ? 'ítem no suma' : 'ítems no suman'} al total.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: VeColors.of(context).warn,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
           // ── 5 · Tope de gasto del mes (v39: rebranding completo del
           // «presupuesto» — input a la vista, función entendible).
@@ -872,8 +923,9 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           ),
           // ── 6 · (v39) «Cálculo Cashea» SUBE a la barra inferior — toma el
           // puesto que dejaba «Dividir cuenta»; aquí ya no hay fila propia.
-          // ── 7 · (v34 · v36): la Sala en vivo vive ARRIBA (banner v52) y
-          // el Historial de compras vive en Más (F3).
+          // ── 7 · (v34 · v36): la Sala en vivo vive BAJO la zona de captura
+          // (banner v55 · fila plana del héroe) y el Historial de compras
+          // vive en Más (F3).
         ],
       ),
     );
@@ -1005,7 +1057,9 @@ class _FuenteCalculo extends ConsumerWidget {
     final textInk = current?.category.textInk(context) ?? scheme.onSurface;
 
     return Semantics(
-      button: true,
+      // v56 (Goldfish): sin fuentes que elegir, el botón anunciado era una
+      // fila muerta para TalkBack (el onTap queda null con USD).
+      button: hasSources,
       label: 'Tasa de cálculo de la lista',
       child: Material(
         color: Colors.transparent,
@@ -1036,7 +1090,7 @@ class _FuenteCalculo extends ConsumerWidget {
                             maxLines: 1,
                             style: TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 15,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: textInk,
                             ),
@@ -1063,7 +1117,7 @@ class _FuenteCalculo extends ConsumerWidget {
                       maxLines: 1,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: scheme.onSurfaceVariant,
                       ),
