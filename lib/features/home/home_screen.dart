@@ -138,15 +138,6 @@ class _HomeHeader extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Tu dinero, en orden.',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -207,7 +198,10 @@ class _RateCard extends ConsumerWidget {
     final e = store.board.sources[activeId];
     final ctx = store.contextOf();
     final manualRate = ctx.rate(activeId);
-    final precision = store.settings.precision;
+    // v59: fuera del conversor manda la precisión EFECTIVA (redondeo por
+    // defecto; la escala elegida pinta toda la app solo con el toggle de
+    // Ajustes activado).
+    final precision = store.settings.effectivePrecision;
 
     if (s == null || (e == null && manualRate <= 0)) {
       return _RateEmpty(poller: poller, country: country);

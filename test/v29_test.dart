@@ -242,30 +242,34 @@ Future<void> main() async {
         final store = _pumpedStore();
         await _initServices(store);
         await _pumpConverter(tester, store);
-        // 1 USD = 40 Bs → swap → origen «40,00» Bs y pasivo «1,0000» USD.
+        // 1 USD = 40 Bs → swap → origen «40,00» Bs y pasivo «1,00» USD
+        // (v59: la precisión por defecto del conversor es REDONDEO).
         await tester.tap(find.byIcon(Icons.swap_vert));
         await tester.pumpAndSettle();
         expect(store.data.converter.from, 'VES');
         expect(find.text('40,00'), findsOneWidget);
-        expect(find.text('1,0000'), findsOneWidget);
+        expect(find.text('1,00'), findsOneWidget);
         // R-29b: el guard no salta la limpieza — el pasivo (USD) muestra SOLO
         // el cálculo nuevo, nunca texto heredado del lado viejo.
-        expect(find.text('40.000,0000'), findsNothing);
+        expect(find.text('40.000,00'), findsNothing);
       },
     );
   });
 
-  group('H-22 · Selector de fecha', () {
-    testWidgets('Ayer · Hoy · Mañana · Fecha con rótulo y píldora de 44', (
+  group('H-22 · Selector de fecha (v59: sin «Mañana»)', () {
+    testWidgets('Ayer · Hoy · Fecha con rótulo y píldora de 44', (
       tester,
     ) async {
       final store = _pumpedStore();
       await _initServices(store);
       await _pumpConverter(tester, store);
       expect(find.text('FECHA DE LA TASA'), findsOneWidget);
-      for (final s in ['Ayer', 'Hoy', 'Mañana', 'Fecha']) {
+      // v59 (orden del dueño): «Mañana» se retiró del selector — quedan
+      // Ayer · Hoy · Fecha.
+      for (final s in ['Ayer', 'Hoy', 'Fecha']) {
         expect(find.text(s), findsOneWidget);
       }
+      expect(find.text('Mañana'), findsNothing);
       // «Hace 7 días» FUERA (cualquier día via «Fecha»).
       expect(find.text('Hace 7 días'), findsNothing);
       // Segmentos de 44 px (H-22) — el control de fecha es el único
@@ -274,17 +278,9 @@ Future<void> main() async {
         find.byWidgetPredicate((w) => w is VeSegmented && w.height == 44),
         findsOneWidget,
       );
-      // «Mañana» no consulta histórico: la tasa viva de hoy sigue mandando
-      // (resultado «40,0000» con la precisión por defecto) y el contexto
-      // dice la intención.
-      await tester.tap(find.text('Mañana'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(
-        find.text('Para mañana · cobro planificado con la tasa de hoy'),
-        findsOneWidget,
-      );
-      expect(find.text('40,0000'), findsOneWidget);
+      // «Hoy» es la tasa viva del tablero (resultado «40,00» con el
+      // redondeo por defecto del conversor, v59).
+      expect(find.text('40,00'), findsOneWidget);
     });
   });
 

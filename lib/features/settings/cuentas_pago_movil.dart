@@ -9,7 +9,7 @@
 /// (allowBackup=false desde v20.4).
 part of 'settings_screen.dart';
 
-/// Sección de Ajustes: lista de cuentas + alta por tipo + candado.
+/// Sección de Ajustes: lista de cuentas + alta por tipo.
 class CuentasPagoMovil extends ConsumerStatefulWidget {
   const CuentasPagoMovil({super.key});
 
@@ -18,99 +18,37 @@ class CuentasPagoMovil extends ConsumerStatefulWidget {
 }
 
 class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
-  /// Candado vivo: false hasta que la huella (si está pedida) abra.
-  bool _abierta = false;
-
   @override
   Widget build(BuildContext context) {
     final store = ref.watch(appStoreProvider);
-    final scheme = Theme.of(context).colorScheme;
-    // Como main.dart (§12): el servicio se instancia aquí — no es estado,
-    // es un puente a local_auth.
-    final biometric = BiometricService();
 
     // v32: GUI plana — el intro lo pone el encabezado de la sección en la
-    // pantalla principal; aquí solo cuentas, alta y candado, sin caja.
+    // pantalla principal; aquí solo cuentas y alta, sin caja.
+    // (v59: el candado biométrico se retiró por orden del dueño — sin
+    // huella en toda la app; las cuentas quedan siempre visibles.)
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!store.settings.accountsBiometric || _abierta) ...[
-          for (final c in const ['VE', 'CO', 'MX', 'US', 'BR'])
-            if (store.data.accounts.any((a) => a.country == c)) ...[
-              _CountryHeader(country: c),
-              for (final a in store.data.accounts)
-                if (a.country == c) _AccountTile(account: a),
-            ],
-          if (store.data.accounts.isEmpty)
-            _EmptyAccounts(onAdd: () => _abrirAlta(context, store))
-          else if (store.data.accounts.length < AppStore.kMaxAccounts)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: VeBtn(
-                variant: VeBtnVariant.ghost,
-                size: VeBtnSize.sm,
-                icon: LucideIcons.plus,
-                onPressed: () => _abrirAlta(context, store),
-                child: const Text('Agregar cuenta'),
-              ),
-            ),
-          const SizedBox(height: 8),
-          _FilaSwitch(
-            titulo: 'Pedir huella para ver mis cuentas',
-            sub: 'Opcional. El candado de la app ya protege todo.',
-            value: store.settings.accountsBiometric,
-            onChanged: (v) async {
-              if (v) {
-                final ok = await biometric.authenticate(
-                  reason: 'Activar el candado de tus cuentas',
-                );
-                if (!ok) return;
-              }
-              store.setAccountsBiometric(v);
-              // v47 (COD-8): la puerta SE REARMA con el toggle — activar el
-              // candado cierra la lista al instante (el desbloqueo vuelve por
-              // el botón de huella) y desactivar la abre. La expresión vieja
-              // `!v || true` era siempre true: el candado nunca rearmaba.
-              setState(() => _abierta = !v);
-            },
-          ),
-        ] else
-          // Puerta biométrica: mismo patrón que la puerta de marca
-          // al abrir la app (§12) — sin soporte no bloquea. v32: centrado.
-          Center(
-            child: Column(
-              children: [
-                const SizedBox(height: 6),
-                Icon(
-                  LucideIcons.fingerprint,
-                  size: 30,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Tus cuentas están bajo huella',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                VeBtn(
-                  variant: VeBtnVariant.secondary,
-                  icon: LucideIcons.fingerprint,
-                  onPressed: () async {
-                    final ok = await biometric.authenticate(
-                      reason: 'Ver tus cuentas y datos de cobro',
-                    );
-                    if (ok) setState(() => _abierta = true);
-                  },
-                  child: const Text('Desbloquear'),
-                ),
-                const SizedBox(height: 6),
-              ],
+        for (final c in const ['VE', 'CO', 'MX', 'US', 'BR'])
+          if (store.data.accounts.any((a) => a.country == c)) ...[
+            _CountryHeader(country: c),
+            for (final a in store.data.accounts)
+              if (a.country == c) _AccountTile(account: a),
+          ],
+        if (store.data.accounts.isEmpty)
+          _EmptyAccounts(onAdd: () => _abrirAlta(context, store))
+        else if (store.data.accounts.length < AppStore.kMaxAccounts)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: VeBtn(
+              variant: VeBtnVariant.ghost,
+              size: VeBtnSize.sm,
+              icon: LucideIcons.plus,
+              onPressed: () => _abrirAlta(context, store),
+              child: const Text('Agregar cuenta'),
             ),
           ),
+        const SizedBox(height: 8),
       ],
     );
   }

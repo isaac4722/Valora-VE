@@ -24,7 +24,6 @@ import 'dart:async';
 import 'core/theme.dart';
 import 'data/store.dart';
 import 'providers/providers.dart';
-import 'services/biometric.dart';
 import 'services/connectivity.dart';
 import 'services/deep_link.dart';
 import 'services/notifications.dart';
@@ -148,10 +147,6 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
   /// y atrapaba al usuario en la pantalla de bienvenida.
   late final GoRouter _router = buildRouter(store: widget.store);
 
-  /// Bloqueo biométrico al abrir (17.7): mientras no se resuelva la primera
-  /// autenticación se muestra la puerta de marca — jamás el contenido.
-  bool _locked = true;
-
   @override
   void initState() {
     super.initState();
@@ -178,27 +173,6 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
       poller.refreshNow();
       poller.startAuto();
     });
-    // Puerta biométrica (17.7): sin lock configurado o sin soporte → entra
-    // directo (canCheck false NUNCA bloquea — ver biometric.dart).
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      if (!widget.store.settings.biometricLock) {
-        setState(() => _locked = false);
-        return;
-      }
-      final ok = await _tryUnlock();
-      if (mounted) setState(() => _locked = !ok);
-    });
-  }
-
-  Future<bool> _tryUnlock() async {
-    try {
-      return await BiometricService().authenticate(
-        reason: 'Desbloquea ValoraVE para ver tus tasas y tus datos',
-      );
-    } catch (_) {
-      return true; // degradación honesta: sin canal, no bloquea
-    }
   }
 
   @override
@@ -225,48 +199,6 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
 
   @override
   Widget build(BuildContext context) {
-    // Puerta biométrica (17.7): mientras está cerrada no se monta el árbol
-    // de navegación — la marca sí, con reintento. Sin lock → directo.
-    if (_locked) {
-      final theme = ref.watch(themeControllerProvider);
-      return DynamicColorBuilder(
-        builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-          // v24 · Material 3 PURO: MaterialApp directo, el AppTheme firma
-          // (VeInk + transiciones) viste todo y ScaffoldMessenger vive donde
-          // debe. Material You solo tiñe el par primario, como siempre.
-          ColorScheme? dyn(Brightness b) => !theme.dynamicColor
-              ? null
-              : (b == Brightness.dark ? darkDynamic : lightDynamic)
-                    ?.harmonized();
-          return MaterialApp(
-            title: 'ValoraVE',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(dyn(Brightness.light)),
-            darkTheme: AppTheme.dark(dyn(Brightness.dark)),
-            themeMode: theme.mode,
-            locale: const Locale('es', 'VE'),
-            // Delegates es-VE (fix): sin ellos, MaterialComponents en inglés
-            // (showDatePicker «SELECT DATE»/CANCEL/OK) en una UI 100 % es-VE.
-            localizationsDelegates:
-                const <LocalizationsDelegate<dynamic>>[
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const <Locale>[
-              Locale('es', 'VE'),
-              Locale('es'),
-            ],
-            home: _BiometricLockScreen(
-              onRetry: () async {
-                final ok = await _tryUnlock();
-                if (mounted) setState(() => _locked = !ok);
-              },
-            ),
-          );
-        },
-      );
-    }
     // SOLO el tema se mira aquí: observar el store en la raíz reconstruía
     // MaterialApp en cada mutación (60 s de poller, cada tap) y, con el
     // router creado en build, fabricaba un GoRouter nuevo por ciclo.
@@ -301,74 +233,6 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
           routerConfig: _router,
         );
       },
-    );
-  }
-}
-
-/// Puerta biométrica de marca (17.7): tipografía pura + sello + botón de
-/// reintentar. Se pinta SOLO mientras el lock está activo y sin resolver;
-/// sin soporte biométrico la app nunca llega a mostrarla dos veces (el
-/// postFrame la abre en el primer intento).
-class _BiometricLockScreen extends StatelessWidget {
-  const _BiometricLockScreen({required this.onRetry});
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              RichText(
-                text: TextSpan(
-                  style: VeText.displayNum(
-                    30,
-                    color: scheme.onSurface,
-                    weight: FontWeight.w700,
-                  ),
-                  children: <InlineSpan>[
-                    const TextSpan(text: 'Valora'),
-                    TextSpan(
-                      text: 'VE',
-                      style: TextStyle(color: scheme.primary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Icon(Icons.fingerprint, size: 42, color: scheme.primary),
-              const SizedBox(height: 12),
-              Text(
-                'Tus datos viven solo aquí',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Desbloquea con tu huella o tu PIN de pantalla para entrar.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.45,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: () => onRetry(),
-                icon: const Icon(Icons.lock_open, size: 16),
-                label: const Text('Desbloquear'),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

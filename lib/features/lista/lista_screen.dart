@@ -44,6 +44,65 @@ import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/core/ve_theme.dart';
 
+/// v59 (orden del dueño · presupuesto como guía): antes de AGREGAR un
+/// ítem que sobrepasa el tope del mes, la app pregunta — con las opciones
+/// de aceptar y agregar o cancelar (y editar). Sin tope fijado, o si el
+/// ítem cabe, no se pregunta nada (la compra fluye como siempre).
+///
+/// Devuelve 'add' (agregar igual) · 'edit' (abrir el editor con el ítem)
+/// o 'cancel'.
+Future<String> _preguntarSobreTope(
+  BuildContext context, {
+  required AppStore store,
+  required CartItem item,
+}) async {
+  final budget = store.data.budget;
+  if (budget.amount <= 0) return 'add';
+  final ctx = store.contextOf(module: RateModule.calculator);
+  final uBudget = ctx.unitsPerUSD(CurrencyX.from(budget.currency)) ?? 0;
+  if (uBudget <= 0) return 'add'; // sin tasa del tope: no se puede medir
+  final budgetUsd = budget.amount / uBudget;
+  final itemUsd = ctx.toUSD(
+    item.price * item.quantity,
+    CurrencyX.from(item.currency),
+  );
+  final totalNow = cartTotals(store.cart, ctx).usd;
+  if (itemUsd <= 0 || totalNow + itemUsd <= budgetUsd) return 'add';
+
+  // El candidato sobrepasa: cifras honestas antes de decidir.
+  final cur = CurrencyX.from(budget.currency);
+  final nuevoTotal = (totalNow + itemUsd) * uBudget;
+  final pct = budgetUsd > 0 ? (totalNow + itemUsd) / budgetUsd * 100 : 0.0;
+  final decidio = await showDialog<String>(
+    context: context,
+    builder: (dctx) => AlertDialog(
+      title: const Text('Sobrepasa tu tope'),
+      content: Text(
+        '«${item.name}» te deja en '
+        '${fmtMoney(nuevoTotal, cur)} ${cur.code} de un tope de '
+        '${fmtMoney(budget.amount, cur)} ${cur.code} '
+        '(${fmtNum(pct, decimals: 0)} %).\n\n'
+        '¿Agregarlo igual o revisar la compra?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, 'cancel'),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, 'edit'),
+          child: const Text('Editar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dctx, 'add'),
+          child: const Text('Agregar igual'),
+        ),
+      ],
+    ),
+  );
+  return decidio ?? 'cancel';
+}
+
 class ListaScreen extends ConsumerStatefulWidget {
   const ListaScreen({super.key});
 
@@ -151,19 +210,28 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       final p = matches.first;
       final last = p.latestRecord;
       if (last != null) {
-        // Precio vigente del libro → directo al carrito.
-        store.addToCart(
-          CartItem(
-            id: '',
-            productId: p.id,
-            name: p.name,
-            quantity: int.tryParse(_qtyCtrl.text) ?? 1,
-            price: last.originalPrice,
-            currency: last.currency,
-            barcode: p.barcode,
-          ),
+        // Precio vigente del libro → directo al carrito (v59: salvo que
+        // SOBREPASE el tope — ahí decide el dueño y «Editar» abre el
+        // editor con el código precargado).
+        final candidato = CartItem(
+          id: '',
+          productId: p.id,
+          name: p.name,
+          quantity: int.tryParse(_qtyCtrl.text) ?? 1,
+          price: last.originalPrice,
+          currency: last.currency,
+          barcode: p.barcode,
         );
+        final decide =
+            await _preguntarSobreTope(context, store: store, item: candidato);
+        if (decide == 'cancel') return;
+        if (decide == 'edit') {
+          await _openEditorForCode(store, p.barcode ?? '', presetName: p.name);
+          return;
+        }
+        store.addToCart(candidato);
         if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
+        if (!mounted) return;
         showToast(
           context,
           '${p.name} · ${fmtMoneyCode(last.originalPrice, last.currency)} agregado',
@@ -247,11 +315,26 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       );
       return;
     }
+    // v59 (presupuesto como guía): si el ítem SOBREPASA el tope, decide
+    // el usuario — agregar igual, editar o cancelar.
+    final decide = await _preguntarSobreTope(context, store: store, item: item);
+    if (decide == 'cancel') return;
+    if (decide == 'edit') {
+      await _editCartItemFrom(store, item);
+      return;
+    }
     store.addToCart(item);
     if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
   }
 
-  void _addItem(AppStore store) {
+  /// Reabre el editor con el ítem precargado (rama «Editar» del pop-up del
+  /// tope, v59): el usuario ajusta cantidad o precio y vuelve a intentar.
+  Future<void> _editCartItemFrom(AppStore store, CartItem item) async {
+    final res = await showItemEditorSheet(context, store: store, initial: item);
+    await _resolveEditorResult(store, res);
+  }
+
+  Future<void> _addItem(AppStore store) async {
     // v40 (COD-13): el visualizador no muta — la UI lo dice aquí.
     if (_roomViewOnly) {
       _warnViewer(context);
@@ -268,19 +351,22 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       );
       return;
     }
+    final candidato = CartItem(
+      id: '',
+      name: name,
+      quantity: qty.clamp(1, 999),
+      price: price,
+      currency: _addCurrency,
+      store: _storeName.trim().isEmpty ? null : _storeName.trim(),
+    );
+    // v59 (presupuesto como guía): si sobrepasa el tope, decide el dueño
+    // — «Editar»/«Cancelar» dejan los campos como están para ajustar.
+    final decide = await _preguntarSobreTope(context, store: store, item: candidato);
+    if (decide != 'add') return;
     // v21.2: toque de luz al comprometer el ítem — feedback físico del
     // «ya quedó», complementa el toast (no-op en web).
     HapticFeedback.lightImpact();
-    store.addToCart(
-      CartItem(
-        id: '',
-        name: name,
-        quantity: qty.clamp(1, 999),
-        price: price,
-        currency: _addCurrency,
-        store: _storeName.trim().isEmpty ? null : _storeName.trim(),
-      ),
-    );
+    store.addToCart(candidato);
     if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
     _nameCtrl.clear();
     _priceCtrl.clear();
@@ -380,6 +466,14 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         : null;
     final bool hasCart = store.cart.isNotEmpty;
 
+    // v59 (orden del dueño · funciones por país): Cashea es una herramienta
+    // VENEZOLANA (BNPL con red propia en el país) — solo se muestra con el
+    // país VE. Para CO/MX/BR/US no existe un equivalente igualmente fuerte e
+    // indispensable dentro del alcance de la app (Kueski/Addi/Pix parcelado
+    // son nichos que la lista no necesita para funcionar), así que fuera
+    // de Venezuela la Lista queda genérica: nada se agrega «porque existe».
+    final bool esVe = CountryX.from(store.settings.country) == Country.VE;
+
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
       // v30 (V-1): la barra pegadiza vive en bottomNavigationBar — el cuerpo
@@ -391,26 +485,25 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 // v39 (orden del dueño): «Cálculo Cashea» toma el puesto de
                 // «Dividir cuenta» — el reparto es cosa de AL PAGAR y vive
                 // DENTRO del checkout. Misma talla lg que su gemela.
-                // FittedBox scaleDown: en pantallas angostas o textScale
-                // alto la etiqueta se REDUCE antes que desbordar.
                 // v42 (Goldfish M-6): sin FittedBox por fuera — el propio
-                // VeBtn encoge su etiqueta; el FittedBox externo reducía el
-                // botón a 45 px y dejaba bandas muertas sobre y bajo él.
-                VeBtn(
-                  variant: VeBtnVariant.secondary,
-                  size: VeBtnSize.lg,
-                  expands: true,
-                  icon: LucideIcons.calculator,
-                  onPressed: () => showCacheaSheet(
-                    context,
-                    ref: ref,
-                    totalInCalc: totalInCalc,
-                    calcCur: calcCur,
-                    totalUsd: totals.usd,
-                    ctx: ctx,
+                // VeBtn encoge su etiqueta.
+                // v59: solo Venezuela (función del contexto del país).
+                if (esVe)
+                  VeBtn(
+                    variant: VeBtnVariant.secondary,
+                    size: VeBtnSize.lg,
+                    expands: true,
+                    icon: LucideIcons.calculator,
+                    onPressed: () => showCacheaSheet(
+                      context,
+                      ref: ref,
+                      totalInCalc: totalInCalc,
+                      calcCur: calcCur,
+                      totalUsd: totals.usd,
+                      ctx: ctx,
+                    ),
+                    child: const Text('Cálculo Cashea'),
                   ),
-                  child: const Text('Cálculo Cashea'),
-                ),
                 // v39 (orden del dueño): «Cerrar compra» LIMPIO y estático —
                 // sin monto ni cifra alguna; el total vive en el héroe de
                 // la pantalla. Misma talla lg que su gemela.
@@ -433,10 +526,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           // dueño) — primero lo que se hace todos los días (ver el total y
           // capturar productos), después la lista viva, y AL FINAL la
           // configuración y las puertas de navegación.
-          VeTitle(
-            sub: Text('Presupuesto y vuelto'),
-            child: Text('Lista de compras'),
-          ),
+          VeTitle(child: Text('Lista de compras')),
           // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
           // orden del dueño: «el cálculo de lista debería estar SOBRE la
           // tarjeta del total» — se conserva). v55 (orden del dueño):
@@ -782,6 +872,18 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               ],
             ),
           ),
+          // ── 2 · TOPE DE GASTO (v59 · orden del dueño): SUBE sobre la
+          // captura y la lista — su función es LIMITAR y GUIAR la compra,
+          // así que se fija ANTES de comprar. Con barra, porcentaje y
+          // aviso configurable de acercamiento al límite.
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: _PanelTopeGasto(
+              store: store,
+              ctx: ctx,
+              totalUsd: totals.usd,
+            ),
+          ),
           // ── 3 · SALA (v55 · orden del dueño: fuera del tope): el banner
           // de la sala baja BAJO la zona de captura — pegado al héroe del
           // total amontonaba el tope («muy pegada la sala», ronda v55).
@@ -911,16 +1013,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 ),
               ),
           ],
-          // ── 5 · Tope de gasto del mes (v39: rebranding completo del
-          // «presupuesto» — input a la vista, función entendible).
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: _PanelTopeGasto(
-              store: store,
-              ctx: ctx,
-              totalUsd: totals.usd,
-            ),
-          ),
           // ── 6 · (v39) «Cálculo Cashea» SUBE a la barra inferior — toma el
           // puesto que dejaba «Dividir cuenta»; aquí ya no hay fila propia.
           // ── 7 · (v34 · v36): la Sala en vivo vive BAJO la zona de captura
@@ -1112,7 +1204,7 @@ class _FuenteCalculo extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       rate > 0
-                          ? '1 USD = ${fmtRatePrecise(rate, store.settings.precision)} ${currency.code} · $frescura'
+                          ? '1 USD = ${fmtRatePrecise(rate, store.settings.effectivePrecision)} ${currency.code} · $frescura'
                           : 'Sin tasa disponible para ${currency.code}',
                       maxLines: 1,
                       style: TextStyle(
@@ -1361,6 +1453,8 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
     final scheme = context.ve.colorScheme;
     final VeInk ink = Theme.of(context).extension<VeInk>()!;
     final budget = widget.store.data.budget;
+    // v59: umbral de aviso configurable (default 90 %).
+    final alertPct = widget.store.settings.topeAlertPct;
     final u = widget.ctx.unitsPerUSD(_cur) ?? 0;
     final budgetUsd = u > 0 ? budget.amount / u : 0.0;
     final pct = budgetUsd > 0 ? (widget.totalUsd / budgetUsd * 100) : 0.0;
@@ -1423,16 +1517,8 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Fija tu tope aquí y la Lista te dice cuánto te queda.',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              height: 1.35,
-              color: scheme.mutedForeground,
-            ),
-          ),
+          // v59 (gate visual): sin línea de microcopy bajo la pregunta —
+          // el input con su etiqueta y los chips ya explican la función.
           const SizedBox(height: 12),
           // Fila de acción: monto + moneda + fijar. El input es el
           // protagonista — la función está a la vista, no escondida.
@@ -1549,6 +1635,18 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                   ),
                 ),
                 const SizedBox(width: 10),
+                // v59 (orden del dueño · presupuesto como guía): el
+                // PORCENTAJE gastado junto a la cifra — la barra dice el
+                // avance, el número lo clava.
+                Text(
+                  '${fmtNum(pct, decimals: 0)} %',
+                  style: VeText.displayNum(
+                    17,
+                    color: over ? ink.neg : fill,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 10),
                 VeBtn(
                   variant: VeBtnVariant.ghost,
                   size: VeBtnSize.sm,
@@ -1572,6 +1670,65 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                   color: ink.pos,
                 ),
               ),
+            ),
+            // v59 (orden del dueño · presupuesto como guía): aviso al
+            // ACERCARSE al límite — configurable (80/85/90/95 %, default
+            // 90). Solo con tope fijado y SIN exceder: excedido ya grita
+            // solo (barra neg + «Excedido X»).
+            if (!over && pct >= alertPct) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    LucideIcons.triangleAlert,
+                    size: 13,
+                    color: ink.warn,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Vas al ${fmtNum(pct, decimals: 0)} % de tu tope '
+                      '— te acercas al límite.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                        color: ink.warn,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            // Umbral del aviso, a la vista y a un toque (v59 · «de ser
+            // posible, configurable»): 80/85/90/95 %.
+            Row(
+              children: [
+                Text(
+                  'Avisar al:',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.mutedForeground,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final v in const [80, 85, 90, 95])
+                        VeChip(
+                          active: v == alertPct,
+                          onTap: () => widget.store.setTopeAlertPct(v),
+                          child: Text('$v %'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ],
@@ -1757,7 +1914,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                       ),
                     ],
                   ),
-                  onTap: () {
+                  onTap: () async {
                     final last = p.latestRecord;
                     if (last == null) {
                       showToast(
@@ -1767,17 +1924,26 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                       );
                       return;
                     }
-                    widget.store.addToCart(
-                      CartItem(
-                        id: '',
-                        productId: p.id,
-                        name: p.name,
-                        quantity: 1,
-                        price: last.originalPrice,
-                        currency: last.currency,
-                        barcode: p.barcode,
-                      ),
+                    final candidato = CartItem(
+                      id: '',
+                      productId: p.id,
+                      name: p.name,
+                      quantity: 1,
+                      price: last.originalPrice,
+                      currency: last.currency,
+                      barcode: p.barcode,
                     );
+                    // v59 (presupuesto como guía): el picker también
+                    // respeta el tope — agregar igual o quedarse en la
+                    // lista para revisar.
+                    final decide = await _preguntarSobreTope(
+                      context,
+                      store: widget.store,
+                      item: candidato,
+                    );
+                    if (decide != 'add') return;
+                    widget.store.addToCart(candidato);
+                    if (!context.mounted) return;
                     showToast(
                       context,
                       '${p.name} agregado',

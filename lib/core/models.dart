@@ -1170,24 +1170,30 @@ class Settings {
   final List<String> currencyOrder; // v13 (vacío = canónico, se purga)
   final bool offlineMode; // v17.2: sin NINGUNA consulta a APIs (solo guardadas)
   final int pollMinutes; // v17.2: cada cuánto consulta la app las APIs (1..60)
-  final bool biometricLock; // 17.7: pedir huella/rostro al abrir la app
   final String
   sseUrl; // 17.7: SSE en vivo opcional de un despliegue web ('' = off)
   final String numMode; // v23 'decimales' | 'redondeo' (vista del resultado)
   // v27 · precisión decimal; v29 (H-26): escala única 2..6 — «Completo» = 6
   // (todos los decimales reales, sin ceros de relleno).
   final int precision;
-  final bool accountsBiometric; // v23: huella para ver Cuentas y Pago Móvil
   /// v42: tarjeta principal del Inicio («tasa» · «mes» · «actividad»). El
   /// dueño pidió poder decidir qué ve primero al abrir la app.
   final String homeCard;
+
+  /// v59 (orden del dueño · precisión): ¿se aplica la precisión elegida a
+  /// TODA la app? false (default) → todo el sistema pinta REDONDEO (2
+  /// decimales) salvo el conversor, que tiene su propia píldora.
+  final bool precisionGlobal;
+
+  /// v59 (orden del dueño · presupuesto como guía): porcentaje del tope a
+  /// partir del cual la Lista avisa que se acerca el límite (50..99).
+  final int topeAlertPct;
 
   const Settings({
     this.country = 'VE',
     this.autoRefresh = true,
     this.offlineMode = false,
     this.pollMinutes = 1,
-    this.biometricLock = false,
     this.sseUrl = '',
     this.onboarded = false,
     this.calcCurrency = 'VES',
@@ -1210,8 +1216,9 @@ class Settings {
     this.currencyOrder = const [],
     this.numMode = 'decimales',
     this.precision = 4,
-    this.accountsBiometric = false,
     this.homeCard = 'tasa',
+    this.precisionGlobal = false,
+    this.topeAlertPct = 90,
   });
 
   const Settings.defaults() : this._defaultC();
@@ -1221,7 +1228,6 @@ class Settings {
       autoRefresh = true,
       offlineMode = false,
       pollMinutes = 1,
-      biometricLock = false,
       sseUrl = '',
       onboarded = false,
       calcCurrency = 'VES',
@@ -1241,8 +1247,9 @@ class Settings {
       currencyOrder = const [],
       numMode = 'decimales',
       precision = 4,
-      accountsBiometric = false,
-      homeCard = 'tasa';
+      homeCard = 'tasa',
+      precisionGlobal = false,
+      topeAlertPct = 90;
 
   Settings copyWith({
     String? country,
@@ -1271,12 +1278,12 @@ class Settings {
     double? salaryMax,
     bool clearSalaryMax = false,
     List<String>? currencyOrder,
-    bool? biometricLock,
     String? sseUrl,
     String? numMode,
     int? precision,
-    bool? accountsBiometric,
     String? homeCard,
+    bool? precisionGlobal,
+    int? topeAlertPct,
   }) => Settings(
     country: country ?? this.country,
     autoRefresh: autoRefresh ?? this.autoRefresh,
@@ -1300,13 +1307,17 @@ class Settings {
     salaryMin: clearSalaryMin ? null : (salaryMin ?? this.salaryMin),
     salaryMax: clearSalaryMax ? null : (salaryMax ?? this.salaryMax),
     currencyOrder: currencyOrder ?? this.currencyOrder,
-    biometricLock: biometricLock ?? this.biometricLock,
     sseUrl: sseUrl ?? this.sseUrl,
     numMode: numMode ?? this.numMode,
     precision: precision ?? this.precision,
-    accountsBiometric: accountsBiometric ?? this.accountsBiometric,
     homeCard: homeCard ?? this.homeCard,
+    precisionGlobal: precisionGlobal ?? this.precisionGlobal,
+    topeAlertPct: topeAlertPct?.clamp(50, 99) ?? this.topeAlertPct,
   );
+
+  /// v59 (orden del dueño): la precisión que pintan los módulos FUERA del
+  /// conversor — sin el toggle global la app queda en REDONDEO (2).
+  int get effectivePrecision => precisionGlobal ? precision : 2;
 
   Map<String, dynamic> toJson() => {
     'country': country,
@@ -1331,12 +1342,12 @@ class Settings {
       salaryMax,
     ),
     'currencyOrder': currencyOrder,
-    'biometricLock': biometricLock,
     'sseUrl': sseUrl,
     'numMode': numMode,
     'precision': precision,
-    'accountsBiometric': accountsBiometric,
     'homeCard': homeCard,
+    'precisionGlobal': precisionGlobal,
+    'topeAlertPct': topeAlertPct,
   };
 
   /// Mapa de sueldo tolerante: el modo fijo usa amount; los modos variables
@@ -1397,7 +1408,6 @@ class Settings {
       autoRefresh: j['autoRefresh'] != false,
       offlineMode: j['offlineMode'] == true,
       pollMinutes: (iOf(j['pollMinutes'], 1)).clamp(1, 60),
-      biometricLock: j['biometricLock'] == true,
       sseUrl: sOf(j['sseUrl'], '').trim(),
       onboarded: j['onboarded'] == true,
       calcCurrency: sOf(j['calcCurrency'], 'VES').toUpperCase(),
@@ -1432,10 +1442,11 @@ class Settings {
       // v29 (H-26 · R-29a): clamp 2..6 también en fromJson — el tercer sitio
       // del clamp (con setPrecision y _patchSettings): «Completo» jamás rebota.
       precision: (iOf(j['precision'], 4)).clamp(2, 6),
-      accountsBiometric: j['accountsBiometric'] == true,
       homeCard: const {'tasa', 'mes', 'actividad'}.contains(sOf(j['homeCard']))
           ? sOf(j['homeCard'])
           : 'tasa',
+      precisionGlobal: j['precisionGlobal'] == true,
+      topeAlertPct: (iOf(j['topeAlertPct'], 90)).clamp(50, 99),
     );
   }
 }
@@ -1457,9 +1468,30 @@ class Budget {
 class ConverterState {
   final String from;
   final String to;
-  const ConverterState({this.from = 'USD', this.to = 'VES'});
 
-  Map<String, dynamic> toJson() => {'from': from, 'to': to};
+  /// v59 (orden del dueño · precisión local): la precisión del CONVERSOR
+  /// vive aquí — píldora Redondeo/Preciso del módulo, sin tocar el resto
+  /// de la app. Default: redondeo (2).
+  final int precision;
+
+  const ConverterState({
+    this.from = 'USD',
+    this.to = 'VES',
+    this.precision = 2,
+  });
+
+  ConverterState copyWith({String? from, String? to, int? precision}) =>
+      ConverterState(
+        from: from ?? this.from,
+        to: to ?? this.to,
+        precision: precision ?? this.precision,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'from': from,
+    'to': to,
+    'precision': precision,
+  };
 
   static ConverterState fromJson(Map<String, dynamic> j) {
     final from = sOf(j['from'], 'USD').toUpperCase();
@@ -1470,7 +1502,11 @@ class ConverterState {
     // que el modelo prohíbe (el Conversor caía a «sin tasa» con selects
     // iguales).
     if (to == from) to = from == 'USD' ? 'VES' : 'USD';
-    return ConverterState(from: from, to: to);
+    return ConverterState(
+      from: from,
+      to: to,
+      precision: (iOf(j['precision'], 2)).clamp(2, 6),
+    );
   }
 }
 
@@ -1794,7 +1830,7 @@ enum PayAccountKind {
 /// **Zelle** (titular + email/teléfono US). La fila, la copia, el mensaje
 /// de cobro y la tarjeta 1080×1080 renderizan EXACTAMENTE las líneas del
 /// tipo ([dataLines], única fuente de verdad). Dato SENSIBLE: vive SOLO en
-/// el teléfono (allowBackup=false desde v20.4) y puede blindarse con huella.
+/// el teléfono (allowBackup=false desde v20.4).
 class PayAccount {
   const PayAccount({
     required this.id,
@@ -2313,191 +2349,3 @@ class AppData {
 
 // ─── 1.10 Semillas del catálogo VE (21 productos, CATALOG_VE del web) ──────
 
-class CatalogSeed {
-  final String name;
-  final String? barcode;
-  final ProductCategory category;
-  final Presentation presentation;
-  final double size;
-  final String? sizeUnit;
-
-  const CatalogSeed(
-    this.name, {
-    this.barcode,
-    required this.category,
-    required this.presentation,
-    required this.size,
-    this.sizeUnit,
-  });
-}
-
-const List<CatalogSeed> kCatalogVE = [
-  CatalogSeed(
-    'Harina de maíz blanco',
-    barcode: '7590211000012',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 1000,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Arroz blanco',
-    barcode: '7590211000029',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 1000,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Pasta larga',
-    barcode: '7590211000036',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 1000,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Aceite de maíz',
-    barcode: '7590211000043',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.volume,
-    size: 1000,
-    sizeUnit: 'ml',
-  ),
-  CatalogSeed(
-    'Azúcar refinada',
-    barcode: '7590211000050',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 1000,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Café molido',
-    barcode: '7590211000067',
-    category: ProductCategory.bebidas,
-    presentation: Presentation.weight,
-    size: 250,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Leche en polvo',
-    barcode: '7590211000074',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 900,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Margarina',
-    barcode: '7590211000081',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 500,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Atún en lata',
-    barcode: '7590211000098',
-    category: ProductCategory.alimentos,
-    presentation: Presentation.weight,
-    size: 140,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Refresco 2 litros',
-    barcode: '7590211000104',
-    category: ProductCategory.bebidas,
-    presentation: Presentation.volume,
-    size: 2000,
-    sizeUnit: 'ml',
-  ),
-  CatalogSeed(
-    'Agua mineral',
-    barcode: '7590211000111',
-    category: ProductCategory.bebidas,
-    presentation: Presentation.volume,
-    size: 1000,
-    sizeUnit: 'ml',
-  ),
-  CatalogSeed(
-    'Cerveza lata',
-    barcode: '7590211000128',
-    category: ProductCategory.bebidas,
-    presentation: Presentation.unit,
-    size: 355,
-    sizeUnit: 'ml',
-  ),
-  CatalogSeed(
-    'Detergente en polvo',
-    barcode: '7590211000135',
-    category: ProductCategory.limpieza,
-    presentation: Presentation.weight,
-    size: 900,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Jabón de baño',
-    barcode: '7590211000142',
-    category: ProductCategory.higiene,
-    presentation: Presentation.unit,
-    size: 110,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Papel higiénico 4 rollos',
-    barcode: '7590211000159',
-    category: ProductCategory.higiene,
-    presentation: Presentation.pack,
-    size: 4,
-    sizeUnit: null,
-  ),
-  CatalogSeed(
-    'Pasta dental',
-    barcode: '7590211000166',
-    category: ProductCategory.higiene,
-    presentation: Presentation.weight,
-    size: 90,
-    sizeUnit: 'g',
-  ),
-  CatalogSeed(
-    'Shampoo',
-    barcode: '7590211000173',
-    category: ProductCategory.higiene,
-    presentation: Presentation.volume,
-    size: 400,
-    sizeUnit: 'ml',
-  ),
-  CatalogSeed(
-    'Analgésico 500 mg',
-    barcode: '7590211000180',
-    category: ProductCategory.farmacia,
-    presentation: Presentation.pack,
-    size: 10,
-    sizeUnit: null,
-  ),
-  CatalogSeed(
-    'Antiácido en pastillas',
-    barcode: '7590211000197',
-    category: ProductCategory.farmacia,
-    presentation: Presentation.pack,
-    size: 20,
-    sizeUnit: null,
-  ),
-  CatalogSeed(
-    'Cable USB-C',
-    barcode: '7590211000203',
-    category: ProductCategory.tecnologia,
-    presentation: Presentation.unit,
-    size: 1,
-    sizeUnit: null,
-  ),
-  CatalogSeed(
-    'Audífonos básicos',
-    barcode: '7590211000210',
-    category: ProductCategory.tecnologia,
-    presentation: Presentation.unit,
-    size: 1,
-    sizeUnit: null,
-  ),
-];

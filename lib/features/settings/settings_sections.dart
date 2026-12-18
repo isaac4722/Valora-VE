@@ -665,30 +665,6 @@ class _Apariencia extends ConsumerWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 6),
-        // Bloqueo biométrico (17.7): local_auth ya vivía como servicio;
-        // ahora con toggle. Al activar verifica soporte real primero.
-        _FilaSwitch(
-          titulo: 'Bloqueo biométrico al abrir',
-          sub: 'Huella, rostro o PIN al abrir. Se pide una sola vez.',
-          value: store.settings.biometricLock,
-          onChanged: (v) async {
-            if (v) {
-              final ok = await BiometricService().canCheck;
-              if (!ok) {
-                if (context.mounted) {
-                  showToast(
-                    context,
-                    'Este equipo no tiene biometría ni PIN de bloqueo configurados',
-                    kind: ToastKind.warn,
-                  );
-                }
-                return; // no se activa sin soporte real
-              }
-            }
-            store.setBiometricLock(v);
-          },
-        ),
       ],
     );
   }

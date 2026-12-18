@@ -121,8 +121,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
       children: [
         PushScreen(
           title: 'Crear una sala',
-          subtitle:
-              'Tu teléfono es la sala · comparte el código de 8 caracteres',
           child: VeEntry(
             child: Column(
               children: [

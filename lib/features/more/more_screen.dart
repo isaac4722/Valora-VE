@@ -82,11 +82,6 @@ class MoreScreen extends StatelessWidget {
                 weight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              'Todo lo que no cabe en la barra, a un toque.',
-              style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
-            ),
             const SizedBox(height: 14),
             for (final item in modules)
               _ModuleRow(item: item, last: modules.last == item),

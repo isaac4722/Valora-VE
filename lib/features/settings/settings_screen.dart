@@ -30,7 +30,6 @@ import '../../core/ve_theme.dart';
 import '../../data/backup.dart';
 import '../../data/board.dart';
 import '../../data/store.dart';
-import '../../services/biometric.dart';
 import '../../services/sharing.dart';
 import '../../services/ticket_files.dart';
 
@@ -80,11 +79,6 @@ class SettingsScreen extends ConsumerWidget {
                 weight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              'La app, a tu manera.',
-              style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
-            ),
             const SizedBox(height: 16),
             // ── v36 (F10): la pantalla se agrupa en Básico · Personalización ·
             // Datos y eventos · Acerca de, para que la jerarquía se lea
@@ -98,36 +92,24 @@ class SettingsScreen extends ConsumerWidget {
             _AjustesSeccion(
               icono: LucideIcons.arrowLeftRight,
               titulo: 'Tasas y fuentes',
-              pista:
-                  'De dónde sale cada tasa: la fuente por divisa y por '
-                  'módulo, más tus tasas manuales.',
               child: _Monedas(store: store),
             ),
             // 2 · Alertas: permiso + picos + metas + recordatorio.
             _AjustesSeccion(
               icono: LucideIcons.bell,
               titulo: 'Alertas',
-              pista:
-                  'Avisos útiles sin ruido: picos de tasa, metas que tú '
-                  'fijas y el recordatorio de precios.',
               child: _Alertas(store: store),
             ),
             // 4 · Diagnóstico: salud de las fuentes, a pedido.
             _AjustesSeccion(
               icono: LucideIcons.activity,
               titulo: 'Diagnóstico de fuentes',
-              pista:
-                  'Consulta cada región y mide su respuesta. Si una '
-                  'falla, las demás siguen.',
               child: const _Diagnostico(),
             ),
             // 5 · País y decimales: el foco del tablero y la escala.
             _AjustesSeccion(
               icono: LucideIcons.globe,
               titulo: 'País y decimales',
-              pista:
-                  'Tu tablero en tu país y la escala decimal que '
-                  'quieres ver.',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -141,9 +123,6 @@ class SettingsScreen extends ConsumerWidget {
             _AjustesSeccion(
               icono: LucideIcons.wifi,
               titulo: 'Datos y conexión',
-              pista:
-                  'Cuándo consulta la app y qué hace sin red. Las tasas se '
-                  'guardan en tu teléfono.',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -153,11 +132,10 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const _AjustesGrupo('PERSONALIZACIÓN'),
-            // 7 · Apariencia: tema, Material You, biometría.
+            // 7 · Apariencia: tema y Material You.
             _AjustesSeccion(
               icono: LucideIcons.palette,
               titulo: 'Apariencia',
-              pista: 'El tono de la app y el candado al abrir.',
               child: const _Apariencia(),
             ),
             const _AjustesGrupo('DATOS Y EVENTOS'),
@@ -165,9 +143,6 @@ class SettingsScreen extends ConsumerWidget {
             _AjustesSeccion(
               icono: LucideIcons.databaseBackup,
               titulo: 'Respaldo',
-              pista:
-                  'Tus datos viven en este teléfono: respalda y recupera '
-                  'cuando cambies de equipo.',
               child: _Respaldo(store: store),
             ),
             // 9 · Repetir eventos (v36/F10 · v55 sin bienvenida/tutorial):
@@ -175,8 +150,6 @@ class SettingsScreen extends ConsumerWidget {
             _AjustesSeccion(
               icono: LucideIcons.rotateCcw,
               titulo: 'Repetir eventos',
-              pista:
-                  'Vuelve a ver los avisos o reinicia el estado de la sala.',
               child: _ReplayEventos(store: store),
             ),
             const _AjustesGrupo('ACERCA DE'),
@@ -184,7 +157,6 @@ class SettingsScreen extends ConsumerWidget {
             _AjustesSeccion(
               icono: LucideIcons.info,
               titulo: 'Acerca de',
-              pista: 'La versión y los papeles de la casa.',
               child: _TutorialLegal(store: store),
             ),
           ],
@@ -215,20 +187,19 @@ class _AjustesGrupo extends StatelessWidget {
 }
 
 /// Tarjeta de sección de Ajustes (v34 · reescritura de la GUI): icono en
-/// tile tintado + título 17 + pista 11, contenido dentro de una caja
-/// delineada (superficie + hairline + radio 16) — la misma piel de las
-/// tarjetas del Inicio. Cada sección respira separada de las demás.
+/// tile tintado + título 17, contenido dentro de una caja delineada
+/// (superficie + hairline + radio 16) — la misma piel de las tarjetas del
+/// Inicio. Cada sección respira separada de las demás. v59 (orden del
+/// dueño): sin pista — los headers no llevan subtítulo en la app.
 class _AjustesSeccion extends StatelessWidget {
   const _AjustesSeccion({
     required this.icono,
     required this.titulo,
-    required this.pista,
     required this.child,
   });
 
   final IconData icono;
   final String titulo;
-  final String pista;
   final Widget child;
 
   @override
@@ -277,15 +248,6 @@ class _AjustesSeccion extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              pista,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: scheme.onSurfaceVariant,
-              ),
             ),
             const SizedBox(height: 10),
             Divider(
@@ -375,6 +337,17 @@ class _Precision extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // v59 (orden del dueño · precisión general): el toggle decide si la
+        // escala elegida se aplica a TODA la app. APAGADO (default) el
+        // sistema pinta REDONDEO — la píldora Redondeo/Preciso es cosa del
+        // conversor y solo le afecta a él.
+        _FilaSwitch(
+          titulo: 'Aplicar la precisión en toda la app',
+          sub: 'Apagado, toda la app muestra cifras redondeadas '
+              '(2 decimales). Encendido, usa la escala de abajo.',
+          value: store.settings.precisionGlobal,
+          onChanged: (v) => store.setPrecisionGlobal(v),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -399,9 +372,11 @@ class _Precision extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Se aplica a las tasas y al resultado del conversor. El redondeo '
-          'sigue siendo un modo aparte en el conversor.',
-          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          'La escala se aplica fuera del conversor cuando el interruptor '
+          'está encendido; por defecto la app queda en redondeo. El '
+          'conversor tiene su propia píldora Redondeo/Preciso y no se toca '
+          'desde aquí.',
+          style: TextStyle(fontSize: 11, height: 1.35, color: scheme.onSurfaceVariant),
         ),
       ],
     );

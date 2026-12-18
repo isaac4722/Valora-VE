@@ -845,6 +845,12 @@ class _VeSheetChrome extends StatelessWidget {
 ///
 /// v25 «HOJA»: papel SÓLIDO (puede tapar contenido al scrollear) + hairline
 /// superior al 65 % — la única separación contra la hoja.
+///
+/// v59 (orden del dueño · espacio en blanco): con el TECLADO ABIERTO la
+/// barra se OCULTA — resizeToAvoidBottomInset reencuadraba todo el cuerpo,
+/// la barra subía pegada al teclado y entre la lista y los botones quedaba
+/// una franja de papel muerto que «se desplazaba» al teclear. Sin teclado,
+/// la barra vuelve a su sitio.
 class VeStickyBar extends StatelessWidget {
   const VeStickyBar({super.key, required this.children});
 
@@ -853,6 +859,12 @@ class VeStickyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
+
+    // Teclado abierto (IME en pantalla): nada de barra — el cuerpo entero
+    // respira y no queda espacio en blanco junto a los botones.
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       decoration: BoxDecoration(

@@ -518,22 +518,21 @@ Future<void> main() async {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_wrap(const ConverterScreen(), store: store));
       await tester.pumpAndSettle();
-      // v36: la línea «≈» se retiró por orden del dueño; la precisión
-      // se verifica por el resultado y por el ajuste persistido.
-      store.setPrecision(2);
+      // v36: la línea «≈» se retiró por orden del dueño. v59: la píldora
+      // Redondeo/Preciso es LOCAL del conversor (setConverterPrecision) —
+      // setPrecision ya solo gobierna el resto de la app.
+      store.setConverterPrecision(2);
       await tester.pumpAndSettle();
       expect(find.text('43,26'), findsOneWidget);
-      expect(find.textContaining('≈'), findsNothing);
       // Escala 3.
-      store.setPrecision(3);
+      store.setConverterPrecision(3);
       await tester.pumpAndSettle();
       expect(find.text('43,256'), findsOneWidget);
       // «Completo» (6): todos los decimales reales, sin ceros de relleno.
-      store.setPrecision(6);
+      store.setConverterPrecision(6);
       await tester.pumpAndSettle();
       expect(find.text('43,2563'), findsOneWidget);
-      expect(find.textContaining('≈'), findsNothing);
-      expect(store.settings.precision, 6);
+      expect(store.data.converter.precision, 6);
     });
 
     testWidgets(
@@ -581,13 +580,14 @@ Future<void> main() async {
         await tester.pump();
         await escribir(tester, fields.first, '1000');
         await tester.pump();
+        // v59: la precisión por defecto del conversor es REDONDEO (2).
         expect(find.text('1.000'), findsOneWidget);
-        expect(find.text('40.000,0000'), findsOneWidget);
+        expect(find.text('40.000,00'), findsOneWidget);
         // BIDIRECCIONAL: tocar ABAJO y escribir 80.000 → arriba 2.000.
         await escribir(tester, fields.at(1), '80000');
         await tester.pump();
         expect(find.text('80.000'), findsOneWidget);
-        expect(find.text('2.000,0000'), findsOneWidget);
+        expect(find.text('2.000,00'), findsOneWidget);
         // Elegir la divisa del OTRO lado INTERCAMBIA (jamás USD → USD).
         final fromCode = store.data.converter.from;
         final toCode = store.data.converter.to;
@@ -658,26 +658,44 @@ Future<void> main() async {
       expect(find.text('Dividir la cuenta'), findsNothing);
     });
 
-    testWidgets('Productos: semilla catálogo, filtro por chip, ficha', (
-      tester,
-    ) async {
+    testWidgets('Productos: libro vacío sin semillas + ficha', (tester) async {
       final store = _pumpedStore(tester, dir: 'w5');
       await _initServices(store);
       await tester.pumpWidget(_wrap(const ProductsScreen(), store: store));
       await tester.pumpAndSettle();
-      // semilla de 21 productos en primer arranque (datos, no viewport)
-      expect(store.products.length, 21);
-      // filtro por categoría (datos)
-      expect(
-        store.products
-            .where((p) => p.category == ProductCategory.bebidas)
-            .length,
-        4,
+      // v59 (orden del dueño): NADA viene incluido — el libro nace VACÍO.
+      expect(store.products, isEmpty);
+      // El estado vacío dice cómo empezar (sin productos precargados).
+      expect(find.text('Sin productos'), findsOneWidget);
+      // Alta manual: se agrega un producto con su primer precio…
+      store.addProduct(
+        Product(
+          id: '',
+          name: 'Café molido',
+          category: ProductCategory.bebidas,
+          presentation: Presentation.unit,
+          size: 250,
+          sizeUnit: 'g',
+          createdAt: DateTime.now(),
+          records: const [],
+        ),
+        PriceRecord(
+          id: '',
+          price: 3.5,
+          originalPrice: 3.5,
+          currency: 'USD',
+          quantity: 1,
+          rate: 1,
+          sourceId: 'usd',
+          date: DateTime.now(),
+        ),
       );
-      // v19: la ficha abre con las secciones en Cards y el precio usa
+      expect(store.products.length, 1);
+      // …y la ficha abre con las secciones en Cards y el precio usa
       // MoneyField (formato de miles en vivo). TASK-34: «Actualizar precio»
       // pasó a ser «Registrar precio» (lenguaje del prototipo).
-      await tester.tap(find.text(store.products.first.name));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Café molido'));
       await tester.pumpAndSettle(const Duration(milliseconds: 200));
       expect(find.text('REGISTRAR PRECIO'), findsOneWidget);
       expect(find.byType(MoneyField), findsAtLeastNWidgets(1));

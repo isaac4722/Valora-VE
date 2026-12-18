@@ -480,6 +480,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // v59: el tope de gasto ahora vive SOBRE la lista — «Vaciar» queda
+      // más abajo; se hace visible con el scroll y un arrastre extra (la
+      // barra inferior «Cerrar compra» tape el borde del viewport).
+      await tester.scrollUntilVisible(
+        find.text('Vaciar'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Vaciar'));
       await tester.pumpAndSettle();
       // La confirmación: cuánto se pierde y una salida sin daño.
@@ -489,6 +499,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.cart, hasLength(2), reason: 'conservar no borra nada');
       // Asegundo sí: la lista se vacía de verdad.
+      await tester.scrollUntilVisible(
+        find.text('Vaciar'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Vaciar'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Vaciar'));
@@ -530,8 +547,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       // Antes la CLAVE cruda «VES/USD» hacía de nombre y la frescura
-      // venía del tablero vivo («hace N h») sobre TU tasa fija.
-      expect(find.text('Manual VES/USD'), findsOneWidget);
+      // venía del tablero vivo («hace N h») sobre TU tasa fija. v59: el
+      // nombre es «Manual del par» — dice QUÉ es, sin la clave técnica.
+      expect(find.text('Manual del par'), findsOneWidget);
       expect(find.text('tu tasa manual'), findsOneWidget);
     });
 

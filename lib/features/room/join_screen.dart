@@ -271,7 +271,6 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       children: [
         PushScreen(
           title: 'Unirse a una sala',
-          subtitle: 'Tienes el código de 8 caracteres del anfitrión',
           child: VeEntry(
             child: Column(
               children: [

@@ -59,7 +59,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     return PushScreen(
       title: 'Sala en vivo',
-      subtitle: 'Sincroniza la lista P2P · sin internet, sin cuentas',
       child: VeEntry(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

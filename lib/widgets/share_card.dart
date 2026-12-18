@@ -896,14 +896,12 @@ class StoryConversionShareCard extends StatelessWidget {
 /// solo archivos): 360 lógico → PNG 1080×1080 (convención v31), misma
 /// paleta y marco de [ConversionShareCard] — marca arriba, cifra
 /// protagonista con FittedBox, las líneas de la cuenta activa y pie con
-/// hairline. Con [para] (modo «Mañana»), el cobro viaja fechado:
-/// «Fecha: DD/MM (mañana)».
+/// hairline.
 class PagoMovilShareCard extends StatelessWidget {
   const PagoMovilShareCard({
     super.key,
     required this.montoBs,
     required this.account,
-    this.para,
     this.width = 360,
     this.height = 360,
   });
@@ -913,9 +911,6 @@ class PagoMovilShareCard extends StatelessWidget {
 
   /// Cuenta de cobro activa.
   final PayAccount account;
-
-  /// Cobro planificado (v29 · H-22 «Mañana»): la fecha del día siguiente.
-  final DateTime? para;
 
   /// Papel lógico (convención v31: 360 → 1080 px finales). v45: del spec
   /// del formato — antes el parámetro era muerto y el Pago Móvil salía
@@ -938,7 +933,7 @@ class PagoMovilShareCard extends StatelessWidget {
       'nov',
       'dic',
     ];
-    final d = para ?? DateTime.now();
+    final d = DateTime.now();
     return '${d.day} ${meses[d.month - 1]} ${d.year}';
   }
 
@@ -946,15 +941,9 @@ class PagoMovilShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Las líneas EXACTAS del tipo de la cuenta (v30 · H-43): `dataLines` es
     // la única fuente — fila, copia, mensaje y esta tarjeta comparten
-    // texto. Con [para] (modo «Mañana»), el cobro viaja fechado.
+    // texto.
     final rows = <(String, String)>[
       for (final (label, value) in account.dataLines) (label, value),
-      if (para != null)
-        (
-          'Fecha',
-          '${para!.day.toString().padLeft(2, '0')}/'
-              '${para!.month.toString().padLeft(2, '0')} (mañana)',
-        ),
     ];
 
     return Container(
@@ -1185,10 +1174,9 @@ Future<Uint8List?> renderPagoMovilSharePng(
   BuildContext context, {
   required double montoBs,
   required PayAccount account,
-  DateTime? para,
 }) => renderSharePng(
   context,
-  (_) => PagoMovilShareCard(montoBs: montoBs, account: account, para: para),
+  (_) => PagoMovilShareCard(montoBs: montoBs, account: account),
 );
 
 /// Rasteriza la tarjeta de CUENTA + DATOS (v44).
@@ -1265,7 +1253,6 @@ Future<Uint8List?> renderPagoMovilPng(
   BuildContext context, {
   required double montoBs,
   required PayAccount account,
-  DateTime? para,
   ShareFormat format = ShareFormat.chat,
 }) {
   final spec = shareFormatSpec(format);
@@ -1274,7 +1261,6 @@ Future<Uint8List?> renderPagoMovilPng(
     (_) => PagoMovilShareCard(
       montoBs: montoBs,
       account: account,
-      para: para,
       width: spec.width,
       height: spec.height,
     ),

@@ -519,6 +519,36 @@ class ReferentialCross {
   String get label => 'Oficial Referencial · puente USD';
 }
 
+/// Opción de tasa REFERENCIAL DE PAR (v59 · Regla 2 bis): para pares SIN
+/// conversión directa por API, un TIPO de tasa cruzado por el puente USD —
+/// la tasa del par tal cual, sin desglosar las patas del dólar. Solo
+/// existen los tipos que AMBAS divisas pueden alimentar.
+class PairRateOption {
+  /// Tinta de la fila: oficial verde · mercado rojo · promedio ámbar.
+  final SourceCategory category;
+
+  /// 1 [from] = rate [to] — la tasa del PAR (puente USD ya resuelto).
+  final double rate;
+
+  /// Fuente del lado origen (lo que se selecciona al elegirla).
+  final String fromSourceId;
+
+  /// Fuente del lado destino.
+  final String toSourceId;
+
+  /// Nombre corto del tipo: «Oficial Referencial» · «Mercado
+  /// Referencial» · «Promedio Referencial» (nunca «Oficial» a secas).
+  final String label;
+
+  const PairRateOption({
+    required this.category,
+    required this.rate,
+    required this.fromSourceId,
+    required this.toSourceId,
+    required this.label,
+  });
+}
+
 /// Contexto de tasas resuelto (vivas + derivadas + manuales) y el motor de
 /// conversión: arista directa · puente USD · EUR VISIBLE con resolveEur.
 class RateContext {
@@ -654,6 +684,91 @@ class RateContext {
       toSource: toU.$3,
     );
   }
+
+  /// Opciones de tasa referencial del PAR (v59 · Regla 2 bis): los tipos de
+  /// tasa que la API permite cruzar por el puente USD entre dos divisas SIN
+  /// conversión directa — oficial × oficial, mercado × mercado y
+  /// promedio × promedio. Cada opción trae las fuentes por pata (lo que se
+  /// selecciona al elegirla) y la tasa del PAR ya resuelta. La manual de
+  /// par (v42) va aparte: ya es directa.
+  List<PairRateOption> referentialOptions(Currency from, Currency to) {
+    if (from == to) return const [];
+    final out = <PairRateOption>[];
+
+    // 1 · Oficial Referencial: bancos centrales de ambas patas (Regla 2).
+    final off = referentialCross(from, to);
+    if (off != null && off.rate > 0) {
+      out.add(
+        PairRateOption(
+          category: SourceCategory.official,
+          rate: off.rate,
+          fromSourceId: off.fromSource,
+          toSourceId: off.toSource,
+          label: 'Oficial Referencial',
+        ),
+      );
+    }
+
+    // 2 · Mercado Referencial: el dólar informal/market de cada pata —
+    // el P2P USDT (VES), el mercado DolarAPI (CO) o el tether global
+    // (USDT). Sin pata de mercado, no hay fila (nada se inventa).
+    final fm = _marketUnitsPerUsd(from);
+    final tm = _marketUnitsPerUsd(to);
+    if (fm != null && fm.$2 > 0 && tm != null && tm.$2 > 0) {
+      out.add(
+        PairRateOption(
+          category: SourceCategory.parallel,
+          rate: tm.$2 / fm.$2,
+          fromSourceId: fm.$1,
+          toSourceId: tm.$1,
+          label: 'Mercado Referencial',
+        ),
+      );
+    }
+
+    // 3 · Promedio Referencial: promedios de ambas divisas (VES BCV+USDT,
+    // COP TRM+Mercado). Sin ambos promedios, no hay fila.
+    final fa = _avgUnitsPerUsd(from);
+    final ta = _avgUnitsPerUsd(to);
+    if (fa != null && fa.$2 > 0 && ta != null && ta.$2 > 0) {
+      out.add(
+        PairRateOption(
+          category: SourceCategory.mixed,
+          rate: ta.$2 / fa.$2,
+          fromSourceId: fa.$1,
+          toSourceId: ta.$1,
+          label: 'Promedio Referencial',
+        ),
+      );
+    }
+
+    return out;
+  }
+
+  /// Dólar de MERCADO de una divisa (unidades informales por USD + su
+  /// fuente). VES vive en la referencia P2P USDT (v50: sin «Paralelo»),
+  /// COP en el mercado DolarAPI y USDT en su precio global.
+  (String, double)? _marketUnitsPerUsd(Currency c) => switch (c) {
+    Currency.ves => _nonZero('usdt-ves'),
+    Currency.cop => _nonZero('cop-market'),
+    Currency.usdt => _nonZero('usdt-usd'),
+    _ => null,
+  };
+
+  /// Promedio de la divisa (unidades por USD + su fuente), si existe.
+  (String, double)? _avgUnitsPerUsd(Currency c) => switch (c) {
+    Currency.ves => _avgNonZero('ves-avg', avgVes()),
+    Currency.cop => _avgNonZero('cop-avg', avgCop()),
+    _ => null,
+  };
+
+  (String, double)? _nonZero(String id) {
+    final r = rate(id);
+    return (r > 0 && r.isFinite) ? (id, r) : null;
+  }
+
+  (String, double)? _avgNonZero(String id, double v) =>
+      (v > 0 && v.isFinite) ? (id, v) : null;
 
   /// Unidades oficiales por USD de una divisa + estatus + fuente bancaria
   /// (mapa estricto de la Regla 2.2). EUR prefiere la arista DIRECTA del BCE

@@ -1,5 +1,6 @@
 /// ─── Productos · libro de precios (§9.4 · TASK-34 lenguaje Ve) ──────────────
-/// 21 semillas CATALOG_VE (solo si vacío) · search sin acentos · chips de
+/// Libro que nace VACÍO (v59: las semillas CATALOG_VE se retiraron por
+/// orden del dueño) · search sin acentos · chips de
 /// categoría (activo = tinta) · filtro disponibilidad/meta · paginación 20 ·
 /// filas de 2 líneas (nombre + «N tiendas · última hace X») con precio
 /// tabular, VeSparkline (tono por tendencia) y VeBadge de estado · ficha
@@ -8,8 +9,7 @@
 /// producto».
 ///
 /// TASK-34 (p8): presentación del prototipo web (Products.tsx) sobre TODA la
-/// lógica previa — semillas, filtros, paginación, exportación y ficha
-/// intactas.
+/// lógica previa — filtros, paginación, exportación y ficha intactas.
 library;
 
 import 'dart:convert';
@@ -124,39 +124,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     showNewProductSheet(context, initialBarcode: code);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final store = ref.read(appStoreProvider);
-      if (store.products.isEmpty && store.data.stores.isEmpty) {
-        // Semilla canasta: 21 productos si el libro está vacío (§13 Fase A).
-        _seedCatalog(store);
-      }
-    });
-  }
-
-  /// Semilla canasta: 21 productos del catálogo (solo si el libro está vacío).
-  /// Preserva categoría/presentación/tamaño del CATALOG_VE (§13 Fase A).
-  void _seedCatalog(AppStore store) {
-    for (final seed in kCatalogVE) {
-      store.addProduct(
-        Product(
-          id: '',
-          name: seed.name,
-          barcode: seed.barcode,
-          category: seed.category,
-          presentation: seed.presentation,
-          size: seed.size,
-          sizeUnit: seed.sizeUnit,
-          createdAt: DateTime.now(),
-          records: const [],
-        ),
-        null,
-      );
-    }
-  }
-
   List<Product> _filtered(AppStore store) {
     final q = fold(_query.trim().toLowerCase());
     var list = store.products;
@@ -210,7 +177,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           VeTitle(
-            sub: Text('${store.products.length} en tu libro'),
             right: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

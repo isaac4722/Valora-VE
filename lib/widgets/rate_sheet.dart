@@ -18,10 +18,12 @@ import 'package:flutter/material.dart';
 
 import '../core/currencies.dart';
 import '../core/fmt.dart';
+import '../core/models.dart';
 import '../core/theme.dart';
 import '../data/store.dart';
 import 'ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/providers/providers.dart';
 
 /// Tinta de categoría (colores establecidos de la app). v2.0: USDT con
@@ -287,9 +289,11 @@ class RateTile extends ConsumerWidget {
       child: Material(
         // v34 · código de colores del dueño: el NOMBRE lleva la tinta de su
         // categoría (verde oficial · rojo mercado · naranja promedio · morado
-        // manual) y la fila ACTIVA se marca con un DIFUMINADO del mismo
-        // color que se desvanece hacia la derecha + barra de acento a la
-        // izquierda. Sin etiquetas secundarias: el color dice el tipo.
+        // manual) y la fila ACTIVA se marca SOLO con el DIFUMINADO que se
+        // desvanece hacia la derecha + el check del nombre. Sin etiquetas
+        // secundarias: el color dice el tipo. v59 (orden del dueño): fuera la
+        // barra de acento lateral — el degradado ya marca la selección y la
+        // línea lateral era un adorno de «diseño IA».
         // v46 (COD-B1): la fila activa anuncia «selected» — TalkBack ya
         // sabe cuál está en uso (mismo patrón B-3 v45 del kit).
         color: Colors.transparent,
@@ -302,7 +306,7 @@ class RateTile extends ConsumerWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding: EdgeInsets.fromLTRB(selected ? 7 : 10, 6, 10, 6),
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
               decoration: selected
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
@@ -314,7 +318,6 @@ class RateTile extends ConsumerWidget {
                           ink.withValues(alpha: 0.02),
                         ],
                       ),
-                      border: Border(left: BorderSide(color: ink, width: 3)),
                     )
                   : null,
               child: Row(
@@ -566,6 +569,351 @@ Future<void> showRateSheet(
     ),
   );
   if (picked != null) onPick(picked);
+}
+
+/// Editor simple de tasa de par: «1 COP = ___ VES». Sin pasos
+/// intermedios. Devuelve true solo si se guardó una tasa (v59: la hoja de
+/// pares del Conversor solo selecciona con un guardado, no con un cancelar).
+Future<bool> showManualPairEditor(
+  BuildContext context, {
+  required WidgetRef ref,
+  required Currency from,
+  required Currency to,
+  double? current,
+}) {
+  final ctrl = TextEditingController(
+    text: current == null ? '' : fmtNum(current, decimals: 6),
+  );
+  return showVeSheet<bool>(
+        context: context,
+        title: 'Tasa manual del par',
+    builder: (ctx) => StatefulBuilder(
+      // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
+      // el Padding interno duplicaba la franja muerta del teclado.
+      builder: (ctx, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                '1 ${from.code} =',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MoneyField(
+                  controller: ctrl,
+                  autofocus: true,
+                  maxDecimals: 6,
+                  hintText: '0,00',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                to.code,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Se usa para este par y para su inverso (${from.code} ↔ ${to.code}). '
+            'Las demás conversiones siguen su fuente.',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.35,
+              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    ),
+    footer: Builder(
+      builder: (sheetCtx) => Row(
+        children: [
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.secondary,
+              expands: true,
+              onPressed: () => Navigator.of(sheetCtx).pop(false),
+              child: const Text('Cancelar'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.primary,
+              expands: true,
+              icon: LucideIcons.check,
+              onPressed: () {
+                final v = parseLocaleNum(ctrl.text);
+                if (v == null || v <= 0) {
+                  showToast(sheetCtx, 'Escribe una tasa mayor que 0');
+                  return;
+                }
+                ref.read(appStoreProvider).setManualPairRate(from, to, v);
+                Navigator.of(sheetCtx).pop(true);
+                showToast(
+                  sheetCtx,
+                  'Tasa guardada: 1 ${from.code} = '
+                  '${fmtNum(v, decimals: 4)} ${to.code}',
+                  kind: ToastKind.ok,
+                );
+              },
+              child: const Text('Guardar'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ).then((v) => v ?? false);
+}
+
+/// Selector de TASA DE PAR (v59 · orden del dueño): para pares SIN
+/// conversión directa por API, la hoja muestra SOLO las tasas del par —
+/// referenciales cruzadas por el puente USD (Oficial · Mercado · Promedio,
+/// las que ambas divisas puedan alimentar) y la manual del par. Las patas
+/// del dólar no se listan: el usuario elige el TIPO y la cifra del cruce.
+Future<void> showPairReferentialSheet(
+  BuildContext context, {
+  required WidgetRef ref,
+  required Currency from,
+  required Currency to,
+  required RateContext ctx,
+}) async {
+  final store = ref.read(appStoreProvider);
+  final options = ctx.referentialOptions(from, to);
+  final manualPair = ctx.manualPair(from, to);
+
+  await showVeHalfSheet<void>(
+    context: context,
+    title: 'Tasa de ${from.code} → ${to.code}',
+    builder: (sheetCtx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final o in options)
+          _PairRateTile(
+            label: o.label,
+            detail:
+                '${_pairLegName(o.fromSourceId)} + '
+                '${_pairLegName(o.toSourceId)} · puente USD',
+            rate: o.rate,
+            quoteCode: to.code,
+            category: o.category,
+            selected:
+                ctx.sel(from) == o.fromSourceId && ctx.sel(to) == o.toSourceId,
+            onTap: () {
+              // Elegir un tipo de tasa referencial selecciona las fuentes
+              // de AMBAS patas para el conversor — y retira la manual del
+              // par si había una (si no, seguiría mandando sobre el plan).
+              store.setModuleRateSource(RateModule.converter, from, o.fromSourceId);
+              store.setModuleRateSource(RateModule.converter, to, o.toSourceId);
+              if (manualPair != null) {
+                store.setManualPairRate(from, to, 0);
+              }
+              Navigator.of(sheetCtx).pop();
+            },
+          ),
+        // Manual del par (v42): tasa propia para ESTE cruce.
+        _PairRateTile(
+          label: 'Manual del par',
+          detail: 'Tu tasa para ${from.code} ↔ ${to.code}',
+          rate: manualPair,
+          quoteCode: to.code,
+          category: SourceCategory.manual,
+          selected: manualPair != null,
+          onTap: () async {
+            final saved = await showManualPairEditor(
+              sheetCtx,
+              ref: ref,
+              from: from,
+              to: to,
+              current: manualPair,
+            );
+            if (saved && sheetCtx.mounted) {
+              Navigator.of(sheetCtx).pop();
+            }
+          },
+        ),
+        const SizedBox(height: 6),
+      ],
+    ),
+  );
+}
+
+/// Nombre corto de una pata del puente (para el detalle de la fila).
+String _pairLegName(String id) {
+  if (id == 'usd') return 'USD';
+  final s = RateSource.of(id);
+  if (s != null) return s.shortLabel;
+  return id;
+}
+
+/// Fila de tasa de par (v59): nombre del TIPO con su tinta, detalle con las
+/// fuentes de ambas patas y la tasa del cruce «1 FROM = X TO» a la derecha.
+/// Sin barra lateral (v59: el degradado de la fila activa basta).
+class _PairRateTile extends StatelessWidget {
+  const _PairRateTile({
+    required this.label,
+    required this.detail,
+    required this.rate,
+    required this.quoteCode,
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String detail;
+
+  /// Tasa del par (1 from = rate to); null = sin valor todavía.
+  final double? rate;
+  final String quoteCode;
+  final SourceCategory category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ink = categoryInk(context, category);
+    final has = (rate ?? 0) > 0;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: selected
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          ink.withValues(alpha: 0.16),
+                          ink.withValues(alpha: 0.02),
+                        ],
+                      ),
+                    )
+                  : null,
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: has
+                                        ? category.textInk(context)
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (selected) ...<Widget>[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 14,
+                                color: ink,
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            detail,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(
+                        has ? fmtRate(rate!) : '—',
+                        style: VeText.displayNum(
+                          17,
+                          color: has
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        quoteCode,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 17,
+                      color: scheme.onSurfaceVariant.withValues(
+                        alpha: has ? 0.7 : 0.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 String? _freshnessOf(AppStore store, String id) {

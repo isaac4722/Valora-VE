@@ -9,9 +9,12 @@
 /// sus imports.
 part of 'converter_screen.dart';
 
-/// REQ 4 — Calendario histórico REAL: rejilla mensual con los días que
-/// tienen snapshot guardado para las fuentes del par. Solo esos días son
-/// tocables; hoy lleva borde; el día elegido va relleno.
+/// REQ 4 · v59 — Calendario histórico REAL: rejilla mensual con los días
+/// que tienen snapshot guardado para las fuentes del par. Los días CON
+/// tasa propia van rellenos; los días SIN tasa propia pero con una
+/// anterior disponible (sábados, domingos, feriados) van contorneados y
+/// usan la ÚLTIMA tasa publicada — el finde ya no es un callejón sin
+/// datos. Hoy lleva tinta plena; el día elegido va relleno del todo.
 class _CalendarioHistorico extends ConsumerStatefulWidget {
   const _CalendarioHistorico({
     required this.days,
@@ -79,6 +82,17 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
     final last = _days.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
     final d = _parseCached(last);
     return DateTime(d.year, d.month, 1);
+  }
+
+  /// v59 (finde honesto): ¿este día tiene una tasa ANTERIOR disponible?
+  /// Cualquier día publicado estrictamente antes cuenta — sábado y
+  /// domingo se cuelgan de la tasa del viernes.
+  bool _tieneAnterior(DateTime date) {
+    final key = SnapshotPoint.dayKey(date);
+    for (final d in _days) {
+      if (d.compareTo(key) < 0) return true;
+    }
+    return false;
   }
 
   DateTime? get _minMonth {
@@ -199,8 +213,13 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
           Text(
             _remotosPendientes
                 ? 'Llegando más días desde la API…'
-                : 'Días sombreados: API + tus snapshots guardados.',
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+                : 'Rellenos: día con tasa propia. Contorneados: usan la '
+                      'última tasa anterior (findes y feriados).',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.35,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],
@@ -237,6 +256,15 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
     final esHoy = key == SnapshotPoint.dayKey(DateTime.now());
     final elegido =
         widget.initial != null && SnapshotPoint.dayKey(widget.initial!) == key;
+
+    // v59 (finde honesto): un día SIN tasa propia pero con una ANTERIOR
+    // disponible (sábado/domingo sobre la tasa del viernes) también se
+    // puede elegir — usa la última tasa publicada. Los días futuros,
+    // jamás.
+    final bool futuro = date.isAfter(DateTime.now());
+    final bool usaAnterior = !disponible && !futuro && _tieneAnterior(date);
+    final bool tocable = disponible || usaAnterior;
+
     final fondo = elegido
         ? scheme.primary
         : disponible
@@ -256,31 +284,48 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
     // v47 (B-6): rol y estado anunciados — disponible es botón, el día
     // elegido oye «selected» y el sin-dato explica por qué no navega.
     return Semantics(
-      button: disponible,
+      button: tocable,
       selected: elegido,
-      label: disponible ? 'Día $day' : 'Día $day, sin datos',
+      label: disponible
+          ? 'Día $day'
+          : (usaAnterior
+                ? 'Día $day, usa la última tasa anterior'
+                : 'Día $day, sin datos'),
       excludeSemantics: true,
       child: SizedBox(
         height: 44,
-        child: Material(
-          color: fondo,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
+        // v59: los días «última tasa» llevan su aire propio para que el
+        // contorno no se funda con la celda vecina.
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Material(
+            color: fondo,
             borderRadius: BorderRadius.circular(10),
-            onTap: disponible ? () => Navigator.of(context).pop(date) : null,
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Center(
-                // v25 «HOJA»: «hoy» se marca con TINTA (número en primario,
-                // w800) — sin anillo de borde alrededor del día.
-                child: Text(
-                  '$day',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: elegido || esHoy
-                        ? FontWeight.w800
-                        : FontWeight.w600,
-                    color: tinta,
+            shape: usaAnterior && !elegido
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
+                  )
+                : null,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: tocable ? () => Navigator.of(context).pop(date) : null,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Center(
+                  // v25 «HOJA»: «hoy» se marca con TINTA (número en primario,
+                  // w800) — sin anillo de borde alrededor del día.
+                  child: Text(
+                    '$day',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: elegido || esHoy
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: tinta,
+                    ),
                   ),
                 ),
               ),

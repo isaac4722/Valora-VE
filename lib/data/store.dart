@@ -311,11 +311,11 @@ class AppStore extends ChangeNotifier {
     Map<String, String>? rateSourcesByModule,
     bool? offlineMode,
     int? pollMinutes,
-    bool? biometricLock,
     String? sseUrl,
     String? numMode,
     int? precision,
-    bool? accountsBiometric,
+    bool? precisionGlobal,
+    int? topeAlertPct,
     List<String>? avgPoints,
   }) {
     final s = _data.settings;
@@ -325,14 +325,14 @@ class AppStore extends ChangeNotifier {
       rateSourcesByModule: rateSourcesByModule,
       offlineMode: offlineMode,
       pollMinutes: pollMinutes,
-      biometricLock: biometricLock,
       sseUrl: sseUrl,
       numMode: numMode == 'redondeo'
           ? 'redondeo'
           : (numMode == null ? null : 'decimales'),
       // v29 (H-26 · R-29a): la escala única viaja clamp 2..6 («Completo» = 6).
       precision: precision?.clamp(2, 6),
-      accountsBiometric: accountsBiometric,
+      precisionGlobal: precisionGlobal,
+      topeAlertPct: topeAlertPct?.clamp(50, 99),
       // v50: los puntos del promedio se validan ANTES de tocar el store
       // (solo fuentes VES reales, default honesto si queda vacío).
       avgPoints: avgPoints == null ? null : parseAvgPoints(avgPoints),
@@ -348,19 +348,32 @@ class AppStore extends ChangeNotifier {
   /// Cada cuánto consulta la app las APIs de tasas, en minutos (1..60).
   void setPollMinutes(int m) => _patchSettings(pollMinutes: m.clamp(1, 60));
 
-  /// Bloqueo biométrico al abrir la app (17.7 — local_auth ya estaba).
-  void setBiometricLock(bool v) => _patchSettings(biometricLock: v);
-
   /// Modo de vista del resultado del conversor (v23 · GUI simple):
   /// 'decimales' (fiel) o 'redondeo' (entero; la ruta conserva la cifra).
   void setNumMode(String v) => _patchSettings(numMode: v);
 
   /// Precisión decimal visible (v27 · REA CalculaYa; v29 · H-26 escala
-  /// única): 2, 3, 4 o 6 («Completo», sin ceros de relleno).
+  /// única): 2, 3, 4 o 6 («Completo», sin ceros de relleno). v59: este
+  /// valor solo se aplica a TODA la app cuando el usuario enciende el
+  /// toggle global en Ajustes — el conversor tiene su precisión propia.
   void setPrecision(int v) => _patchSettings(precision: v.clamp(2, 6));
 
-  /// Candado biométrico de la sección Cuentas y Pago Móvil (v23).
-  void setAccountsBiometric(bool v) => _patchSettings(accountsBiometric: v);
+  /// v59: ¿la precisión elegida se aplica a toda la app?
+  void setPrecisionGlobal(bool v) => _patchSettings(precisionGlobal: v);
+
+  /// v59 (presupuesto como guía): umbral (%) de aviso del tope de gasto.
+  void setTopeAlertPct(int v) =>
+      _patchSettings(topeAlertPct: v.clamp(50, 99));
+
+  /// v59 (orden del dueño · precisión local del conversor): la píldora
+  /// Redondeo/Preciso del Conversor escribe AQUÍ, no en la precisión
+  /// global — afecta únicamente al módulo conversor.
+  void setConverterPrecision(int v) {
+    _data = _data.copyWith(
+      converter: _data.converter.copyWith(precision: v.clamp(2, 6)),
+    );
+    _persist();
+  }
 
   // ─── 2.1c Cuentas y Pago Móvil (v23 · comparativa CalculaYa) ───────────
 
@@ -440,8 +453,6 @@ class AppStore extends ChangeNotifier {
               (value is num ? value.toInt() : int.tryParse('$value') ?? 1)
                   .clamp(1, 60),
         );
-      case 'biometricLock':
-        patched = s.copyWith(biometricLock: value == true);
       case 'homeCard':
         // v42: tarjeta principal del Inicio (tasa · mes · actividad).
         final v = '$value';

@@ -9,9 +9,9 @@
 ///
 /// v29 (H-29 · regla global del dueño): DOS acciones — Compartir = IMAGEN
 /// (tarjeta de marca PagoMovilShareCard 1080×1080 rasterizada offstage,
-/// sin texto adjunto) y Copiar = TEXTO (portapapeles + aviso). Con el modo
-/// «Mañana» del Conversor, el cobro viaja fechado («Fecha: DD/MM
-/// (mañana)»).
+/// sin texto adjunto) y Copiar = TEXTO (portapapeles + aviso).
+/// v59: el modo «Mañana» del Conversor se retiró por orden del dueño — el
+/// cobro ya no viaja fechado.
 library;
 
 import 'package:flutter/material.dart';
@@ -33,20 +33,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// fuente de verdad (fila · copia · mensaje · tarjeta comparten texto).
 /// Texto plano, sin marcas — lo pega cualquier chat.
 /// v28/v29: símbolo SIEMPRE tras el número («Pago Móvil · 1.234,50 Bs»).
-/// v29: con [para] (modo «Mañana»), el cobro viaja fechado.
-String pagoMovilMessage(double montoBs, PayAccount a, {DateTime? para}) {
+String pagoMovilMessage(double montoBs, PayAccount a) {
   // v43 (Goldfish P2): el mensaje dice el TIPO del cobro, no siempre
   // «Pago Móvil» (una transferencia MX/CO/US no es pago móvil).
   final buf = StringBuffer(
     '${a.kind == PayAccountKind.transferencia ? 'Transferencia' : 'Pago Móvil'}'
     ' · ${fmtNum(montoBs, decimals: 2)} Bs',
   );
-  if (para != null) {
-    buf.write(
-      '\nFecha: ${para.day.toString().padLeft(2, '0')}/'
-      '${para.month.toString().padLeft(2, '0')} (mañana)',
-    );
-  }
   for (final (label, value) in a.dataLines) {
     buf.write('\n$label: $value');
   }
@@ -54,12 +47,10 @@ String pagoMovilMessage(double montoBs, PayAccount a, {DateTime? para}) {
 }
 
 /// Abre la hoja de Pago Móvil con [montoBs] ya convertido.
-/// [para] (v29 · «Mañana»): fecha el cobro para el día siguiente.
 Future<void> showPagoMovilSheet(
   BuildContext context, {
   required WidgetRef ref,
   required double montoBs,
-  DateTime? para,
 }) async {
   final store = ref.read(appStoreProvider);
   // v30 (H-43): la hoja cobra en BOLÍVARES — solo cuentas `cobraEnBs`
@@ -72,11 +63,8 @@ Future<void> showPagoMovilSheet(
   await showVeSheet<void>(
     context: context,
     title: 'Pago Móvil',
-    builder: (ctx) => _PagoMovilSheet(
-      montoBs: montoBs,
-      accounts: accounts,
-      para: para,
-    ),
+    builder: (ctx) =>
+        _PagoMovilSheet(montoBs: montoBs, accounts: accounts),
   );
 }
 
@@ -84,14 +72,10 @@ class _PagoMovilSheet extends ConsumerStatefulWidget {
   const _PagoMovilSheet({
     required this.montoBs,
     required this.accounts,
-    this.para,
   });
 
   final double montoBs;
   final List<PayAccount> accounts;
-
-  /// Cobro planificado con la tasa de hoy (v29 · H-22 «Mañana»).
-  final DateTime? para;
 
   @override
   ConsumerState<_PagoMovilSheet> createState() => _PagoMovilSheetState();
@@ -155,7 +139,7 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
     }
 
     final account = widget.accounts[_sel.clamp(0, widget.accounts.length - 1)];
-    final msg = pagoMovilMessage(widget.montoBs, account, para: widget.para);
+    final msg = pagoMovilMessage(widget.montoBs, account);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -164,7 +148,6 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // El monto manda: cifra grande tabular en ReadWindow del sistema.
-          // v29: el modo «Mañana» dice su intención al lado del cobro.
           ReadWindow(
             child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
               '${fmtNum(widget.montoBs, decimals: 2)} Bs',
@@ -176,17 +159,6 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
               ),
             )),
           ),
-          if (widget.para != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Cobro planificado con la tasa de hoy',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
           const SizedBox(height: 10),
           if (widget.accounts.length > 1)
             Padding(
@@ -296,7 +268,6 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
       context,
       montoBs: widget.montoBs,
       account: account,
-      para: widget.para,
     );
     if (png == null) {
       if (mounted) {
@@ -312,7 +283,7 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
       if (mounted) {
         copiarAlPortapapeles(
           context,
-          pagoMovilMessage(widget.montoBs, account, para: widget.para),
+          pagoMovilMessage(widget.montoBs, account),
           'No se pudo compartir; mensaje copiado',
         );
       }

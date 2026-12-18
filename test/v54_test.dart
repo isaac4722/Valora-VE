@@ -191,10 +191,13 @@ void main() {
       // pulso del banner y los timers del controlador laten SIEMPRE.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // La fila del carrito vive bajo el pliegue: se baja hasta ella.
+      // La fila del carrito vive bajo el pliegue (v59: aún más abajo —
+      // el tope de gasto ahora guía DESDE ARRIBA de la lista): se baja
+      // hasta ella. Sin «.first» en el finder del scroll: un .first sin
+      // coincidencias construidas TRUENA en vez de esperar el scroll.
       final scroll = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(
-        find.byType(VeCheckbox).first,
+        find.byType(VeCheckbox),
         300,
         scrollable: scroll,
       );

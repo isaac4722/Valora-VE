@@ -54,4 +54,17 @@ library;
 /// el conversor, cop-avg local, eur-usd del BCE, alertas solo con datos
 /// vivos verificados y diagnóstico con capa + estatus por divisa —
 /// CHANGELOG v58).
-const String kAppVersionVisible = '59';
+/// Versión visible (ronda v59 · orden del dueño, 10 ajustes de producto:
+/// la huella FUERA por completo; la tasa del PAR a la vista en el
+/// Conversor y pares sin conversión directa eligen TIPO referencial
+/// (Oficial/Mercado/Promedio por puente USD) o Manual del par, sin las
+/// patas del dólar; «Mañana» fuera del selector y los findes usan la
+/// última tasa publicada (y se dice); la precisión Redondeo/Preciso es
+/// LOCAL del conversor y Ajustes gana «Aplicar en toda la app» (default
+/// redondeo); el libro de Productos nace VACÍO (sin semillas); el tope
+/// de gasto SUBE sobre la lista con porcentaje, aviso configurable
+/// (default 90 %) y pop-up al sobrepasarlo; la barra inferior se oculta
+/// con el teclado abierto (fin del espacio en blanco); Cashea solo en
+/// Venezuela; subtítulos fuera de TODOS los headers; y la fila de tasa
+/// activa sin línea de acento lateral — CHANGELOG v59).
+const String kAppVersionVisible = '60';

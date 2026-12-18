@@ -18,7 +18,6 @@ class CuentasScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return PushScreen(
       title: 'Cuentas de cobro',
-      subtitle: 'Tus datos para cobrar o transferir, por país',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [

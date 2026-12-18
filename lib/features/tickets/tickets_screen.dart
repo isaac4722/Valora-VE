@@ -52,19 +52,11 @@ class TicketsScreen extends ConsumerWidget {
     // v19: PushScreen — notch/barras respetadas + botón atrás visible.
     return PushScreen(
       title: 'Tickets',
-      subtitle: 'Fotos de tus recibos, siempre a mano',
       child: VeEntry(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            VeTitle(
-              // v21: cuando la galería está vacía NO se repite «Sin fotos
-              // todavía» — el estado vacío de abajo ya dice cómo llenarla.
-              sub: withPhoto.isEmpty
-                  ? null
-                  : _GallerySubtitle(withPhoto: withPhoto),
-              child: const Text('Galería'),
-            ),
+            const VeTitle(child: Text('Galería')),
             if (withPhoto.isEmpty && store.purchases.isNotEmpty)
               // Hay compras pero ninguna con foto: la acción directa.
               _NoTicketsYet(onAdd: () => _addTicket(context, store))
@@ -776,36 +768,3 @@ class _TicketViewerState extends ConsumerState<_TicketViewer> {
 String pesoGaleriaFmt(double mb) =>
     mb < 0.1 ? '≤0,1' : mb.toStringAsFixed(1).replaceAll('.', ',');
 
-/// Subtítulo de la galería: nº de fotos + peso total. Las fotos-archivo se
-/// miden con su tamaño REAL en disco; las data URLs legadas se estiman
-/// (length × 0.75 ≈ bytes crudos del base64).
-class _GallerySubtitle extends ConsumerWidget {
-  const _GallerySubtitle({required this.withPhoto});
-
-  final List<Purchase> withPhoto;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = withPhoto.length;
-    return FutureBuilder<int>(
-      future: _totalBytes(),
-      builder: (context, snap) {
-        final mb = (snap.data ?? 0) / 1048576;
-        return Text('$n ${n == 1 ? 'foto' : 'fotos'} · ${pesoGaleriaFmt(mb)} MB');
-      },
-    );
-  }
-
-  Future<int> _totalBytes() async {
-    var total = 0;
-    for (final p in withPhoto) {
-      final ref = p.ticketPhoto!;
-      if (isTicketPath(ref)) {
-        total += await ticketFileSize(ref);
-      } else {
-        total += (ref.length * 0.75).round();
-      }
-    }
-    return total;
-  }
-}

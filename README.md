@@ -23,8 +23,8 @@ compartida en vivo y libro de precios por producto — todo
 | Módulo | Qué hace |
 |---|---|
 | **Inicio** | la tasa del día con su fuente, cuatro acciones rápidas, tu mes y tu actividad reciente; la cotización completa vive en Tasas y los módulos secundarios en Más |
-| **Conversor** | teclado propio VeKeypad, precisión Redondeo/Preciso (y 2/3/4/«Completo» en Ajustes), puente USD + EUR visible, fecha histórica honesta y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 68 bancos — VE · CO · MX · US · BR; los 10 de BR van por monograma de color de marca) |
-| **Lista** | tope de gasto del mes, **Cálculo Cashea** (simulador de inicial + cuotas quincenales), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
+| **Conversor** | teclado propio VeKeypad, la tasa del par a la vista, precisión Redondeo/Preciso propia del módulo (aplicable a toda la app desde Ajustes), puente USD + EUR visible, fecha histórica honesta (findes con la última tasa publicada) y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 68 bancos — VE · CO · MX · US · BR; los 10 de BR van por monograma de color de marca) |
+| **Lista** | tope de gasto del mes sobre la lista (barra, porcentaje, alerta configurable y aviso al sobrepasarlo), **Cálculo Cashea** (Venezuela), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras, constancias |
 | **Tasas** | cotización completa por divisa, héroe «Cualquier par» (tasa directa, cruzada o manual de par), tus tasas con nombre y el estado de cada fuente |

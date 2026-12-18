@@ -91,8 +91,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final pages = (filtered.length / 20).ceil().clamp(1, 9999);
     final cur = _page.clamp(0, pages - 1);
     final items = filtered.skip(cur * 20).take(20).toList();
-    // Suma honesta del filtro (como el sub del título del prototipo).
-    final sum = filtered.fold<double>(0, (a, p) => a + p.totalUSD);
     final storesInPurchases = <String>{
       for (final p in store.purchases) ...[
         if ((p.store ?? '').trim().isNotEmpty) p.store!.trim(),
@@ -148,11 +146,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         go.go('/');
                       }
                     },
-                  ),
-                  sub: Text(
-                    '${filtered.length} '
-                    '${filtered.length == 1 ? 'compra' : 'compras'} · '
-                    '${fmtUSD(sum)}',
                   ),
                   right: Row(
                     mainAxisSize: MainAxisSize.min,

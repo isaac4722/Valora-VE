@@ -1,7 +1,9 @@
 /// ─── Conversor (§9.2 · MODULE=converter) ───────────────────────────────────
 /// v34 (orden del dueño): el patrón CALCULADORA queda desnudo y simétrico
 /// — título solo (H-21), fecha con protagonismo: «FECHA DE LA TASA» con
-/// segmentos de 44 px **Ayer · Hoy · Mañana · Fecha** (H-22), campos
+/// segmentos de 44 px **Ayer · Hoy · Fecha** (v59: «Mañana» se retiró por
+/// orden del dueño; los días sin tasa propia usan la ÚLTIMA disponible),
+/// campos
 /// GEMELOS from/to con símbolo tras el número en ambos lados y tinta
 /// plena en el activo (H-23), selector de tasa delineado a todo lo ancho
 /// con el NOMBRE COLOREADO por tipo de tasa (verde oficial · rojo mercado
@@ -59,12 +61,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   String _driver = 'from';
   String _lastSyncedPassive = '';
 
-  /// v29 (H-22): today | yesterday | tomorrow | custom. «Mañana» usa la
-  /// tasa VIVA de hoy y fecha el cobro para el día siguiente; «Hace 7
-  /// días» se retiró (cualquier día se elige con «Fecha»).
+  /// v29 (H-22) · v59: today | yesterday | custom. «Mañana» se retiró por
+  /// orden del dueño; cualquier día se elige con «Fecha» y los días sin
+  /// tasa propia (findes, feriados) usan la última tasa DISPONIBLE.
   String _dateMode = 'today';
   DateTime? _customDate;
   Map<String, double>? _historicRates;
+
+  /// v59 (finde honesto): día REAL del dato que alimenta la fecha elegida
+  /// (sábado/domingo → el último día con tasa, p. ej. el viernes). null
+  /// cuando no se pudo determinar o coincide con la fecha activa.
+  DateTime? _historicDataDay;
   bool _historicLoading = false;
   // v44 (Goldfish COD-4): token de generación — dos cargas históricas
   // solapadas («Ayer» → «Fecha») resolvían en orden arbitrario y la vieja
@@ -212,8 +219,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final DateTime? target = switch (_dateMode) {
       'yesterday' => DateTime.now().subtract(const Duration(days: 1)),
       'custom' => _customDate,
-      // today y tomorrow: la tasa VIVA del tablero (H-22 — «Mañana»
-      // planifica el cobro con la tasa de HOY, no consulta histórico).
+      // today: la tasa VIVA del tablero.
       _ => null,
     };
     setState(() {
@@ -270,10 +276,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
             id,
             day,
             preferLocal: offlineNet,
+            // v59 (finde honesto): el respaldo local usa la ÚLTIMA tasa
+            // DISPONIBLE ≤ fecha — el sábado/domingo sin publicación toma
+            // la del viernes, igual que la serie remota.
             localFallback: (sourceId, d) {
               final local =
                   store.snapshots
-                      .where((p) => p.sourceId == sourceId && p.day == d)
+                      .where(
+                        (p) =>
+                            p.sourceId == sourceId &&
+                            p.day.compareTo(d) <= 0,
+                      )
                       .toList()
                     ..sort((a, b) => a.day.compareTo(b.day));
               return local.isEmpty
@@ -303,6 +316,28 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         ..addAll(merged);
       store.persistSnapshots();
     }
+    // v59 (finde honesto): el día REAL de la fuente principal del par —
+    // cuando la fecha elegida no tiene tasa propia (finde), la cifra vino
+    // del último día publicado y la UI lo dice.
+    final planIdsNow = base.plan(from, to)?.sourceIds ?? const <String>[];
+    final primaryProbe = <String>[
+      ...planIdsNow,
+      if (planIdsNow.isEmpty) base.sel(from),
+    ];
+    DateTime? dataDay;
+    for (final pid in primaryProbe) {
+      final hit = fetchedPoints.whereType<SnapshotPoint?>().firstWhere(
+            (p) => p!.sourceId == pid,
+            orElse: () => null,
+          );
+      if (hit != null) {
+        dataDay = DateTime.tryParse(hit.day);
+        break;
+      }
+    }
+    if (dataDay != null && SnapshotPoint.dayKey(dataDay) == day) {
+      dataDay = null; // la fecha elegida TIENE tasa propia: nada que aclarar
+    }
     // v50: el promedio histórico de HOY se arma con los PUNTOS del usuario
     // (Dólar BCV · USDT · Manual) — nada de (BCV+paralelo)/2: la fuente
     // «Paralelo» se retiró.
@@ -317,6 +352,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     if (mounted && gen == _historicGen) {
       setState(() {
         _historicRates = rates;
+        _historicDataDay = dataDay;
         _historicLoading = false;
       });
     }
@@ -324,9 +360,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
 
   RateContext _context(AppStore store) {
     final base = store.contextOf(module: RateModule.converter);
-    if (_dateMode == 'today' ||
-        _dateMode == 'tomorrow' ||
-        _historicRates == null) {
+    if (_dateMode == 'today' || _historicRates == null) {
       return base;
     }
     // v51 (GF-A1): el contexto histórico HEREDA los puntos del promedio
@@ -439,7 +473,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // el último modal crudo de radio 20 de la app.
     final picked = await showVeHalfSheet<DateTime>(
       context: context,
-      title: 'Elegir fecha histórica',
+      title: 'Elegir fecha de la tasa',
       builder: (_) => _CalendarioHistorico(
         days: days,
         futureDays: _diasRemotos(ids.toList()),
@@ -455,9 +489,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     _applyRateContext();
   }
 
-  /// La fecha que viaja en tarjetas y cobros (v29: «Mañana» fechado).
+  /// La fecha que viaja en tarjetas (v59: sin «Mañana»).
   DateTime _fechaActiva() => switch (_dateMode) {
-    'tomorrow' => DateTime.now().add(const Duration(days: 1)),
     'yesterday' => DateTime.now().subtract(const Duration(days: 1)),
     'custom' => _customDate ?? DateTime.now(),
     _ => DateTime.now(),
@@ -480,7 +513,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final src = RateSource.of(primaryId);
     final label = convSourceNames[primaryId] ?? src?.label ?? primaryId;
     final rateLine =
-        '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code}';
+        '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.data.converter.precision)} ${to.code}';
     // v36: sin etiqueta secundaria — la tarjeta dice solo el nombre.
     // v45 (Goldfish): UNA sola vía — el motor elige maqueta y papel por
     // el formato (antes feed/post caían al cuadrado en silencio).
@@ -528,7 +561,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final label = convSourceNames[primaryId] ?? src?.label ?? primaryId;
     copiarAlPortapapeles(
       context,
-      '${fmtMoneyPrecise(amount, from, store.settings.precision)} ${from.code} = ${fmtMoneyPrecise(result, to, store.settings.precision)} ${to.code} · 1 ${from.code} = ${fmtRatePrecise(plan.rate, store.settings.precision)} ${to.code} ($label) · ValoraVE',
+      '${fmtMoneyPrecise(amount, from, store.data.converter.precision)} ${from.code} = ${fmtMoneyPrecise(result, to, store.data.converter.precision)} ${to.code} · 1 ${from.code} = ${fmtRatePrecise(plan.rate, store.data.converter.precision)} ${to.code} ($label) · ValoraVE',
       'Resultado copiado',
     );
   }
@@ -544,7 +577,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     double amount,
   ) {
     final passiveTo = _driver == 'from';
-    final precision = _storeRef?.data.settings.precision ?? 2;
+    final precision = _storeRef?.data.converter.precision ?? 2;
     String fmtMonto(double v, Currency c) {
       if (c == Currency.cop) return fmtNum(v, decimals: 0);
       if (precision >= 6) return fmtNumFull(v);
@@ -580,8 +613,11 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final toCode = ref.watch(
       appStoreProvider.select((s) => s.data.converter.to),
     );
+    // v59 (orden del dueño · precisión local): la píldora Redondeo/Preciso
+    // del Conversor afecta SOLO al conversor — vive en su estado propio,
+    // no en la precisión global de Ajustes.
     final precision = ref.watch(
-      appStoreProvider.select((s) => s.settings.precision),
+      appStoreProvider.select((s) => s.data.converter.precision),
     );
     final from = CurrencyX.from(fromCode);
     final to = CurrencyX.from(toCode);
@@ -617,10 +653,15 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final bool esHistorico =
         (_dateMode == 'yesterday' || _dateMode == 'custom') &&
         _historicRates != null;
+    // v59 (finde honesto): en fecha histórica el sello dice el DÍA REAL
+    // del dato — sábado/domingo viaja con la tasa del último día publicado.
+    final DateTime? selloDia = esHistorico
+        ? (_historicDataDay ?? _fechaActiva())
+        : null;
     final frescura = (src?.category == SourceCategory.manual || parManual)
         ? 'tu tasa manual'
         : (esHistorico
-              ? 'tasa del ${fmtDate(_fechaActiva())}'
+              ? 'tasa del ${fmtDate(selloDia!)}'
               : (when != null ? timeAgo(when) : 'sin fecha aún'));
     final scheme = Theme.of(context).colorScheme;
 
@@ -662,7 +703,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           VeTitle(
             right: _PrecisionPill(
               rounded: precision == 2,
-              onTap: () => store.setPrecision(precision == 2 ? 6 : 2),
+              onTap: () =>
+                  store.setConverterPrecision(precision == 2 ? 6 : 2),
             ),
             child: const Text('Conversor'),
           ),
@@ -674,6 +716,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                 _historicRates != null &&
                 !_historicLoading &&
                 (plan == null || plan.rate <= 0),
+            dataDay: _historicDataDay,
             onMode: (m) {
               setState(() => _dateMode = m);
               _applyRateContext();
@@ -769,8 +812,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        // v29 (H-29): puerta de Pago Móvil ante CUALQUIER cambio del
-        // par con VES; con «Mañana» el cobro viaja fechado.
+        // v29 (H-29): puerta de Pago Móvil ante CUALQUIER cambio del par
+        // con VES.
         if (parConBs)
           Expanded(
             child: VeBtn(
@@ -782,9 +825,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                 context,
                 ref: ref,
                 montoBs: montoPago,
-                para: _dateMode == 'tomorrow'
-                    ? DateTime.now().add(const Duration(days: 1))
-                    : null,
               ),
               child: const Text('Pago Móvil'),
             ),
@@ -889,22 +929,27 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       .containsKey(moduleRateKey(RateModule.converter.code, c.code));
 }
 
-/// v29 (H-22): la FECHA con protagonismo — rótulo «FECHA DE LA TASA» +
-/// segmentos de 44 px con píldora deslizante: **Ayer · Hoy · Mañana ·
-/// Fecha**. «Mañana» planifica el cobro del día siguiente con la tasa viva
-/// de hoy; «Fecha» abre el calendario histórico; «Hace 7 días» se retiró
-/// (cualquier día se elige con «Fecha»).
+/// v29 (H-22) · v59: la FECHA con protagonismo — rótulo «FECHA DE LA TASA» +
+/// segmentos de 44 px con píldora deslizante: **Ayer · Hoy · Fecha**
+/// (v59: «Mañana» se retiró por orden del dueño). «Fecha» abre el
+/// calendario histórico; los días sin tasa propia (sábados, domingos y
+/// feriados) usan la ÚLTIMA tasa disponible y la fila lo aclara.
 class _FechaTasas extends StatelessWidget {
   const _FechaTasas({
     required this.mode,
     required this.customDate,
     required this.loading,
     required this.sinDatos,
+    required this.dataDay,
     required this.onMode,
     required this.onOpenCalendar,
   });
   final String mode;
   final DateTime? customDate;
+
+  /// Día REAL del dato cuando la fecha elegida no tiene tasa propia
+  /// (v59 · finde honesto). null = sin aclaración.
+  final DateTime? dataDay;
   final bool loading;
   final bool sinDatos;
   final ValueChanged<String> onMode;
@@ -913,8 +958,8 @@ class _FechaTasas extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final VeInk? ink = Theme.of(context).extension<VeInk>();
+    final bool fueraDeFecha = dataDay != null && mode != 'today';
     final String contexto = switch (mode) {
-      'tomorrow' => 'Para mañana · cobro planificado con la tasa de hoy',
       'yesterday' => 'Tasa de ayer',
       _ =>
         customDate == null
@@ -935,8 +980,8 @@ class _FechaTasas extends StatelessWidget {
           value: mode,
           height: 44,
           onChanged: (m) {
-            // «Fecha» abre el calendario (H-22): cualquier día, no solo
-            // los preset; al elegir, el propio modo pasa a 'custom'.
+            // «Fecha» abre el calendario (H-22): cualquier día, no solo los
+            // preset; al elegir, el propio modo pasa a 'custom'.
             if (m == 'custom') {
               onOpenCalendar();
             } else {
@@ -946,7 +991,6 @@ class _FechaTasas extends StatelessWidget {
           segments: const [
             VeSegment(value: 'yesterday', label: 'Ayer'),
             VeSegment(value: 'today', label: 'Hoy'),
-            VeSegment(value: 'tomorrow', label: 'Mañana'),
             VeSegment(value: 'custom', label: 'Fecha'),
           ],
         ),
@@ -968,13 +1012,9 @@ class _FechaTasas extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  mode == 'tomorrow'
-                      ? LucideIcons.calendarClock
-                      : Icons.history,
+                  LucideIcons.history,
                   size: 15,
-                  color: mode == 'tomorrow'
-                      ? scheme.onSurfaceVariant
-                      : (ink?.warn ?? scheme.onSurfaceVariant),
+                  color: ink?.warn ?? scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -989,9 +1029,7 @@ class _FechaTasas extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: mode == 'tomorrow'
-                            ? scheme.onSurfaceVariant
-                            : (ink?.warn ?? scheme.onSurfaceVariant),
+                        color: ink?.warn ?? scheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -1004,6 +1042,35 @@ class _FechaTasas extends StatelessWidget {
                 ),
               ],
             ),
+          // v59 (finde honesto): la fecha elegida no tiene tasa propia —
+          // la cifra viaja con la del último día publicado (el viernes, en
+          // las fuentes de lunes a viernes). Se dice, no se finge.
+          if (fueraDeFecha && !sinDatos) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.calendarClock,
+                  size: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Ese día no publicó tasa: usa la del '
+                    '${fmtDate(dataDay!)} (última disponible).',
+                    maxLines: 2,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ],
     );
@@ -1106,20 +1173,45 @@ class _DualInput extends ConsumerWidget {
   final void Function(Currency c, String id) onPickSource;
   final VoidCallback onClearOverride;
 
-  /// v36 (F6): nombre corto de la fuente (sin «a Bs») y dirección ISO
-  /// 4217 aparte. Si el plan tiene varias fuentes (puente EUR→VES→USD), la
-  /// principal es la primera; la hoja muestra todas.
+  /// v36 (F6) · v59 (orden del dueño · tasas del par): el nombre que ve el
+  /// selector. Par DIRECTO → la fuente activa. Par SIN conversión directa
+  /// → el TIPO de tasa referencial del cruce (Oficial · Mercado · Promedio
+  /// · Manual del par) — jamás las patas del dólar una por una.
   String _nombreFuente() {
     final id = plan?.sourceIds.isNotEmpty == true
         ? plan!.sourceIds.first
         : activeSourceId;
     final src = RateSource.of(id);
+    final bool parManual = src == null && id.contains('/');
+    if (parManual) return 'Manual del par';
+    // v59: puentes (vía USD o EUR visible) — el nombre es el TIPO.
+    if (plan != null && !plan!.direct) {
+      return _nombreReferencial();
+    }
     if (src != null) return src.shortLabel;
-    // v53 (P1): par manual del usuario (v42, p. ej. 'VES/USD') — no es
-    // fuente del catálogo y antes se pintaba la CLAVE cruda en el
-    // selector. Etiqueta amable con la tinta de categoría manual.
-    if (id.contains('/')) return 'Manual $id';
     return id;
+  }
+
+  /// v59: tipo de tasa del cruce según las categorías de las fuentes que
+  /// alimentan ambas patas (mismo tipo → su nombre; mixto → Referencial).
+  String _nombreReferencial() {
+    SourceCategory? catOf(Currency c) {
+      final id = ctx.sel(c);
+      return RateSource.of(id)?.category;
+    }
+
+    final f = catOf(from);
+    final t = catOf(to);
+    bool esMercado(SourceCategory? k) =>
+        k == SourceCategory.parallel || k == SourceCategory.usdt;
+    if (f == SourceCategory.official && t == SourceCategory.official) {
+      return 'Oficial Referencial';
+    }
+    if (esMercado(f) && esMercado(t)) return 'Mercado Referencial';
+    if (f == SourceCategory.mixed && t == SourceCategory.mixed) {
+      return 'Promedio Referencial';
+    }
+    return 'Referencial';
   }
 
   /// La divisa cuyas fuentes alimentan el par (H-24): la de origen si
@@ -1128,39 +1220,23 @@ class _DualInput extends ConsumerWidget {
   Currency get _fuenteCurrency =>
       RateSource.sourcesFor(from).isNotEmpty ? from : to;
 
-  /// v36 (F6): TODAS las fuentes que existen entre el par. Si hay arista
-  /// directa (USD → VES: Dólar BCV · Promedio · Manual — v53: Paralelo se
-  /// retiró en v50 y el comentario seguía contando cuatro) devuelve las
-  /// tres; si el par va por un puente (EUR → VES → USD) devuelve las
-  /// fuentes de cada tramo, sin colar divisas que no participan.
-  List<RateSource> _sourcesForPair() {
-    final direct = RateSource.all
-        .where(
-          (s) =>
-              (s.base == from && s.quote == to) ||
-              (s.base == to && s.quote == from),
-        )
-        .toList();
-    if (direct.isNotEmpty) return direct;
-    final path = plan?.path ?? [from, to];
-    final out = <RateSource>[];
-    for (var i = 0; i < path.length - 1; i++) {
-      final a = path[i];
-      final b = path[i + 1];
-      for (final s in RateSource.all) {
-        if ((s.base == a && s.quote == b) || (s.base == b && s.quote == a)) {
-          if (!out.contains(s)) out.add(s);
-        }
-      }
-    }
-    return out;
-  }
-
   Future<void> _openSourcesSheet(BuildContext context, WidgetRef ref) async {
+    // v59 (orden del dueño · tasas del par): par SIN conversión directa →
+    // la hoja muestra SOLO las tasas del CRUCE (referenciales por puente
+    // USD + manual del par) — nada de listar las patas del dólar una por
+    // una. Par DIRECTO → las fuentes del par, como siempre (F6).
+    final bool directo = _sourcesForPairDirectos().isNotEmpty;
+    if (!directo) {
+      await showPairReferentialSheet(
+        context,
+        ref: ref,
+        from: from,
+        to: to,
+        ctx: ctx,
+      );
+      return;
+    }
     final c = _fuenteCurrency;
-    // v36 (F6): la hoja muestra SOLO las fuentes del par origen→destino
-    // (las del plan de conversión), no todas las de la divisa base. El
-    // título dice la dirección con códigos ISO 4217.
     await showRateSheet(
       context,
       ref: ref,
@@ -1168,10 +1244,20 @@ class _DualInput extends ConsumerWidget {
       ctx: ctx,
       currentId: activeSourceId,
       title: 'Fuentes de ${from.code} → ${to.code}',
-      sourceIds: _sourcesForPair().map((s) => s.id).toList(),
+      sourceIds: _sourcesForPairDirectos().map((s) => s.id).toList(),
       onPick: (id) => onPickSource(c, id),
     );
   }
+
+  /// Fuentes con arista DIRECTA entre ambas divisas (v59: la rama de arriba
+  /// de _sourcesForPair ya no se mezcla con los tramos del puente).
+  List<RateSource> _sourcesForPairDirectos() => RateSource.all
+      .where(
+        (s) =>
+            (s.base == from && s.quote == to) ||
+            (s.base == to && s.quote == from),
+      )
+      .toList();
 
   /// v36 (F4): fila GEMELA con orden claro — [divisa] [símbolo]
   /// [monto alineado a la derecha]. v50 (orden del dueño): sin las palabras
@@ -1318,60 +1404,118 @@ class _DualInput extends ConsumerWidget {
                       )
                     : null,
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // v50: «Tasa:» — el rótulo lateral que ordena la fila.
-                  Text(
-                    'Tasa:',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // v36 (F2): el selector es UNA línea y SOLO dice la
-                  // fuente — el resultado vive en los campos de abajo.
-                  Expanded(
-                    child: Text(
-                      _nombreFuente(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: tieneTasa ? tipoText : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // v50: el sello de actualización está SIEMPRE — con los
-                  // inputs vacíos también (era el bug: «sin tasa» mentía
-                  // hasta que el usuario tecleaba). «sin tasa» SOLO cuando
-                  // la fuente de verdad no tiene dato.
-                  // v53: FittedBox — con el sello más largo («tasa del
-                  // 02-feb-2026» · textScale alto) el nombre y el sello se
-                  // reparten el ancho en vez de desbordar la fila.
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        tieneTasa ? frescura : 'sin tasa',
-                        maxLines: 1,
+                  Row(
+                    children: [
+                      // v50: «Tasa:» — el rótulo lateral que ordena la fila.
+                      Text(
+                        'Tasa:',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w700,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      // v36 (F2) · v59: el nombre dice la FUENTE del par o
+                      // el TIPO referencial del cruce — nada más.
+                      Expanded(
+                        child: Text(
+                          _nombreFuente(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: tieneTasa
+                                ? tipoText
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        LucideIcons.chevronDown,
+                        size: 17,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    LucideIcons.chevronDown,
-                    size: 17,
-                    color: scheme.onSurfaceVariant,
+                  // v59 (orden del dueño · tasas del par): la TASA DEL PAR a
+                  // la vista — «1 COP = 0,0016 MXN» con la tinta del tipo,
+                  // y el sello de actualización al lado. Es la tasa que
+                  // alimenta los campos, la única que importa aquí.
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text.rich(
+                            TextSpan(
+                              text: tieneTasa && plan != null
+                                  ? '1 ${from.code} = '
+                                  : '',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              children: [
+                                if (tieneTasa && plan != null)
+                                  TextSpan(
+                                    text: fmtRatePrecise(
+                                      plan!.rate,
+                                      precision,
+                                    ),
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: tipoText,
+                                    ),
+                                  ),
+                                if (tieneTasa && plan != null)
+                                  TextSpan(text: ' ${to.code}'),
+                              ],
+                            ),
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                      // v50: el sello de actualización está SIEMPRE — con los
+                      // inputs vacíos también. «sin tasa» SOLO cuando la
+                      // fuente de verdad no tiene dato.
+                      if (tieneTasa && plan != null) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '·',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            tieneTasa ? frescura : 'sin tasa',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1436,11 +1580,14 @@ class _DualInput extends ConsumerWidget {
         // llama «Oficial Referencial · puente USD» (jamás «Oficial» a
         // secas) y hereda el PEOR estatus de sus operandos. Sin dato
         // bancario en algún lado, la línea no aparece (nada se inventa).
+        // v59: si la tasa ACTIVA ya es el Oficial Referencial, el selector
+        // de arriba lo está mostrando — la línea no se repite.
         if (from != Currency.usd &&
             to != Currency.usd &&
             from != to &&
             plan != null &&
-            !plan!.direct) ...[
+            !plan!.direct &&
+            _nombreReferencial() != 'Oficial Referencial') ...[
           const SizedBox(height: 8),
           Builder(
             builder: (context) {

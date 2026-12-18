@@ -97,14 +97,17 @@ void main() {
     // manual. La etiqueta secundaria «· Oficial» ya no existe.
     expect(find.text('Dólar BCV'), findsOneWidget);
     expect(find.text('Dólar BCV · Oficial'), findsNothing);
-    // La equivalencia completa: lado base, símbolo igual y cifra en Bs
-    // (con la precisión configurada, 4 por defecto en v27).
+    // La equivalencia completa: lado base, símbolo igual y cifra en Bs.
+    // v59: fuera del conversor manda la precisión EFECTIVA — sin el
+    // toggle global de Ajustes, la app pinta REDONDEO (2 decimales).
     expect(find.text('1 USD'), findsOneWidget);
     expect(find.text('='), findsOneWidget);
     expect(
-      find.text(fmtRatePrecise(40, store.settings.precision)),
+      find.text(fmtRatePrecise(40, store.settings.effectivePrecision)),
       findsOneWidget,
     );
+    expect(store.settings.effectivePrecision, 2,
+        reason: 'v59: default global = redondeo');
     expect(find.text('Bs'), findsOneWidget);
     // La fila VS existe con el badge del día anterior (39,2 → +2,0 %).
     expect(find.text('VS'), findsOneWidget);

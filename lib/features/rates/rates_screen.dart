@@ -252,118 +252,6 @@ class _PairSide extends StatelessWidget {
   }
 }
 
-/// Editor simple de tasa de par: «1 COP = ___ VES». Sin pasos intermedios.
-Future<void> showManualPairEditor(
-  BuildContext context, {
-  required WidgetRef ref,
-  required Currency from,
-  required Currency to,
-  double? current,
-}) {
-  final ctrl = TextEditingController(
-    text: current == null ? '' : fmtNum(current, decimals: 6),
-  );
-  return showVeSheet<void>(
-    context: context,
-    title: 'Tasa manual del par',
-    builder: (ctx) => StatefulBuilder(
-      // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
-      // el Padding interno duplicaba la franja muerta del teclado.
-      builder: (ctx, _) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Escribe cuánto vale 1 ${from.code} en ${to.code}.',
-            style: TextStyle(
-              fontSize: 13.5,
-              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(
-                '1 ${from.code} =',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: MoneyField(
-                  controller: ctrl,
-                  autofocus: true,
-                  maxDecimals: 6,
-                  hintText: '0,00',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                to.code,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Se usa para este par y para su inverso (${from.code} ↔ ${to.code}). '
-            'Las demás conversiones siguen su fuente.',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    ),
-    footer: Builder(
-      builder: (sheetCtx) => Row(
-        children: [
-          Expanded(
-            child: VeBtn(
-              variant: VeBtnVariant.secondary,
-              expands: true,
-              onPressed: () => Navigator.of(sheetCtx).pop(),
-              child: const Text('Cancelar'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: VeBtn(
-              variant: VeBtnVariant.primary,
-              expands: true,
-              icon: LucideIcons.check,
-              onPressed: () {
-                final v = parseLocaleNum(ctrl.text);
-                if (v == null || v <= 0) {
-                  showToast(sheetCtx, 'Escribe una tasa mayor que 0');
-                  return;
-                }
-                ref.read(appStoreProvider).setManualPairRate(from, to, v);
-                Navigator.of(sheetCtx).pop();
-                showToast(
-                  sheetCtx,
-                  'Tasa guardada: 1 ${from.code} = '
-                  '${fmtNum(v, decimals: 4)} ${to.code}',
-                  kind: ToastKind.ok,
-                );
-              },
-              child: const Text('Guardar'),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// Lista de tasas de par guardadas (v42): cada fila dice el cruce y su
 /// valor; el icono la quita.
 class _ManualPairsSection extends ConsumerWidget {
@@ -450,11 +338,6 @@ class _RatesHeader extends ConsumerWidget {
               color: scheme.onSurface,
               weight: FontWeight.w600,
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Lo que vale tu dinero hoy, según la fuente que elijas.',
-            style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -790,7 +673,7 @@ class RatesBoard extends ConsumerWidget {
         RateTile(
           sourceId: s.id,
           rate: ctx.rate(s.id),
-          precision: store.settings.precision,
+          precision: store.settings.effectivePrecision,
           selected: ctx.sel(s.currency) == s.id,
           // v34 · fix del «hace 9 horas» (hallazgo del dueño): la frescura
           // es la de la ÚLTIMA CONSULTA del tablero (fetchedAt) — la fecha

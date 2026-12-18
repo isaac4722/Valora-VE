@@ -157,15 +157,6 @@ Future<void> main() async {
       expect(d2.accounts, hasLength(1));
       expect(d2.accounts.first.typeLabel, 'Ahorro');
     });
-
-    test('accountsBiometric default OFF (opt-in)', () {
-      expect(const Settings().accountsBiometric, isFalse);
-      expect(Settings.fromJson({}).accountsBiometric, isFalse);
-      expect(
-        Settings.fromJson({'accountsBiometric': true}).accountsBiometric,
-        isTrue,
-      );
-    });
   });
 
   group('Store: cuentas', () {
@@ -214,13 +205,6 @@ Future<void> main() async {
       store.removeAccount('a2');
       expect(store.data.accounts, hasLength(3));
       expect(store.data.accounts.map((a) => a.id), isNot(contains('a2')));
-    });
-
-    test('setAccountsBiometric persiste el candado', () {
-      store.setAccountsBiometric(true);
-      expect(store.data.settings.accountsBiometric, isTrue);
-      store.setAccountsBiometric(false);
-      expect(store.data.settings.accountsBiometric, isFalse);
     });
   });
 
@@ -338,7 +322,9 @@ Future<void> main() async {
       expect(msg, isNot(contains('Teléfono:')));
     });
 
-    test('v29 · «Mañana»: el cobro viaja fechado (DD/MM y la palabra)', () {
+    test('v59 · sin «Mañana»: el cobro viaja limpio, sin línea de fecha', () {
+      // v59 (orden del dueño): el modo «Mañana» del Conversor se retiró —
+      // el mensaje ya no lleva «Fecha: DD/MM (mañana)».
       const a = PayAccount(
         id: 'a',
         kind: PayAccountKind.transferencia,
@@ -346,13 +332,10 @@ Future<void> main() async {
         type: 'corriente',
         number: '123',
       );
-      final msg = pagoMovilMessage(
-        40,
-        a,
-        para: DateTime(2026, 9, 18),
-      );
+      final msg = pagoMovilMessage(40, a);
       expect(msg, startsWith('Transferencia · 40,00 Bs'));
-      expect(msg, contains('Fecha: 18/09 (mañana)'));
+      expect(msg, isNot(contains('Fecha:')));
+      expect(msg, isNot(contains('mañana')));
     });
   });
 
@@ -789,7 +772,9 @@ Future<void> main() async {
       expect(find.text('Copiar'), findsOneWidget);
     });
 
-    testWidgets('v29 · «Mañana»: el cobro viaja fechado', (tester) async {
+    testWidgets('v59 · sin «Mañana»: el cobro usa la tasa de hoy, sin fecha', (
+      tester,
+    ) async {
       store.setRateBoard(
         RateBoard(
           sources: {
@@ -809,25 +794,18 @@ Future<void> main() async {
         ),
       );
       await pumpConverter(tester);
-      // Segmento «Mañana»: planifica el cobro con la tasa viva de hoy.
-      await tester.tap(find.text('Mañana'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(
-        find.text('Para mañana · cobro planificado con la tasa de hoy'),
-        findsOneWidget,
-      );
+      // v59: el segmento «Mañana» YA NO EXISTE — la fecha de la tasa es
+      // Ayer · Hoy · Fecha.
+      expect(find.text('Mañana'), findsNothing);
+      expect(find.text('Ayer'), findsOneWidget);
+      expect(find.text('Hoy'), findsOneWidget);
+      expect(find.text('Fecha'), findsOneWidget);
+      // El cobro con la tasa viva de hoy viaja limpio, sin línea de fecha.
       await tester.tap(find.text('Pago Móvil'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      // La tasa viva de hoy viaja intacta (40,00 Bs) y la línea de fecha
-      // del día siguiente aparece en el mensaje.
       expect(find.text('40,00 Bs'), findsOneWidget);
-      final manana = DateTime.now().add(const Duration(days: 1));
-      final dia =
-          '${manana.day.toString().padLeft(2, '0')}/'
-          '${manana.month.toString().padLeft(2, '0')}';
-      expect(find.textContaining('Fecha: $dia (mañana)'), findsOneWidget);
+      expect(find.textContaining('(mañana)'), findsNothing);
     });
 
     testWidgets('sin VES en el par: el botón no existe (USD→COP)', (
