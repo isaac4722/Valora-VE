@@ -246,7 +246,7 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: AppTheme.light(),
-            home: const Scaffold(
+            home: Scaffold(
               body: ListView(
                 children: <Widget>[
                   RateTile(
