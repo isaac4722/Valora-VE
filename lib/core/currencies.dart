@@ -692,16 +692,4 @@ class RateContext {
     if (b <= 0 || m <= 0) return null;
     return (m / b - 1) * 100;
   }
-
-  /// Divisas foco sin tasa viva ni manual (salta USD y las derivadas
-  /// que se pueden derivar) — para el aviso honesto del tablero.
-  List<Currency> missingFocusCurrencies() {
-    final out = <Currency>[];
-    for (final c in CurrencyX.focusMain) {
-      final id = sel(c);
-      if (id == 'ves-avg') continue; // derivable
-      if (rate(id) <= 0) out.add(c);
-    }
-    return out;
-  }
 }

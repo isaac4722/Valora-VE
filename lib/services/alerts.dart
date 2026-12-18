@@ -363,14 +363,18 @@ class AlertEngine {
     required String body,
     AlertPersist? persist,
   }) {
-    _pending.add(
-      notifs.show(
-        channelId: channelId,
-        title: title,
-        body: body,
-        tag: 'valorave-$kind',
-      ),
+    final job = notifs.show(
+      channelId: channelId,
+      title: title,
+      body: body,
+      tag: 'valorave-$kind',
     );
+    _pending.add(job);
+    // v57 (Goldfish): autolimpieza al completarse — en la app viva nadie
+    // llama drain() y el acumulador crecía monótonamente con futuros ya
+    // completados (singleton de sesión). El drain del worker sigue intacto
+    // (copia la lista antes de limpiar).
+    job.whenComplete(() => _pending.remove(job));
     persist?.call(kind, title, body);
     debugPrint('[alertas] $title · $body');
   }

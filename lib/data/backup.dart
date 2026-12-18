@@ -50,7 +50,7 @@ class BackupMergeResult {
   const BackupMergeResult(this.data, this.counts);
 }
 
-/// Export: {version:12, data:{13 claves}, savedAt} (web §2.5).
+/// Export: {version:12, data:{16 claves}, savedAt} (web §2.5).
 /// v20.4: si el dueño pasa [ticketFiles] (fotos-archivo como base64, ver
 /// ticket_files.dart) el bloque viaja aparte — sin fotos el formato queda
 /// IDÉNTICO al de siempre (respaldos viejos importan igual).
@@ -259,22 +259,32 @@ BackupMergeResult mergeBackupData(AppData local, AppData incoming) {
 /// Import con 2 modos:
 /// · replace: conserva el `board` vivo y sanea rateSource/settings.
 /// · merge: fusiona por id y no toca cart/budget/board/settings.
-typedef BackupResult = ({bool ok, String? error, Map<String, int>? counts});
+/// v57 (Goldfish): el resultado lleva el [AppData] FINAL (fusionado o
+/// reemplazado) — UNA sola verdad (§1.4): la UI importa `data` directo y ya
+/// NO recomputa el merge ni reconstruye el replace a mano (familia COD-1:
+/// el fix v44 vivía solo en esta función y la rama gemela de la UI quedaba
+/// atrás; el merge corría DOS veces por import).
+typedef BackupResult = ({
+  bool ok,
+  String? error,
+  Map<String, int>? counts,
+  AppData? data,
+});
 
 BackupResult importBackup(AppData local, String raw, {required bool merge}) {
   dynamic decoded;
   try {
     decoded = const JsonDecoder().convert(raw);
   } catch (_) {
-    return (ok: false, error: 'JSON inválido', counts: null);
+    return (ok: false, error: 'JSON inválido', counts: null, data: null);
   }
   if (decoded is! Map) {
-    return (ok: false, error: 'Estructura no válida', counts: null);
+    return (ok: false, error: 'Estructura no válida', counts: null, data: null);
   }
   final map = Map<String, dynamic>.from(decoded);
   final dataRaw = map['data'];
   if (dataRaw is! Map) {
-    return (ok: false, error: 'Estructura no válida', counts: null);
+    return (ok: false, error: 'Estructura no válida', counts: null, data: null);
   }
   // v45 (Goldfish): la construcción del AppData también bajo guard — un
   // respaldo mal tipado moría sin mensaje (el try solo cubría el decode).
@@ -282,16 +292,16 @@ BackupResult importBackup(AppData local, String raw, {required bool merge}) {
   try {
     incoming = AppData.fromJson(Map<String, dynamic>.from(dataRaw));
   } catch (_) {
-    return (ok: false, error: 'Estructura no válida', counts: null);
+    return (ok: false, error: 'Estructura no válida', counts: null, data: null);
   }
   // Guard duro del web: si no trae products[] no es un backup.
   if ((dataRaw['products'] as List?) == null) {
-    return (ok: false, error: 'Estructura no válida', counts: null);
+    return (ok: false, error: 'Estructura no válida', counts: null, data: null);
   }
 
   if (merge) {
     final r = mergeBackupData(local, incoming);
-    return (ok: true, error: null, counts: r.counts.toMap());
+    return (ok: true, error: null, counts: r.counts.toMap(), data: r.data);
   }
 
   // replace: conserva board vivo + sanea rateSource (solo ids vivos).
@@ -326,6 +336,7 @@ BackupResult importBackup(AppData local, String raw, {required bool merge}) {
   return (
     ok: true,
     error: null,
+    data: replaced,
     counts: {
       'products': incoming.products.length,
       'records': incoming.products.fold<int>(

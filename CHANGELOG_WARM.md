@@ -1,6 +1,45 @@
 # Changelog
 
 
+## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
+
+Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
+lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
+sobre el cierre v53 — 24 hallazgos, 22 aplicados. **(1) LISTA HONESTA:**
+en sala, marcar un ítem atribuye el NOMBRE de quien lo marcó (era
+«marcó Yo» para cualquier par); el checkout ya no pinta «0,00 USD»
+decorativo — la línea sin tasa dice «sin tasa» y el pie avisa «Sin tasa
+viva para COP: N ítems no suman al total en USD» antes de guardar; el
+Cálculo Cashea RESPIRA en USD cuando la tasa de la divisa de cálculo
+está muerta (antes la hoja moría con «Agrega productos» y el carrito
+lleno). **(2) SALA QUE CUMPLE:** «Cerrar sala» del anfitrión sin
+co-propietario CIERRA de verdad (`closeRoom` difunde `room_closed` —
+antes los invitados leían «Se perdió al anfitrión» tras una caída de
+socket); el tope de 120 ítems que el protocolo heredó del servidor
+EXISTE ahora (`kRoomListCap`: el anfitrión rechaza `item_add` y
+`list_replace` fuera de techo con `room_error list_full` — el mensaje
+ya estaba en el transport y era inalcanzable); en modo Servidor sin URL
+el fallo es temprano y honesto («Pega la URL de tu servidor», nada de
+cortinas eternas sobre un `ServerLink('')`); los dispositivos
+emparejados por Bluetooth se llaman por su nombre («Dispositivo
+emparejado · Audífonos», no «sala pública»); la invitación del deep
+link EXPIRA a los 2 minutos (el QR de ayer ya no llena el formulario de
+hoy). **(3) ACCESIBILIDAD AA:** la cuenta brasileña encabeza como
+BRASIL con su bandera (el duplicado de la UI se quedó atrás de la
+v53); la cortina de conexión es MODAL para TalkBack (scope propio +
+anuncios en vivo del paso y del error); celdas del código «completa» y
+«llena» a tinta plena (estaban ~2.2:1); el lado activo del Conversor
+con anillo primario pleno (estaba al 28 %, ~1.6:1); la tecla del pad
+crece con el textScaler y su doc vuelve a decir la verdad (h 50); la
+pista del PIN cuenta («llevas 2 · son 3 o 4»); el cursor del teléfono
+VE queda donde editas (patrón MoneyField); los banners de sala con la
+piel completa (border 100 % + radio 16); tipografía dentro del canon
+(11/13.5/17/30). **(4) DOCS SIN DRIFT:** MVP-CRUD §9 en «VE · CO · MX ·
+US · BR», README con los 68 bancos reales (BR por monograma), GUIA al
+día (v54, BR, suite, typos) y la cabecera de HALLAZGOS_v53 matizada.
+Gate visual VLM: LIMPIO (goldens regenerados y auditados). analyze 0 ·
+523/523.
+
 ## v53 — Refinamiento de la ronda del dueño: la sala honesta, la lista pulida y las cuentas de verdad
 
 Ronda de refinamiento sobre lo entregado en v50–v52 (cada frente re-auditado
@@ -356,40 +395,3 @@ GUI/accesibilidad y deps/permisos/drift) sobre el estado `b73bae9`
 - **Versionado**: 1.18.0-beta+69 · visible 46 (= build − 23).
 
 ---
-
-## v44.1 — Motor de imágenes por destino, bancos con logos y paleta blanco + azul gris (orden del dueño)
-
-### Motor de imágenes por destino
-- **Chat 1:1** (1080×1080): WhatsApp, Telegram, cualquier chat.
-- **Historia 9:16** (1080×1920): WhatsApp Status, Instagram Stories.
-- **Feed 4:5** (1080×1350): Instagram, Facebook, LinkedIn.
-- **Publicación 16:9** (1600×900): X, Threads, previews de enlaces.
-- Tarjeta de **CUENTA + DATOS** con QR: comparte los datos de cobro como
-  imagen escaneable (logo del banco, bandera del país, líneas exactas).
-
-### Bancos de Colombia, México y EE. UU. con logos reales
-- Catálogos actualizados (12 CO · 9 MX · 10 US) con logos de Wikimedia
-  Commons normalizados a 256×256. `BankBadge` con teja blanca + hairline.
-- **Routing ABA (9 dígitos)** en transferencias de EE. UU.; validación y
-  avisos suaves por país (CLABE 18 en MX, cédula 6-10 en CO, cuenta 20 en VE).
-- Cuentas **agrupadas por país** con bandera + nombre.
-
-### Cálculo Cashea con niveles reales
-- Niveles 1-6 de la FAQ oficial: 60/50/40 % inicial · 3-12 cuotas máximas.
-- Selector de nivel + chips de inicial/cuotas para cálculo manual.
-- Calendario de pagos (inicial + cuotas quincenales).
-
-### Ver Tasas sin barras
-- VeSparkline (línea) sustituye a VeBars — pedido del dueño.
-- Etiqueta «Ayer» con el DÍA real (v44 del remoto: ya no dice «ayer» a
-  una cifra de hace 2-4 días).
-
-### Análisis: selector BCV / Paralelo
-- Cuando las series NO comparten fechas, se ve UNA por vez con chips
-  BCV/Paralelo; «Ambas» solo cuando ambas tienen datos.
-
-### Paleta blanco + azul gris
-- Claro: fondo #F7F9FC, tarjetas #FFFFFF, tinta #111827,
-  primario #1F4E79 (azul-gris profundo), borde #D5DEE9.
-- Oscuro: grafito azulado (#0B0F17 / #111827 / #2A3850).
-- `primaryForeground` claro = blanco (el botón primario es azul, no tinta).

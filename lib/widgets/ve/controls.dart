@@ -169,7 +169,26 @@ class VeBtn extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: semantic,
-      child: _TapScaleVe(onTap: enabled ? onPressed : null, child: button),
+      // v57 (Goldfish): el sm (36 visual) era el ÚNICO control del kit sin
+      // caja de golpe 44 (piso del producto §9) — caja centrada con el
+      // patrón VeChip/VeIconBtn: el visual NO cambia, el golpe sí.
+      child: size == VeBtnSize.sm
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? onPressed : null,
+              child: SizedBox(
+                height: 44,
+                width: expands ? double.infinity : null,
+                child: Center(
+                  widthFactor: expands ? null : 1,
+                  child: _TapScaleVe(
+                    onTap: enabled ? onPressed : null,
+                    child: button,
+                  ),
+                ),
+              ),
+            )
+          : _TapScaleVe(onTap: enabled ? onPressed : null, child: button),
     );
   }
 }
@@ -1424,8 +1443,12 @@ class VeSelect<T> extends StatelessWidget {
         ],
         builder: (context, controller, child) => Container(
           // v25 «HOJA»: trigger subrayado (línea 1 px bajo el control).
+          // v57 (Goldfish): la línea de reposo es la ÚNICA frontera del
+          // trigger y era el 4.º sitio que GF-B1 v56 dejó atrás — `input`
+          // (line-strong, ≥3:1) en vez de `border` (1.36:1 claro), mismo
+          // apuntado que VeInput.
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: scheme.border, width: 1)),
+            border: Border(bottom: BorderSide(color: scheme.input, width: 1)),
           ),
           child: _VeRawButton(
             onPressed: () {

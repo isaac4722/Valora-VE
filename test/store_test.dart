@@ -441,7 +441,7 @@ void main() {
       expect(store.notifs.length, before); // dedupe
     });
 
-    test('pushRecentConversion: dedupe <60s y máx 10', () {
+    test('pushRecentConversion: dedupe mismo día y máx 10 (v20)', () {
       for (int i = 0; i < 15; i++) {
         store.pushRecentConversion(i.toDouble(), Currency.usd, Currency.ves);
       }

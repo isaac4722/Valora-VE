@@ -35,4 +35,16 @@ library;
 /// tips y fuera el módulo Análisis; la tarjeta de total de Lista se aplana
 /// (cálculo en UNA fila plana + píldora de moneda) y el banner de la sala
 /// baja bajo la captura, despegado del total — CHANGELOG v55).
-const String kAppVersionVisible = '57';
+/// Versión visible (ronda v56 · Goldfish diario: la Lista honesta hasta el
+/// héroe («sin tasa» + conteo por divisa sin tasa), el alta de tasas propias
+/// que habla (rechazo con toast warn), el merge honesto en el borde del
+/// tope, «Más» vuelve a iluminarse en la barra móvil y el reposo de los
+/// inputs al 3:1 (AA 1.4.11) — CHANGELOG v56).
+/// Versión visible (ronda v57 · Goldfish diario: el borde del respaldo de
+/// fotos ya no confía en rutas externas (path traversal cerrado), la línea
+/// de reposo del selector y de las celdas vacías del código de sala al 3:1
+/// (AA 1.4.11), el botón pequeño del kit y la píldora de fuente con golpe
+/// 44, el recordatorio con app cerrada llega al centro de avisos, el merge
+/// de respaldos corre UNA vez (una sola verdad) y el par igual del respaldo
+/// se repara al revés — CHANGELOG v57).
+const String kAppVersionVisible = '58';

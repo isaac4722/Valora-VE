@@ -87,10 +87,13 @@ class AppStore extends ChangeNotifier {
         if (RateModuleX.from(parts[0]) == module) {
           final c = CurrencyX.from(parts[1]);
           final valid = RateSource.validSourceId(c, sourceId);
-          if (RateSource.of(valid)?.category != SourceCategory.manual ||
-              RateSource.validSourceId(c, sourceId) == sourceId) {
-            selected[c] = valid;
-          }
+          // v57 (Goldfish): un id muerto o desconocido NO se aplica — el
+          // módulo cae a la fuente GLOBAL. El setter ya defendía esta
+          // convención («inválido borra»); la lectura ahora también (un
+          // respaldo viejo con 'converter:VES': 'ves-parallel' ya no clava
+          // Dólar BCV en silencio contra la fuente global del usuario).
+          if (valid != sourceId) return;
+          selected[c] = valid;
         }
       });
     }
@@ -564,6 +567,11 @@ class AppStore extends ChangeNotifier {
 
   /// addRecord con la tasa activa del módulo.
   void addRecord(String productId, PriceRecord record) {
+    // v57 (Goldfish): el alta de tienda sale del map perezoso — antes
+    // reasignaba _data, persistía (jsonEncode COMPLETO) y notificaba DENTRO
+    // del .map(): doble serialización por alta con tienda nueva + un
+    // notifyListeners con el estado intermedio (sin el récord).
+    String? nuevaTienda;
     final list = _data.products.map((p) {
       if (p.id != productId) return p;
       final r = PriceRecord(
@@ -578,7 +586,7 @@ class AppStore extends ChangeNotifier {
         sourceId: record.sourceId,
         date: record.date,
       );
-      if ((r.store ?? '').trim().isNotEmpty) addStore(r.store!);
+      if ((r.store ?? '').trim().isNotEmpty) nuevaTienda = r.store!;
       // Meta alcanzada: estampa metSince (v13.2) si quedó BAJO meta.
       var metSince = p.metSince;
       final target = p.targetPrice;
@@ -595,7 +603,17 @@ class AppStore extends ChangeNotifier {
         clearMetSince: metSince == null,
       );
     }).toList();
-    _data = _data.copyWith(products: list);
+    var next = _data.copyWith(products: list);
+    // La tienda nueva entra UNA vez, con el mismo criterio de addStore:
+    // trim + sin duplicados case-insensitive.
+    if (nuevaTienda != null) {
+      final clean = nuevaTienda!.trim();
+      if (clean.isNotEmpty &&
+          !next.stores.any((s) => s.toLowerCase() == clean.toLowerCase())) {
+        next = next.copyWith(stores: [clean, ...next.stores]);
+      }
+    }
+    _data = next;
     _persist();
   }
 

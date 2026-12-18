@@ -63,11 +63,23 @@ Future<String?> saveTicketFile(Uint8List bytes) async {
 
 int _seq = 0;
 
+/// v57 (Goldfish): patrón LEGÍTIMO de ref de foto-archivo — solo el que
+/// saveTicketFile produce de verdad (`tickets/t-<micros>-<n>.jpg`). Todo el
+/// acceso a disco de fotos pasa por [ticketFile] (leer, reescribir, borrar,
+/// restaurar respaldo): un respaldo hostil con `tickets/../valorave.data.hive`
+/// ya no resuelve FUERA de tickets/ (antes podía sobrescribir la caja de
+/// datos o incrustar un archivo ajeno —base64— en el respaldo que el usuario
+/// comparte). Subcarpetas, `..` y extensiones raras: dato corrupto o hostil.
+final RegExp kTicketRefPattern = RegExp(r'^tickets/[A-Za-z0-9._-]+\.jpg$');
+
 /// Archivo absoluto de una ruta relativa. Null si la ref no es de archivo
 /// (data URL) o el archivo no existe (borrado por el usuario con un
 /// limpiador: la UI muestra el vacío honesto, no un crash).
 Future<File?> ticketFile(String ref) async {
   if (!ticketFsSupported || !isTicketPath(ref)) return null;
+  // v57 (Goldfish): punto de CHOKE de rutas — solo el patrón que produce
+  // saveTicketFile es válido (ver [kTicketRefPattern]).
+  if (!kTicketRefPattern.hasMatch(ref)) return null;
   try {
     final dir = await _ticketDir();
     final f = File('${dir.path}/${ref.substring(kTicketDir.length + 1)}');

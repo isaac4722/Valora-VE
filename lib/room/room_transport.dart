@@ -108,6 +108,9 @@ extension RoomModeX on RoomMode {
   static RoomMode from(String? s) => switch (s?.toLowerCase()) {
     'wifi' => RoomMode.wifi,
     'bt' => RoomMode.bt,
+    // v57 (Goldfish): 'servidor' era del MODEO — si alguien cablea esta API
+    // natural para el m= de un QR, caía a Cerca en silencio.
+    'servidor' => RoomMode.servidor,
     _ => RoomMode.cerca,
   };
 }

@@ -23,7 +23,7 @@ Widget _wrap(Widget child) => MaterialApp(
 
 void main() {
   group('VeBtn · medidas exactas del prototipo', () {
-    testWidgets('sm/md/lg miden 28/36/44 de alto', (tester) async {
+    testWidgets('sm/md/lg miden 36/44/52 de alto (v57: golpe 44 en sm)', (tester) async {
       await tester.pumpWidget(_wrap(Column(
         mainAxisSize: MainAxisSize.min,
         children: [

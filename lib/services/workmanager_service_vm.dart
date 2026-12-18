@@ -57,7 +57,17 @@ void callbackDispatcher() {
         try {
           final prefs = await SharedPreferences.getInstance();
           final engine = AlertEngine(prefs);
-          engine.reminderCheck(NotificationsService(), now: DateTime.now());
+          // v57 (Goldfish): el recordatorio del worker TAMBIÉN persiste al
+          // centro (mismo persist que checkProductTargets abajo) — sin esto
+          // el aviso con la app CERRADA salía solo por el canal del sistema
+          // y el anillo (50) quedaba sin su entrada kind reminder (§7, el
+          // camino in-app de alerts.dart sí persiste: asimetría corregida).
+          engine.reminderCheck(
+            NotificationsService(),
+            now: DateTime.now(),
+            persist: (kind, title, body) =>
+                store.pushNotification(kind: kind, title: title, body: body),
+          );
           engine.checkProductTargets(
             store: store,
             notifs: NotificationsService(),

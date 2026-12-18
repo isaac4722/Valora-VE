@@ -14,6 +14,13 @@ on:
   pull_request:
     branches: [main, 'v1.1.0-dp4-paridad']
 
+# v57 (Goldfish): mínimo privilegio — era el ÚNICO workflow sin bloque
+# permissions (build.yml declara contents: write por el release y
+# limpieza-artefactos actions: write; ambos comentados). El job del gate
+# solo lee el repo.
+permissions:
+  contents: read
+
 jobs:
   gates:
     runs-on: ubuntu-latest

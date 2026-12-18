@@ -1,5 +1,45 @@
 # Changelog
 
+## v57 — Ronda diaria EGM: el respaldo blindado, el golpe de 44 universal y el reposo que ya no se apaga
+
+Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
+lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
+sobre el cierre v56 — 21 hallazgos, 21 aplicados, 0 escalados nuevos.
+**(1) RESPALDO BLINDADO:** el borde de las fotos-ticket confiaba ciegamente
+en rutas de datos externos — un respaldo hostil con
+`tickets/../valorave.data.hive` podía SOBRESCRIBIR la caja de datos al
+rehidratar o incrustar un archivo ajeno (base64) en el respaldo que el
+usuario comparte; hoy solo vale el patrón que la app produce de verdad
+(punto de choke en `ticketFile`). Y el import de Ajustes corre UNA sola
+verdad: el merge ya no corre dos veces y el replace se construye donde
+vive (familia COD-1 apagada estructuralmente). **(2) EL GOLPE DE 44
+UNIVERSAL:** el botón pequeño del kit (36 visual, 48 sitios: «Vaciar»,
+pads de PIN, filtros, centro de avisos) y la píldora de fuente de
+Ajustes (~30 px) eran los ÚNICOS controles sin caja de golpe del piso
+del producto (§9) — hoy todos tocan en 44 sin cambiar el visual.
+**(3) EL REPOSO QUE YA NO SE APAGA (AA 1.4.11):** la línea de reposo del
+selector (VeSelect — la única frontera del control, selector de banco
+del alta de cuentas) y el reposo de las celdas VACÍAS del código de
+sala (1.21:1 sobre su propio fill) pasan al line-strong (≥3:1 sobre
+papel y sobre `muted`, claro y oscuro) — el mismo apuntado que v56 dio
+a los inputs y al buscador. **(4) HONESTIDAD Y ROBUSTEZ:** el
+recordatorio con la app CERRADA llega ahora al centro de notificaciones
+(anillo §7 completo, gemelo de metas); el par IGUAL de un respaldo
+viejo se repara al revés (jamás X→X también en el parse); un id de
+fuente muerta en settings de respaldo ya no clava Dólar BCV — el módulo
+cae a la fuente GLOBAL (la convención del setter, ahora también en la
+lectura); el cliente SSE normaliza CRLF (un servidor spec-conforme ya
+no queda mudo); `addRecord` con tienda nueva persiste y notifica UNA
+vez (sin estado intermedio); la cola de avisos in-app se autolimpia;
+`RoomMode.from` reconoce `servidor`. **(5) GATE Y ESTANDARIZACIÓN:**
+`/tasas` (Cotización) entra al gate visual → 17 goldens auditados con
+VLM (LIMPIO); bits de ejecución al día (4 scripts +x, 158 archivos
+-x); `ci.yml` con `permissions: contents: read` (mínimo privilegio,
+era el único workflow sin bloque); comentarios «13→16 claves» al día;
+test con nombre de la era v20 renombrado; nota de serie sobre el hueco
+v55 (ronda del dueño, patrón v50). Suite 510/510 · analyze 0 · bump
+1.18.0-beta+81 (visible 58).
+
 ## v56 — Ronda diaria EGM: la Lista honesta hasta el héroe, el alta de tasas que habla y el «Más» que vuelve a iluminarse
 
 Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
@@ -65,42 +105,3 @@ que ponía cajas sobre cajas dentro del héroe) y el banner de la sala BAJA
 a su sitio bajo la zona de captura — deja de vivir pegado al total.
 Suite 487/487 · analyze 0 · gate visual VLM LIMPIO (goldens
 regenerados: 4 pestañas y Lista plana).
-
-## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
-
-Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
-lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
-sobre el cierre v53 — 24 hallazgos, 22 aplicados. **(1) LISTA HONESTA:**
-en sala, marcar un ítem atribuye el NOMBRE de quien lo marcó (era
-«marcó Yo» para cualquier par); el checkout ya no pinta «0,00 USD»
-decorativo — la línea sin tasa dice «sin tasa» y el pie avisa «Sin tasa
-viva para COP: N ítems no suman al total en USD» antes de guardar; el
-Cálculo Cashea RESPIRA en USD cuando la tasa de la divisa de cálculo
-está muerta (antes la hoja moría con «Agrega productos» y el carrito
-lleno). **(2) SALA QUE CUMPLE:** «Cerrar sala» del anfitrión sin
-co-propietario CIERRA de verdad (`closeRoom` difunde `room_closed` —
-antes los invitados leían «Se perdió al anfitrión» tras una caída de
-socket); el tope de 120 ítems que el protocolo heredó del servidor
-EXISTE ahora (`kRoomListCap`: el anfitrión rechaza `item_add` y
-`list_replace` fuera de techo con `room_error list_full` — el mensaje
-ya estaba en el transport y era inalcanzable); en modo Servidor sin URL
-el fallo es temprano y honesto («Pega la URL de tu servidor», nada de
-cortinas eternas sobre un `ServerLink('')`); los dispositivos
-emparejados por Bluetooth se llaman por su nombre («Dispositivo
-emparejado · Audífonos», no «sala pública»); la invitación del deep
-link EXPIRA a los 2 minutos (el QR de ayer ya no llena el formulario de
-hoy). **(3) ACCESIBILIDAD AA:** la cuenta brasileña encabeza como
-BRASIL con su bandera (el duplicado de la UI se quedó atrás de la
-v53); la cortina de conexión es MODAL para TalkBack (scope propio +
-anuncios en vivo del paso y del error); celdas del código «completa» y
-«llena» a tinta plena (estaban ~2.2:1); el lado activo del Conversor
-con anillo primario pleno (estaba al 28 %, ~1.6:1); la tecla del pad
-crece con el textScaler y su doc vuelve a decir la verdad (h 50); la
-pista del PIN cuenta («llevas 2 · son 3 o 4»); el cursor del teléfono
-VE queda donde editas (patrón MoneyField); los banners de sala con la
-piel completa (border 100 % + radio 16); tipografía dentro del canon
-(11/13.5/17/30). **(4) DOCS SIN DRIFT:** MVP-CRUD §9 en «VE · CO · MX ·
-US · BR», README con los 68 bancos reales (BR por monograma), GUIA al
-día (v54, BR, suite, typos) y la cabecera de HALLAZGOS_v53 matizada.
-Gate visual VLM: LIMPIO (goldens regenerados y auditados). analyze 0 ·
-523/523.

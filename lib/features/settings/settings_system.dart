@@ -169,77 +169,46 @@ class _Respaldo extends StatelessWidget {
       }
       return;
     }
+    // v57 (Goldfish): UNA sola verdad (§1.4) — importBackup ya fusiona o ya
+    // construye el replace (manualPairRates/customRates/accounts por
+    // CONSTRUCCIÓN, no por copia manual); la UI ya NO recomputa nada. Antes
+    // el merge corría DOS veces por import (dedupe O(records²) doble) y el
+    // replace reconstruido a mano era la familia COD-1 esperando su próximo
+    // bug (el fix v44 tocó backup.dart y esta copia quedó alineada de suerte).
+    final data = result.data;
+    if (data == null) return;
+    final c = result.counts ?? const <String, int>{};
+    int cnt(String k) => c[k] ?? 0;
+    String plural(int n, String one, String many) =>
+        '$n ${n == 1 ? one : many}';
+
     // v20.4: restaurar las fotos-archivo del bloque ticketFiles si viene.
     final tfRaw = (jsonDecode(raw) as Map)['ticketFiles'];
     if (tfRaw is Map && tfRaw.isNotEmpty) {
       await restoreTicketFiles(Map<String, dynamic>.from(tfRaw));
     }
-    if (merge) {
-      final r = mergeBackupData(
-        store.data,
-        AppData.fromJson(
-          Map<String, dynamic>.from((jsonDecode(raw) as Map)['data'] as Map),
-        ),
-      );
-      store.replaceAll(r.data);
-      if (context.mounted) {
-        final c = r.counts;
-        String plural(int n, String one, String many) =>
-            '$n ${n == 1 ? one : many}';
+    store.replaceAll(data);
+    if (context.mounted) {
+      if (merge) {
         // v23.3: tasas propias y cuentas solo cuando entraron (toast corto).
         final extra = [
-          if (c.customRates > 0) plural(c.customRates, 'tasa', 'tasas'),
-          if (c.accounts > 0) plural(c.accounts, 'cuenta', 'cuentas'),
+          if (cnt('customRates') > 0) plural(cnt('customRates'), 'tasa', 'tasas'),
+          if (cnt('accounts') > 0) plural(cnt('accounts'), 'cuenta', 'cuentas'),
         ].join(', ');
         showToast(
           context,
-          'Fusión: ${plural(c.products, 'producto nuevo', 'productos nuevos')}, '
-          '${plural(c.records, 'registro', 'registros')}, '
-          '${plural(c.transactions, 'movimiento', 'movimientos')}, '
-          '${plural(c.purchases, 'compra', 'compras')}'
+          'Fusión: ${plural(cnt('products'), 'producto nuevo', 'productos nuevos')}, '
+          '${plural(cnt('records'), 'registro', 'registros')}, '
+          '${plural(cnt('transactions'), 'movimiento', 'movimientos')}, '
+          '${plural(cnt('purchases'), 'compra', 'compras')}'
           '${extra.isEmpty ? '' : ', $extra'}',
           kind: ToastKind.ok,
         );
-      }
-    } else {
-      final incoming = AppData.fromJson(
-        Map<String, dynamic>.from((jsonDecode(raw) as Map)['data'] as Map),
-      );
-      final replaced = AppData(
-        version: kDataVersion,
-        board: store.board, // tablero vivo
-        rateSource: {
-          for (final e in incoming.rateSource.entries)
-            if (RateSource.of(e.value) != null) e.key: e.value,
-        },
-        manualRates: incoming.manualRates,
-        // v44 (Goldfish COD-1): el replace de esta UI duplica la
-        // construcción que ya hace importBackup — sin esta línea los pares
-        // manuales locales se borraban en silencio (el fix v43 A-2 solo
-        // tocó backup.dart).
-        manualPairRates: incoming.manualPairRates,
-        converter: incoming.converter,
-        products: incoming.products,
-        transactions: incoming.transactions,
-        cart: incoming.cart,
-        purchases: incoming.purchases,
-        budget: incoming.budget,
-        basket: incoming.basket,
-        stores: incoming.stores,
-        settings: incoming.settings,
-        // v23.3 (pez 2-b P0-1): las listas v23 viajan con el respaldo en
-        // replace — antes caían a [] y se perdían en silencio.
-        customRates: incoming.customRates,
-        accounts: incoming.accounts,
-      );
-      store.replaceAll(replaced);
-      if (context.mounted) {
-        String plural(int n, String one, String many) =>
-            '$n ${n == 1 ? one : many}';
+      } else {
         showToast(
           context,
-          'Reemplazo: ${plural(incoming.products.length, 'producto', 'productos')}, '
-          '${plural(incoming.purchases.length, 'compra', 'compras')}',
+          'Reemplazo: ${plural(cnt('products'), 'producto', 'productos')}, '
+          '${plural(cnt('purchases'), 'compra', 'compras')}',
           kind: ToastKind.ok,
         );
       }

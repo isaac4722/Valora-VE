@@ -64,6 +64,14 @@ class SseClient {
           body.stream.listen(
             (bytes) {
               buffer += utf8.decode(bytes, allowMalformed: true);
+              // v57 (Goldfish): CRLF→LF ANTES de buscar el separador — el
+              // spec SSE permite \r\n y un servidor CRLF jamás produciría
+              // dos \n consecutivos: el stream «conectaba» y se quedaba
+              // MUDO (el peor modo de fallar para un push silencioso).
+              // Un \r suelto no se toca: si es la mitad de un \r\n partido
+              // entre chunks, el próximo chunk lo normaliza (el buffer se
+              // re-normaliza entero por chunk).
+              buffer = buffer.replaceAll('\r\n', '\n');
               // SSE: eventos separados por \n\n.
               while (true) {
                 final sep = buffer.indexOf('\n\n');

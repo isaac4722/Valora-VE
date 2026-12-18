@@ -1121,7 +1121,7 @@ class RateBadge extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final ink = s?.category.ink(context) ?? scheme.onSurface;
     final textInk = s?.category.textInk(context) ?? scheme.onSurface;
-    return Semantics(
+    final Widget pill = Semantics(
       selected: selected,
       button: true,
       child: InkWell(
@@ -1178,6 +1178,20 @@ class RateBadge extends StatelessWidget {
         ),
       ),
     );
+    // v57 (Goldfish): la píldora medía ~30 px de golpe (padding vertical 7
+    // sobre texto 13.5) — caja de golpe 44 centrada (patrón VeChip /
+    // VeIconBtn); el visual NO cambia. Solo con onTap: la píldora pasiva no
+    // reserva aire.
+    return onTap == null
+        ? pill
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox(
+              height: 44,
+              child: Center(widthFactor: 1, child: pill),
+            ),
+          );
   }
 }
 

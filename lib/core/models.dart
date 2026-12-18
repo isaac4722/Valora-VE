@@ -1150,7 +1150,8 @@ class Settings {
   }
 }
 
-// ─── 1.9 AppData (13 claves) ───────────────────────────────────────────────
+// ─── 1.9 AppData (16 claves: 13 originales + customRates/accounts v23 +
+// manualPairRates v42) ───────────────────────────────────────────────
 
 class Budget {
   final double amount;
@@ -1170,10 +1171,17 @@ class ConverterState {
 
   Map<String, dynamic> toJson() => {'from': from, 'to': to};
 
-  static ConverterState fromJson(Map<String, dynamic> j) => ConverterState(
-    from: sOf(j['from'], 'USD').toUpperCase(),
-    to: sOf(j['to'], 'VES').toUpperCase(),
-  );
+  static ConverterState fromJson(Map<String, dynamic> j) {
+    final from = sOf(j['from'], 'USD').toUpperCase();
+    var to = sOf(j['to'], 'VES').toUpperCase();
+    // v57 (Goldfish): el par IGUAL (respaldo viejo/corrupto) se repara al
+    // revés — espejo del guard de setConverterPair (§2.1: jamás X→X). Antes
+    // el invariante solo se defendía en escritura y el parse revivía el par
+    // que el modelo prohíbe (el Conversor caía a «sin tasa» con selects
+    // iguales).
+    if (to == from) to = from == 'USD' ? 'VES' : 'USD';
+    return ConverterState(from: from, to: to);
+  }
 }
 
 /// Notificación del centro (ring 50, 9 kinds §7/§9.9).
@@ -1824,7 +1832,8 @@ class PayAccount {
   }
 }
 
-/// Estado completo persistido (§1.9 AppData, 13 claves).
+/// Estado completo persistido (§1.9 AppData, 16 claves: 13 originales +
+/// customRates/accounts v23 + manualPairRates v42).
 class AppData {
   final int version;
   final RateBoard board;

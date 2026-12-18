@@ -35,6 +35,7 @@ import 'package:valorave/features/room/create_screen.dart';
 import 'package:valorave/features/room/join_screen.dart';
 import 'package:valorave/features/room/room_screen.dart';
 import 'package:valorave/features/room/sala_viva.dart';
+import 'package:valorave/features/rates/rates_screen.dart';
 import 'package:valorave/features/settings/settings_screen.dart';
 import 'package:valorave/features/shell/main_shell.dart';
 import 'package:valorave/room/room_controller.dart';
@@ -372,6 +373,11 @@ void main() {
           path: '/sala-viva',
           builder: (_, _) => const SalaVivaScreen(),
         ),
+        // v57 (Goldfish): /tasas entra al gate — la Cotización COMPLETA (ruta
+        // top-level del router real, puerta «Ver tasas» del Inicio) es la
+        // pantalla de datos protagonistas y nunca pasó por el VLM: todas las
+        // filas de tasa con su código de colores viven aquí.
+        GoRoute(path: '/tasas', builder: (_, _) => const RatesScreen()),
         // v52: el hub de la sala y sus DOS puertas (unirse · crear).
         GoRoute(
           path: '/sala',
@@ -506,6 +512,16 @@ void main() {
       nombre: 'vg_movil_mas',
       size: const Size(390, 844),
       ruta: '/mas',
+    );
+  });
+
+  // v57 (Goldfish): la Cotización completa entra al gate.
+  testWidgets('VG móvil · tasas', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_tasas',
+      size: const Size(390, 844),
+      ruta: '/tasas',
     );
   });
 

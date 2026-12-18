@@ -371,17 +371,6 @@ void main() {
       );
       expect(c.gapPct(), isNull);
     });
-
-    test('missingFocusCurrencies salta USD y las derivables', () {
-      final c = ctx(
-        rates: {'ves-bcv': 40, 'usdt-ves': 45, 'cop-trm': 4000},
-        selected: {Currency.ves: 'ves-avg', Currency.cop: 'cop-trm'},
-      );
-      final missing = c.missingFocusCurrencies();
-      expect(missing, isNot(contains(Currency.usd)));
-      expect(missing, isNot(contains(Currency.ves)));
-      expect(missing, contains(Currency.eur));
-    });
   });
 
   group('focusOrder y países', () {

@@ -204,6 +204,10 @@ class _CodeCellsState extends State<CodeCells> {
         // v54 (GF-B6): «completa» al 55 % (~2.2:1) y «llena» al 35 % quedaban
         // bajo el 3:1 del 1.4.11 — TINTA PLENA en ambos (mismo patrón de la
         // celda activa); el relleno tenue del fondo ya distingue el estado.
+        // v57 (Goldfish): el REPOSO de la celda vacía también es frontera
+        // única del campo (1.21:1 con `border` sobre su fill `muted`) —
+        // `input` (line-strong, 3.16:1 sobre muted claro / 3.08:1 oscuro),
+        // el mismo apuntado que GF-B1 v56 dio al buscador de salas.
         border: Border.all(
           width: isActive && _focus.hasFocus ? 2 : 1,
           color: widget.error
@@ -212,7 +216,7 @@ class _CodeCellsState extends State<CodeCells> {
               ? ink.pos
               : (isActive && _focus.hasFocus
                     ? scheme.primary
-                    : (filled ? scheme.foreground : scheme.border)),
+                    : (filled ? scheme.foreground : scheme.input)),
         ),
         borderRadius: BorderRadius.circular(12),
       ),
