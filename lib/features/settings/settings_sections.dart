@@ -881,9 +881,11 @@ class _ThemePreviewCard extends ConsumerWidget {
   }
 }
 
-/// Diagnóstico de fuentes (dp6 · mejora 8): consulta cada región en vivo y
-/// mide latencia y fuentes obtenidas. El data layer (diagnoseRegions) ya
-/// vivía en board.dart — aquí solo la vista honesta. v32: plano, sin caja.
+/// Diagnóstico de fuentes (dp6 · mejora 8 + v2.0 §9): consulta cada región
+/// en vivo y mide latencia, fuentes obtenidas, PROVEEDOR EFECTIVO y CAPA
+/// usada — y debajo, el ESTATUS POR DIVISA del tablero vigente. El data
+/// layer (diagnoseRegions) ya vivía en board.dart — aquí solo la vista
+/// honesta. v32: plano, sin caja.
 class _Diagnostico extends ConsumerStatefulWidget {
   const _Diagnostico();
 
@@ -907,14 +909,42 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
     }
   }
 
+  /// Nombre legible de la capa dominante de una región (§9: «capa usada»).
+  String _capaLabel(Map<String, int> tiers) {
+    if (tiers.isEmpty) return '';
+    final best = tiers.entries.reduce((a, b) => b.value >= a.value ? b : a);
+    return switch (best.key) {
+      '1' => 'Capa 1 · oficial',
+      '2' => 'Capa 2 · respaldo',
+      '3' => 'Capa 3 · último recurso',
+      _ => 'Capa ${best.key}',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ink = VeColors.of(context);
+    // Estatus por divisa del tablero VIGENTE (§9): siempre a la vista, no
+    // requiere ejecutar el ping.
+    final store = ref.watch(appStoreProvider);
+    final board = store.board;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
+        if (board.allFromSnapshot && !board.isEmpty) ...[
+          Text(
+            'Sin respuesta de API en el último ciclo · mostrando el último '
+            'snapshot${board.fetchedAt != null ? ' del ${fmtDate(board.fetchedAt!)}' : ''}.',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: ink.warn,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         // (scheme e ink: usados por las filas de resultado abajo)
         if (_running)
           const Row(
@@ -959,7 +989,9 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
                         ),
                         Text(
                           '${r.sources} ${r.sources == 1 ? 'fuente' : 'fuentes'} · '
-                          '${r.latencyMs} ms',
+                          '${r.latencyMs} ms'
+                          '${r.providers.isEmpty ? '' : ' · ${r.providers.join(' · ')}'}'
+                          '${r.tierSummary.isEmpty ? '' : ' · ${_capaLabel(r.tierSummary)}'}',
                           style: TextStyle(
                             fontSize: 11,
                             color: scheme.onSurfaceVariant,
@@ -988,6 +1020,72 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
               ),
             ),
         ],
+        // ── Estatus por divisa (v2.0 §9): el peor estado de cada divisa del
+        //    foco con su proveedor efectivo y capa — la salud del tablero
+        //    sin ping, directo del store.
+        const SizedBox(height: 6),
+        Text(
+          'Estatus por divisa',
+          style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 6),
+        for (final c in Currency.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Flag(c, size: 18),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    c.code,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Builder(
+                  builder: (context) {
+                    final s = board.currencyStatus[c.code];
+                    final status = RateStatus.parse(s?.status);
+                    final color = switch (status) {
+                      RateStatus.ok => ink.pos,
+                      RateStatus.degraded => ink.warn,
+                      RateStatus.staleSnapshot => ink.warn,
+                      RateStatus.unavailable => ink.neg,
+                    };
+                    return Stamp(status.label, color: color);
+                  },
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    () {
+                      final s = board.currencyStatus[c.code];
+                      if (s == null) {
+                        return c == Currency.usd
+                            ? 'puente de todas las conversiones'
+                            : 'sin datos guardados';
+                      }
+                      final capa = s.tierUsed == null
+                          ? ''
+                          : ' · capa ${s.tierUsed}';
+                      return '${s.provider ?? 'sin proveedor'}$capa'
+                          '${c == Currency.usd ? '' : ' · ${s.sources.length} ${s.sources.length == 1 ? 'fuente' : 'fuentes'}'}';
+                    }(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

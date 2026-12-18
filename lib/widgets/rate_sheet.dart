@@ -24,7 +24,10 @@ import 'ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 
-/// Tinta de categoría (colores establecidos de la app).
+/// Tinta de categoría (colores establecidos de la app). v2.0: USDT con
+/// su teal propio del tema (v23.2) — no es el paralelo tradicional; el
+/// cruce referencial usa el verde de lo oficial bancario (Regla 2: SOLO
+/// fuentes oficiales bancarias).
 Color categoryInk(BuildContext context, SourceCategory cat) {
   final VeInk sem = VeColors.of(context);
   return switch (cat) {
@@ -32,6 +35,8 @@ Color categoryInk(BuildContext context, SourceCategory cat) {
     SourceCategory.mixed => sem.warn,
     SourceCategory.parallel => sem.neg,
     SourceCategory.manual => sem.manual,
+    SourceCategory.usdt => sem.usdt,
+    SourceCategory.referential => sem.pos,
   };
 }
 
@@ -244,6 +249,7 @@ class RateTile extends ConsumerWidget {
     this.freshness,
     this.showFlag = true,
     this.precision,
+    this.statusHint,
   });
 
   final String sourceId;
@@ -262,6 +268,11 @@ class RateTile extends ConsumerWidget {
 
   /// Decimales de la tasa (v27 · precisión elegida por el usuario).
   final int? precision;
+
+  /// v2.0 (§5.1): aviso sutil de estatus — «Respaldo: proveedor» cuando la
+  /// tasa vino de una capa de respaldo o «Snapshot del …» cuando se sirve
+  /// el último valor guardado. El proveedor REAL queda a la vista.
+  final String? statusHint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -354,6 +365,7 @@ class RateTile extends ConsumerWidget {
                           child: Text(
                             has
                                 ? '${s.pairCode} · ${freshness ?? s.detail}'
+                                    '${statusHint == null ? '' : ' · $statusHint'}'
                                 : (s.category == SourceCategory.manual
                                       ? 'Fija tu tasa con el lápiz'
                                       : 'Sin tasa aún para esta fuente'),

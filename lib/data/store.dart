@@ -23,6 +23,7 @@ import 'package:uuid/uuid.dart';
 import '../core/analytics.dart' as an;
 import '../core/currencies.dart';
 import '../core/models.dart';
+import 'board.dart' show summarizeBoard;
 import 'ins_server.dart';
 
 /// Nombre de cajas Hive.
@@ -113,11 +114,22 @@ class AppStore extends ChangeNotifier {
     if (vivos.isNotEmpty) {
       rates['ves-avg'] = vivos.reduce((a, b) => a + b) / vivos.length;
     }
+    // v2.0 (Regla 4): cop-avg derivado LOCALMENTE (TRM + mercado) / 2 —
+    // jamás de red aunque un proveedor publique un campo «promedio»
+    // (§12.1 reforzada). Solo cuentan los operandos con valor > 0.
+    final trm = rates['cop-trm'] ?? 0, mkt = rates['cop-market'] ?? 0;
+    if (trm > 0 && mkt > 0) rates['cop-avg'] = (trm + mkt) / 2;
+    // v2.0: estatus por fuente para los cruces oficial-referenciales
+    // (Regla 2.4 — el cruce hereda el PEOR estado de sus operandos).
+    final entryStatus = <String, String>{
+      for (final e in _data.board.sources.entries) e.key: e.value.status,
+    };
     return RateContext(
       rates: rates,
       selected: selected,
       avgPoints: _data.settings.avgPoints,
       manualPairs: _data.manualPairRates,
+      entryStatus: entryStatus,
     );
   }
 
@@ -128,6 +140,10 @@ class AppStore extends ChangeNotifier {
   // ─── 2.1 Tasas / país / conversor ───────────────────────────────────────
 
   /// setRateBoard: purga sources a ids conocidos; fetchedAt = ahora SIEMPRE.
+  /// v2.0: conserva la trazabilidad de cada entrada (provider · capa ·
+  /// estatus · verificación) y RESUME el tablero (§6: estatus por divisa,
+  /// overall y conteo por capas) en un solo punto de verdad — también los
+  /// tableros del SSE y los restaurados de respaldo quedan resumidos.
   void setRateBoard(RateBoard b) {
     final clean = RateBoard(
       sources: {
@@ -139,7 +155,7 @@ class AppStore extends ChangeNotifier {
       lastUpdate: b.lastUpdate ?? DateTime.now(),
       fetchedAt: DateTime.now(),
     );
-    _data = _data.copyWith(board: clean);
+    _data = _data.copyWith(board: summarizeBoard(clean));
     _persist();
   }
 

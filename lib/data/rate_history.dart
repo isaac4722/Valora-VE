@@ -5,6 +5,7 @@
 library;
 
 import '../core/models.dart';
+import 'provider_rules.dart' show kSnapshotEmergencyDays;
 
 const int kMaxDays = 180;
 
@@ -89,4 +90,37 @@ int snapshotDepth(List<SnapshotPoint> store) {
   final bcv = store.where((p) => p.sourceId == 'ves-bcv').length;
   if (bcv > 0) return bcv;
   return store.where((p) => p.sourceId == 'usdt-ves').length;
+}
+
+/// Respaldo de EMERGENCIA (v2.0 · §5.2): la última tasa guardada de una
+/// fuente en el libro local, como `RateEntry` sellada `stale_snapshot`
+/// (proveedor 'hive:snapshots', origen del libro). Elegible hasta
+/// [kSnapshotEmergencyDays] días (7); más viejo o sin puntos → null
+/// (la app muestra «Sin datos disponibles» en vez de inventar cifras).
+/// PURA (seam de tests — la usa board.dart al final de la cascada).
+RateEntry? snapshotEntryFor(
+  List<SnapshotPoint> store,
+  String sourceId, {
+  DateTime? now,
+}) {
+  final t = now ?? DateTime.now();
+  SnapshotPoint? last;
+  for (final p in store) {
+    if (p.sourceId != sourceId || p.rate <= 0 || !p.rate.isFinite) continue;
+    if (last == null || p.day.compareTo(last.day) > 0) last = p;
+  }
+  if (last == null) return null;
+  final at = DateTime.tryParse('${last.day}T12:00:00');
+  if (at == null) return null;
+  if (t.difference(at).inDays >= kSnapshotEmergencyDays) return null;
+  return RateEntry(
+    rate: last.rate,
+    updatedAt: at,
+    tierUsed: 0,
+    status: 'stale_snapshot',
+    provider: 'hive:snapshots',
+    origin: 'snapshot:valorave.snapshots',
+    isSnapshotFallback: true,
+    notice: 'último valor guardado (${last.day})',
+  );
 }

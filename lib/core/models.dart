@@ -51,14 +51,239 @@ List<String> sListOf(dynamic v) => v is List
 
 // ─── 1.1 RateEntry / RateBoard ─────────────────────────────────────────────
 
+/// Estatus operativo de una tasa o divisa (v2.0 · §5.1): `ok` (capa nativa
+/// en vivo, verificaciones superadas) · `degraded` (capa de respaldo, fecha
+/// poco fresca o promedio con un único operando) · `staleSnapshot`
+/// (ninguna API respondió en vivo: se sirve el último valor guardado) ·
+/// `unavailable` (sin datos en vivo ni guardados; el conversor devuelve 0,
+/// nunca inventa cifras).
+enum RateStatus {
+  ok,
+  degraded,
+  staleSnapshot,
+  unavailable;
+
+  /// Código canónico persistido en JSON (§6: `status` como String).
+  String get code => switch (this) {
+        RateStatus.ok => 'ok',
+        RateStatus.degraded => 'degraded',
+        RateStatus.staleSnapshot => 'stale_snapshot',
+        RateStatus.unavailable => 'unavailable',
+      };
+
+  /// Etiqueta corta para la UI (diagnóstico y sellos).
+  String get label => switch (this) {
+        RateStatus.ok => 'OK',
+        RateStatus.degraded => 'Respaldo',
+        RateStatus.staleSnapshot => 'Snapshot',
+        RateStatus.unavailable => 'Sin datos',
+      };
+
+  /// Severidad para propagar el PEOR estado (Regla 2.4:
+  /// unavailable > stale_snapshot > degraded > ok).
+  int get severity => switch (this) {
+        RateStatus.ok => 0,
+        RateStatus.degraded => 1,
+        RateStatus.staleSnapshot => 2,
+        RateStatus.unavailable => 3,
+      };
+
+  /// Parser tolerante (nunca lanza): valor viejo/desconocido → degraded.
+  static RateStatus parse(String? s) => switch (s) {
+        'ok' => RateStatus.ok,
+        'degraded' => RateStatus.degraded,
+        'stale_snapshot' => RateStatus.staleSnapshot,
+        'unavailable' => RateStatus.unavailable,
+        _ => RateStatus.degraded,
+      };
+
+  /// El peor estado de una lista (vacía → ok).
+  static RateStatus worst(Iterable<RateStatus> xs) => xs.isEmpty
+      ? RateStatus.ok
+      : xs.reduce((a, b) => a.severity >= b.severity ? a : b);
+}
+
+/// Resultado de la verificación de una tasa (§5.2 · §6: serializa a
+/// `{positiveFinite, withinBounds, jumpCheckPassed, freshDate, warnings[]}`).
+/// `valid` = las tres verificaciones duras (la frescura solo degrada).
+class VerificationResult {
+  final bool positiveFinite;
+  final bool withinBounds;
+  final bool jumpCheckPassed;
+  final bool freshDate;
+  final List<String> warnings;
+
+  const VerificationResult({
+    this.positiveFinite = true,
+    this.withinBounds = true,
+    this.jumpCheckPassed = true,
+    this.freshDate = true,
+    this.warnings = const [],
+  });
+
+  /// ¿La tasa pasó las verificaciones DURAS? (las alertas solo evalúan
+  /// tasas válidas — §9 fila alerts.dart).
+  bool get valid => positiveFinite && withinBounds && jumpCheckPassed;
+
+  Map<String, dynamic> toJson() => {
+        'positiveFinite': positiveFinite,
+        'withinBounds': withinBounds,
+        'jumpCheckPassed': jumpCheckPassed,
+        'freshDate': freshDate,
+        'warnings': warnings,
+      };
+
+  /// Tolerante (nunca lanza): nada útil → null (no había verificación).
+  static VerificationResult? tryParse(dynamic v) {
+    if (v is! Map) return null;
+    List<String> w(dynamic raw) => raw is List
+        ? raw.map((e) => '$e').where((s) => s.isNotEmpty).toList()
+        : const [];
+    return VerificationResult(
+      positiveFinite: v['positiveFinite'] is! bool || v['positiveFinite'] as bool,
+      withinBounds: v['withinBounds'] is! bool || v['withinBounds'] as bool,
+      jumpCheckPassed:
+          v['jumpCheckPassed'] is! bool || v['jumpCheckPassed'] as bool,
+      freshDate: v['freshDate'] is! bool || v['freshDate'] as bool,
+      warnings: w(v['warnings']),
+    );
+  }
+}
+
+/// Estatus consolidado por divisa (§6: `currencyStatus` del `RateBoard`).
+/// Código de divisa + peor estado de sus fuentes + quién la sirvió
+class CurrencyStatus {
+  final String code;
+  final String status;
+  final List<String> sources;
+  final String? provider;
+  final int? tierUsed;
+  final DateTime? updatedAt;
+  final String? notice;
+
+  const CurrencyStatus({
+    required this.code,
+    required this.status,
+    this.sources = const [],
+    this.provider,
+    this.tierUsed,
+    this.updatedAt,
+    this.notice,
+  });
+
+  RateStatus get parsed => RateStatus.parse(status);
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'status': status,
+        'sources': sources,
+        if (provider != null) 'provider': provider,
+        if (tierUsed != null) 'tierUsed': tierUsed,
+        if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+        if (notice != null) 'notice': notice,
+      };
+
+  /// Tolerante (nunca lanza).
+  static CurrencyStatus tryParse(dynamic v) {
+    if (v is! Map) {
+      return const CurrencyStatus(code: 'USD', status: 'ok');
+    }
+    return CurrencyStatus(
+      code: sOf(v['code'], 'USD').toUpperCase(),
+      status: sOf(v['status'], 'degraded'),
+      sources: sListOf(v['sources']),
+      provider: sOfN(v['provider']),
+      tierUsed: v['tierUsed'] is num ? (v['tierUsed'] as num).round() : null,
+      updatedAt: dtOf(v['updatedAt']),
+      notice: sOfN(v['notice']),
+    );
+  }
+}
+
 class RateEntry {
   final double rate;
   final DateTime updatedAt;
-  const RateEntry({required this.rate, required this.updatedAt});
+
+  // ── v2.0 (§6): trazabilidad y estatus por tasa. Todos opcionales con
+  // defaults sensatos — los respaldos JSON viejos rehidratan sin lanzar.
+
+  /// Tasa expresada siempre como 1 USD = X quote (Regla 1); null cuando no
+  /// hay insumos para derivarla (p. ej. arista EUR sin su gemela USD).
+  final double? usdDerivedRate;
+
+  /// Capa que la sirvió: 1 Oficial · 2 Rate-limited/P2P · 3 Último recurso
+  /// · 0 calculada localmente o sin declarar.
+  final int tierUsed;
+
+  /// Estatus canónico (RateStatus.code como String).
+  final String status;
+
+  /// Nombre legible del proveedor EFECTIVO ('bcv.org.ve', 'awesomeapi.com.br').
+  final String provider;
+
+  /// URL fuente, 'computed:average(...)' o 'snapshot:last-known'.
+  final String origin;
+
+  /// true cuando ninguna API respondió y se reutiliza el último valor
+  /// guardado (respaldo de emergencia honesto).
+  final bool isSnapshotFallback;
+
+  /// Flags de la verificación (§5.2); null = no se verificó (dato viejo).
+  final VerificationResult? verification;
+
+  /// Mensaje legible para banners o diagnóstico.
+  final String? notice;
+
+  const RateEntry({
+    required this.rate,
+    required this.updatedAt,
+    this.usdDerivedRate,
+    this.tierUsed = 0,
+    this.status = 'ok',
+    this.provider = '',
+    this.origin = '',
+    this.isSnapshotFallback = false,
+    this.verification,
+    this.notice,
+  });
+
+  RateStatus get statusParsed => RateStatus.parse(status);
+
+  RateEntry copyWith({
+    double? rate,
+    DateTime? updatedAt,
+    double? usdDerivedRate,
+    int? tierUsed,
+    String? status,
+    String? provider,
+    String? origin,
+    bool? isSnapshotFallback,
+    VerificationResult? verification,
+    String? notice,
+  }) => RateEntry(
+    rate: rate ?? this.rate,
+    updatedAt: updatedAt ?? this.updatedAt,
+    usdDerivedRate: usdDerivedRate ?? this.usdDerivedRate,
+    tierUsed: tierUsed ?? this.tierUsed,
+    status: status ?? this.status,
+    provider: provider ?? this.provider,
+    origin: origin ?? this.origin,
+    isSnapshotFallback: isSnapshotFallback ?? this.isSnapshotFallback,
+    verification: verification ?? this.verification,
+    notice: notice ?? this.notice,
+  );
 
   Map<String, dynamic> toJson() => {
     'rate': rate,
     'updatedAt': updatedAt.toIso8601String(),
+    if (usdDerivedRate != null) 'usdDerivedRate': usdDerivedRate,
+    if (tierUsed != 0) 'tierUsed': tierUsed,
+    if (status != 'ok') 'status': status,
+    if (provider.isNotEmpty) 'provider': provider,
+    if (origin.isNotEmpty) 'origin': origin,
+    if (isSnapshotFallback) 'isSnapshotFallback': true,
+    if (verification != null) 'verification': verification!.toJson(),
+    if (notice != null) 'notice': notice,
   };
 
   static RateEntry? tryParse(Map<String, dynamic> j) {
@@ -67,6 +292,14 @@ class RateEntry {
     return RateEntry(
       rate: r,
       updatedAt: dtOf(j['updatedAt']) ?? DateTime.now(),
+      usdDerivedRate: numOrNull(j['usdDerivedRate']),
+      tierUsed: iOf(j['tierUsed']),
+      status: sOf(j['status'], 'ok'),
+      provider: sOf(j['provider']),
+      origin: sOf(j['origin']),
+      isSnapshotFallback: j['isSnapshotFallback'] == true,
+      verification: VerificationResult.tryParse(j['verification']),
+      notice: sOfN(j['notice']),
     );
   }
 }
@@ -77,12 +310,35 @@ class RateBoard {
   final List<String> degraded; // fallaron (UI degradada)
   final DateTime? lastUpdate; // reloj de la consulta (cliente nativo)
   final DateTime? fetchedAt; // reloj al recibir (para «hace X min»)
+
+  // ── v2.0 (§6): estatus del tablero. Opcionales con defaults para que los
+  // respaldos JSON viejos rehidraten sin lanzar (parsers tolerantes).
+
+  /// Peor estado relevante del tablero (RateStatus.code).
+  final String overallStatus;
+
+  /// true si NINGUNA fuente respondió en vivo en el ciclo actual y el
+  /// tablero se sirve del último valor guardado.
+  final bool allFromSnapshot;
+
+  /// Estatus consolidado por divisa (VES · USD · EUR · COP · BRL · MXN ·
+  /// USDT), clave por código ISO.
+  final Map<String, CurrencyStatus> currencyStatus;
+
+  /// Conteo de fuentes servidas por capa: '1' · '2' · '3' · '0' (local) y
+  /// 'snapshot'.
+  final Map<String, int> tierSummary;
+
   const RateBoard({
     required this.sources,
     this.providers = const [],
     this.degraded = const [],
     this.lastUpdate,
     this.fetchedAt,
+    this.overallStatus = 'ok',
+    this.allFromSnapshot = false,
+    this.currencyStatus = const {},
+    this.tierSummary = const {},
   });
 
   const RateBoard.empty()
@@ -90,9 +346,15 @@ class RateBoard {
       providers = const [],
       degraded = const [],
       lastUpdate = null,
-      fetchedAt = null;
+      fetchedAt = null,
+      overallStatus = 'unavailable',
+      allFromSnapshot = false,
+      currencyStatus = const {},
+      tierSummary = const {};
 
   bool get isEmpty => sources.isEmpty;
+
+  RateStatus get overallParsed => RateStatus.parse(overallStatus);
 
   RateBoard copyWith({
     Map<String, RateEntry>? sources,
@@ -100,12 +362,20 @@ class RateBoard {
     List<String>? degraded,
     DateTime? lastUpdate,
     DateTime? fetchedAt,
+    String? overallStatus,
+    bool? allFromSnapshot,
+    Map<String, CurrencyStatus>? currencyStatus,
+    Map<String, int>? tierSummary,
   }) => RateBoard(
     sources: sources ?? this.sources,
     providers: providers ?? this.providers,
     degraded: degraded ?? this.degraded,
     lastUpdate: lastUpdate ?? this.lastUpdate,
     fetchedAt: fetchedAt ?? this.fetchedAt,
+    overallStatus: overallStatus ?? this.overallStatus,
+    allFromSnapshot: allFromSnapshot ?? this.allFromSnapshot,
+    currencyStatus: currencyStatus ?? this.currencyStatus,
+    tierSummary: tierSummary ?? this.tierSummary,
   );
 
   Map<String, dynamic> toJson() => {
@@ -114,6 +384,10 @@ class RateBoard {
     'degraded': degraded,
     'lastUpdate': lastUpdate?.toIso8601String(),
     'fetchedAt': fetchedAt?.toIso8601String(),
+    'overallStatus': overallStatus,
+    'allFromSnapshot': allFromSnapshot,
+    'currencyStatus': currencyStatus.map((k, v) => MapEntry(k, v.toJson())),
+    'tierSummary': tierSummary,
   };
 
   static RateBoard fromJson(Map<String, dynamic> j) {
@@ -127,12 +401,28 @@ class RateBoard {
         }
       }
     });
+    final csRaw = (j['currencyStatus'] as Map?) ?? const {};
+    final currencyStatus = <String, CurrencyStatus>{};
+    csRaw.forEach((k, v) {
+      if (k is String && k.isNotEmpty) {
+        currencyStatus[k] = CurrencyStatus.tryParse(v);
+      }
+    });
+    final tsRaw = (j['tierSummary'] as Map?) ?? const {};
+    final tierSummary = <String, int>{};
+    tsRaw.forEach((k, v) {
+      if (k is String && k.isNotEmpty && v is num) tierSummary[k] = v.round();
+    });
     return RateBoard(
       sources: sources,
       providers: sListOf(j['providers']),
       degraded: sListOf(j['degraded']),
       lastUpdate: dtOf(j['lastUpdate']),
       fetchedAt: dtOf(j['fetchedAt']),
+      overallStatus: sOf(j['overallStatus'], 'ok'),
+      allFromSnapshot: j['allFromSnapshot'] == true,
+      currencyStatus: currencyStatus,
+      tierSummary: tierSummary,
     );
   }
 }

@@ -159,6 +159,16 @@ class MainShell extends ConsumerWidget {
     // Rate-health (§5): el banner se monta SIEMPRE encima del body y decide
     // solo su visibilidad (rateStale = se vio tablero OK hace >15 min).
     final RatesPoller poller = ref.watch(ratesPollerProvider);
+    // v2.0 (§5.1): banner honesto cuando TODO el tablero viene del último
+    // valor guardado — se observa con select (solo reconstruye el shell al
+    // cambiar el modo snapshot, no en cada ciclo).
+    final DateTime? snapshotDate = ref.watch(
+      appStoreProvider.select(
+        (s) => (s.board.allFromSnapshot && !s.board.isEmpty)
+            ? s.board.fetchedAt
+            : null,
+      ),
+    );
     // v22.0 (rendimiento): el shell solo observa los CAMBIOS que pinta —
     // antes watch<AppStore>() reconstruía TODO el shell (Scaffold, fondo
     // ambiental, tabs) en cada mutación del store: cada tap del carrito,
@@ -217,6 +227,7 @@ class MainShell extends ConsumerWidget {
                 ? RateHealthBanner(
                     stale: poller.rateStale,
                     offline: poller.offlineNet,
+                    snapshotDate: snapshotDate,
                     onRetry: poller.offlineNet
                         ? null
                         : () => poller.refreshNow(),

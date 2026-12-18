@@ -47,4 +47,11 @@ library;
 /// 44, el recordatorio con app cerrada llega al centro de avisos, el merge
 /// de respaldos corre UNA vez (una sola verdad) y el par igual del respaldo
 /// se repara al revés — CHANGELOG v57).
-const String kAppVersionVisible = '58';
+/// Versión visible (ronda v58 · sistema de tasas v2.0: cascada por capas
+/// Oficial → Rate-limited → DolarAPI → Snapshot con verificación de
+/// rango/salto/frescura, estatus por divisa y proveedor real por tasa,
+/// usdDerivedRate, cruces «Oficial Referencial · puente USD» aclarados en
+/// el conversor, cop-avg local, eur-usd del BCE, alertas solo con datos
+/// vivos verificados y diagnóstico con capa + estatus por divisa —
+/// CHANGELOG v58).
+const String kAppVersionVisible = '59';

@@ -800,6 +800,21 @@ class RatesBoard extends ConsumerWidget {
               : (store.board.sources[s.id] == null
                     ? null
                     : timeAgo(store.board.sources[s.id]!.updatedAt)),
+          // v2.0 (§5.1): aviso sutil de estatus — «Respaldo: proveedor»
+          // cuando la tasa vino de una capa de respaldo, «Snapshot del …»
+          // cuando se sirve el último valor guardado. Nunca en las ok.
+          statusHint: () {
+            final e = store.board.sources[s.id];
+            if (e == null) return null;
+            return switch (e.statusParsed) {
+              RateStatus.degraded => e.provider.isEmpty
+                  ? 'Respaldo'
+                  : 'Respaldo: ${e.provider}',
+              RateStatus.staleSnapshot =>
+                'Snapshot del ${e.updatedAt.toIso8601String().substring(0, 10)}',
+              _ => null,
+            };
+          }(),
           onTap: () {
             if (ctx.rate(s.id) <= 0) {
               // Manual sin valor: el editor ES la activación.

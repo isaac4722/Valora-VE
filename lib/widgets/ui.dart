@@ -406,6 +406,15 @@ class SourceSeal extends StatelessWidget {
       SourceCategory.parallel => (Icons.storefront_rounded, 'Mercado', sem.neg),
       SourceCategory.mixed => (Icons.balance_rounded, 'Promedio', sem.warn),
       SourceCategory.manual => (Icons.edit_note_rounded, 'Manual', sem.manual),
+      // v2.0: la referencia P2P cripto con sello PROPIO (teal del tema) —
+      // no es el «Mercado» tradicional.
+      SourceCategory.usdt => (Icons.currency_bitcoin_rounded, 'USDT', sem.usdt),
+      // v2.0: cruce sintético por puente USD — verde de lo oficial bancario.
+      SourceCategory.referential => (
+        Icons.compare_arrows_rounded,
+        'Referencial',
+        sem.pos,
+      ),
     };
     // v34 · código de colores por tipo de tasa (orden del dueño): el sello
     // se queda SOLO en el icono de color — la palabra era la etiqueta
@@ -1078,6 +1087,8 @@ extension SourceCategoryInkX on SourceCategory {
       SourceCategory.mixed => sem.warn,
       SourceCategory.parallel => sem.neg,
       SourceCategory.manual => sem.manual,
+      SourceCategory.usdt => sem.usdt,
+      SourceCategory.referential => sem.pos,
     };
   }
 
@@ -1096,6 +1107,8 @@ extension SourceCategoryInkX on SourceCategory {
     SourceCategory.mixed => VeTone.warn,
     SourceCategory.parallel => VeTone.neg,
     SourceCategory.manual => VeTone.info,
+    SourceCategory.usdt => VeTone.neutral,
+    SourceCategory.referential => VeTone.pos,
   };
 }
 
@@ -1990,27 +2003,40 @@ class GapChip extends StatelessWidget {
   }
 }
 
-/// Banner de salud de tasas (§9 ui-bits). Dos causas, dos copys:
+/// Banner de salud de tasas (§9 ui-bits). Tres causas, tres copys:
 /// · SIN RED (v17.8, señal viva de connectivity_plus): calmado — las
 ///   tasas guardadas siguen siendo la verdad y la red vuelve sola.
 /// · TASAS VIEJAS (>15 min con red): aviso con reintentar.
+/// · TODO DEL SNAPSHOT (v2.0 §5.1): ninguna API respondió en vivo y el
+///   tablero se sirve del último valor guardado — banner honesto con la
+///   fecha del último ciclo vivo.
 class RateHealthBanner extends StatelessWidget {
   const RateHealthBanner({
     super.key,
     required this.stale,
     this.offline = false,
     this.onRetry,
+    this.snapshotDate,
   });
 
   final bool stale;
   final bool offline;
   final VoidCallback? onRetry;
 
+  /// v2.0: fecha del último ciclo vivo (fetchedAt) cuando TODO el tablero
+  /// viene de snapshot — «Sin respuesta de API · usando último snapshot
+  /// del [fecha]».
+  final DateTime? snapshotDate;
+
   @override
   Widget build(BuildContext context) {
-    if (!stale && !offline) return const SizedBox.shrink();
+    final bool snapshotMode = snapshotDate != null;
+    if (!stale && !offline && !snapshotMode) return const SizedBox.shrink();
     final VeInk sem = VeColors.of(context);
     final bool netDown = offline && stale;
+    final String fecha = snapshotDate != null
+        ? fmtDate(snapshotDate!)
+        : '';
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -2024,7 +2050,9 @@ class RateHealthBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            netDown ? Icons.wifi_off : Icons.hourglass_top,
+            netDown
+                ? Icons.wifi_off
+                : (snapshotMode ? Icons.history_rounded : Icons.hourglass_top),
             size: 14,
             color: netDown ? sem.manual : sem.warn,
           ),
@@ -2033,6 +2061,8 @@ class RateHealthBanner extends StatelessWidget {
             child: Text(
               netDown
                   ? 'Sin conexión — tasas guardadas a la vista'
+                  : snapshotMode
+                  ? 'Sin respuesta de API · usando el último snapshot del $fecha'
                   : 'Las tasas no se actualizan desde hace más de 15 min',
               style: TextStyle(
                 fontSize: 13.5,

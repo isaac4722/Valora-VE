@@ -11,9 +11,9 @@ RateContext ctx({
 }) => RateContext(rates: rates ?? const {}, selected: selected ?? const {});
 
 void main() {
-  group('RateSource · 17 fuentes (v50: sin Paralelo VES/EUR)', () {
+  group('RateSource · 19 fuentes (v2.0: sin Paralelo VES/EUR · + eur-usd BCE · + cop-avg)', () {
     test('catálogo exacto de fuentes', () {
-      expect(RateSource.all.length, 17);
+      expect(RateSource.all.length, 19);
       expect(RateSource.byId['eur-manual']!.category, SourceCategory.manual);
       expect(RateSource.byId['ves-bcv']!.category, SourceCategory.official);
       // v50 (rebranding): «Dólar BCV», nunca «BCV» a secas.
@@ -25,15 +25,24 @@ void main() {
       expect(RateSource.byId['ves-avg']!.live, isFalse);
       expect(RateSource.byId['ves-manual']!.category, SourceCategory.manual);
       expect(RateSource.sourcesFor(Currency.ves).length, 3);
-      expect(RateSource.sourcesFor(Currency.cop).length, 3);
-      expect(RateSource.sourcesFor(Currency.eur).length, 4);
-      // v23.2: USDT (P2P + global + manual).
+      // v2.0: COP gana el promedio local (TRM + Mercado)/2 (Regla 4).
+      expect(RateSource.sourcesFor(Currency.cop).length, 4);
+      expect(RateSource.byId['cop-avg']!.live, isFalse);
+      expect(RateSource.byId['cop-avg']!.category, SourceCategory.mixed);
+      // v2.0: EUR gana la arista DIRECTA del BCE (USD→EUR, Regla 1).
+      expect(RateSource.sourcesFor(Currency.eur).length, 5);
+      expect(RateSource.byId['eur-usd']!.category, SourceCategory.official);
+      expect(RateSource.byId['eur-usd']!.base, Currency.usd);
+      expect(RateSource.byId['eur-usd']!.quote, Currency.eur);
+      // v23.2: USDT (P2P + global + manual). v2.0: sello PROPIO — la
+      // referencia P2P NO es el paralelo tradicional retirado.
       expect(RateSource.sourcesFor(Currency.usdt).length, 3);
-      expect(RateSource.byId['usdt-ves']!.category, SourceCategory.parallel);
+      expect(RateSource.byId['usdt-ves']!.category, SourceCategory.usdt);
       expect(RateSource.byId['usdt-ves']!.base, Currency.usdt);
       expect(RateSource.byId['usdt-ves']!.quote, Currency.ves);
       expect(RateSource.byId['usdt-usd']!.base, Currency.usdt);
       expect(RateSource.byId['usdt-usd']!.quote, Currency.usd);
+      expect(RateSource.byId['usdt-usd']!.category, SourceCategory.usdt);
     });
 
     test('DEFAULT_RATE_SOURCE = v15 oficiales + cripto v23.2', () {

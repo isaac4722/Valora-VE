@@ -1430,6 +1430,63 @@ class _DualInput extends ConsumerWidget {
           onTap: () => onDriverTap('to'),
           onPick: onTo,
         ),
+        // v2.0 (Regla 2 · aclaración de las conversiones): cuando el par
+        // cruza dos divisas no-USD por el puente del dólar, la app ACLARA
+        // el cruce equivalente con SOLO fuentes oficiales bancarias — se
+        // llama «Oficial Referencial · puente USD» (jamás «Oficial» a
+        // secas) y hereda el PEOR estatus de sus operandos. Sin dato
+        // bancario en algún lado, la línea no aparece (nada se inventa).
+        if (from != Currency.usd &&
+            to != Currency.usd &&
+            from != to &&
+            plan != null &&
+            !plan!.direct) ...[
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final ref = ctx.referentialCross(from, to);
+              if (ref == null || ref.rate <= 0) return const SizedBox.shrink();
+              final sem = VeColors.of(context);
+              final ink = switch (ref.status) {
+                RateStatus.ok => sem.pos,
+                RateStatus.degraded => sem.warn,
+                _ => scheme.onSurfaceVariant,
+              };
+              return Semantics(
+                label:
+                    'Cruce oficial referencial por puente USD: '
+                    '1 ${from.code} = ${fmtRate(ref.rate)} ${to.code}',
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.arrowLeftRight,
+                        size: 12,
+                        color: ink,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Oficial referencial · puente USD: '
+                          '1 ${from.code} = ${fmtRate(ref.rate)} ${to.code}'
+                          '${ref.status == RateStatus.ok ? '' : ' · ${ref.status.label.toLowerCase()}'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ],
     );
   }

@@ -2,13 +2,17 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+81 — RONDA GOLDFISH DIARIA (v57): el borde del respaldo de
-# fotos blindado (path traversal fuera), el import con UNA sola verdad, el
-# golpe de 44 universal (VeBtn sm + RateBadge), el reposo del selector y de
-# las celdas vacías del código al 3:1 (AA 1.4.11), el recordatorio con app
-# cerrada llega al centro de avisos, el par igual del respaldo reparado al
-# revés y SSE tolerante a CRLF.
-version: 1.18.0-beta+81
+# 1.18.0-beta+82 — SISTEMA DE TASAS v2.0 (cascada por capas): oficiales
+# primero (BCV · Superfinanciera · PTAX · Banxico/BCE) → rate-limited
+# (Binance P2P con mediana · CriptoYa · AwesomeAPI · er-api) → DolarAPI de
+# último recurso → snapshot local; verificación de rango/salto/frescura por
+# fuente, estatus por divisa (ok · respaldo · snapshot · sin datos),
+# trazabilidad de capa y proveedor REAL por tasa, usdDerivedRate (Regla 1),
+# cruces «Oficial Referencial · puente USD» (Regla 2) con aclaración en el
+# conversor, cop-avg y eur-usd (BCE) en el catálogo, alertas solo sobre
+# tasas vivas y verificadas, y diagnóstico con capa usada + estatus por
+# divisa.
+version: 1.18.0-beta+82
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

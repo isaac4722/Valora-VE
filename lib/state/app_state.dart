@@ -366,7 +366,10 @@ class RatesPoller extends ChangeNotifier {
     _stale = false;
     notifyListeners();
     try {
-      final result = await fetchBoard(_store.board);
+      // v2.0: la cascada recibe TAMBIÉN el libro de snapshots — el último
+      // respaldo (§5.2) para las fuentes que ni llegaron vivas ni
+      // sobreviven del tablero anterior.
+      final result = await fetchBoard(_store.board, _store.snapshots);
       _ingestBoard(result.board, result.changed);
     } catch (_) {
       // Sin red o fuente caída: la UI cae al tablero vivo + manuales,

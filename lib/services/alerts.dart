@@ -25,6 +25,12 @@ import 'notifications.dart';
 /// store (workmanager en background) sigan funcionando igual que antes.
 typedef AlertPersist = void Function(NotifKind kind, String title, String body);
 
+/// v2.0 (§9 fila alerts): picos y metas solo evalúan tasas VIVAS y
+/// verificadas — un snapshot reutilizado (isSnapshotFallback) o un dato que
+/// falló la verificación de rango/salto jamás dispara falsas alarmas.
+bool _liveVerified(RateEntry? e) =>
+    e != null && !e.isSnapshotFallback && (e.verification?.valid ?? true);
+
 class AlertEngine {
   AlertEngine(this._prefs) {
     _loadFired();
@@ -142,8 +148,10 @@ class AlertEngine {
     if (s.spikeAlerts) {
       final threshold = s.spikeThreshold < 0.5 ? 0.5 : s.spikeThreshold;
       for (final id in s.spikeWatch) {
-        final rate = store.board.sources[id]?.rate;
-        if (rate == null) continue;
+        // v2.0: solo tasas vivas y verificadas (snapshot jamás dispara).
+        final entry = store.board.sources[id];
+        if (!_liveVerified(entry)) continue;
+        final rate = entry!.rate;
         final base = _baseline[id] ?? rate;
         _baseline[id] = rate;
         if (base <= 0) continue;
@@ -168,10 +176,10 @@ class AlertEngine {
         );
       }
     } else {
-      // La baseline SIEMPRE avanza (§7).
+      // La baseline SIEMPRE avanza (§7) — pero solo con datos vivos.
       for (final id in s.spikeWatch) {
-        final rate = store.board.sources[id]?.rate;
-        if (rate != null) _baseline[id] = rate;
+        final entry = store.board.sources[id];
+        if (_liveVerified(entry)) _baseline[id] = entry!.rate;
       }
     }
 
@@ -188,8 +196,12 @@ class AlertEngine {
     );
 
     // ── Brecha del mercado (USDT) vs el Dólar BCV — v50: la referencia de
-    // mercado del bolívar es la P2P USDT (la tasa «Paralelo» se retiró). ──
-    final gap = ctx.gapPct();
+    // mercado del bolívar es la P2P USDT (la tasa «Paralelo» se retiró).
+    // v2.0: solo con ambos lados vivos y verificados. ──
+    final gap = (_liveVerified(store.board.sources['ves-bcv']) &&
+            _liveVerified(store.board.sources['usdt-ves']))
+        ? ctx.gapPct()
+        : null;
     if (gap != null && gap.abs() >= gapThreshold) {
       if (_claim('gap')) {
         _notify(
@@ -215,7 +227,12 @@ class AlertEngine {
       ..sort((a, b) => a.day.compareTo(b.day));
     final todayP = t.where((p) => p.day == today).firstOrNull;
     final yestP = t.where((p) => p.day == yesterday).firstOrNull;
-    if (todayP != null && yestP != null && yestP.rate > 0) {
+    // v2.0: el punto de HOY solo es confiable si el BCV llegó vivo este
+    // ciclo (un tablero servido por snapshot no dispara el cambio del día).
+    if (_liveVerified(store.board.sources['ves-bcv']) &&
+        todayP != null &&
+        yestP != null &&
+        yestP.rate > 0) {
       final pct = (todayP.rate / yestP.rate - 1) * 100;
       if (pct.abs() >= dailyThreshold && _claim('daily.$today')) {
         _notify(
@@ -316,6 +333,7 @@ class AlertEngine {
   }
 
   /// Histéresis de metas: avisa una vez al cruzar, rearma al bajar.
+  /// v2.0: solo evalúa tasas vivas y verificadas (§9).
   void _targetRate(
     NotificationsService notifs,
     String key,
@@ -326,8 +344,10 @@ class AlertEngine {
     AlertPersist? persist,
   ]) {
     if (target == null || target <= 0) return;
-    final rate = store.board.sources[sourceId]?.rate;
-    if (rate == null || rate <= 0) return;
+    final entry = store.board.sources[sourceId];
+    if (!_liveVerified(entry)) return;
+    final rate = entry!.rate;
+    if (rate <= 0) return;
     final armed = _prefs.getBool('valorave.target-armed.$key') ?? true;
     if (rate >= target) {
       if (armed && _claim('target.$key')) {

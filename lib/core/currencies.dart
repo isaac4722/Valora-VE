@@ -7,6 +7,8 @@
 /// elige (`avgPoints`), nunca llega de red.
 library;
 
+import 'models.dart' show RateStatus;
+
 /// Divisas del foco de producto (v5 + v23.2 cripto): VES · USD · EUR · COP ·
 /// BRL · MXN · USDT. La referencia cripto entra por orden del dueño (v23.2)
 /// con su iconografía propia: USDT como referencia P2P del mercado
@@ -15,20 +17,34 @@ enum Currency { usd, ves, cop, eur, brl, mxn, usdt }
 
 /// Categoría de fuente de tasa — el SELLO dice QUÉ es la tasa (v19.0:
 /// icono + palabra, no rayita de color): official 🏛 · mixed ⚖ ·
-/// parallel 🛒 (mercado) · manual ✎.
-enum SourceCategory { official, mixed, parallel, manual }
+/// parallel 🛒 (mercado) · manual ✎ · usdt ₮ (P2P cripto, v2.0: la
+/// referencia del mercado venezolano es USDT y NO se disfraza de
+/// «Mercado» — aclara QUÉ es) · referential ⇄ (cruce sintético por
+/// puente USD con fuentes oficiales bancarias, Regla 2).
+enum SourceCategory {
+  official,
+  mixed,
+  parallel,
+  manual,
+  usdt,
+  referential,
+}
 
 /// Etiqueta corta de categoría de fuente (web CATEGORY_LABEL). v19.0: la
 /// categoría paralela se lee «Mercado» (la palabra del dueño). v50: con
 /// las tasas «Paralelo» retiradas por orden del dueño, la categoría
 /// «Mercado» queda representada por la referencia P2P USDT y el mercado
-/// COP — el sello de categoría no cambia.
+/// COP — el sello de categoría no cambia. v2.0: USDT tiene sello PROPIO
+/// (no es el paralelo tradicional: es el mercado P2P cripto) y el cruce
+/// por puente USD se llama «Referencial» (NUNCA «Oficial» a secas).
 extension SourceCategoryX on SourceCategory {
   String get label => switch (this) {
     SourceCategory.official => 'Oficial',
     SourceCategory.mixed => 'Promedio',
     SourceCategory.parallel => 'Mercado',
     SourceCategory.manual => 'Manual',
+    SourceCategory.usdt => 'USDT',
+    SourceCategory.referential => 'Referencial',
   };
 }
 
@@ -244,6 +260,19 @@ class RateSource {
       Currency.cop,
       category: SourceCategory.parallel,
     ),
+    // v2.0 (Regla 4): promedio COP derivado LOCALMENTE (TRM + mercado)/2 —
+    // jamás llega de red aunque un proveedor publique un campo «promedio»
+    // (§12.1 reforzada). Solo cuentan los operandos con valor > 0.
+    RateSource(
+      'cop-avg',
+      Currency.cop,
+      'Promedio',
+      'Promedia TRM y Mercado',
+      Currency.usd,
+      Currency.cop,
+      live: false,
+      category: SourceCategory.mixed,
+    ),
     RateSource(
       'cop-manual',
       Currency.cop,
@@ -318,8 +347,22 @@ class RateSource {
       Currency.eur,
       Currency.brl,
     ),
+    // v2.0 (Regla 1): arista EUR↔USD del Banco Central Europeo (vía
+    // Frankfurter, 1 USD = X EUR). Da al euro un puente DIRECTO oficial
+    // que no depende de la familia VES/COP/BRL — y alimenta los cruces
+    // oficial-referenciales del puente USD (Regla 2).
+    RateSource(
+      'eur-usd',
+      Currency.eur,
+      'Euro BCE',
+      'Banco Central Europeo',
+      Currency.usd,
+      Currency.eur,
+    ),
     // USDT (v23.2): la referencia P2P del mercado venezolano es la arista
     // DIRECTA usdt→Bs; el precio global del tether es la arista usdt→USD.
+    // v2.0: categoría propia «usdt» — NO es el paralelo tradicional
+    // retirado (v50); es el mercado P2P cripto y se nombra como tal.
     RateSource(
       'usdt-ves',
       Currency.usdt,
@@ -327,7 +370,7 @@ class RateSource {
       'Referencia P2P · mercado local',
       Currency.usdt,
       Currency.ves,
-      category: SourceCategory.parallel,
+      category: SourceCategory.usdt,
     ),
     RateSource(
       'usdt-usd',
@@ -336,7 +379,7 @@ class RateSource {
       'Precio global del tether',
       Currency.usdt,
       Currency.usd,
-      category: SourceCategory.parallel,
+      category: SourceCategory.usdt,
     ),
     RateSource(
       'usdt-manual',
@@ -413,6 +456,7 @@ const Map<String, String> convSourceNames = {
   'ves-manual': 'Manual',
   'cop-trm': 'TRM',
   'cop-market': 'Mercado',
+  'cop-avg': 'Promedio',
   'cop-manual': 'Manual',
   'brl-br': 'Real',
   'brl-manual': 'Manual',
@@ -421,6 +465,7 @@ const Map<String, String> convSourceNames = {
   'eur-ves-oficial': 'EUR Oficial',
   'eur-cop': 'EUR a COP',
   'eur-brl': 'EUR a BRL',
+  'eur-usd': 'Euro BCE',
   'usdt-ves': 'USDT',
   'usdt-usd': 'Tether global',
   'usdt-manual': 'Manual',
@@ -445,6 +490,35 @@ class ConversionPlan {
   });
 }
 
+/// Cruce OFICIAL-REFERENCIAL (Regla 2 v2.0): conversión sintética entre dos
+/// divisas no-USD usando el dólar como PUENTE y SOLO fuentes oficiales
+/// bancarias. Denominación estricta: JAMÁS se llama «Oficial» a secas —
+/// es «Oficial Referencial · puente USD». El estatus del cruce es el PEOR
+/// de sus dos operandos (Regla 2.4).
+class ReferentialCross {
+  /// 1 [from] = rate [to].
+  final double rate;
+
+  /// Peor estatus de los dos operandos oficiales.
+  final RateStatus status;
+
+  /// Fuente oficial del lado origen ("usd" si es USD).
+  final String fromSource;
+
+  /// Fuente oficial del lado destino.
+  final String toSource;
+
+  const ReferentialCross({
+    required this.rate,
+    required this.status,
+    required this.fromSource,
+    required this.toSource,
+  });
+
+  /// Etiqueta honesta de la UI (Regla 2.1: nunca «Oficial» solo).
+  String get label => 'Oficial Referencial · puente USD';
+}
+
 /// Contexto de tasas resuelto (vivas + derivadas + manuales) y el motor de
 /// conversión: arista directa · puente USD · EUR VISIBLE con resolveEur.
 class RateContext {
@@ -461,11 +535,17 @@ class RateContext {
   /// para ese par (y su inverso se deriva).
   final Map<String, double> manualPairs;
 
+  /// v2.0: estatus por fuente (id → RateStatus.code) para propagar el PEOR
+  /// estado en los cruces oficial-referenciales (Regla 2.4). Vacío = sin
+  /// estatus declarado (todo se asume ok — compatibilidad con tests).
+  final Map<String, String> entryStatus;
+
   const RateContext({
     required this.rates,
     required this.selected,
     this.avgPoints = const ['ves-bcv', 'usdt-ves'],
     this.manualPairs = const {},
+    this.entryStatus = const {},
   });
 
   /// Tasa manual del par [from]→[to], o su inversa si el usuario guardó
@@ -506,9 +586,118 @@ class RateContext {
     return vivos.reduce((a, b) => a + b) / vivos.length;
   }
 
+  /// `cop-avg` derivado local (v2.0 · Regla 4): (TRM + Mercado) / 2,
+  /// contando SOLO los operandos con valor > 0. Si ninguno tiene valor,
+  /// devuelve 0 — jamás llega de red (§12.1 reforzada).
+  double avgCop() {
+    final trm = rate('cop-trm'), mkt = rate('cop-market');
+    final vivos = [if (trm > 0) trm, if (mkt > 0) mkt];
+    if (vivos.isEmpty) return 0;
+    return vivos.reduce((a, b) => a + b) / vivos.length;
+  }
+
+  /// Estatus declarado de una fuente (v2.0): el del tablero vivo o `ok`
+  /// cuando el contexto no declara (tests, SSE viejo).
+  RateStatus statusOf(String sourceId) =>
+      entryStatus.containsKey(sourceId)
+      ? RateStatus.parse(entryStatus[sourceId])
+      : RateStatus.ok;
+
+  /// Tasa DERIVADA DEL DÓLAR (v2.0 · Regla 1): cuánto de la moneda objetivo
+  /// equivale 1 USD, para cualquier fuente del catálogo.
+  /// · Aristas `USD → X` (incl. `eur-usd` del BCE): la tasa directa.
+  /// · Aristas `EUR → X`: se empareja con su gemela USD de la MISMA familia
+  /// (oficial↔oficial — nunca se mezcla un euro oficial con un mercado
+  /// no-USD): usdDerived = unitsPerUSD(par) / rate.
+  /// · null = no hay insumos para derivarla (familia incompleta).
+  double? usdDerived(String sourceId) {
+    final def = RateSource.of(sourceId);
+    if (def == null) return null;
+    final r = rate(sourceId);
+    if (r <= 0 || !r.isFinite) return null;
+    if (def.base == Currency.usd) return r;
+    // La referencia P2P USDT se deriva como USD-equivalente del mercado
+    // (catálogo v2.0: «Directa (P2P USDT/VES)»). El tether global no.
+    if (sourceId == 'usdt-ves') return r;
+    final pair = switch (sourceId) {
+      'eur-ves-oficial' => 'ves-bcv',
+      'eur-cop' => 'cop-trm',
+      'eur-brl' => 'brl-br',
+      _ => null,
+    };
+    if (pair != null) {
+      final q = rate(pair);
+      return (q > 0 && q.isFinite) ? q / r : null;
+    }
+    // La manual EUR→USD ES el puente: 1 USD = 1/r EUR.
+    if (sourceId == 'eur-manual') return 1 / r;
+    return null;
+  }
+
+  /// Cruce OFICIAL-REFERENCIAL (v2.0 · Regla 2): 1 [from] = rate [to]
+  /// usando el dólar como PUENTE y SOLO fuentes oficiales bancarias
+  /// (BCV · TRM · PTAX · Banxico/BCE · BCE). USD usa la identidad; USDT no
+  /// tiene fuente bancaria y devuelve null (no se inventa un cruce cripto).
+  /// Fórmula: rate = unitsPerUSD(to) / unitsPerUSD(from). El estatus es el
+  /// PEOR de sus dos operandos (Regla 2.4).
+  ReferentialCross? referentialCross(Currency from, Currency to) {
+    if (from == to) return null;
+    final fromU = _officialUnitsPerUsd(from);
+    final toU = _officialUnitsPerUsd(to);
+    if (fromU == null || fromU.$2 <= 0 || toU == null || toU.$2 <= 0) {
+      return null;
+    }
+    return ReferentialCross(
+      rate: toU.$2 / fromU.$2,
+      status: RateStatus.worst([fromU.$1, toU.$1]),
+      fromSource: fromU.$3,
+      toSource: toU.$3,
+    );
+  }
+
+  /// Unidades oficiales por USD de una divisa + estatus + fuente bancaria
+  /// (mapa estricto de la Regla 2.2). EUR prefiere la arista DIRECTA del BCE
+  /// (`eur-usd`); si no, cae a la mejor familia oficial viva vía resolveEur
+  /// (todas sus aristas emparejadas son oficiales: BCV/TRM/PTAX).
+  (RateStatus, double, String)? _officialUnitsPerUsd(Currency c) {
+    double? r;
+    String src;
+    switch (c) {
+      case Currency.usd:
+        return (RateStatus.ok, 1.0, 'usd');
+      case Currency.ves:
+        r = rate('ves-bcv');
+        src = 'ves-bcv';
+      case Currency.cop:
+        r = rate('cop-trm');
+        src = 'cop-trm';
+      case Currency.brl:
+        r = rate('brl-br');
+        src = 'brl-br';
+      case Currency.mxn:
+        r = rate('mxn-banxico');
+        src = 'mxn-banxico';
+      case Currency.eur:
+        final direct = rate('eur-usd');
+        if (direct > 0) return (statusOf('eur-usd'), direct, 'eur-usd');
+        // Sin arista BCE: la mejor familia oficial viva vía resolveEur
+        // (sus aristas emparejadas son oficiales: BCV/TRM/PTAX).
+        final eur = resolveEur();
+        if (eur == null || eur.eurPerUSD <= 0) return null;
+        return (statusOf(eur.edge.id), eur.eurPerUSD, eur.edge.id);
+      case Currency.usdt:
+        return null; // no bancario: sin cruce referencial
+    }
+    // Rutas VES/COP/BRL/MXN: r quedó asignado no nulo en su rama.
+    if (r <= 0 || !r.isFinite) return null;
+    return (statusOf(src), r, src);
+  }
+
   /// Resuelve EUR → mejores aristas (familia emparejada EUR↔USD de la misma
   /// fuente: oficial↔BCV, cop↔TRM, brl↔oficial). v50: sin la arista
-  /// «Paralelo» retirada.
+  /// «Paralelo» retirada. v2.0: la arista DIRECTA del BCE (`eur-usd`,
+  /// 1 USD = X EUR) es el puente oficial sin pareja — entra en el fallback
+  /// antes que la manual.
   /// Devuelve además `pairId`: la fuente USD del puente (para pintar la ruta
   /// de 4 tramos completa: EUR → local → USD → destino).
   ({double eurPerUSD, RateSource edge, String pairId})? resolveEur() {
@@ -516,6 +705,8 @@ class RateContext {
       'eur-ves-oficial',
       'eur-brl',
       'eur-cop',
+      // v2.0: la arista oficial DIRECTA del BCE.
+      'eur-usd',
       // v43 (Goldfish P3): la manual del euro entra al fallback — sin
       // selección explícita, sin red, la matriz EUR vuelve a rondar.
       'eur-manual',
@@ -527,9 +718,15 @@ class RateContext {
     };
     for (final id in [sel(Currency.eur), ...fallbackOrder]) {
       final def = RateSource.of(id);
-      if (def == null || def.base != Currency.eur) continue;
+      if (def == null) continue;
       final r = rate(def.id);
       if (r <= 0) continue;
+      // v2.0: arista DIRECTA USD→EUR del BCE — el puente oficial sin
+      // pareja (1 USD = r EUR → eurPerUSD = r).
+      if (def.base == Currency.usd && def.quote == Currency.eur) {
+        return (eurPerUSD: r, edge: def, pairId: 'usd');
+      }
+      if (def.base != Currency.eur) continue;
       // v42: la manual EUR→USD no necesita pareja: ella ES el puente.
       if (def.quote == Currency.usd) {
         return (eurPerUSD: r, edge: def, pairId: 'usd');
@@ -634,8 +831,12 @@ class RateContext {
           rate: tU / eur.eurPerUSD,
           // v43 (Goldfish P3): si la arista EUR es la manual (EUR→USD), el
           // tramo local YA es el dólar — la ruta no repite la bandera USD.
+          // v2.0: igual con la arista DIRECTA del BCE (USD→EUR) — no hay
+          // tramo local que pintar.
           path:
-              (eur.edge.quote == Currency.usd || eur.edge.quote == to)
+              (eur.edge.quote == Currency.usd ||
+                  eur.edge.quote == to ||
+                  eur.edge.base == Currency.usd)
               ? [from, Currency.usd, to]
               : [from, eur.edge.quote, Currency.usd, to],
           sourceIds: [eur.edge.id, eur.pairId, sel(to)],
@@ -649,7 +850,9 @@ class RateContext {
         return ConversionPlan(
           rate: eur.eurPerUSD / fU,
           path:
-              (eur.edge.quote == Currency.usd || eur.edge.quote == from)
+              (eur.edge.quote == Currency.usd ||
+                  eur.edge.quote == from ||
+                  eur.edge.base == Currency.usd)
               ? [from, Currency.usd, to]
               : [from, Currency.usd, eur.edge.quote, to],
           sourceIds: [sel(from), eur.pairId, eur.edge.id],

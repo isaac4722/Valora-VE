@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../core/models.dart' show numOrNull;
 import '../data/store.dart';
 import 'alerts.dart';
 import 'ticket_files.dart';
@@ -91,6 +92,10 @@ void callbackDispatcher() {
 /// Fetch mínimo en background (evita el árbol completo por tamaño).
 /// v50: Dólar BCV (DolarAPI, respaldo de la red) + referencia USDT del
 /// Worker de CalculaYa — sin la fuente «Paralelo» retirada.
+/// v2.0 (§2 cascada · §9 workmanager): sigue acotado a VE, con el espejo
+/// DolarVZLA (mismo dato oficial del BCV) como respaldo si DolarAPI cae —
+/// el worker de background no baja la cascada completa para no pesar en
+/// batería, pero tampoco queda tuerto con un solo origen.
 Future<Map<String, double>> fetchBoardSimple() async {
   final out = <String, double>{};
   // v44 (Goldfish COD-7): el cliente se cierra SIEMPRE (try/finally) —
@@ -115,17 +120,36 @@ Future<Map<String, double>> fetchBoardSimple() async {
         if (fuente == 'oficial' && rate > 0) out['ves-bcv'] = rate;
       }
     }
+    // v2.0: respaldo DolarVZLA (espejo del oficial BCV) si DolarAPI no dio.
+    if (out['ves-bcv'] == null) {
+      try {
+        final req2 = await client.getUrl(
+          Uri.parse('https://rates.dolarvzla.com/bcv/current.json'),
+        );
+        final res2 = await req2.close();
+        if (res2.statusCode == 200) {
+          final body2 = await res2.transform(utf8.decoder).join();
+          final v = jsonDecode(body2);
+          final usd = v is Map && v['current'] is Map
+              ? numOrNull((v['current'] as Map)['usd'])
+              : null;
+          if (usd != null && usd > 0) out['ves-bcv'] = usd;
+        }
+      } catch (_) {
+        // El espejo caído no tumba el ciclo — el widget queda con la última.
+      }
+    }
     // v50: referencia P2P del mercado (USDT en Bs) — el mismo Worker
     // público de CalculaYa que usa el tablero (parseCalculayaTasas vive
     // en board.dart, que requiere dio; aquí el equivalente mínimo).
     try {
-      final req2 = await client.getUrl(
+      final req3 = await client.getUrl(
         Uri.parse('https://calculaya-api.jalvarezgw19.workers.dev/tasas'),
       );
-      final res2 = await req2.close();
-      if (res2.statusCode == 200) {
-        final body2 = await res2.transform(utf8.decoder).join();
-        final v = jsonDecode(body2);
+      final res3 = await req3.close();
+      if (res3.statusCode == 200) {
+        final body3 = await res3.transform(utf8.decoder).join();
+        final v = jsonDecode(body3);
         if (v is Map) {
           final rawUsdt = v['usdt'];
           final usdt = rawUsdt is num

@@ -1,8 +1,10 @@
 /// ─── Histórico remoto de tasas (capa de DATOS, con dio) ────────────────────
-/// VE/EUR: ve.dolarapi.com/v1/historicos · CO: datos.gov.co (TRM) ·
-/// BRL/MXN: AwesomeAPI → Frankfurter (BCE). Caché en memoria de 10 min por
-/// endpoint (como la web). Si todo falla, la UI cae a los snapshots locales
-/// (RateHistory) — el gráfico nunca queda vacío, solo degradado.
+/// Jerarquía por CAPAS igual que el tablero (v2.0 §7): la capa oficial
+/// (BCE vía Frankfurter para BRL/MXN/EUR · datos.gov.co para la TRM)
+/// consulta PRIMERO; AwesomeAPI (Capa 2, máx 180 días) respalda; VE/EUR-VES
+/// solo existen en DolarAPI histórico (Capa 3). Caché en memoria de 10 min
+/// por endpoint (como la web). Si todo falla, la UI cae a los snapshots
+/// locales (RateHistory) — el gráfico nunca queda vacío, solo degradado.
 library;
 
 import 'package:dio/dio.dart';
@@ -121,65 +123,69 @@ Future<HistoryResult> copHistory(int days) async {
   return res;
 }
 
-/// BRL/MXN: AwesomeAPI con respaldo Frankfurter (BCE, gratis y sin clave).
+/// BRL/MXN/EUR (v2.0 §7): Capa 1 BCE vía Frankfurter (margen de días +12
+/// para fines de semana) → Capa 2 AwesomeAPI (máx 180 días). COP no existe
+/// en el BCE: solo AwesomeAPI (y de ahí a los snapshots locales).
 Future<HistoryResult> dailyHistory(String pair, int days) async {
   final key = 'daily-$pair-$days';
   final cached = _cached(key);
   if (cached != null) return cached;
-  // 1) AwesomeAPI
+  // 1) Capa 1 · Frankfurter (BCE — referencia oficial del banco central
+  //    europeo; el margen de +12 días cubre fines de semana y feriados).
+  final start = DateTime.now()
+      .subtract(Duration(days: days + 12))
+      .toIso8601String()
+      .substring(0, 10);
   try {
-    final capped = days < 180 ? days : 180;
     final data = await _fetch(
-      Uri.parse(
-        'https://economia.awesomeapi.com.br/json/daily/USD-$pair/$capped',
-      ),
+      Uri.parse('https://api.frankfurter.dev/v1/$start..?base=USD&symbols=$pair'),
     );
-    if (data is List) {
+    final byDate = data is Map ? data['rates'] : null;
+    if (byDate is Map) {
       final points = <HistPoint>[];
-      for (final row in data.whereType<Map>()) {
-        final rate = num.tryParse('${row['bid']}');
-        final ts = num.tryParse('${row['timestamp']}')?.toDouble();
-        if (!_ok(rate) || ts == null || ts <= 0) continue;
-        final date = DateTime.fromMillisecondsSinceEpoch((ts * 1000).round())
-            .toIso8601String()
-            .substring(0, 10);
-        points.add(HistPoint(date: date, rate: rate!.toDouble()));
-      }
+      byDate.forEach((date, rates) {
+        // v46 (COD-2): parseo tolerante — el par de Frankfurter ya no aborta
+        // la serie entera si un día llega mal tipado (el punto no entra).
+        final raw = rates is Map ? rates[pair] : null;
+        final rate = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
+        if (_isIsoDate('$date') && _ok(rate)) {
+          points.add(HistPoint(date: '$date', rate: rate!.toDouble()));
+        }
+      });
       if (points.isNotEmpty) {
+        points.sort((a, b) => a.date.compareTo(b.date));
         final res = HistoryResult(
-          points.reversed.toList(),
-          'AwesomeAPI · USD-$pair',
+          points.sublist(points.length > days ? points.length - days : 0),
+          'Frankfurter (BCE) · $pair',
         );
         _store(key, res);
         return res;
       }
     }
   } catch (_) {
-    /* sigue a Frankfurter */
+    /* sigue a AwesomeAPI (COP, por ejemplo, no existe en el BCE) */
   }
-  // 2) Frankfurter
-  final start = DateTime.now()
-      .subtract(Duration(days: days + 12))
-      .toIso8601String()
-      .substring(0, 10);
+  // 2) Capa 2 · AwesomeAPI.
+  final capped = days < 180 ? days : 180;
   final data = await _fetch(
-    Uri.parse('https://api.frankfurter.dev/v1/$start..?base=USD&symbols=$pair'),
+    Uri.parse('https://economia.awesomeapi.com.br/json/daily/USD-$pair/$capped'),
   );
-  final byDate = data is Map ? data['rates'] : null;
-  if (byDate is! Map) throw Exception('sin datos');
+  if (data is! List) throw Exception('sin datos');
   final points = <HistPoint>[];
-  byDate.forEach((date, rates) {
-    // v46 (COD-2): parseo tolerante — el par de Frankfurter ya no aborta
-    // la serie entera si un día llega mal tipado (el punto no entra).
-    final raw = rates is Map ? rates[pair] : null;
-    final rate = raw is num ? raw.toDouble() : double.tryParse('${raw ?? ''}');
-    if (_isIsoDate('$date') && _ok(rate)) {
-      points.add(HistPoint(date: '$date', rate: rate!.toDouble()));
-    }
-  });
+  for (final row in data.whereType<Map>()) {
+    final rate = num.tryParse('${row['bid']}');
+    final ts = num.tryParse('${row['timestamp']}')?.toDouble();
+    if (!_ok(rate) || ts == null || ts <= 0) continue;
+    final date = DateTime.fromMillisecondsSinceEpoch((ts * 1000).round())
+        .toIso8601String()
+        .substring(0, 10);
+    points.add(HistPoint(date: date, rate: rate!.toDouble()));
+  }
   if (points.isEmpty) throw Exception('serie vacía');
-  points.sort((a, b) => a.date.compareTo(b.date));
-  final res = HistoryResult(points, 'Frankfurter (BCE) · $pair');
+  final res = HistoryResult(
+    points.reversed.toList(),
+    'AwesomeAPI · USD-$pair',
+  );
   _store(key, res);
   return res;
 }
@@ -187,15 +193,18 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
 /// Serie de una divisa según su fuente seleccionada (la fecha histórica del
 /// Conversor; el módulo Análisis que también la leía se retiró en v55). v50:
 /// sin las fuentes «Paralelo» retiradas (VES/EUR) — sus ids ya no existen y
-/// caen al default honesto del switch.
+/// caen al default honesto del switch. v2.0: el mercado COP y el Euro BCE
+/// tienen serie propia; los promedios (ves-avg · cop-avg) NO tienen serie
+/// remota — su verdad es el libro local de snapshots (Regla 4).
 Future<HistoryResult> seriesForSource(String sourceId, int days) async {
   return switch (sourceId) {
     'ves-bcv' => veHistory(eur: false, paralelo: false, days: days),
     'eur-ves-oficial' => veHistory(eur: true, paralelo: false, days: days),
     'cop-trm' => copHistory(days),
-    'cop-market' => copHistory(days),
+    'cop-market' => dailyHistory('COP', days),
     'brl-br' => dailyHistory('BRL', days),
     'mxn-banxico' => dailyHistory('MXN', days),
+    'eur-usd' => dailyHistory('EUR', days),
     _ => throw Exception('sin serie para $sourceId'),
   };
 }
