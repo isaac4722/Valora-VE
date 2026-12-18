@@ -469,7 +469,9 @@ Future<void> main() async {
       await tester.pumpAndSettle();
       expect(find.textContaining('Cinta de cotizaciones'), findsNothing);
       expect(find.text('PERSONALIZACIÓN'), findsNothing);
-      expect(find.text('Ajustes'), findsOneWidget);
+      // v60 (módulo «Más»): el encabezado prominente nombra «Ajustes» DOS
+      // veces — el camino MÁS ▸ Ajustes (eyebrow) y el título grande.
+      expect(find.text('Ajustes'), findsWidgets);
       // v42: Cuentas vive en «Más» — Ajustes arranca en Tasas y fuentes.
       expect(find.text('Cuentas y cobro'), findsNothing);
       expect(find.text('Tasas y fuentes'), findsOneWidget);

@@ -1114,7 +1114,12 @@ class _FuenteCalculo extends ConsumerWidget {
   final Currency currency;
 
   Future<void> _openSourcesSheet(BuildContext context, WidgetRef ref) async {
+    final store = ref.read(appStoreProvider);
     final currentId = store.sourceFor(currency, module: RateModule.calculator);
+    // v60 (opción global integrada): la salida «seguir usando la global»
+    // vive DENTRO del menú del selector — no como botón suelto fuera.
+    final bool hayOverride = store.data.settings.rateSourcesByModule
+        .containsKey(moduleRateKey(RateModule.calculator.code, currency.code));
     await showRateSheet(
       context,
       ref: ref,
@@ -1122,8 +1127,19 @@ class _FuenteCalculo extends ConsumerWidget {
       ctx: store.contextOf(module: RateModule.calculator),
       currentId: currentId,
       title: 'Tasa del módulo Lista · ${currency.label}',
-      onPick: (id) =>
-          store.setModuleRateSource(RateModule.calculator, currency, id),
+      onPick: (id) {
+        // Elegir la fuente GLOBAL limpia el override del módulo (no deja
+        // un override fantasma con el mismo valor).
+        final global = store.sourceFor(currency);
+        store.setModuleRateSource(
+          RateModule.calculator,
+          currency,
+          id == global ? null : id,
+        );
+      },
+      onClearOverride: hayOverride
+          ? () => store.setModuleRateSource(RateModule.calculator, currency, null)
+          : null,
     );
   }
 
@@ -1198,13 +1214,17 @@ class _FuenteCalculo extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  // Cifra viva + frescura (una sola línea).
+                  // v60 (orden del dueño · indicador de vista activa): la
+                  // fila del cálculo muestra SOLO el nombre de la tasa y
+                  // su fecha de actualización — sin valores de cálculo
+                  // (antes «1 USD = X · hace Y»; la cifra viva del total
+                  // ya la dice el héroe).
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
                       rate > 0
-                          ? '1 USD = ${fmtRatePrecise(rate, store.settings.effectivePrecision)} ${currency.code} · $frescura'
+                          ? frescura
                           : 'Sin tasa disponible para ${currency.code}',
                       maxLines: 1,
                       style: TextStyle(

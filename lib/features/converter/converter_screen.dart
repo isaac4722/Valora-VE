@@ -673,13 +673,11 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         ? result
         : (from == Currency.ves ? amount : 0);
 
-    // v29 (H-24): la divisa cuyas fuentes alimentan el par (la de origen
-    // si tiene fuentes; si no, la de destino — USD es el puente, no una
-    // fuente elegible). El override del módulo y su limpieza viajan con
-    // ELLA, no con la de origen a ciegas.
-    final Currency fuenteCur = RateSource.sourcesFor(from).isNotEmpty
-        ? from
-        : to;
+    // v29 (H-24): la divisa cuyas fuentes alimentan el par vive DENTRO del
+    // selector (_fuenteCurrency de _DualInput): la de origen si tiene
+    // fuentes; si no, la de destino — USD es el puente, no una fuente
+    // elegible. El override del módulo y su limpieza (v60: dentro del
+    // menú) viajan con ELLA, no con la de origen a ciegas.
 
     // v26 (orden del dueño · dispositivos nuevos): en HORIZONTAL el
     // Conversor reparte la pantalla — cifras y secciones a la izquierda
@@ -726,7 +724,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           const SizedBox(height: 12),
           RepaintBoundary(
             child: _DualInput(
-              precision: precision,
               fromCtrl: _fromCtrl,
               toCtrl: _toCtrl,
               from: from,
@@ -737,7 +734,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
               driver: _driver,
               activeSourceId: primaryId,
               frescura: frescura,
-              hasOverride: _hasOverride(store, fuenteCur),
               // v24.1 (patrón calculadora): tocar el lado INACTIVO abre
               // una entrada NUEVA (el valor pasivo se sustituye, no se
               // concatena); tocar el lado ya activo no borra lo tecleado.
@@ -767,11 +763,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                   ? _swapSides(store, from, to, plan, result)
                   : store.setConverterPair(from.code, c.code),
               onPickSource: _pickSource,
-              onClearOverride: () => store.setModuleRateSource(
-                RateModule.converter,
-                fuenteCur,
-                null,
-              ),
             ),
           ),
         ],
@@ -921,12 +912,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       ),
     );
   }
-
-  bool _hasOverride(AppStore store, Currency c) => store
-      .data
-      .settings
-      .rateSourcesByModule
-      .containsKey(moduleRateKey(RateModule.converter.code, c.code));
 }
 
 /// v29 (H-22) · v59: la FECHA con protagonismo — rótulo «FECHA DE LA TASA» +
@@ -1146,23 +1131,18 @@ class _DualInput extends ConsumerWidget {
     required this.driver,
     required this.activeSourceId,
     required this.frescura,
-    required this.hasOverride,
     required this.onDriverTap,
     required this.onSwap,
     required this.onFrom,
     required this.onTo,
     required this.onPickSource,
-    required this.onClearOverride,
-    required this.precision,
   });
   final TextEditingController fromCtrl, toCtrl;
-  final int precision;
   final Currency from, to;
   final double result;
   final ConversionPlan? plan;
   final RateContext ctx;
   final String driver, activeSourceId, frescura;
-  final bool hasOverride;
 
   /// v24.1 (patrón calculadora): los campos son de SOLO LECTURA — el toque
   /// cambia el lado ACTIVO (el pad escribe donde el usuario tocó) y el
@@ -1171,7 +1151,6 @@ class _DualInput extends ConsumerWidget {
   final VoidCallback onSwap;
   final ValueChanged<Currency> onFrom, onTo;
   final void Function(Currency c, String id) onPickSource;
-  final VoidCallback onClearOverride;
 
   /// v36 (F6) · v59 (orden del dueño · tasas del par): el nombre que ve el
   /// selector. Par DIRECTO → la fuente activa. Par SIN conversión directa
@@ -1225,18 +1204,38 @@ class _DualInput extends ConsumerWidget {
     // la hoja muestra SOLO las tasas del CRUCE (referenciales por puente
     // USD + manual del par) — nada de listar las patas del dólar una por
     // una. Par DIRECTO → las fuentes del par, como siempre (F6).
+    final store = ref.read(appStoreProvider);
     final bool directo = _sourcesForPairDirectos().isNotEmpty;
     if (!directo) {
+      // v60 (opción global integrada): la salida «seguir usando la global»
+      // vive DENTRO del selector — retira el override del conversor en
+      // ambas patas del par (si lo hay).
+      final bool hayOverride = <Currency>[from, to].any(
+        (c) => store.data.settings.rateSourcesByModule.containsKey(
+              moduleRateKey(RateModule.converter.code, c.code),
+            ),
+      );
       await showPairReferentialSheet(
         context,
         ref: ref,
         from: from,
         to: to,
         ctx: ctx,
+        onClearOverride: hayOverride
+            ? () {
+                store.setModuleRateSource(RateModule.converter, from, null);
+                store.setModuleRateSource(RateModule.converter, to, null);
+              }
+            : null,
       );
       return;
     }
     final c = _fuenteCurrency;
+    // v60 (opción global integrada): igual en la hoja de fuentes del par —
+    // la fila «Seguir usando la global» vive dentro del menú, no como botón
+    // suelto fuera del selector.
+    final bool hayOverride = store.data.settings.rateSourcesByModule
+        .containsKey(moduleRateKey(RateModule.converter.code, c.code));
     await showRateSheet(
       context,
       ref: ref,
@@ -1246,6 +1245,9 @@ class _DualInput extends ConsumerWidget {
       title: 'Fuentes de ${from.code} → ${to.code}',
       sourceIds: _sourcesForPairDirectos().map((s) => s.id).toList(),
       onPick: (id) => onPickSource(c, id),
+      onClearOverride: hayOverride
+          ? () => store.setModuleRateSource(RateModule.converter, c, null)
+          : null,
     );
   }
 
@@ -1443,97 +1445,27 @@ class _DualInput extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  // v59 (orden del dueño · tasas del par): la TASA DEL PAR a
-                  // la vista — «1 COP = 0,0016 MXN» con la tinta del tipo,
-                  // y el sello de actualización al lado. Es la tasa que
-                  // alimenta los campos, la única que importa aquí.
+                  // v60 (orden del dueño · indicador de vista activa): el
+                  // selector activo muestra SOLO el nombre de la tasa y la
+                  // fecha de última actualización — sin valores de cálculo
+                  // (la línea «1 FROM = N TO» se retiró; el resultado vive
+                  // abajo, en el monto del par).
                   const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text.rich(
-                            TextSpan(
-                              text: tieneTasa && plan != null
-                                  ? '1 ${from.code} = '
-                                  : '',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              children: [
-                                if (tieneTasa && plan != null)
-                                  TextSpan(
-                                    text: fmtRatePrecise(
-                                      plan!.rate,
-                                      precision,
-                                    ),
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      color: tipoText,
-                                    ),
-                                  ),
-                                if (tieneTasa && plan != null)
-                                  TextSpan(text: ' ${to.code}'),
-                              ],
-                            ),
-                            maxLines: 1,
-                          ),
-                        ),
-                      ),
-                      // v50: el sello de actualización está SIEMPRE — con los
-                      // inputs vacíos también. «sin tasa» SOLO cuando la
-                      // fuente de verdad no tiene dato.
-                      if (tieneTasa && plan != null) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '·',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            tieneTasa ? frescura : 'sin tasa',
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    tieneTasa ? frescura : 'sin tasa',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        if (hasOverride) ...[
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: VeBtn(
-              variant: VeBtnVariant.ghost,
-              size: VeBtnSize.sm,
-              onPressed: onClearOverride,
-              child: const Text('Seguir global'),
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         _filaCampo(
           context,

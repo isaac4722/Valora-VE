@@ -97,16 +97,48 @@ String fmtRatePrecise(double v, int precision) {
   return fmtNum(v, decimals: dec);
 }
 
-/// v29 (H-26 · «Completo»): todos los decimales REALES del número (máx. 6,
-/// el techo del sistema), SIN ceros de relleno — «40,00» → «40» ·
-/// «922,5637» → «922,5637». Es la forma «exacta» de la línea «≈» (V-2).
+/// v29 (H-26 · «Completo»): TODOS los decimales REALES del número, SIN
+/// ceros de relleno — «40,00» → «40» · «922,5637» → «922,5637». Es la
+/// forma «exacta» de la línea «≈» (V-2).
+///
+/// v60 (orden del dueño · regla de precisión y redondeo): en modo
+/// «Preciso» el resultado se muestra con parte entera, coma y TODOS los
+/// decimales posibles — se retiró el techo de 6 de v29: la expansión real
+/// del double (la cadena más corta que hace round-trip) se imprime
+/// completa: 1/3 → «0,3333333333333333». Números fuera del rango plano
+/// (1e+21, 1e-7) conservan el techo honesto de 6: nunca aparecen como
+/// montos ni tasas.
 String fmtNumFull(double v) {
-  var s = fmtNum(v, decimals: 6);
-  if (s.contains(',')) {
-    s = s.replaceFirst(RegExp(r'0+$'), '');
-    s = s.replaceFirst(RegExp(r',$'), '');
+  if (v.isNaN || v.isInfinite) return '—';
+  final raw = v.abs().toString();
+  if (raw.contains('e') || raw.contains('E')) {
+    var s = fmtNum(v, decimals: 6);
+    if (s.contains(',')) {
+      s = s.replaceFirst(RegExp(r'0+$'), '');
+      s = s.replaceFirst(RegExp(r',$'), '');
+    }
+    return s;
   }
-  return s;
+  final dot = raw.indexOf('.');
+  final intDigits = dot < 0 ? raw : raw.substring(0, dot);
+  var decDigits = dot < 0 ? '' : raw.substring(dot + 1);
+  decDigits = decDigits.replaceFirst(RegExp(r'0+$'), '');
+  final grouped = _groupThousands(intDigits);
+  final body = decDigits.isEmpty ? grouped : '$grouped,$decDigits';
+  return v < 0 ? '−$body' : body;
+}
+
+/// Miles con punto para la parte entera de una cadena de dígitos:
+/// «1234567» → «1.234.567» (el vestido es-VE de [fmtNumFull]).
+String _groupThousands(String digits) {
+  final sb = StringBuffer();
+  final n = digits.length;
+  for (var i = 0; i < n; i++) {
+    sb.write(digits[i]);
+    final restantes = n - 1 - i;
+    if (restantes > 0 && restantes % 3 == 0) sb.write('.');
+  }
+  return sb.toString();
 }
 
 /// Decimales REALES del número tal como los pinta [fmtNumFull] (los que

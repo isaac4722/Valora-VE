@@ -1458,17 +1458,26 @@ Future<Currency?> showCurrencySheet(
 /// vuelta en lenguaje Ve (icon-btn 32), título + subtítulo y acción a la
 /// derecha. Fin del contenido pegado al borde o escondido tras la barra de
 /// navegación de Android.
+///
+/// v60 (módulo «Más»): [module] pinta el CAMINO del módulo padre sobre el
+/// título (MÁS ▸ Tickets) — la pantalla empujada declara su lugar en la
+/// jerarquía de un vistazo.
 class PushScreen extends StatelessWidget {
   const PushScreen({
     super.key,
     required this.title,
     this.subtitle,
+    this.module,
     required this.child,
     this.action,
   });
 
   final String title;
   final String? subtitle;
+
+  /// v60: módulo padre de la pantalla (p. ej. «Más») — pinta el camino
+  /// MÓDULO ▸ PANTALLA sobre el título.
+  final String? module;
 
   /// Cuerpo scrolleable (típicamente un ListView sin Scaffold propio).
   final Widget child;
@@ -1527,6 +1536,38 @@ class PushScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          // v60 (módulo «Más»): el camino del módulo padre
+                          // sobre el título — MÁS ▸ Tickets — declara la
+                          // jerarquía de la pantalla a primer golpe.
+                          if (module != null) ...<Widget>[
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  module!.toUpperCase(),
+                                  style: VeText.labelCaps(
+                                    10,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Icon(
+                                  LucideIcons.chevronRight,
+                                  size: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  title,
+                                  style: VeText.labelCaps(
+                                    10,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                          ],
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -1572,6 +1613,104 @@ class PushScreen extends StatelessWidget {
             Expanded(child: SafeArea(top: false, child: child)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// ─── Encabezado de módulo (v60 · orden del dueño · módulo «Más») ────────────
+/// Componente visual DESTACADO que identifica de forma inequívoca la
+/// pantalla actual dentro de la jerarquía de navegación: el CAMINO del
+/// módulo padre (eyebrow con icono · MÁS ▸ Pantalla) + el título GRANDE de
+/// la sección activa. Un indicador sutil no basta: la jerarquía se lee a
+/// primer golpe, sin adivinar.
+class VeModuleHeader extends StatelessWidget {
+  const VeModuleHeader({
+    super.key,
+    required this.module,
+    required this.title,
+    this.moduleIcon,
+    this.leading,
+    this.right,
+  });
+
+  /// Nombre del módulo padre («Más»).
+  final String module;
+
+  /// Título de la pantalla actual (la sección activa).
+  final String title;
+
+  /// Icono del módulo padre (p. ej. layoutGrid para «Más»).
+  final IconData? moduleIcon;
+
+  /// Acción al inicio (botón atrás de las pantallas con stack).
+  final Widget? leading;
+
+  /// Acciones a la derecha del título.
+  final Widget? right;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          if (leading != null) ...<Widget>[leading!, const SizedBox(width: 8)],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // El CAMINO: módulo ▸ pantalla activa.
+                Row(
+                  children: <Widget>[
+                    if (moduleIcon != null) ...<Widget>[
+                      Icon(moduleIcon, size: 13, color: scheme.primary),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      module.toUpperCase(),
+                      style: VeText.labelCaps(11, color: scheme.primary),
+                    ),
+                    const SizedBox(width: 5),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: VeText.labelCaps(
+                            11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                // El título GRANDE de la sección activa.
+                Text(
+                  title,
+                  style: VeText.displayNum(
+                    30,
+                    color: scheme.onSurface,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (right != null) ...<Widget>[const SizedBox(width: 8), right!],
+        ],
       ),
     );
   }

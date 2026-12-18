@@ -50,8 +50,10 @@ class TicketsScreen extends ConsumerWidget {
     // de los archivos tickets/*.jpg (v20.4: las fotos viven fuera del JSON).
 
     // v19: PushScreen — notch/barras respetadas + botón atrás visible.
+    // v60 (módulo «Más»): el camino MÁS ▸ Tickets en la cabecera.
     return PushScreen(
       title: 'Tickets',
+      module: 'Más',
       child: VeEntry(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -276,7 +278,12 @@ class _NoTicketsYet extends ConsumerWidget {
       action: onAdd == null
           ? VeBtn(
               size: VeBtnSize.sm,
-              onPressed: () => context.push('/lista'),
+              // v60 (corrección de flujo · orden del dueño): navegación
+              // DIRECTA a la pantalla principal de la Lista — go()
+              // cambia a la rama del shell que ya vive (como Inicio y
+              // Sala Viva); el push() empujaba una ruta de rama sobre el
+              // stack y la pantalla quedaba en blanco.
+              onPressed: () => context.go('/lista'),
               child: const Text('Ir a la lista de compras'),
             )
           : VeBtn(

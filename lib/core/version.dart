@@ -67,4 +67,14 @@ library;
 /// con el teclado abierto (fin del espacio en blanco); Cashea solo en
 /// Venezuela; subtítulos fuera de TODOS los headers; y la fila de tasa
 /// activa sin línea de acento lateral — CHANGELOG v59).
-const String kAppVersionVisible = '60';
+/// Versión visible (ronda v60 · orden del dueño, selectores: criterios
+/// por mercado — sin promedios forzados sobre la tasa directa y el
+/// Promedio Referencial fuera del cruce COP↔VES mientras el BCV-USDT
+/// sigue siendo fuente de VES —; selector activo SOLO nombre + fecha,
+/// menú SOLO bandera + nombre y «Seguir usando la global» DENTRO del
+/// selector; precisión con TODOS los decimales posibles; botón Agregar
+/// producto sin saltos (pestañas animadas en sincronía con el teclado);
+/// botones uniformes en el modal de edición; encabezado prominente del
+/// módulo «Más»; Galería → Lista directa; CSV del Historial en md; y el
+/// estado vacío de Cuentas centrado con guía — CHANGELOG v60).
+const String kAppVersionVisible = '61';

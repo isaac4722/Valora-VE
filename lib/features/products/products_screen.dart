@@ -176,7 +176,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          VeTitle(
+          // v60 (módulo «Más» · orden del dueño): encabezado PROMINENTE —
+          // el camino MÁS ▸ Productos identifica la pantalla actual dentro
+          // de la jerarquía (un indicador sutil no basta).
+          VeModuleHeader(
+            module: 'Más',
+            title: 'Productos',
+            moduleIcon: LucideIcons.layoutGrid,
             right: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -194,7 +200,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
               ],
             ),
-            child: Text('Productos'),
           ),
           // v36 (F8): hero del libro — cuántos productos, cuántos con meta,
           // sin stock y tiendas, antes del buscador y los filtros.

@@ -169,6 +169,15 @@ extension CountryX on Country {
   static Country from(String? s) => _byCode[s?.toUpperCase()] ?? Country.VE;
 }
 
+/// v60 (orden del dueño · criterios del selector): ¿el MERCADO de esta
+/// divisa promedia sus tasas? No es una exclusión rígida — el contexto de
+/// cada mercado define el uso del promedio:
+/// · Venezuela SÍ: el promedio BCV+USDT responde a una necesidad del
+///   mercado local (sigue siendo una fuente elegible de VES).
+/// · Colombia NO: no se suele promediar la tasa oficial (TRM) con la del
+///   mercado — así que el promedio COP nunca alimenta los cruces de par.
+bool marketAverages(Currency c) => c == Currency.ves;
+
 /// Fuente de tasa: 1 {base} = rate {quote}.
 class RateSource {
   final String id;
@@ -687,12 +696,34 @@ class RateContext {
 
   /// Opciones de tasa referencial del PAR (v59 · Regla 2 bis): los tipos de
   /// tasa que la API permite cruzar por el puente USD entre dos divisas SIN
-  /// conversión directa — oficial × oficial, mercado × mercado y
-  /// promedio × promedio. Cada opción trae las fuentes por pata (lo que se
-  /// selecciona al elegirla) y la tasa del PAR ya resuelta. La manual de
-  /// par (v42) va aparte: ya es directa.
+  /// conversión directa — oficial × oficial y mercado × mercado. Cada
+  /// opción trae las fuentes por pata (lo que se selecciona al elegirla)
+  /// y la tasa del PAR ya resuelta. La manual de par (v42) va aparte: ya
+  /// es directa.
+  ///
+  /// v60 (orden del dueño · criterios del selector):
+  /// 1. Sin promedios forzados cuando existe tasa directa de API — si el
+  ///    par tiene arista DIRECTA viva, la tasa directa manda y aquí no se
+  ///    arma nada encima (la hoja de fuentes del par la sirve).
+  /// 2. La evaluación contextual no es obligatoria: no se decide por país
+  ///    automáticamente — cada mercado declara si promedia
+  ///    ([marketAverages]) y la opción nace (o no) de ese dato.
+  /// 3. Exclusión del promedio para COP a VES: Colombia no promedia
+  ///    TRM+Mercado, así que el «Promedio Referencial» no existe para ese
+  ///    cruce (ni para ningún cruce con pata COP).
+  /// 4. El promedio BCV-USDT sigue VÁLIDO para Venezuela como fuente
+  ///    elegible de VES (Dólar BCV · Promedio · USDT).
   List<PairRateOption> referentialOptions(Currency from, Currency to) {
     if (from == to) return const [];
+    // Criterio 1: existe tasa directa de API para el par → nada forzado
+    // encima; se devuelve vacío (nada se inventa, nada se promedia).
+    final bool tieneDirectaDeApi = RateSource.all.any(
+      (s) =>
+          s.live &&
+          ((s.base == from && s.quote == to) ||
+              (s.base == to && s.quote == from)),
+    );
+    if (tieneDirectaDeApi) return const [];
     final out = <PairRateOption>[];
 
     // 1 · Oficial Referencial: bancos centrales de ambas patas (Regla 2).
@@ -726,10 +757,12 @@ class RateContext {
       );
     }
 
-    // 3 · Promedio Referencial: promedios de ambas divisas (VES BCV+USDT,
-    // COP TRM+Mercado). Sin ambos promedios, no hay fila.
-    final fa = _avgUnitsPerUsd(from);
-    final ta = _avgUnitsPerUsd(to);
+    // 3 · Promedio Referencial (v60): SOLO cuando AMBOS mercados promedian
+    // sus tasas ([marketAverages]) — Colombia no promedia (criterio del
+    // dueño), así que el cruce COP↔VES queda sin esta fila; el promedio
+    // BCV-USDT de Venezuela sigue vivo como fuente de VES.
+    final fa = marketAverages(from) ? _avgUnitsPerUsd(from) : null;
+    final ta = marketAverages(to) ? _avgUnitsPerUsd(to) : null;
     if (fa != null && fa.$2 > 0 && ta != null && ta.$2 > 0) {
       out.add(
         PairRateOption(

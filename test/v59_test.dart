@@ -51,7 +51,11 @@ void main() {
   }
 
   group('v59 · Tasas de par (Regla 2 bis)', () {
-    test('referentialOptions: Oficial + Mercado + Promedio según la API', () {
+    // v60 (orden del dueño · criterios del selector): el «Promedio
+    // Referencial» se retiró del cruce COP↔VES — Colombia no promedia
+    // TRM+Mercado (marketAverages); Venezuela conserva su Promedio
+    // BCV+USDT como fuente elegible de VES.
+    test('referentialOptions: Oficial + Mercado (sin Promedio para COP↔VES)', () {
       final ctx = storeConTablero().contextOf(module: RateModule.converter);
       final opts = ctx.referentialOptions(Currency.cop, Currency.ves);
       // Oficial: TRM/BCV → 1 COP = 40/4000 VES = 0,01.
@@ -66,11 +70,11 @@ void main() {
       expect(mercado.first.rate, closeTo(44 / 4200, 1e-9));
       expect(mercado.first.fromSourceId, 'cop-market');
       expect(mercado.first.toSourceId, 'usdt-ves');
-      // Promedio: VES (BCV+USDT)/2 × COP (TRM+Mercado)/2.
+      // Promedio Referencial: FUERA para el cruce COP↔VES (el mercado
+      // colombiano no promedia la oficial con la del mercado).
       final promedio = opts.where((o) => o.label == 'Promedio Referencial');
-      expect(promedio, hasLength(1));
-      expect(promedio.first.fromSourceId, 'cop-avg');
-      expect(promedio.first.toSourceId, 'ves-avg');
+      expect(promedio, isEmpty);
+      expect(opts, hasLength(2));
     });
 
     test('sin pata de mercado no hay fila de mercado (nada se inventa)', () {
@@ -114,7 +118,7 @@ void main() {
       expect(s.data.converter.precision, 6);
     });
 
-    testWidgets('Conversor: la tasa del par vive en el selector', (
+    testWidgets('Conversor: el selector activo nombra el tipo, sin valores', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -141,17 +145,18 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // v59: el selector dice el TIPO referencial y la tasa del cruce
-      // «1 VES = 100,00 COP» (4000/40 con redondeo). La línea de tasa es
-      // un Text.rich: findRichText para leer sus spans.
+      // v60 (orden del dueño · indicador de vista activa): el selector
+      // dice el TIPO referencial del cruce y SOLO su fecha de
+      // actualización — la línea «1 VES = 100,00 COP» se retiró (sin
+      // valores de cálculo en el selector activo).
       expect(find.text('Oficial Referencial'), findsOneWidget);
       expect(
-        find.textContaining('100,00', findRichText: true),
-        findsWidgets,
+        find.textContaining('1 VES =', findRichText: true),
+        findsNothing,
       );
       expect(
-        find.textContaining('1 VES =', findRichText: true),
-        findsWidgets,
+        find.textContaining('100,00', findRichText: true),
+        findsNothing,
       );
     });
   });

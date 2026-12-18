@@ -2,19 +2,20 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.18.0-beta+83 — LOS DIEZ AJUSTES DEL DUEÑO: huella fuera por completo;
-# la tasa del PAR a la vista en el Conversor (pares sin conversión directa
-# eligen TIPO referencial — Oficial/Mercado/Promedio por puente USD — o
-# Manual del par, sin listar las patas del dólar); «Mañana» fuera del
-# selector y findes/feriados con la ÚLTIMA tasa publicada (y se dice);
-# precisión Redondeo/Preciso LOCAL del conversor + «Aplicar en toda la
-# app» en Ajustes (default redondeo); libro de Productos sin semillas; el
-# tope de gasto SOBRE la lista con barra + porcentaje + aviso configurable
-# (default 90 %) + pop-up al agregar un ítem que lo sobrepasa; la barra
-# inferior se oculta con el teclado abierto (fin del espacio en blanco);
-# Cashea solo con país Venezuela; subtítulos fuera de todos los headers; y
-# la fila de tasa activa sin línea de acento lateral.
-version: 1.18.0-beta+83
+# 1.19.0-beta+84 — LOS SELECTORES DEL DUEÑO: criterios de tasas (sin
+# promedios forzados cuando existe tasa directa de API; Promedio
+# Referencial fuera del cruce COP↔VES porque Colombia no promedia —
+# marketAverages por mercado y el BCV-USDT de Venezuela sigue siendo
+# fuente elegible de VES); selector activo SOLO nombre + fecha (la línea
+# «1 FROM = N TO» se retiró) y menú SOLO bandera + nombre; «Seguir
+# usando la global» DENTRO del selector; precisión = parte entera, coma
+# y TODOS los decimales posibles (fmtNumFull sin techo de 6) con
+# redondeo a dos; barra de pestañas animada en sincronía con el teclado
+# (el botón Agregar producto ya no salta); Quitar y Guardar cambios
+# uniformes + hoja sin doble reserva del IME; encabezado prominente del
+# módulo «Más» (MÁS ▸ pantalla); Galería → Lista con go() directo; CSV
+# del Historial en md; y el estado vacío de Cuentas centrado con guía.
+version: 1.19.0-beta+84
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

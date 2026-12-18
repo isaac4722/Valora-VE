@@ -299,18 +299,38 @@ class MainShell extends ConsumerWidget {
           ),
           // v27.3 · teclado: la barra se esconde mientras se escribe; si
           // se quedaba, el body se encogía y dejaba una franja vacía.
-          bottomNavigationBar: wide || keyboardOpen
+          // v60 (orden del dueño · botón Agregar producto): la barra ya NO
+          // aparece/desaparece de golpe — se pliega y despliega ANIMADA y
+          // en sincronía con el AnimatedPadding del teclado (mismos 120
+          // ms). El swap instantáneo saltaba las barras pegajosas de las
+          // pantallas (Agregar producto · CSV) ~64 px de golpe y, al
+          // cerrar el teclado, quedaba un hueco de papel mientras el
+          // padding alcanzaba el cero: ahora el botón mantiene su
+          // posición anclada y se desliza suave.
+          bottomNavigationBar: wide
               ? null
-              : _MobileTabs(
-                  current: current,
-                  cartCount: cartCount,
-                  onTab: (i) {
-                    // v21.2: confirmación táctil del cambio de pestaña —
-                    // vibración sutil (no-op en web). El layout del shell
-                    // NO se toca (test de notch = guardián).
-                    HapticFeedback.selectionClick();
-                    navigationShell.goBranch(i, initialLocation: i == current);
-                  },
+              : AnimatedSize(
+                  duration: const Duration(milliseconds: 120),
+                  curve: kEaseVe,
+                  alignment: Alignment.bottomCenter,
+                  clipBehavior: Clip.hardEdge,
+                  child: keyboardOpen
+                      ? const SizedBox(width: double.infinity, height: 0)
+                      : _MobileTabs(
+                          current: current,
+                          cartCount: cartCount,
+                          onTab: (i) {
+                            // v21.2: confirmación táctil del cambio de
+                            // pestaña — vibración sutil (no-op en web). El
+                            // layout del shell NO se toca (test de notch =
+                            // guardián).
+                            HapticFeedback.selectionClick();
+                            navigationShell.goBranch(
+                              i,
+                              initialLocation: i == current,
+                            );
+                          },
+                        ),
                 ),
         ),
       ),

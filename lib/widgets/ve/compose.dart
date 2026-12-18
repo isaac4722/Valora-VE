@@ -673,17 +673,15 @@ class _VeHalfChrome extends StatelessWidget {
               ),
               // Cuerpo: el MISMO controlador de la hoja — al llegar al
               // tope del contenido, seguir subiendo EXPANDE la hoja.
+              // v60 (orden del dueño · modal de edición): el teclado ya
+              // lo reserva el Padding exterior de showVeHalfSheet — esta
+              // segunda franja (16 + IME) dejaba un hueco muerto entre
+              // los campos y los botones del pie (Quitar / Guardar
+              // cambios) cada vez que se editaba con el teclado abierto.
               Flexible(
                 child: SingleChildScrollView(
                   controller: scrollController,
-                  // v36 (F8): el teclado no tapa los campos — el cuerpo
-                  // reserva el inset inferior real y la hoja puede subir.
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    16,
-                    16,
-                    16 + MediaQuery.viewInsetsOf(context).bottom,
-                  ),
+                  padding: const EdgeInsets.all(16),
                   child: body,
                 ),
               ),

@@ -284,6 +284,8 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
     final scheme = Theme.of(context).colorScheme;
     return PushScreen(
       title: 'Actualizaciones',
+      // v60 (módulo «Más»): el camino MÁS ▸ Actualizaciones.
+      module: 'Más',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [

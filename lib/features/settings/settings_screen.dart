@@ -70,16 +70,14 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            // ── Título SOLO (v32: los títulos no llevan nada al lado).
-            Text(
-              'Ajustes',
-              style: VeText.displayNum(
-                30,
-                color: scheme.onSurface,
-                weight: FontWeight.w600,
-              ),
+            // ── v60 (módulo «Más» · orden del dueño): encabezado PROMINENTE
+            // — el camino MÁS ▸ Ajustes identifica la pantalla actual
+            // dentro de la jerarquía (un indicador sutil no basta).
+            VeModuleHeader(
+              module: 'Más',
+              title: 'Ajustes',
+              moduleIcon: LucideIcons.layoutGrid,
             ),
-            const SizedBox(height: 16),
             // ── v36 (F10): la pantalla se agrupa en Básico · Personalización ·
             // Datos y eventos · Acerca de, para que la jerarquía se lea
             // antes de entrar a cada tarjeta.

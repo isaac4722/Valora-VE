@@ -109,15 +109,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         // VeStickyBar YA envuelve a cada hijo en Expanded: fills=true
         // extiende el botón dentro de su celda (ExpandED doble =
         // ParentData conflictivo — lo que esta auditoría descubrió).
+        //
+        // v60 (orden del dueño · espaciado uniforme): los DOS botones de
+        // exportación pasan a md — la medida de TODO pie de dos botones del
+        // kit (44 px, letra 13.5) — con el MISMO gap de 8 y la misma altura
+        // que el resto de la interfaz; antes en lg (52 px · letra 17) la
+        // etiqueta de «CSV movimientos» quedaba al borde y el par se leía
+        // apretado y desalineado frente al resto de la app.
         children: [
           VeBtn(
-            size: VeBtnSize.lg,
+            size: VeBtnSize.md,
             expands: true,
             onPressed: () => _exportPurchases(context, filtered),
             child: const Text('CSV compras'),
           ),
           VeBtn(
-            size: VeBtnSize.lg,
+            size: VeBtnSize.md,
             expands: true,
             onPressed: () => _exportMovements(context, store),
             child: const Text('CSV movimientos'),
@@ -134,7 +141,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 // v20 (orden del dueño): botón VOLVER — Historial se
                 // abre con go() desde Inicio (sin stack) y con push()
                 // desde Lista: siempre hay salida.
-                VeTitle(
+                // v60 (módulo «Más» · orden del dueño): encabezado
+                // PROMINENTE — el camino MÁS ▸ Historial identifica la
+                // pantalla actual dentro de la jerarquía (un indicador
+                // sutil no basta).
+                VeModuleHeader(
+                  module: 'Más',
+                  title: 'Historial',
+                  moduleIcon: LucideIcons.layoutGrid,
                   leading: VeIconBtn(
                     icon: LucideIcons.chevronLeft,
                     label: 'Volver',
@@ -167,7 +181,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       ),
                     ],
                   ),
-                  child: const Text('Historial'),
                 ),
                 // ── Chips de periodo (scroll horizontal como el prototipo).
                 SizedBox(

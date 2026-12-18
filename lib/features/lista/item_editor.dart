@@ -61,14 +61,21 @@ Future<ItemEditorResult?> showItemEditorSheet(
       presetName: presetName,
       presetBarcode: presetBarcode,
     ),
+    // v60 (orden del dueño · modal de edición): los botones de acción
+    // guardan proporciones UNIFORMES y equilibradas — Quitar y Guardar
+    // cambios miden lo mismo (mitad y mitad, la pauta de los pies con dos
+    // botones del kit), sin que uno crezca a costa del otro.
     footer: Row(
       children: [
         if (removable) ...[
-          VeBtn(
-            variant: VeBtnVariant.danger,
-            icon: LucideIcons.trash2,
-            onPressed: () => key.currentState?.remove(),
-            child: const Text('Quitar'),
+          Expanded(
+            child: VeBtn(
+              variant: VeBtnVariant.danger,
+              icon: LucideIcons.trash2,
+              expands: true,
+              onPressed: () => key.currentState?.remove(),
+              child: const Text('Quitar'),
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -76,6 +83,7 @@ Future<ItemEditorResult?> showItemEditorSheet(
           child: VeBtn(
             variant: VeBtnVariant.primary,
             icon: LucideIcons.check,
+            expands: true,
             onPressed: () => key.currentState?.save(),
             child: Text(editing ? 'Guardar cambios' : 'Agregar a la lista'),
           ),

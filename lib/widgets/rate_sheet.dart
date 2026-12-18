@@ -20,7 +20,6 @@ import '../core/currencies.dart';
 import '../core/fmt.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
-import '../data/store.dart';
 import 'ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -240,6 +239,12 @@ class _AvgPointRow extends StatelessWidget {
 
 /// Fila de tasa: [Bandera] [Nombre + detalle] [Precio + símbolo], fondo con
 /// el color de categoría y estado «activa» (borde + check).
+///
+/// v60 (orden del dueño · banderas en el menú): en [plain] — el modo del
+/// MENÚ selector — la fila muestra ÚNICAMENTE el nombre junto a su
+/// bandera: fuera la línea secundaria (dirección · frescura · pista) y
+/// fuera todo valor de cálculo o número. La hoja completa de Tasas
+/// (rates_screen) conserva el modo con detalle y cifra.
 class RateTile extends ConsumerWidget {
   const RateTile({
     super.key,
@@ -252,6 +257,7 @@ class RateTile extends ConsumerWidget {
     this.showFlag = true,
     this.precision,
     this.statusHint,
+    this.plain = false,
   });
 
   final String sourceId;
@@ -275,6 +281,10 @@ class RateTile extends ConsumerWidget {
   /// tasa vino de una capa de respaldo o «Snapshot del …» cuando se sirve
   /// el último valor guardado. El proveedor REAL queda a la vista.
   final String? statusHint;
+
+  /// v60: modo MENÚ — solo bandera + nombre (sin texto secundario, sin
+  /// cálculo, sin valores numéricos).
+  final bool plain;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -358,59 +368,67 @@ class RateTile extends ConsumerWidget {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 1),
                         // v34 · sin etiqueta secundaria: bajo el nombre vive
                         // SOLO la fecha de actualización (o el hint de acción
                         // si no hay valor). El tipo lo dice el color.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            has
-                                ? '${s.pairCode} · ${freshness ?? s.detail}'
-                                    '${statusHint == null ? '' : ' · $statusHint'}'
-                                : (s.category == SourceCategory.manual
-                                      ? 'Fija tu tasa con el lápiz'
-                                      : 'Sin tasa aún para esta fuente'),
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
+                        // v60 (banderas en el menú): en modo menú (plain)
+                        // la fila queda en el NOMBRE pelado con su bandera —
+                        // sin línea secundaria ni cifra.
+                        if (!plain) ...<Widget>[
+                          const SizedBox(height: 1),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              has
+                                  ? '${s.pairCode} · ${freshness ?? s.detail}'
+                                      '${statusHint == null ? '' : ' · $statusHint'}'
+                                  : (s.category == SourceCategory.manual
+                                        ? 'Fija tu tasa con el lápiz'
+                                        : 'Sin tasa aún para esta fuente'),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Text(
-                        has
-                            ? (s.currency == Currency.eur
-                                  ? fmtEurRate(rate)
-                                  : (precision == null
-                                        ? fmtRate(rate)
-                                        : fmtRatePrecise(rate, precision!)))
-                            : '—',
-                        style: VeText.displayNum(
-                          17,
-                          color: has
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
+                  // v60: en el menú NO se muestra ningún valor de cálculo —
+                  // la cifra vive en Tasas y en el resultado del par.
+                  if (!plain)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Text(
+                          has
+                              ? (s.currency == Currency.eur
+                                    ? fmtEurRate(rate)
+                                    : (precision == null
+                                          ? fmtRate(rate)
+                                          : fmtRatePrecise(rate, precision!)))
+                              : '—',
+                          style: VeText.displayNum(
+                            17,
+                            color: has
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      Text(
-                        s.quote.symbol,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
+                        Text(
+                          s.quote.symbol,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                   // v50: el lápiz también vive en el Promedio — abre el
                   // selector de puntos a promediar (gemelo del editor manual).
                   if (onEdit != null &&
@@ -468,6 +486,13 @@ class RateTile extends ConsumerWidget {
 /// Selector de TASA (hoja modal): las fuentes de [currency] como filas
 /// visuales con precio y categoría. La fila Manual abre el editor inline y
 /// al guardar queda ACTIVA. [onPick] recibe el id elegido (y la hoja cierra).
+///
+/// v60 (orden del dueño · opción global integrada): si el módulo que abre
+/// la hoja tiene una fuente DISTINTA de la global (override), la acción
+/// «Seguir usando la global» vive DENTRO del selector — como la última
+/// fila del menú — y ya no como un botón suelto fuera del control.
+/// v60 (banderas en el menú): las filas del menú muestran ÚNICAMENTE el
+/// nombre junto a su bandera — sin texto secundario ni valores.
 Future<void> showRateSheet(
   BuildContext context, {
   required WidgetRef ref,
@@ -479,8 +504,10 @@ Future<void> showRateSheet(
   // v36 (F6): si se pasa, la hoja muestra SOLO las fuentes del par
   // origen→destino (las del plan de conversión), no todas las de la divisa.
   List<String>? sourceIds,
+  // v60: acción «seguir usando la global» del módulo que abre la hoja
+  // (null → no hay override que ofrecer revertir).
+  VoidCallback? onClearOverride,
 }) async {
-  final store = ref.read(appStoreProvider);
   final sources = <RateSource>[];
   if (sourceIds == null) {
     sources.addAll(RateSource.sourcesFor(currency));
@@ -506,7 +533,7 @@ Future<void> showRateSheet(
             sourceId: s.id,
             rate: ctx.rate(s.id),
             selected: s.id == currentId,
-            freshness: _freshnessOf(store, s.id),
+            plain: true,
             onTap: () async {
               if (s.category == SourceCategory.manual && ctx.rate(s.id) <= 0) {
                 // Manual sin valor: el editor ES la selección.
@@ -564,11 +591,81 @@ Future<void> showRateSheet(
                         }
                       : null),
           ),
+        // v60 (orden del dueño · opción global integrada): la salida hacia
+        // la fuente global del módulo vive AQUÍ, dentro del selector.
+        if (onClearOverride != null)
+          _SeguirGlobalTile(
+            onTap: () {
+              Navigator.of(sheetCtx).pop();
+              onClearOverride();
+            },
+          ),
         const SizedBox(height: 6),
       ],
     ),
   );
   if (picked != null) onPick(picked);
+}
+
+/// v60 (orden del dueño · opción global integrada): fila de acción del
+/// selector que devuelve el módulo a la fuente GLOBAL de la divisa. Es
+/// una ACCIÓN (no una tasa): icono restaurar + texto — sin bandera que
+/// confundir con las fuentes del menú.
+class _SeguirGlobalTile extends StatelessWidget {
+  const _SeguirGlobalTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: Semantics(
+          button: true,
+          label: 'Seguir usando la tasa global',
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.restore,
+                    size: 17,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Seguir usando la global',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 17,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Editor simple de tasa de par: «1 COP = ___ VES». Sin pasos
@@ -689,13 +786,22 @@ Future<bool> showManualPairEditor(
 /// conversión directa por API, la hoja muestra SOLO las tasas del par —
 /// referenciales cruzadas por el puente USD (Oficial · Mercado · Promedio,
 /// las que ambas divisas puedan alimentar) y la manual del par. Las patas
-/// del dólar no se listan: el usuario elige el TIPO y la cifra del cruce.
+/// del dólar no se listan: el usuario elige el TIPO del cruce.
+///
+/// v60 (orden del dueño · diseño del selector): las filas muestran
+/// ÚNICAMENTE el nombre del tipo junto a la bandera de la divisa destino —
+/// sin texto secundario (patas del puente) ni valores de cálculo; y la
+/// acción «Seguir usando la global» (retirar el override del conversor
+/// para ambas patas) vive DENTRO de la hoja.
 Future<void> showPairReferentialSheet(
   BuildContext context, {
   required WidgetRef ref,
   required Currency from,
   required Currency to,
   required RateContext ctx,
+  // v60: acción «seguir usando la global» — retirar los overrides del
+  // conversor en ambas patas del par (null → no hay override).
+  VoidCallback? onClearOverride,
 }) async {
   final store = ref.read(appStoreProvider);
   final options = ctx.referentialOptions(from, to);
@@ -710,11 +816,8 @@ Future<void> showPairReferentialSheet(
         for (final o in options)
           _PairRateTile(
             label: o.label,
-            detail:
-                '${_pairLegName(o.fromSourceId)} + '
-                '${_pairLegName(o.toSourceId)} · puente USD',
-            rate: o.rate,
-            quoteCode: to.code,
+            flag: to,
+            has: o.rate > 0,
             category: o.category,
             selected:
                 ctx.sel(from) == o.fromSourceId && ctx.sel(to) == o.toSourceId,
@@ -722,7 +825,11 @@ Future<void> showPairReferentialSheet(
               // Elegir un tipo de tasa referencial selecciona las fuentes
               // de AMBAS patas para el conversor — y retira la manual del
               // par si había una (si no, seguiría mandando sobre el plan).
-              store.setModuleRateSource(RateModule.converter, from, o.fromSourceId);
+              store.setModuleRateSource(
+                RateModule.converter,
+                from,
+                o.fromSourceId,
+              );
               store.setModuleRateSource(RateModule.converter, to, o.toSourceId);
               if (manualPair != null) {
                 store.setManualPairRate(from, to, 0);
@@ -733,9 +840,8 @@ Future<void> showPairReferentialSheet(
         // Manual del par (v42): tasa propia para ESTE cruce.
         _PairRateTile(
           label: 'Manual del par',
-          detail: 'Tu tasa para ${from.code} ↔ ${to.code}',
-          rate: manualPair,
-          quoteCode: to.code,
+          flag: to,
+          has: manualPair != null && manualPair > 0,
           category: SourceCategory.manual,
           selected: manualPair != null,
           onTap: () async {
@@ -751,40 +857,43 @@ Future<void> showPairReferentialSheet(
             }
           },
         ),
+        // v60 (orden del dueño · opción global integrada): la salida hacia
+        // las fuentes globales de ambas patas vive DENTRO del selector.
+        if (onClearOverride != null)
+          _SeguirGlobalTile(
+            onTap: () {
+              Navigator.of(sheetCtx).pop();
+              onClearOverride();
+            },
+          ),
         const SizedBox(height: 6),
       ],
     ),
   );
 }
 
-/// Nombre corto de una pata del puente (para el detalle de la fila).
-String _pairLegName(String id) {
-  if (id == 'usd') return 'USD';
-  final s = RateSource.of(id);
-  if (s != null) return s.shortLabel;
-  return id;
-}
-
-/// Fila de tasa de par (v59): nombre del TIPO con su tinta, detalle con las
-/// fuentes de ambas patas y la tasa del cruce «1 FROM = X TO» a la derecha.
-/// Sin barra lateral (v59: el degradado de la fila activa basta).
+/// Fila de tasa de par (v59): nombre del TIPO con su tinta y la bandera de
+/// la divisa destino. v60: SOLO nombre + bandera — sin detalle de las patas
+/// del puente y sin la cifra del cruce (los valores de cálculo no viven en
+/// el menú). Sin barra lateral (v59: el degradado de la fila activa basta).
 class _PairRateTile extends StatelessWidget {
   const _PairRateTile({
     required this.label,
-    required this.detail,
-    required this.rate,
-    required this.quoteCode,
+    required this.flag,
+    required this.has,
     required this.category,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final String detail;
 
-  /// Tasa del par (1 from = rate to); null = sin valor todavía.
-  final double? rate;
-  final String quoteCode;
+  /// Bandera de la divisa destino del par (v60: el nombre junto a su
+  /// bandera — lo único que muestra la fila).
+  final Currency flag;
+
+  /// ¿El tipo tiene tasa viva para el cruce? (solo atenua la fila).
+  final bool has;
   final SourceCategory category;
   final bool selected;
   final VoidCallback onTap;
@@ -793,7 +902,6 @@ class _PairRateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ink = categoryInk(context, category);
-    final has = (rate ?? 0) > 0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -824,78 +932,41 @@ class _PairRateTile extends StatelessWidget {
                   : null,
               child: Row(
                 children: <Widget>[
+                  // v60 (banderas en el menú): el nombre junto a su bandera
+                  // — lo ÚNICO que muestra la fila del tipo.
+                  Flag(flag, size: 22),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: has
-                                        ? category.textInk(context)
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                ),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: has
+                                    ? category.textInk(context)
+                                    : scheme.onSurfaceVariant,
                               ),
-                            ),
-                            if (selected) ...<Widget>[
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.check_circle_rounded,
-                                size: 14,
-                                color: ink,
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 1),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            detail,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ),
+                        if (selected) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: ink,
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Text(
-                        has ? fmtRate(rate!) : '—',
-                        style: VeText.displayNum(
-                          17,
-                          color: has
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        quoteCode,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 4),
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Icon(
@@ -916,16 +987,6 @@ class _PairRateTile extends StatelessWidget {
   }
 }
 
-String? _freshnessOf(AppStore store, String id) {
-  // v34 · fix del «hace 9 horas» (hallazgo del dueño): la frescura que ve
-  // el usuario es la de la ÚLTIMA CONSULTA del tablero (fetchedAt) — la
-  // fecha de publicación de la API (updatedAt, p. ej. BCV 1 vez al día)
-  // nunca se movía al actualizar a mano y el sello quedaba clavado.
-  final fetched = store.board.fetchedAt;
-  if (fetched != null) return timeAgo(fetched);
-  final e = store.board.sources[id];
-  return e == null ? null : timeAgo(e.updatedAt);
-}
 
 /// Editor de tasa manual (v19, encargo del dueño): MoneyField con formato
 /// de miles en vivo + guardar/limpiar. Devuelve true si se guardó un valor.

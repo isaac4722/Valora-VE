@@ -18,6 +18,8 @@ class LegalScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return PushScreen(
       title: 'Licencias y privacidad',
+      // v60 (módulo «Más»): el camino MÁS ▸ Licencias en la cabecera.
+      module: 'Más',
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: const [
