@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- V de ValoraVE -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M42,42 h7 l5,22 5,-22 h7 l-8.6,28 h-6.8 z"/>
+</vector>

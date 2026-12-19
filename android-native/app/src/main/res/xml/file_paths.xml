@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compartir PNG/PDF/CSV: caché propia + archivos compartidos -->
+<paths>
+    <cache-path name="shared" path="shared/"/>
+    <cache-path name="valora_update" path="valora_update/"/>
+    <files-path name="tickets" path="tickets/"/>
+    <external-files-path name="ValoraVE" path="ValoraVE/"/>
+</paths>

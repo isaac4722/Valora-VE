@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Instalador del APK del canal dev: solo cache/valora_update/ -->
+<paths>
+    <cache-path name="valora_update" path="valora_update/"/>
+</paths>
