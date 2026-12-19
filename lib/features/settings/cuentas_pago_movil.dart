@@ -52,7 +52,6 @@ class _CuentasPagoMovilState extends ConsumerState<CuentasPagoMovil> {
       ],
     );
   }
-
 }
 
 class _CountryHeader extends StatelessWidget {
@@ -480,6 +479,7 @@ class _PhoneVeFormatter extends TextInputFormatter {
     );
   }
 }
+
 /// v60 (orden del dueño · Cuentas de cobro): ALTA PÚBLICA por tipo — la
 /// pantalla «Cuentas de cobro» (Más) y la sección de Ajustes abren el
 /// MISMO editor de alta (una sola verdad).
@@ -513,6 +513,46 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
   // v50: tipo de documento del país (VE 'V' · CO 'CC').
   var docType = (kDocTypesByCountry[country] ?? const ['V']).first;
 
+  // v61 (Goldfish): el foco viaja al PRIMER campo que falta — el toast dice
+  // qué falta y el campo queda a la vista (teclado y TalkBack cazan el foco).
+  final fnHolder = FocusNode();
+  final fnNumber = FocusNode();
+  final fnDoc = FocusNode();
+  final fnPhone = FocusNode();
+  final fnRouting = FocusNode();
+
+  void enfocarPrimerFaltante() {
+    // Mismo orden que PayAccount.missingFields (models.dart).
+    final node = switch (kind) {
+      PayAccountKind.pagoMovil =>
+        bank.trim().isEmpty
+            ? null // el banco nace del catálogo: no puede faltar
+            : docCtrl.text.trim().isEmpty
+            ? fnDoc
+            : fnPhone,
+      PayAccountKind.transferencia =>
+        bank.trim().isEmpty
+            ? null
+            : (country == 'US' || country == 'BR') &&
+                  routingCtrl.text.trim().isEmpty
+            ? fnRouting
+            : numberCtrl.text.trim().isEmpty
+            ? fnNumber
+            : fnDoc,
+      PayAccountKind.zelle =>
+        holderCtrl.text.trim().isEmpty ? fnHolder : fnPhone,
+    };
+    final ctx = node?.context;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.2,
+      );
+    }
+    node?.requestFocus();
+  }
+
   // La candidata EN VIVO de la hoja: solo los campos de su tipo.
   PayAccount candidate(String id) => PayAccount(
     id: id,
@@ -521,9 +561,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
     bank: kind == PayAccountKind.zelle ? '' : bank,
     country: country,
     type: kind == PayAccountKind.transferencia ? type : 'corriente',
-    number: kind == PayAccountKind.transferencia
-        ? numberCtrl.text.trim()
-        : '',
+    number: kind == PayAccountKind.transferencia ? numberCtrl.text.trim() : '',
     routing: kind == PayAccountKind.transferencia && country == 'US'
         ? routingCtrl.text.trim()
         : '',
@@ -682,6 +720,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                   hint: '9 dígitos',
                   child: VeInput(
                     controller: routingCtrl,
+                    focusNode: fnRouting,
                     keyboardType: TextInputType.number,
                     maxLength: 9,
                     placeholder: '021000021',
@@ -700,6 +739,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                   hint: '4 o 5 dígitos (sin el dígito verificador)',
                   child: VeInput(
                     controller: routingCtrl,
+                    focusNode: fnRouting,
                     keyboardType: TextInputType.number,
                     maxLength: 5,
                     placeholder: '1234',
@@ -719,6 +759,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                 },
                 child: VeInput(
                   controller: numberCtrl,
+                  focusNode: fnNumber,
                   keyboardType: TextInputType.number,
                   maxLength: country == 'MX' ? 18 : 20,
                   placeholder: country == 'MX'
@@ -744,6 +785,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                 label: 'Titular (nombre completo)',
                 child: VeInput(
                   controller: holderCtrl,
+                  focusNode: fnHolder,
                   maxLength: 40,
                   placeholder: 'Como aparece en Zelle',
                   semantic: 'Titular de la cuenta',
@@ -789,6 +831,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                           : 'El número de tu documento'),
                 child: VeInput(
                   controller: docCtrl,
+                  focusNode: fnDoc,
                   // v51 (B-1): el RFC de México es alfanumérico — el
                   // teclado numérico (mejora VE/CO de v50) no tiene
                   // letras y dejaba el campo inservible para MX.
@@ -798,9 +841,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                       country == 'MX' || (country == 'VE' && docType == 'P')
                       ? TextInputType.text
                       : TextInputType.number,
-                  maxLength: country == 'MX'
-                      ? 13
-                      : (country == 'BR' ? 14 : 10),
+                  maxLength: country == 'MX' ? 13 : (country == 'BR' ? 14 : 10),
                   placeholder: country == 'MX'
                       ? 'XXXX000000XXX'
                       : (country == 'VE'
@@ -825,6 +866,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                 hint: 'Se comparte como 0414-123 4567',
                 child: VeInput(
                   controller: phoneCtrl,
+                  focusNode: fnPhone,
                   keyboardType: TextInputType.phone,
                   // 13 con el formato en vivo (11 dígitos + guion + espacio).
                   maxLength: 13,
@@ -840,6 +882,7 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                 label: 'Correo o teléfono de EE. UU.',
                 child: VeInput(
                   controller: phoneCtrl,
+                  focusNode: fnPhone,
                   keyboardType: TextInputType.emailAddress,
                   maxLength: 40,
                   placeholder: 'nombre@correo.com',
@@ -895,6 +938,10 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
                     'Falta ${falta.join(' · falta ')}.',
                     kind: ToastKind.warn,
                   );
+                  // v61 (Goldfish): el foco viaja al primer campo que falta
+                  // (ensureVisible + requestFocus) — teclado y TalkBack
+                  // cazan el campo sin cazarlo a mano.
+                  enfocarPrimerFaltante();
                   return;
                 }
                 Navigator.of(sheetCtx).pop(true);
@@ -929,7 +976,11 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
     phoneCtrl.dispose();
     routingCtrl.dispose();
     conceptCtrl.dispose();
+    // v61 (Goldfish): los focos del alta viven lo mismo que los controllers.
+    fnHolder.dispose();
+    fnNumber.dispose();
+    fnDoc.dispose();
+    fnPhone.dispose();
+    fnRouting.dispose();
   });
 }
-
-

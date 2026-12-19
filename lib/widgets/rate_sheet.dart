@@ -21,6 +21,7 @@ import '../core/fmt.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:valorave/providers/providers.dart';
@@ -106,30 +107,32 @@ Future<bool> showAvgPointsEditor(
               ),
             ),
           const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              child: VeBtn(
-                variant: VeBtnVariant.secondary,
-                expands: true,
-                onPressed: () => Navigator.of(sheetCtx).pop(false),
-                child: const Text('Cancelar'),
+          Row(
+            children: [
+              Expanded(
+                child: VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  expands: true,
+                  onPressed: () => Navigator.of(sheetCtx).pop(false),
+                  child: const Text('Cancelar'),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: VeBtn(
-                variant: VeBtnVariant.primary,
-                expands: true,
-                onPressed: picks.isEmpty
-                    ? null
-                    : () {
-                        store.setAvgPoints(picks.toList());
-                        Navigator.of(sheetCtx).pop(true);
-                      },
-                child: const Text('Guardar'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VeBtn(
+                  variant: VeBtnVariant.primary,
+                  expands: true,
+                  onPressed: picks.isEmpty
+                      ? null
+                      : () {
+                          store.setAvgPoints(picks.toList());
+                          Navigator.of(sheetCtx).pop(true);
+                        },
+                  child: const Text('Guardar'),
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ],
       ),
     ),
@@ -188,49 +191,51 @@ class _AvgPointRow extends StatelessWidget {
                   ),
                 )
               : null,
-          child: Row(children: [
-            Icon(
-              checked
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              size: 20,
-              color: checked ? ink : scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: has
-                          ? s.category.textInk(context)
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    has ? s.pairCode : 'Sin valor ahora',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+          child: Row(
+            children: [
+              Icon(
+                checked
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 20,
+                color: checked ? ink : scheme.onSurfaceVariant,
               ),
-            ),
-            Text(
-              has ? fmtRate(rate) : '—',
-              style: VeText.displayNum(
-                17,
-                color: has ? scheme.onSurface : scheme.onSurfaceVariant,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: has
+                            ? s.category.textInk(context)
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      has ? s.pairCode : 'Sin valor ahora',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ]),
+              Text(
+                has ? fmtRate(rate) : '—',
+                style: VeText.displayNum(
+                  17,
+                  color: has ? scheme.onSurface : scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -382,7 +387,7 @@ class RateTile extends ConsumerWidget {
                             child: Text(
                               has
                                   ? '${s.pairCode} · ${freshness ?? s.detail}'
-                                      '${statusHint == null ? '' : ' · $statusHint'}'
+                                        '${statusHint == null ? '' : ' · $statusHint'}'
                                   : (s.category == SourceCategory.manual
                                         ? 'Fija tu tasa con el lápiz'
                                         : 'Sin tasa aún para esta fuente'),
@@ -404,19 +409,38 @@ class RateTile extends ConsumerWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: <Widget>[
-                        Text(
-                          has
-                              ? (s.currency == Currency.eur
-                                    ? fmtEurRate(rate)
-                                    : (precision == null
-                                          ? fmtRate(rate)
-                                          : fmtRatePrecise(rate, precision!)))
-                              : '—',
-                          style: VeText.displayNum(
-                            17,
-                            color: has
-                                ? scheme.onSurface
-                                : scheme.onSurfaceVariant,
+                        // v61 (Goldfish): con «Aplicar en toda la app» la
+                        // cifra puede traer TODOS los decimales (fmtNumFull
+                        // sin techo, v60) — sin tope de ancho el Row
+                        // desbordaba (17-22 caracteres tabulares a 17 px).
+                        // El FittedBox del kit escala la cifra dentro del
+                        // 45 % de la pantalla; el nombre (Expanded) absorbe
+                        // el resto. Sin cambio visual cuando cabe.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              has
+                                  ? (s.currency == Currency.eur
+                                        ? fmtEurRate(rate)
+                                        : (precision == null
+                                              ? fmtRate(rate)
+                                              : fmtRatePrecise(
+                                                  rate,
+                                                  precision!,
+                                                )))
+                                  : '—',
+                              style: VeText.displayNum(
+                                17,
+                                color: has
+                                    ? scheme.onSurface
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         ),
                         Text(
@@ -634,11 +658,7 @@ class _SeguirGlobalTile extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    Icons.restore,
-                    size: 17,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  Icon(Icons.restore, size: 17, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -682,8 +702,8 @@ Future<bool> showManualPairEditor(
     text: current == null ? '' : fmtNum(current, decimals: 6),
   );
   return showVeSheet<bool>(
-        context: context,
-        title: 'Tasa manual del par',
+    context: context,
+    title: 'Tasa manual del par',
     builder: (ctx) => StatefulBuilder(
       // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
       // el Padding interno duplicaba la franja muerta del teclado.
@@ -986,7 +1006,6 @@ class _PairRateTile extends StatelessWidget {
     );
   }
 }
-
 
 /// Editor de tasa manual (v19, encargo del dueño): MoneyField con formato
 /// de miles en vivo + guardar/limpiar. Devuelve true si se guardó un valor.

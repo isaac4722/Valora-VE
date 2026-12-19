@@ -1436,13 +1436,17 @@ class _AvisoPlano extends StatelessWidget {
           Icon(LucideIcons.circleAlert, size: 15, color: ink.neg),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              msg,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: ink.neg,
+            // v61 (Goldfish): el aviso es dinámico — TalkBack lo anuncia.
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                msg,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: ink.neg,
+                ),
               ),
             ),
           ),

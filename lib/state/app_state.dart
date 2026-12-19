@@ -170,6 +170,13 @@ class RatesPoller extends ChangeNotifier {
   DateTime? _lastBoardOk;
   DateTime? get lastBoardOk => _lastBoardOk;
 
+  /// v61 (Goldfish): última ingesta COMPLETA del ciclo (poll o SSE), viva o
+  /// de respaldo — la evidencia honesta de «el ciclo corrió». El reloj de
+  /// frescura (lastBoardOk) solo avanza con fuentes vivas: son dos relojes
+  /// distintos con dos verdades distintas.
+  DateTime? _lastIngestAt;
+  DateTime? get lastIngestAt => _lastIngestAt;
+
   /// ¿Tasas viejas? SOLO si se vieron antes y llevan >15 min sin refrescar
   /// (regla §5: la caída se declara cuando hubo frescura y desapareció;
   /// sin primera vista no hay «caída», hay «sin datos» → networkBlocked).
@@ -188,8 +195,14 @@ class RatesPoller extends ChangeNotifier {
   void _ingestBoard(RateBoard board, List<String> changed) {
     _store.setRateBoard(board);
     lastChanged = changed;
-    // Rate-health: fetch OK → reloj de frescura al día (§5).
-    _lastBoardOk = DateTime.now();
+    // v61 (Goldfish): evidencia de «el ciclo corrió» — viva o de respaldo.
+    _lastIngestAt = DateTime.now();
+    // Rate-health: fetch OK → reloj de frescura al día (§5). v61 (Goldfish):
+    // SOLO si la ingesta trae al menos una fuente viva — el tablero 100 %
+    // servido del libro (stale_snapshot) refrescaba el reloj «vivo» y el
+    // banner «>15 min sin refrescar» era inalcanzable en degradación parcial
+    // (VES muerto 3 h con COP vivo no mostraba nada).
+    if (boardHasLiveSources(board)) _lastBoardOk = DateTime.now();
     // Snapshots 180 días.
     appendSnapshots(_store.snapshots, board);
     _store.persistSnapshots();
@@ -270,12 +283,20 @@ class RatesPoller extends ChangeNotifier {
             ? normalizeSsePayload(raw)
             : const <String, RateEntry>{};
         if (sources.isEmpty) return; // payload vacío: nada que ingerir
+        // v61 (Goldfish): la vía SSE pasa por la MISMA verificación §5.2 que
+        // el poll — antes el push entraba sin contrastar y contaba como
+        // «vivo y verificado» para las alertas. Rechazado = no entra (lo
+        // ausente sobrevive del tablero vigente en el merge de abajo).
+        final verified = verifySseSources(sources, _store.board.sources);
+        if (verified.isEmpty) {
+          return; // solo rechazados: nada honesto que ingerir
+        }
         // v23.3 (pez 2-b P1-1): el payload SSE puede llegar PARCIAL (un
         // despliegue web sin las fuentes cripto/CO de v23.2) — el stream
         // FUSIONA por id contra el tablero vigente, jamás lo reemplaza
         // (mergeSseSources es pura y vive testeada en board.dart): lo
         // ausente sobrevive y un push viejo no pisa un dato fresco.
-        final merged = mergeSseSources(_store.board.sources, sources);
+        final merged = mergeSseSources(_store.board.sources, verified);
         final changed = _changedVs(merged);
         final now = DateTime.now();
         _ingestBoard(
@@ -345,7 +366,14 @@ class RatesPoller extends ChangeNotifier {
       notifyListeners(); // reconfirmado sin red: estado honesto al día
       return;
     }
-    if (wasOffline) return; // la señal de transición ya refrescó
+    if (wasOffline) {
+      // v61 (Goldfish): la transición de red solo dispara el refresco con
+      // autoRefresh activo y el ciclo no pausado (_onNetChanged) — sin este
+      // guard, el toque de «Reintentar» quedaba MUDO justo cuando más hace
+      // falta (red recién vuelta con autoRefresh apagado).
+      if (!_store.settings.autoRefresh || _autoPaused) return refreshNow();
+      return; // la señal de transición ya refrescó
+    }
     return refreshNow();
   }
 

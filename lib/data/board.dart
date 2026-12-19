@@ -29,6 +29,7 @@ import 'package:dio/dio.dart';
 
 import 'package:valorave/core/currencies.dart';
 import 'package:valorave/core/models.dart';
+
 import 'provider_rules.dart';
 import 'rate_history.dart';
 
@@ -199,24 +200,25 @@ Future<dynamic> _memoFetch(
       return Future.value(null);
     }
   }
-  return _memoFetching[key] ??= () async {
-    dynamic data;
-    var ok = true;
-    try {
-      data = await run();
-    } catch (_) {
-      data = null;
-      ok = false;
-    }
-    _memo[key] = (DateTime.now(), data, ok);
-    return data;
-  }().whenComplete(() {
-    // CUERPO DE BLOQUE a propósito (v2.0 · hallazgo del debug): una flecha
-    // `() => _memoFetching.remove(key)` DEVUELVE el future removido y
-    // `whenComplete` ESPERA el future que devuelve el callback — el future
-    // removido es el propio wrapper → auto-interbloqueo. Devolver null.
-    _memoFetching.remove(key);
-  });
+  return _memoFetching[key] ??=
+      () async {
+        dynamic data;
+        var ok = true;
+        try {
+          data = await run();
+        } catch (_) {
+          data = null;
+          ok = false;
+        }
+        _memo[key] = (DateTime.now(), data, ok);
+        return data;
+      }().whenComplete(() {
+        // CUERPO DE BLOQUE a propósito (v2.0 · hallazgo del debug): una flecha
+        // `() => _memoFetching.remove(key)` DEVUELVE el future removido y
+        // `whenComplete` ESPERA el future que devuelve el callback — el future
+        // removido es el propio wrapper → auto-interbloqueo. Devolver null.
+        _memoFetching.remove(key);
+      });
 }
 
 // ─── Sello de capa por entrada (§6 trazabilidad) ────────────────────────────
@@ -274,7 +276,10 @@ RateVerification verifyRate({
   final positive = rate.isFinite && rate > 0;
   final within = positive && rate >= rule.min && rate <= rule.max;
   var jump = true;
-  if (positive && previous != null && previous.rate > 0 && rule.maxJumpPct > 0) {
+  if (positive &&
+      previous != null &&
+      previous.rate > 0 &&
+      rule.maxJumpPct > 0) {
     final baseAge = t.difference(previous.updatedAt);
     if (baseAge.inHours < kJumpBaselineMaxAgeHours) {
       final pct = (rate / previous.rate - 1).abs() * 100;
@@ -305,10 +310,10 @@ RateVerification verifyRate({
   final reason = !positive
       ? 'tasa no positiva ni finita'
       : !within
-          ? 'fuera de rango ${rule.min}–${rule.max}'
-          : !jump
-              ? 'salto mayor a ${rule.maxJumpPct.toStringAsFixed(0)} %'
-              : null;
+      ? 'fuera de rango ${rule.min}–${rule.max}'
+      : !jump
+      ? 'salto mayor a ${rule.maxJumpPct.toStringAsFixed(0)} %'
+      : null;
   return RateVerification(positive && within && jump, result, reason);
 }
 
@@ -642,26 +647,24 @@ Future<Map<String, RateEntry>> _calculayaTasas() {
 /// sus bancos locales fallan (§2.1 fila Euro). Devuelve símbolo → entrada o
 /// null (ventana de fallo).
 Future<Map<String, RateEntry>?> _frankfurterCombined() async {
-  final v = await _memoFetch(
-    'frankfurter-latest',
-    () async {
-      final r = await _fetchJson(
-        Uri.parse(
-          'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,BRL,MXN',
-        ),
-        timeout: kProviderRules['frankfurter.dev']!.timeout,
-      );
-      if (r is! Map || r['rates'] is! Map) throw Exception('sin rates');
-      return r;
-    },
-    ttl: const Duration(minutes: 10),
-  );
+  final v = await _memoFetch('frankfurter-latest', () async {
+    final r = await _fetchJson(
+      Uri.parse(
+        'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,BRL,MXN',
+      ),
+      timeout: kProviderRules['frankfurter.dev']!.timeout,
+    );
+    if (r is! Map || r['rates'] is! Map) throw Exception('sin rates');
+    return r;
+  }, ttl: const Duration(minutes: 10));
   if (v is! Map || v['rates'] is! Map) return null;
   final date = DateTime.tryParse(sOf(v['date'])) ?? DateTime.now();
   final out = <String, RateEntry>{};
   (v['rates'] as Map).forEach((k, val) {
     final d = numOrNull(val);
-    if (k is String && d != null && d > 0) out[k] = RateEntry(rate: d, updatedAt: date);
+    if (k is String && d != null && d > 0) {
+      out[k] = RateEntry(rate: d, updatedAt: date);
+    }
   });
   return out.isEmpty ? null : out;
 }
@@ -1288,6 +1291,45 @@ Map<String, RateEntry> normalizeSsePayload(Map<dynamic, dynamic> raw) {
   });
   return sources;
 }
+
+/// v61 (Goldfish): la vía SSE pasa por la MISMA verificación §5.2 que el
+/// poll — un push sin verificación contaba como «vivo y verificado» en
+/// `_liveVerified` (`verification?.valid ?? true`) y podía disparar picos,
+/// brecha y daily con un dato que jamás se contrastó. Rechazado = el push
+/// no entra (lo ausente sobrevive desde [previous], mismo criterio del
+/// poll); aceptado viaja con su verificación (degradado si la fecha es
+/// vieja, como en mergeRegionBlocks).
+Map<String, RateEntry> verifySseSources(
+  Map<String, RateEntry> incoming,
+  Map<String, RateEntry> previous, {
+  DateTime? now,
+}) {
+  final out = <String, RateEntry>{};
+  incoming.forEach((id, e) {
+    final v = verifyRate(
+      sourceId: id,
+      rate: e.rate,
+      updatedAt: e.updatedAt,
+      previous: previous[id],
+      now: now,
+    );
+    if (!v.result.valid) return; // rechazo duro: el push no contamina
+    out[id] = v.result.freshDate
+        ? e.copyWith(verification: v.result)
+        : e.copyWith(
+            verification: v.result,
+            status: 'degraded',
+            notice: 'fecha poco fresca',
+          );
+  });
+  return out;
+}
+
+/// v61 (Goldfish): ¿el tablero trae AL MENOS una fuente viva (no copia de
+/// respaldo)? El reloj de frescura §5 solo avanza con datos de red — un
+/// tablero 100 % servido del libro (`stale_snapshot`) no es «fetch OK».
+bool boardHasLiveSources(RateBoard board) =>
+    board.sources.values.any((e) => !e.isSnapshotFallback);
 
 /// Consulta las 6 regiones (VE · CO · MX · BR · EU · Cripto) en paralelo y
 /// compara contra [previous]. [snapshots] (libro local `valorave.snapshots`)

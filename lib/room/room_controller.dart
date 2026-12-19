@@ -81,6 +81,11 @@ class RoomController extends ChangeNotifier {
   static const int _staleMs = 30000;
   static const int _typingMs = 3000;
   final Map<String, int> _lastSeenMs = {};
+
+  /// v61 (Goldfish): sello LWW por (itemId, campo) — §6 «LWW por timestamp».
+  /// Los parches viajan con `ts` (ms del autor) y cada cliente guarda el
+  /// máximo aplicado: un parche retrasado ya no pisa la última escritura.
+  final Map<String, int> _itemFieldTs = {};
   final Map<String, int> _typingUntilMs = {};
 
   // Diff del store → item_* (guard contra ecos remotos).
@@ -780,10 +785,25 @@ class RoomController extends ChangeNotifier {
                 }
                 return;
               }
-              _applyRemote(ev.type, {'id': id, 'patch': patch, 'byId': fromId});
+              // v61 (Goldfish): LWW por (itemId, campo) — el ts ORIGINAL del
+              // autor descarta los campos viejos y el anfitrión retransmite
+              // el parche vivo CON su ts original para que los invitados
+              // decidan igual (todos convergen al mismo estado).
+              final ts = (ev.payload['ts'] as num?)?.toInt() ?? 0;
+              final live = RoomProtocol.filterPatchLww(
+                _itemFieldTs,
+                id,
+                patch,
+                ts,
+              );
+              if (ts > 0 && live.isEmpty) {
+                return; // parche viejo: nada que aplicar
+              }
+              _applyRemote(ev.type, {'id': id, 'patch': live, 'byId': fromId});
               _relay(ev.type, {
                 'id': id,
-                'patch': patch,
+                'patch': live,
+                'ts': ts,
                 'byId': fromId,
               }, fromId);
             case 'item_remove':
@@ -798,6 +818,7 @@ class RoomController extends ChangeNotifier {
                 }
                 return;
               }
+              _itemFieldTs.removeWhere((k, _) => k.startsWith('$id/'));
               _applyRemote(ev.type, ev.payload);
               _relay(ev.type, ev.payload, fromId);
             case 'list_replace':
@@ -1106,7 +1127,23 @@ class RoomController extends ChangeNotifier {
       return;
     }
     final co = firstCoprop;
-    if (co == null || co.id != _myPeerId) return; // no me toca a mí
+    if (co == null) {
+      // v61 (Goldfish): en Servidor sin co-propietario NADIE puede reclamar
+      // la sala — antes el vigilante regresaba y los invitados quedaban
+      // «conectados» para siempre con pings a un anfitrión muerto y el sello
+      // «Sincronizado» mentiroso. §6: el limbo jamás es eterno — tras una
+      // ventana extra de silencio (2×_staleMs) se cierra igual que en P2P.
+      if (_nowMs - _lastPulseMs <= _staleMs * 2) return;
+      _lastError = RoomProtocol.errorMessage('host_lost');
+      _store.pushNotification(
+        kind: NotifKind.info,
+        title: 'Se perdió al anfitrión',
+        body: 'La sala se cerró. Vuelve a la lista.',
+      );
+      unawaited(leave());
+      return;
+    }
+    if (co.id != _myPeerId) return; // no me toca a mí
     unawaited(_claimHost());
   }
 
@@ -1333,10 +1370,16 @@ class RoomController extends ChangeNotifier {
             if (old[k] != m[k]) patch[k] = m[k];
           }
           if (patch.isNotEmpty) {
+            // v61 (Goldfish): el parche PROPIO viaja con sello ts y lo
+            // registra en la memoria LWW local — un parche ajeno retrasado
+            // (ts menor) será descartado al llegar.
+            final ts = _nowMs;
+            RoomProtocol.recordPatchLww(_itemFieldTs, '${m['id']}', patch, ts);
             unawaited(
               _emit('item_update', {
                 'id': m['id'],
                 'patch': patch,
+                'ts': ts,
                 'byId': myId,
               }),
             );
@@ -1345,6 +1388,7 @@ class RoomController extends ChangeNotifier {
       }
       for (final id in prev.keys) {
         if (!next.containsKey(id)) {
+          _itemFieldTs.removeWhere((k, _) => k.startsWith('$id/'));
           unawaited(_emit('item_remove', {'id': id, 'byId': myId}));
         }
       }
@@ -1593,6 +1637,7 @@ class RoomController extends ChangeNotifier {
     _pinEmoji = '';
     _joinedPin = '';
     _lastSeenMs.clear();
+    _itemFieldTs.clear(); // v61: el sello LWW muere con la sala
     _typingUntilMs.clear();
     _snapshot = const [];
     if (!_disposed) notifyListeners(); // v47 (COD-5): tras awaits del leave

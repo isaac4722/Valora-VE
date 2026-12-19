@@ -77,4 +77,4 @@ library;
 /// botones uniformes en el modal de edición; encabezado prominente del
 /// módulo «Más»; Galería → Lista directa; CSV del Historial en md; y el
 /// estado vacío de Cuentas centrado con guía — CHANGELOG v60).
-const String kAppVersionVisible = '61';
+const String kAppVersionVisible = '62';

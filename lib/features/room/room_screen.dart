@@ -524,17 +524,22 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
               children: [
                 _Radar(active: true),
                 const SizedBox(height: 6),
-                Text(
-                  // v53 (terminología): ESCUCHAR es la palabra — el dueño:
-                  // «escanear es para ver cuáles están abiertas» y el QR es
-                  // lo que se escanea.
-                  'Escuchando salas públicas…',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.foreground,
+                // v61 (Goldfish): progreso dinámico — TalkBack anuncia el
+                // paso a «escuchando» sin explorar a mano.
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    // v53 (terminología): ESCUCHAR es la palabra — el dueño:
+                    // «escanear es para ver cuáles están abiertas» y el QR es
+                    // lo que se escanea.
+                    'Escuchando salas públicas…',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.foreground,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -634,12 +639,16 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
             if (_sorted.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'Sin coincidencias para «$_query»',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    color: scheme.mutedForeground,
+                // v61 (Goldfish): el resultado de la búsqueda es dinámico.
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    'Sin coincidencias para «$_query»',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      color: scheme.mutedForeground,
+                    ),
                   ),
                 ),
               )
@@ -668,13 +677,18 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    room.lastScanError!,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: VeColors.of(context).neg,
+                  // v61 (Goldfish): el error de la escucha es dinámico —
+                  // TalkBack lo anuncia al aparecer.
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      room.lastScanError!,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: VeColors.of(context).neg,
+                      ),
                     ),
                   ),
                 ),

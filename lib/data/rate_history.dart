@@ -22,6 +22,11 @@ void appendSnapshots(
   now ??= DateTime.now();
   final day = SnapshotPoint.dayKey(now);
   for (final e in board.sources.entries) {
+    // v61 (Goldfish): una copia de respaldo (isSnapshotFallback) NO es dato
+    // del día — se escribía al libro y el calendario histórico marcaba el
+    // día como «con tasa propia» y el sello del conversor mentía («dato del
+    // sábado» siendo del viernes): el finde honesto de v59 quedaba roto.
+    if (e.value.isSnapshotFallback) continue;
     final idx = store.indexWhere((p) => p.sourceId == e.key && p.day == day);
     final point = SnapshotPoint(sourceId: e.key, day: day, rate: e.value.rate);
     if (idx >= 0) {

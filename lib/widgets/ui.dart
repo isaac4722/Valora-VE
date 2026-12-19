@@ -1584,16 +1584,24 @@ class PushScreen extends StatelessWidget {
                             ),
                           ),
                           if (subtitle != null)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                subtitle!,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant,
+                            // v61 (Goldfish): el subtítulo de la Sala es
+                            // estado VIVO («En vivo · modo · N personas») y
+                            // cambiaba sin que TalkBack se enterara. liveRegion
+                            // anuncia el cambio; los subtítulos estáticos de
+                            // otras pantallas nunca cambian → sin ruido.
+                            Semantics(
+                              liveRegion: true,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  subtitle!,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2173,9 +2181,7 @@ class RateHealthBanner extends StatelessWidget {
     if (!stale && !offline && !snapshotMode) return const SizedBox.shrink();
     final VeInk sem = VeColors.of(context);
     final bool netDown = offline && stale;
-    final String fecha = snapshotDate != null
-        ? fmtDate(snapshotDate!)
-        : '';
+    final String fecha = snapshotDate != null ? fmtDate(snapshotDate!) : '';
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

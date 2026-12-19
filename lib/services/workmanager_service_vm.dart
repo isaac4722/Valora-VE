@@ -24,7 +24,11 @@ const kBackupTask = 've.valorave.backup-weekly';
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
-    final store = AppStore();
+    // v61 (Goldfish): la copia del worker NUNCA persiste en completo — su
+    // memoria es un snapshot al arrancar la tarea y un _persist() pisaba en
+    // disco las escrituras vivas de la app (lost-update). El cierre de sus
+    // parches (metSince + anillo fusionado por id) es persistBackgroundPatches.
+    final store = AppStore(backgroundWorker: true);
     await store.hydrate();
     switch (task) {
       case kFetchTask:
@@ -76,6 +80,11 @@ void callbackDispatcher() {
                 store.pushNotification(kind: kind, title: title, body: body),
           );
           await engine.drain();
+          // v61 (Goldfish): los parches del worker (metSince + avisos nuevos)
+          // se aplican sobre el JSON fresco de la caja ANTES del flush — el
+          // read-modify-write deja intacto lo que la app escribió mientras
+          // el worker vivía.
+          await store.persistBackgroundPatches();
           await store.flushNotifications();
         } catch (_) {
           // Sin canal de notifs: no bloquea.
@@ -113,10 +122,11 @@ Future<Map<String, double>> fetchBoardSimple() async {
         final fuente = '${row['fuente'] ?? ''}';
         // v46 (COD-A2): parseo tolerante del borde de red.
         final rawRate = row['promedio'];
-        final rate = (rawRate is num
-                ? rawRate.toDouble()
-                : (num.tryParse('${rawRate ?? ''}') ?? 0))
-            .toDouble();
+        final rate =
+            (rawRate is num
+                    ? rawRate.toDouble()
+                    : (num.tryParse('${rawRate ?? ''}') ?? 0))
+                .toDouble();
         if (fuente == 'oficial' && rate > 0) out['ves-bcv'] = rate;
       }
     }

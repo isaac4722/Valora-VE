@@ -107,12 +107,20 @@ void main() {
 
     // El refresco automático corrió: en el host de pruebas todas las
     // fuentes fallan y se ingiere un tablero VACÍO (fallo por fuente, no
-    // de red) — la evidencia del intento es el reloj de frescura vivo.
+    // de red). v61: la evidencia del intento es la ÚLTIMA INGESTA del ciclo
+    // (lastIngestAt) — el reloj de frescura (lastBoardOk) solo avanza con
+    // fuentes vivas (hallazgo A4: el tablero 100 % respaldo ya no refresca
+    // el «vivo» y el banner de salud vuelve a ser alcanzable).
     await tester.pump(const Duration(milliseconds: 700));
     expect(
-      poller.lastBoardOk,
+      poller.lastIngestAt,
       isNotNull,
       reason: 'consultó al volver la red (ciclo completo)',
+    );
+    expect(
+      poller.lastBoardOk,
+      isNull,
+      reason: 'sin fuentes vivas el reloj de frescura no avanza (A4)',
     );
     expect(poller.loading, isFalse);
     expect(poller.offlineNet, isFalse);

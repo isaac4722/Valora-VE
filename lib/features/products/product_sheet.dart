@@ -40,6 +40,7 @@ import '../../data/store.dart';
 import '../scanner/scanner_screen.dart';
 import '../lista/item_editor.dart' show StoreAutocompleteField;
 import '../../widgets/ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1899,12 +1900,17 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    _error!,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: VeColors.of(context).neg,
+                  // v61 (Goldfish): el error es dinámico — TalkBack lo
+                  // anuncia al aparecer (patrón connection_overlay v54).
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: VeColors.of(context).neg,
+                      ),
                     ),
                   ),
                 ),

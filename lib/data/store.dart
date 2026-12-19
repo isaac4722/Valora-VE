@@ -44,11 +44,27 @@ class AppStore extends ChangeNotifier {
   bool get hydrated => _hydrated;
 
   /// Constructor por defecto: estado vacío hasta hydrate().
-  AppStore() : this.withData(const AppData());
+  AppStore({bool backgroundWorker = false})
+    : this.withData(const AppData(), backgroundWorker: backgroundWorker);
+
+  /// v61 (Goldfish): [backgroundWorker] marca la copia del workmanager — su
+  /// memoria es un SNAPSHOT al arrancar la tarea y un `_persist()` completo
+  /// desde ahí pisaba en disco las escrituras vivas de la app (lost-update:
+  /// compra hecha mientras el worker evaluaba metas se restauraba al JSON
+  /// viejo). En modo worker los mutadores DIFIEREN la escritura y
+  /// [persistBackgroundPatches] aplica SOLO los parches sobre el JSON
+  /// fresco de la caja (read-modify-write de una clave).
+  final bool backgroundWorker;
+
+  /// v61: ids de producto con metSince cambiado en modo worker.
+  final Set<String> _metSinceTouched = {};
+
+  /// v61: ids de avisos NUEVOS del worker (los hidratados no viajan).
+  final Set<String> _notifsAdded = {};
 
   /// Constructor ligero para WIDGET TESTS: estado inyectado, sin Hive ni
   /// plugins (los unit tests de Hive usan hydrate(testDir:) con test() plano).
-  AppStore.withData(this._data) {
+  AppStore.withData(this._data, {this.backgroundWorker = false}) {
     _hydrated = true;
   }
 
@@ -362,8 +378,7 @@ class AppStore extends ChangeNotifier {
   void setPrecisionGlobal(bool v) => _patchSettings(precisionGlobal: v);
 
   /// v59 (presupuesto como guía): umbral (%) de aviso del tope de gasto.
-  void setTopeAlertPct(int v) =>
-      _patchSettings(topeAlertPct: v.clamp(50, 99));
+  void setTopeAlertPct(int v) => _patchSettings(topeAlertPct: v.clamp(50, 99));
 
   /// v59 (orden del dueño · precisión local del conversor): la píldora
   /// Redondeo/Preciso del Conversor escribe AQUÍ, no en la precisión
@@ -479,9 +494,7 @@ class AppStore extends ChangeNotifier {
       // v50: los PUNTOS del promedio del usuario (ves-avg) se fijan desde
       // la hoja de fuentes y Ajustes — misma vía setSetting del resto.
       case 'avgPoints':
-        patched = s.copyWith(
-          avgPoints: parseAvgPoints(value as List?),
-        );
+        patched = s.copyWith(avgPoints: parseAvgPoints(value as List?));
       case 'salary':
         final m = value as Map?;
         if (m == null) {
@@ -723,6 +736,10 @@ class AppStore extends ChangeNotifier {
       return p.copyWith(metSince: at);
     }).toList();
     _data = _data.copyWith(products: list);
+    if (backgroundWorker) {
+      _metSinceTouched.add(productId); // v61: parche diferido, sin _persist()
+      return;
+    }
     _persist();
   }
 
@@ -733,6 +750,10 @@ class AppStore extends ChangeNotifier {
       return p.copyWith(clearMetSince: true);
     }).toList();
     _data = _data.copyWith(products: list);
+    if (backgroundWorker) {
+      _metSinceTouched.add(productId); // v61: parche diferido, sin _persist()
+      return;
+    }
     _persist();
   }
 
@@ -931,7 +952,12 @@ class AppStore extends ChangeNotifier {
     final p = _data.products.where((e) => e.id == productId).firstOrNull;
     if (p == null) return;
     final sCtx = contextOf(module: RateModule.finance);
-    final usdRate = sCtx.unitsPerUSD(Currency.usd) ?? 1;
+    // v61 (Goldfish): la tasa del registro es la de VES (Bs por USD) —
+    // unitsPerUSD(Currency.usd) era la IDENTIDAD (devolvía SIEMPRE 1), el
+    // mismo bug que v44 arregló en la vía UI del checkout (checkout_modal);
+    // aquí sobrevivía en el camino de «vincular» y mentía en el CSV y en
+    // recordPriceBS (price(USD) × rate = Bs).
+    final vesRate = sCtx.unitsPerUSD(Currency.ves) ?? 0;
     addRecord(
       productId,
       PriceRecord(
@@ -943,7 +969,7 @@ class AppStore extends ChangeNotifier {
         store: (store ?? item.store)?.trim().isEmpty == false
             ? (store ?? item.store)!.trim()
             : null,
-        rate: usdRate,
+        rate: vesRate,
         sourceId: sCtx.sel(Currency.ves),
         date: DateTime.now(),
       ),
@@ -1020,18 +1046,23 @@ class AppStore extends ChangeNotifier {
       (n) => n.title == title && now.difference(n.at).inMinutes < 10,
     );
     if (dup) return;
-    notifs.insert(
-      0,
-      NotificationItem(
-        id: newId(),
-        kind: kind,
-        title: title,
-        body: body,
-        at: now,
-      ),
+    final item = NotificationItem(
+      id: newId(),
+      kind: kind,
+      title: title,
+      body: body,
+      at: now,
     );
+    notifs.insert(0, item);
     if (notifs.length > 50) notifs.removeRange(50, notifs.length);
-    _persistNotifs();
+    if (backgroundWorker) {
+      // v61: el anillo completo se fusiona al cierre (persistBackgroundPatches)
+      // — escribirlo aquí pisaba los avisos que la app escribió mientras el
+      // worker vivía.
+      _notifsAdded.add(item.id);
+    } else {
+      _persistNotifs();
+    }
     notifyListeners();
   }
 
@@ -1300,6 +1331,73 @@ class AppStore extends ChangeNotifier {
       await _boxNotifs?.flush();
     } catch (_) {
       // Sin caja abierta (host de pruebas, isolate en cierre): no bloquea.
+    }
+  }
+
+  /// v61 (Goldfish): cierre de escritura del worker SIN pisar datos vivos.
+  /// Entre el hydrate del worker y este cierre la app pudo escribir compras,
+  /// carrito o el anillo: aquí solo viajan los PARCHES del worker —
+  /// read-modify-write de la clave 'store' aplicando únicamente el metSince
+  /// de los productos tocados, y fusión por id del anillo (lo que ya está
+  /// en disco manda; se AÑADEN los avisos nuevos del worker).
+  Future<void> persistBackgroundPatches() async {
+    if (!backgroundWorker) return;
+    if (_metSinceTouched.isNotEmpty && _boxData != null) {
+      try {
+        final raw = await _boxData!.get(_kDataKey);
+        if (raw is String && raw.isNotEmpty) {
+          final map = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+          final products = [
+            for (final e in (map['products'] as List? ?? const []))
+              Map<String, dynamic>.from(e as Map),
+          ];
+          for (final p in products) {
+            final id = '${p['id'] ?? ''}';
+            if (!_metSinceTouched.contains(id)) continue;
+            final cur = _data.products.where((x) => x.id == id).firstOrNull;
+            // null = rearma (clearMetSince) — el JSON tolera la clave nula.
+            p['metSince'] = cur?.metSince?.toIso8601String();
+          }
+          map['products'] = products;
+          await _boxData!.put(_kDataKey, jsonEncode(map));
+          await _boxData!.flush();
+        }
+      } catch (_) {
+        // El parche no tumba el worker: el camino in-app repone metSince en
+        // la próxima evaluación de metas (alerts.dart).
+      }
+      _metSinceTouched.clear();
+    }
+    if (_notifsAdded.isNotEmpty && _boxNotifs != null) {
+      try {
+        final raw = await _boxNotifs!.get('ring');
+        final disk =
+            ((raw is String && raw.isNotEmpty)
+                    ? (jsonDecode(raw) as List? ?? const [])
+                    : const [])
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      NotificationItem.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .toList();
+        final byId = {for (final n in disk) n.id: n};
+        final merged = [...disk];
+        for (final n in notifs) {
+          if (!_notifsAdded.contains(n.id) || byId.containsKey(n.id)) continue;
+          merged.add(n);
+        }
+        merged.sort((a, b) => b.at.compareTo(a.at));
+        await _boxNotifs!.put(
+          'ring',
+          jsonEncode(merged.take(50).map((e) => e.toJson()).toList()),
+        );
+        await _boxNotifs!.flush();
+      } catch (_) {
+        // Sin caja o disco lleno: la notificación del sistema ya salió; el
+        // centro se repone con el camino in-app.
+      }
+      _notifsAdded.clear();
     }
   }
 

@@ -1,7 +1,13 @@
-/// ─── VISUAL GATE · capturas del shell «Ve» (TASK-34 · temporal) ─────────────
+/// ─── VISUAL GATE · capturas del shell «Ve» (TASK-34) ───────────────────────
 /// Estado 3.5 del ciclo: monta el SHELL REAL (MainShell) con las pantallas
 /// reales vía StatefulShellRoute y captura goldens con fuentes reales para
-/// auditar contra slop con VLM. BORRAR tras el gate (AGENT.md 3.5).
+/// auditar contra slop con VLM.
+///
+/// v61 (Goldfish): estos goldens son assets de REGRESIÓN PERMANENTES del
+/// repo (no «temp»): se REGENERAN (--update-goldens) cada vez que una ronda
+/// toca UI y se versionan; el AGENT.md 3.5 quedó alineado con esta práctica.
+/// Es un harness MANUAL: ni el CI ni quality_gate lo ejecutan — corre a mano
+/// al cerrar cada ronda con GUI.
 ///
 /// Uso: flutter test scripts/visual_gate/visual_gate_test.dart --update-goldens
 /// Genera: goldens/vg_*.png (móvil 390×844 · escritorio 1280×860).
@@ -297,7 +303,10 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('valorave.tour-done', true); // v55: literal — motor retirado
+    await prefs.setBool(
+      'valorave.tour-done',
+      true,
+    ); // v55: literal — motor retirado
     final poller = RatesPoller(
       store,
       NotificationsService(),
@@ -369,10 +378,7 @@ void main() {
         // /sala-viva es ruta de NIVEL SUPERIOR en la app real (app_router
         // la empuja SOBRE el shell — v41/revisión de diff: como rama del
         // shell su Scaffold anidado quedaba sin cuerpo visible).
-        GoRoute(
-          path: '/sala-viva',
-          builder: (_, _) => const SalaVivaScreen(),
-        ),
+        GoRoute(path: '/sala-viva', builder: (_, _) => const SalaVivaScreen()),
         // v57 (Goldfish): /tasas entra al gate — la Cotización COMPLETA (ruta
         // top-level del router real, puerta «Ver tasas» del Inicio) es la
         // pantalla de datos protagonistas y nunca pasó por el VLM: todas las
@@ -387,10 +393,7 @@ void main() {
               path: 'unirse',
               builder: (_, s) => JoinScreen(ctx: s.extra as JoinContext?),
             ),
-            GoRoute(
-              path: 'crear',
-              builder: (_, _) => const CreateScreen(),
-            ),
+            GoRoute(path: 'crear', builder: (_, _) => const CreateScreen()),
           ],
         ),
       ],
@@ -400,18 +403,27 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
-          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          themeControllerProvider.overrideWith(
+            (ref) => ThemeController(),
+            disposeNotifier: false,
+          ),
+          ratesPollerProvider.overrideWith(
+            (ref) => poller,
+            disposeNotifier: false,
+          ),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => room,
+            disposeNotifier: false,
+          ),
         ],
         child: MaterialApp.router(
-                // v20: sin banner DEBUG — la cinta diagonal roja
-                // ensuciaba los goldens (VLM la marcó como slop).
-                debugShowCheckedModeBanner: false,
-                theme: dark ? AppTheme.dark() : AppTheme.light(),
-                routerConfig: router,
-              ),
+          // v20: sin banner DEBUG — la cinta diagonal roja
+          // ensuciaba los goldens (VLM la marcó como slop).
+          debugShowCheckedModeBanner: false,
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          routerConfig: router,
+        ),
       ),
     );
     if (!sala) {
@@ -440,11 +452,23 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-            themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
-            ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
+            themeControllerProvider.overrideWith(
+              (ref) => ThemeController(),
+              disposeNotifier: false,
+            ),
+            ratesPollerProvider.overrideWith(
+              (ref) => poller,
+              disposeNotifier: false,
+            ),
             sharedPreferencesProvider.overrideWithValue(prefs),
-            roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+            roomControllerProvider.overrideWith(
+              (ref) => room,
+              disposeNotifier: false,
+            ),
           ],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
@@ -594,10 +618,19 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
-          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          themeControllerProvider.overrideWith(
+            (ref) => ThemeController(),
+            disposeNotifier: false,
+          ),
+          ratesPollerProvider.overrideWith(
+            (ref) => poller,
+            disposeNotifier: false,
+          ),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => room,
+            disposeNotifier: false,
+          ),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -618,9 +651,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile(
-        '${out.path}/vg_movil_sala_unirse.png',
-      ),
+      matchesGoldenFile('${out.path}/vg_movil_sala_unirse.png'),
     );
     await tester.pumpWidget(const SizedBox.shrink());
     await room.leave(handoff: false);
@@ -643,10 +674,19 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
-          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          themeControllerProvider.overrideWith(
+            (ref) => ThemeController(),
+            disposeNotifier: false,
+          ),
+          ratesPollerProvider.overrideWith(
+            (ref) => poller,
+            disposeNotifier: false,
+          ),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomControllerProvider.overrideWith((ref) => room, disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => room,
+            disposeNotifier: false,
+          ),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,

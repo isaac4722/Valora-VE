@@ -438,6 +438,47 @@ class RoomProtocol {
     return out;
   }
 
+  /// v61 (Goldfish): LWW por (itemId, campo) — §6 lo declara y el protocolo
+  /// no lo cumplía: los parches viajaban sin sello y el orden de LLEGADA
+  /// ganaba, así que un mensaje retrasado pisaba la última escritura.
+  /// Filtra del [patch] los campos con `ts <= ` al último aplicado por
+  /// (itemId, campo) y estampa los que aplican sobre [seen] (mapa compartido
+  /// del cliente). Devuelve el parche vivo; vacío = todo viejo.
+  /// `ts <= 0` (clientes sin sello) pasa tal cual: compatibilidad hacia atrás.
+  static Map<String, dynamic> filterPatchLww(
+    Map<String, int> seen,
+    String itemId,
+    Map<String, dynamic> patch,
+    int ts,
+  ) {
+    if (ts <= 0) return patch;
+    final out = <String, dynamic>{};
+    patch.forEach((k, v) {
+      final key = '$itemId/$k';
+      if (ts > (seen[key] ?? 0)) {
+        seen[key] = ts;
+        out[k] = v;
+      }
+    });
+    return out;
+  }
+
+  /// v61: estampa el ts de una escritura PROPIA — el autor no pasa por el
+  /// filtro (su escritura es, por definición, la más nueva que conoce), pero
+  /// su sello debe quedar registrado para descartar parches retrasados ajenos.
+  static void recordPatchLww(
+    Map<String, int> seen,
+    String itemId,
+    Map<String, dynamic> patch,
+    int ts,
+  ) {
+    if (ts <= 0) return;
+    for (final k in patch.keys) {
+      final key = '$itemId/$k';
+      if (ts > (seen[key] ?? 0)) seen[key] = ts;
+    }
+  }
+
   /// Sanea un parche de `item_update` (espejo de las reglas del antiguo
   /// servidor v13.3, con la exactitud v39: el nombre se VALIDA sin
   /// reescribir) — null si algún campo rompe la regla. v40 (COD-7): el
