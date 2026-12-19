@@ -59,7 +59,7 @@ El ciclo se ejecuta como una máquina de estados. Cada paso emite un "route" que
 | **1. ANALYZE** | Analiza encargo (think ≥1 min).<br>Identifica módulos, reglas y **dirección estética** si toca UI. | `2_PLAN` | `9_BLOCKED` |
 | **2. PLAN** | Define el plan de implementación.<br>**Paso obligatorio solo en el primer intento.**<br>En reintentos, se salta a `3_IMPLEMENT`.<br>(Investiga en la web mejores prácticas para implementar la fixture; adapta soluciones que funcionen.) | `3_IMPLEMENT` | `1_ANALYZE` |
 | **3. IMPLEMENT** | Aplica lo pedido: 1 pieza por commit.<br>Usa skills de diseño o instrucciones oficiales si aplica. | `3.5_VISUAL_GATE` | `9_BLOCKED` |
-| **3.5 VISUAL GATE** | *(Solo si una función pasa de lógica a full stack o GUI.)*<br>Precompila la app Flutter/Android en web local, captura pantallas y verifícalas contra slop/BASURA con VLM Skill.<br>Borra las capturas al terminar (temp). | `4_AUDIT` | `6_RETRY` |
+| **3.5 VISUAL GATE** | *(Solo si una función pasa de lógica a full stack o GUI.)*<br>Precompila la app Flutter/Android en web local, captura pantallas y verifícalas contra slop/BASURA con VLM Skill.<br>Los goldens de `scripts/visual_gate` son assets de regresión PERMANENTES: se regeneran (`--update-goldens`) y se versionan cuando la ronda toca UI (v61). | `4_AUDIT` | `6_RETRY` |
 | **4. AUDIT** | Audita el diff vs encargo.<br>Ejecuta `quality_gate.sh` (analyze + test + auditoría). | `5_CONTROL` | `6_RETRY` |
 | **5. CONTROL** | **Gate principal.**<br>Verifica que `quality_gate.sh` pasó y que `PROGRESS.md` está actualizado. | `7_PERSIST` | `6_RETRY` |
 | **6. RETRY** | **Sub-rama de recuperación.**<br>Diagnostica el fallo de `4` o `5` y decide a qué estado volver. | `1_ANALYZE` o `3_IMPLEMENT` | `9_BLOCKED` |

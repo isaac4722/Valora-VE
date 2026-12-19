@@ -14,8 +14,8 @@
 #
 # POLÍTICA: conservar los 3 artefactos más recientes POR NOMBRE (los 4
 # APK + ZIP + símbolos de las últimas 3 rondas) y borrar el resto.
-# Nota v19.2: los intermedios de la matriz (valorave-apk-* y valorave-aab)
-# ya viven solo 1 día por diseño; este workflow solo barre los de
+# Nota v19.2: los intermedios de la matriz (valorave-apk-*) ya viven
+# solo 1 día por diseño; este workflow solo barre los de
 # retención larga. El job de release (tags) descarga el ZIP del MISMO
 # run — siempre el más nuevo — nunca se toca.
 #

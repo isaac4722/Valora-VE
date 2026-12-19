@@ -28,6 +28,13 @@ fi
 if grep -rnE 'class +[A-Za-z_]*Mock[A-Za-z_]*' lib/; then
   echo "VIOLACIÓN: mocks en lib/ (los dobles van en test/)"; exit 1
 fi
+# v61 (Goldfish C-6): la auditoría cubría patrones web y mocks pero NO el
+# «jamás commitear tokens/secretos» del contrato (AGENT.md). \bsecret\b no
+# pega con «secreto» de la prosa es-VE; api[_-]?key con Bearer/sk- cubren el
+# resto de los patrones de credencial típicos.
+if grep -rnE '\bsecret\b|api[_-]?key|Bearer +[A-Za-z0-9]|sk-[A-Za-z0-9]{16,}' lib/; then
+  echo "VIOLACIÓN: posible secreto/token commiteado en lib/"; exit 1
+fi
 echo "OK: lib/ limpia de patrones prohibidos"
 
 paso "4/4 · drift de versión (cabecera ↔ version: ↔ visible = build − 23)"

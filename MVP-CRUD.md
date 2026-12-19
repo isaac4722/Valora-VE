@@ -38,7 +38,7 @@ este documento con la orden del dueño.
 | `RateEntry` / `RateBoard` | tasas por fuente con frescura | lectura del motor; manuales editables |
 | `Settings` / `Budget` / `ConverterState` | preferencias (16 claves AppData: 13 originales + `customRates` y `accounts` de v23 + `manualPairRates` de v42) | editar; persistir |
 | `NotificationItem` (9 kinds) | centro de notificaciones | listar; leer; limpiar |
-| `RecentConversion` / `SnapshotPoint` | recientes (dedupe 60s) / «vs ayer» | agregar/podar; snapshots diarios |
+| `RecentConversion` / `SnapshotPoint` | recientes (dedupe mismo día — v20, orden del dueño; antes ventana 60 s) / «vs ayer» | agregar/podar; snapshots diarios |
 | `CustomRate` (v23) | tasa propia con nombre + brecha vs BCV (máx 8) | crear/retirar; aplicar (por el mecanismo manual) |
 | `PayAccount` (v23) | cuenta de cobro para Pago Móvil (máx 4) | crear/retirar (v59: el candado biométrico se retiró — sin huella en toda la app) |
 | Semillas | ~~21 productos de arranque~~ (v59: retiradas — el libro nace VACÍO) | — |
@@ -67,10 +67,24 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
 - **Plan de conversión:** `RateContext.plan` devuelve la ruta VISIBLE
   (path + sourceIds), incl. puente USD y ruta EUR de 4 tramos
   (`ConversionPlan.direct`).
+- **v60 (orden del dueño) · criterios por mercado:** la regla
+  `marketAverages` declara por MERCADO (no por par) dónde se promedia —
+  Venezuela SÍ promedia (su BCV-USDT sigue siendo fuente elegible de VES);
+  el «Promedio Referencial» queda EXCLUIDO del cruce COP↔VES (Colombia no
+  promedia la TRM) y CON tasa directa de API no se fuerzan promedios (el
+  cruce referencial devuelve vacío y la hoja del par sirve la directa).
 - **Histórico honesto:** fecha elegible = días con dato en la ventana de
   180 días (`kMaxDays`, `lib/data/rate_history.dart`: snapshots locales +
-  serie remota; la celda sin dato no navega);
+  serie remota; la celda sin dato no navega; v61: las copias de respaldo
+  `isSnapshotFallback` jamás entran al libro — el día rellenado no es «con
+  tasa propia»);
   día sin dato = «sin dato», no relleno.
+- **v61 (Goldfish) · verificación también en SSE:** el push del stream pasa
+  por `verifySseSources` (mismo `verifyRate` §5.2 que el poll) antes de la
+  ingesta — un dato sin verificar jamás cuenta como «vivo y verificado»
+  para las alertas. El reloj de frescura (banner >15 min) SOLO avanza con
+  fuentes vivas (`boardHasLiveSources`): un tablero 100 % servido del libro
+  ya no refresca el «vivo».
 - **Ingesta:** polling + SSE opcional (`sse_stream.dart`) comparten
   pipeline.
 - **Cálculo Cashea (v27.3 · v39 · v44.1, antes «Modo Cachea»):** simulador
@@ -186,7 +200,7 @@ evoluciona; no se reemplaza.**
 |---|---|---|
 | Shell | `main_shell` | 7 rutas / móvil 4 tabs (v55: sin bienvenida — la app abre directa en Inicio, ni tutorial ni tips); tasas del país al pie del sidebar de escritorio (RateTicker retirado de Inicio en v26); badge carrito; banner salud; búsqueda global |
 | Inicio | `home_screen` | v42: héroe según la «tarjeta principal» de Ajustes (Tasa · Tu mes · Actividad); las otras dos quedan abajo como tarjetas hermanas (v34: superficie + hairline + radio 16); acciones del día (Convertir · Lista · Precios · Cuentas); cabecera con avisos · tema · ajustes; estados offline/primera carga a una línea |
-| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Fecha — v59: «Mañana» retirada; los días sin tasa propia usan la ÚLTIMA disponible) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso LOCAL del conversor (v59: `ConverterState.precision`, default 2 — la escala global de Ajustes pinta toda la app solo con el toggle «Aplicar en toda la app», default redondeo); puente USD + EUR visible, fecha histórica honesta; v59: selector con la TASA DEL PAR a la vista («1 FROM = X TO» + frescura) y pares SIN conversión directa eligen el TIPO referencial (Oficial/Mercado/Promedio · puente USD) o Manual del par — jamás las patas del dólar una por una; v50: selector «Tasa:» al lateral con sello de frescura SIEMPRE presente («sin tasa» solo sin dato), teclado full-width y cursor vivo (inserta/borra EN el cursor); v44.1: compartir como imagen — v50 ofrece los estándares de compartir chat 1:1 · historia 9:16 (el motor conserva feed 4:5 · publicación 16:9; el papel lo manda el spec, `shareFormatSpec`) |
+| Conversor | `converter` + reference + history | v23.2 patrón calculadora (depurado en v29): teclado VeKeypad (0-9 · «,» · ⌫, teclas 44) como PISO FIJO abajo — cifra del resultado SIEMPRE a la vista, sin subir/bajar; arriba: fecha (Ayer/Hoy/Fecha — v59: «Mañana» retirada; los días sin tasa propia usan la ÚLTIMA disponible) + dual input + ajustes ± y acciones (compartir/copiar iconos · Pago Móvil con destino VES: mensaje de cobro); Fuentes/Tabla fuera; Notas y Recientes RETIRADOS en v34 (viven solo como legado de respaldos); precisión Redondeo/Preciso LOCAL del conversor (v59: `ConverterState.precision`, default 2 — la escala global de Ajustes pinta toda la app solo con el toggle «Aplicar en toda la app», default redondeo); puente USD + EUR visible, fecha histórica honesta; **v60 (orden del dueño):** el selector activo muestra SOLO el nombre de la tasa y su fecha de actualización (la línea «1 FROM = X TO» se retiró — v61: el MVP se pone al día), el menú de fuentes muestra SOLO bandera + nombre, y «Seguir usando la global» vive DENTRO del menú (limpia el override del módulo); los pares SIN arista directa eligen el TIPO referencial (Oficial/Mercado/Promedio · puente USD) o Manual del par — jamás las patas del dólar una por una; v50: selector «Tasa:» al lateral con sello de frescura SIEMPRE presente («sin tasa» solo sin dato), teclado full-width y cursor vivo (inserta/borra EN el cursor); v44.1: compartir como imagen — v50 ofrece los estándares de compartir chat 1:1 · historia 9:16 (el motor conserva feed 4:5 · publicación 16:9; el papel lo manda el spec, `shareFormatSpec`) |
 | Lista | `lista_screen` (+checkout, item_editor) | v59: tope de gasto SOBRE la lista (guía la compra ANTES de capturar) con barra + porcentaje + aviso configurable (default 90 %) y POP-UP al agregar un ítem que sobrepasa el límite (agregar igual · editar · cancelar); **Cálculo Cashea** en la barra SOLO con país Venezuela (v59), vuelto y reparto DENTRO del checkout, checkout con foto de ticket, sala en vivo. v39: UN SOLO punto de entrada — captura manual en tarjeta propia (nombre·cant·precio+moneda·tienda·escáner), sin alta rápida ni plantillas (retiradas v29). v40: el visualizador no muta (la UI lo avisa). v55: héroe PLANO (CÁLCULO DE LA LISTA + fuente con su tinta + cifra viva y píldora de moneda en una fila) y banner de sala BAJO la zona de captura. v56: el héroe dice «sin tasa» cuando la divisa de cálculo no tiene tasa viva y la Lista avisa con el CONTEO de ítems por divisa sin tasa (el patrón honesto v54 del checkout, ahora también en la Lista) |
 | Productos | `products_screen` (+product_sheet) | libro de precios, sparklines, metas, CSV⇄, escáner. v23.2: chips de categoría en una línea deslizable |
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
@@ -229,7 +243,8 @@ agrega a la lista con precio vigente. QR de sala: §6.
 - **§12.2 — AppWidgets:** familia de UNO — «Dólar BCV» con secundaria
   USDT (`BcvWidgetProvider`; Paralelo y Brecha retirados en v50 por orden
   del dueño), refresco desde `widget_service.dart`.
-- Biometría opcional (puerta de marca al abrir; sin soporte no bloquea).
+- v59: la biometría se retiró POR COMPLETO (puerta, candado y campos; sin
+  huella en toda la app — ver §2 y §9).
 - Canal deep link `valorave/deeplink` en `MainActivity.kt`.
 
 ## §13 · Exportación y compartir

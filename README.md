@@ -85,7 +85,9 @@ Nada más fuera de la tabla. Sin FCM: las notificaciones son locales (canales
 Sin cuentas, sin telemetría, sin nube: todo vive en tu teléfono. Los
 respaldos son JSON tuyos. Fuentes de tasas: dolarapi.com (VE/CO/MX/BR),
 dolarvzla.com (respaldo BCV), datos.gov.co, AwesomeAPI,
-api.frankfurter.dev (respaldo MX), api.coingecko.com (tether) y el worker
+api.frankfurter.dev (respaldo MX), api.coingecko.com (tether),
+p2p.binance.com (referencia P2P USDT), criptoya.com, open.er-api.com,
+www.banxico.org.mx y www.bcv.org.ve (oficiales directos) y el worker
 público de CalculaYa (USDT↔Bs y respaldo BCV) — consultas anónimas
 directas. iOS no es canal de soporte: la carpeta ios/ es plantilla sin
 mantenimiento (v41).

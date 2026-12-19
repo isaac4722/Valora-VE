@@ -39,6 +39,20 @@ fi
 
 fecha() { date +%Y-%m; }
 
+# v61 (Goldfish final): el corte asumía una línea en blanco antes de cada
+# «## » y podía comerse la última línea de CONTENIDO del bloque conservado
+# (le ocurrió al Bump de v59 en la rotación de esta ronda). Se corta desde
+# el encabezado del bloque entrante y se normaliza EXACTAMENTE una línea
+# en blanco al final del archivo conservado.
+normaliza_cola() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  while [[ "$(wc -l < "$f")" -gt 0 && -z "$(tail -n 1 "$f" | tr -d '[:space:]')" ]]; do
+    sed -i '$d' "$f"
+  done
+  printf '\n' >> "$f"
+}
+
 # ── PROGRESS: líneas de entrada = las que empiezan por «20» (fecha) ─────────
 rotar_progress() {
   local hot="$WORK/PROGRESS.md" warm="$WORK/PROGRESS_WARM.md" cold="$WORK/PROGRESS_COLD.md"
@@ -111,7 +125,8 @@ rotar_changelog() {
       cat "$WORK/.rot_bloque" >> "$warm"
     fi
     rm -f "$WORK/.rot_bloque"
-    sed -i "$((desde - 1)),\$d" "$hot"   # recorta el hot (con su línea en blanco previa)
+    sed -i "${desde},\$d" "$hot"        # corta desde el encabezado del bloque entrante
+    normaliza_cola "$hot"             # deja el hot con su separador exacto
     echo "CHANGELOG: $(( n - 3 )) versión(es) bajaron a WARM"
   fi
 
@@ -136,7 +151,8 @@ rotar_changelog() {
     else
       cat "$WORK/.rot_warm" >> "$cold"
     fi
-    sed -i "$((primera - 1)),\$d" "$warm"   # recorta (con su línea en blanco previa)
+    sed -i "${primera},\$d" "$warm"     # corta desde el encabezado (sin comerse contenido)
+    normaliza_cola "$warm"
     rm -f "$WORK/.rot_warm"
     echo "CHANGELOG: $quitar versión(es) de WARM bajaron a COLD"
   fi
