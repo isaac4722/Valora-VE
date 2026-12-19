@@ -77,6 +77,8 @@ import ve.valorave.app.ui.kit.VeStepper
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.VeToggle
 import ve.valorave.app.core.fmtUSD
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Hub de la Sala (room_screen.dart) ───────────────────────────────────────
 
@@ -85,7 +87,7 @@ fun SalaHubScreen(nav: NavHostController) {
     val ve = veTheme()
     val context = LocalContext.current
     val graph = remember { Graph.instance }
-    val roomState by RoomController.state.collectAsState()
+    val roomState by RoomController.state.collectAsStateWithLifecycle()
 
     // Si ya hay sala activa → directo a la sala viva
     LaunchedEffect(roomState.status) {
@@ -99,7 +101,7 @@ fun SalaHubScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -235,7 +237,7 @@ fun SalaCrearScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -338,7 +340,7 @@ fun SalaCrearScreen(nav: NavHostController) {
 fun SalaUnirseScreen(nav: NavHostController) {
     val ve = veTheme()
     val context = LocalContext.current
-    val roomState by RoomController.state.collectAsState()
+    val roomState by RoomController.state.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("Comprador") }
     var code by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(RoomMode.CERCA) }
@@ -365,7 +367,7 @@ fun SalaUnirseScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -571,8 +573,8 @@ fun SalaVivaScreen(nav: NavHostController) {
     val ve = veTheme()
     val context = LocalContext.current
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
-    val roomState by RoomController.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
+    val roomState by RoomController.state.collectAsStateWithLifecycle()
     var showQr by remember { mutableStateOf(false) }
     var showLeave by remember { mutableStateOf(false) }
 
@@ -590,7 +592,7 @@ fun SalaVivaScreen(nav: NavHostController) {
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(statusBarHeight()))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                     .clickable { showLeave = true }, contentAlignment = Alignment.Center) {

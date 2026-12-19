@@ -61,6 +61,8 @@ import ve.valorave.app.ui.kit.VeEyebrow
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Constancia mensual (statement_screen + constancia_pdf) ─────────────────
 
@@ -72,7 +74,7 @@ private enum class Scope(val label: String, val months: Int) {
 fun StatementScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var scopeSel by remember { mutableStateOf(Scope.MENSUAL) }
@@ -93,7 +95,7 @@ fun StatementScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

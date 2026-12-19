@@ -53,6 +53,8 @@ import ve.valorave.app.ui.kit.VeInput
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.toast
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Cuentas de cobro (cuentas_screen.dart + cuentas_pago_movil.dart) ───────
 // Estado vacío centrado H y V con guía «ASÍ FUNCIONA» (fix v60).
@@ -63,7 +65,7 @@ private val COUNTRY_ORDER = listOf("VE", "CO", "MX", "US", "BR")
 fun CuentasScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val accounts = state.data.accounts
     val context = androidx.compose.ui.platform.LocalContext.current
     var editor by remember { mutableStateOf(false) }
@@ -71,7 +73,7 @@ fun CuentasScreen(nav: NavHostController) {
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(statusBarHeight()))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                     .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

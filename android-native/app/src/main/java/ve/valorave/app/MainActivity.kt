@@ -20,6 +20,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Notch: el contenido puede dibujarse bajo el recorte (shortEdges) para
+        // que la barra de estado y la de navegación respeten el hardware real.
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         Graph.init((application as ValoraApp).graph)
         pendingLink = extractLink(intent)
         setContent {

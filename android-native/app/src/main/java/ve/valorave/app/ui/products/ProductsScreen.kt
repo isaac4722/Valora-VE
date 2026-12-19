@@ -76,6 +76,9 @@ import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.parseCSV
 import ve.valorave.app.core.storesInUse
 import ve.valorave.app.core.toCSV
+import ve.valorave.app.ui.kit.statusBarHeight
+import ve.valorave.app.ui.kit.bottomInset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Productos (products_screen.dart + product_sheet.dart) ──────────────────
 
@@ -84,7 +87,7 @@ fun ProductsScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var q by remember { mutableStateOf("") }
     var chip by remember { mutableStateOf<String?>(null) }
@@ -109,7 +112,7 @@ fun ProductsScreen(nav: NavHostController) {
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(statusBarHeight()))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("MÁS".uppercase(), color = ve.mutedFg,
@@ -226,9 +229,9 @@ fun ProductsScreen(nav: NavHostController) {
                 Text("Toca un producto para ver su precio por tienda, si está disponible y tu meta.",
                     color = ve.faint, style = VeText.caption())
             }
-            Spacer(Modifier.height(100.dp))
+            Spacer(Modifier.height(24.dp))
         }
-        Box(Modifier.fillMaxWidth().background(ve.bg).padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Box(Modifier.fillMaxWidth().background(ve.bg).bottomInset().padding(horizontal = 20.dp, vertical = 10.dp)) {
             VeBtn("Agregar producto", full = true,
                 icon = { VeIcon("plus", size = 16.dp, tint = ve.onPrimary) },
                 onClick = { newSheet = true })
@@ -348,7 +351,7 @@ fun ProductSheet(product: Product, onDismiss: () -> Unit, nav: NavHostController
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var p by remember(product.id) { mutableStateOf(product) }
     var editRecord by remember { mutableStateOf<String?>(null) }
@@ -527,7 +530,7 @@ fun NewProductSheet(barcode: String?, onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var name by remember { mutableStateOf("") }

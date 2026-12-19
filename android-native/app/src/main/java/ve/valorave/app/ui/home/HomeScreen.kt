@@ -59,16 +59,17 @@ import ve.valorave.app.ui.kit.VeEyebrow
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.fmtDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun HomeScreen(nav: NavHostController, onOpenPalette: () -> Unit, onOpenNotifs: () -> Unit) {
     val graph = remember { Graph.instance }
     val ve = veTheme()
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val poller = graph.poller
-    val loading by poller.loading.collectAsState()
-    val themeMode by graph.theme.mode.collectAsState()
+    val loading by poller.loading.collectAsStateWithLifecycle()
+    val themeMode by graph.theme.mode.collectAsStateWithLifecycle()
 
     val country = Country.from(state.data.settings.country)
     val currency = country.currency

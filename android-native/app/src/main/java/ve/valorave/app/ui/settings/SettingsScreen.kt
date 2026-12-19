@@ -74,6 +74,8 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.VeToggle
 import ve.valorave.app.services.WorkService
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Ajustes (settings_screen.dart + settings_*.dart) ────────────────────────
 
@@ -82,9 +84,9 @@ fun SettingsScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
-    val themeMode by graph.theme.mode.collectAsState()
-    val dynamicColor by graph.theme.dynamicColor.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
+    val themeMode by graph.theme.mode.collectAsStateWithLifecycle()
+    val dynamicColor by graph.theme.dynamicColor.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val s = state.data.settings
@@ -102,7 +104,7 @@ fun SettingsScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -339,7 +341,7 @@ fun SettingsScreen(nav: NavHostController) {
             VeDivider()
             Row(Modifier.fillMaxWidth().clickable { sseEdit = true }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                val connected by graph.poller.sseConnected.collectAsState()
+                val connected by graph.poller.sseConnected.collectAsStateWithLifecycle()
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp))
                     .background(if (connected) ve.pos else ve.faint))
                 Spacer(Modifier.width(10.dp))

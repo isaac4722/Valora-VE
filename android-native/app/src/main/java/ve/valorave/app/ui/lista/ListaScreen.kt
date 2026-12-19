@@ -75,6 +75,9 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.kit.VeStepper
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.VeTitle
+import ve.valorave.app.ui.kit.statusBarHeight
+import ve.valorave.app.ui.kit.bottomInset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Resultado del escáner (puente entre pantallas). */
 object ScanResult {
@@ -87,7 +90,7 @@ fun ListaScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var name by remember { mutableStateOf("") }
@@ -140,7 +143,7 @@ fun ListaScreen(nav: NavHostController) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(statusBarHeight()))
             VeTitle("Lista de compras")
 
             // ── Héroe de cálculo ──
@@ -285,13 +288,14 @@ fun ListaScreen(nav: NavHostController) {
                         color = ve.warn, style = VeText.caption())
                 }
             }
-            Spacer(Modifier.height(110.dp))
+            Spacer(Modifier.height(24.dp))
         }
 
         // ── Barra inferior ──
         if (cart.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().background(ve.bg)
+                    .bottomInset()
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -368,6 +372,14 @@ fun ListaScreen(nav: NavHostController) {
             onDismiss = { newProductSheet = null })
     }
 
+    // Atajo «Escanear» (shortcut / deep link) → abre el escáner una sola vez.
+    LaunchedEffect(ScanRequest.pending.value) {
+        if (ScanRequest.pending.value) {
+            ScanRequest.pending.value = false
+            nav.navigate("scanner/0")
+        }
+    }
+
     // Código escaneado (o «a mano») → producto, carrito o alta
     val scanned = ScanResult.code.value
     LaunchedEffect(scanned) {
@@ -434,7 +446,7 @@ private fun CartRow(item: CartItem, onEdit: () -> Unit,
                     onQty: (Int) -> Unit, onChecked: (Boolean) -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val ctx = remember(state) { graph.store.contextOf(RateModule.CALCULATOR) }
     val c = Currency.from(item.currency)
     val line = item.price * item.quantity

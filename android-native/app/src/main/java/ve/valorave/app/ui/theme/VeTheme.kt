@@ -111,11 +111,12 @@ object VeText {
 }
 
 object VeShapes {
-    val card = RoundedCornerShape(16.dp)
+    // Radio firma del sistema: tarjetas 10, controles 8 (paridad con kVeRadius).
+    val card = RoundedCornerShape(10.dp)
     val sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val control = RoundedCornerShape(8.dp)
-    val key = RoundedCornerShape(16.dp)
-    val tile = RoundedCornerShape(12.dp)
+    val key = RoundedCornerShape(10.dp)
+    val tile = RoundedCornerShape(10.dp)
 }
 
 object VeAnim {

@@ -56,6 +56,7 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.moduleRateKey
 import ve.valorave.app.ui.kit.toast
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Selector de fuente de tasa (port de rate_sheet.dart · criterios v60) ────
 // · Selector activo: SOLO nombre + fecha (el sello)
@@ -115,7 +116,7 @@ fun RateSheet(
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val ctx = remember(state) { store.contextOf(module) }
 
     // ¿El par tiene arista directa en el catálogo (Criterio 1)?
@@ -290,7 +291,7 @@ fun ManualPairEditor(from: Currency, to: Currency, onDone: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val current = state.data.manualPairRates["${from.code}/${to.code}"]
         ?: state.data.manualPairRates["${to.code}/${from.code}"]?.let { 1 / it }
     var value by remember { mutableStateOf(if (current != null && current > 0) fmtRate(current) else "") }
@@ -333,7 +334,7 @@ fun ManualRateEditor(currency: Currency, onDone: () -> Unit, onSaved: () -> Unit
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val sourceId = "${currency.code.lowercase()}-manual"
     val current = state.data.manualRates[sourceId]
     var value by remember { mutableStateOf(if (current != null && current > 0) fmtRate(current) else "") }
@@ -376,7 +377,7 @@ fun AvgPointsSheet(onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val ctx = remember(state) { store.contextOf() }
     val points = state.data.settings.avgPoints
     var selected by remember(points) { mutableStateOf(points.toSet()) }

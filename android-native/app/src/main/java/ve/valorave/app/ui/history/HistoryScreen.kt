@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,9 @@ import ve.valorave.app.ui.kit.VeInput
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.toCSV
+import ve.valorave.app.ui.kit.statusBarHeight
+import ve.valorave.app.ui.kit.bottomInset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Historial (history_screen.dart + export_sheet.dart) ────────────────────
 
@@ -67,7 +71,7 @@ fun HistoryScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     var period by remember { mutableStateOf(0) } // 0 todo · 7 · 30 · 90 · 365
@@ -91,9 +95,13 @@ fun HistoryScreen(nav: NavHostController) {
     }.filter { it.isNotBlank() }.distinct().take(8)
 
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.height(44.dp))
+    LazyColumn(
+        Modifier.fillMaxWidth().weight(1f),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 20.dp, end = 20.dp, top = statusBarHeight(), bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("MÁS", color = ve.mutedFg, style = VeText.caption(FontWeight.W600))
@@ -109,15 +117,19 @@ fun HistoryScreen(nav: NavHostController) {
                     VeIcon("printer", size = 18.dp, tint = ve.fg)
                 }
             }
-
+        }
+        item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(listOf("Todo", "7 días", "30 días", "90 días", "1 año")) { label ->
                     val idx = listOf("Todo", "7 días", "30 días", "90 días", "1 año").indexOf(label)
                     VeChip(label, selected = period == idx, onClick = { period = idx; page = 0 })
                 }
             }
+        }
+        item {
             VeInput(q, { q = it; page = 0 }, hint = "Buscar por producto, tienda o nota")
             if (stores.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf("Todas") + stores) { s ->
                         val v = if (s == "Todas") null else s
@@ -125,8 +137,9 @@ fun HistoryScreen(nav: NavHostController) {
                     }
                 }
             }
-
-            if (purchases.isEmpty()) {
+        }
+        if (purchases.isEmpty()) {
+            item {
                 VeEmpty(title = "Sin compras",
                     sub = "No hay compras con este filtro. Cierra una compra desde Lista.") {
                     VeBtn("Ir a Lista", onClick = {
@@ -134,42 +147,44 @@ fun HistoryScreen(nav: NavHostController) {
                         TabBus.select(2)
                     })
                 }
-            } else {
-                val perPage = 20
-                val pages = (purchases.size + perPage - 1) / perPage
-                val shown = purchases.drop(page * perPage).take(perPage)
-                for (p in shown) {
-                    val multi = p.items.mapNotNull { it.store }.distinct().size > 1 && p.store == null
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(ve.card).clickable { ficha = p }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (multi) "Compra multitienda"
-                                else (p.store?.takeIf { it.isNotBlank() } ?: "Sin tienda"),
-                                style = VeText.body(FontWeight.W600), color = ve.fg,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${fmtDate(p.date)} · ${p.items.size} ítems" +
-                                (if (p.ticketPhoto != null) " · con ticket" else ""),
-                                color = ve.faint, style = VeText.caption())
+            }
+        } else {
+            val perPage = 20
+            val pages = (purchases.size + perPage - 1) / perPage
+            val shown = purchases.drop(page * perPage).take(perPage)
+            items(shown, key = { it.id }) { p ->
+                val multi = p.items.mapNotNull { it.store }.distinct().size > 1 && p.store == null
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(ve.card).clickable { ficha = p }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (multi) "Compra multitienda"
+                            else (p.store?.takeIf { it.isNotBlank() } ?: "Sin tienda"),
+                            style = VeText.body(FontWeight.W600), color = ve.fg,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${fmtDate(p.date)} · ${p.items.size} ítems" +
+                            (if (p.ticketPhoto != null) " · con ticket" else ""),
+                            color = ve.faint, style = VeText.caption())
+                    }
+                    Text(fmtUSD(p.totalUSD), color = ve.fg,
+                        style = VeText.tabularBody(FontWeight.W700))
+                    if (p.ticketPhoto != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.clip(RoundedCornerShape(7.dp))
+                            .background(ve.posBg).padding(horizontal = 6.dp, vertical = 3.dp)) {
+                            Text("Ticket", color = ve.pos,
+                                style = VeText.caption(FontWeight.W700), fontSize = 10.sp)
                         }
-                        Text(fmtUSD(p.totalUSD), color = ve.fg,
-                            style = VeText.tabularBody(FontWeight.W700))
-                        if (p.ticketPhoto != null) {
-                            Spacer(Modifier.width(6.dp))
-                            Box(Modifier.clip(RoundedCornerShape(7.dp))
-                                .background(ve.posBg).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                                Text("Ticket", color = ve.pos,
-                                    style = VeText.caption(FontWeight.W700), fontSize = 10.sp)
-                            }
-                        } else if (p.rateSourceId != null) {
-                            Spacer(Modifier.width(6.dp))
-                            Text(RateSource.of(p.rateSourceId)?.shortLabel ?: "",
-                                color = ve.faint, style = VeText.caption())
-                        }
+                    } else if (p.rateSourceId != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(RateSource.of(p.rateSourceId)?.shortLabel ?: "",
+                            color = ve.faint, style = VeText.caption())
                     }
                 }
-                if (pages > 1) {
+            }
+            if (pages > 1) {
+                item {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         VeBtn("Anterior", kind = VeBtnKind.SECONDARY,
@@ -183,10 +198,11 @@ fun HistoryScreen(nav: NavHostController) {
                     }
                 }
             }
-            Spacer(Modifier.height(100.dp))
         }
+    }
         // Barra inferior: CSV compras / CSV movimientos (md uniformes, fix v60)
         Row(Modifier.fillMaxWidth().background(ve.bg)
+            .bottomInset()
             .padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VeBtn("CSV compras", modifier = Modifier.weight(1f),

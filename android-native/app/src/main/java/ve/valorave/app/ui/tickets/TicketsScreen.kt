@@ -62,6 +62,8 @@ import ve.valorave.app.ui.kit.VeEyebrow
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Galería de Tickets (tickets_screen.dart) ───────────────────────────────
 
@@ -90,7 +92,7 @@ fun TicketsScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var attachTo by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<String?>(null) }
@@ -100,7 +102,7 @@ fun TicketsScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(statusBarHeight()))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                     .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -199,7 +201,7 @@ fun AttachTicketSheet(onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var selected by remember { mutableStateOf<String?>(null) }
 

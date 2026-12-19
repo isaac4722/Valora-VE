@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +53,9 @@ import kotlinx.coroutines.launch
 import ve.valorave.app.core.fmtDate
 import ve.valorave.app.core.timeAgo
 import ve.valorave.app.ui.kit.hapticTick
+import ve.valorave.app.ui.kit.topInset
+import ve.valorave.app.ui.kit.keyboardInset
+import ve.valorave.app.ui.kit.bottomInset
 import ve.valorave.app.ui.theme.veTheme
 import androidx.compose.ui.platform.LocalContext
 import ve.valorave.app.ui.actualizaciones.ActualizacionesScreen
@@ -87,6 +92,7 @@ import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.room.RoomInvite
 import ve.valorave.app.ui.theme.VeText
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Raíz de la app: tema + router + shell de 4 pestañas ───────────────────
 
@@ -104,8 +110,8 @@ object TabBus {
 @Composable
 fun ValoraRoot(pendingLink: String?, onLinkConsumed: () -> Unit) {
     val graph = remember { Graph.instance }
-    val themeMode by graph.theme.mode.collectAsState()
-    val dynamic by graph.theme.dynamicColor.collectAsState()
+    val themeMode by graph.theme.mode.collectAsStateWithLifecycle()
+    val dynamic by graph.theme.dynamicColor.collectAsStateWithLifecycle()
     val dark = when (themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
@@ -144,8 +150,16 @@ fun ValoraRoot(pendingLink: String?, onLinkConsumed: () -> Unit) {
         NavHost(
             navController = nav,
             startDestination = "shell",
-            enterTransition = { fadeIn(tween(220, easing = VeAnim.easeVe)) },
-            exitTransition = { fadeOut(tween(180)) },
+            enterTransition = {
+                fadeIn(tween(220, easing = VeAnim.easeVe)) +
+                    slideInHorizontally(tween(260, easing = VeAnim.easeVe)) { it / 4 }
+            },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(220, easing = VeAnim.easeVe)) },
+            popExitTransition = {
+                fadeOut(tween(160)) +
+                    slideOutHorizontally(tween(260, easing = VeAnim.easeVe)) { it / 4 }
+            },
         ) {
             composable("shell") { ShellScaffold(nav) }
             composable("tasas") { RatesScreen(nav) }
@@ -178,9 +192,9 @@ fun ShellScaffold(nav: NavHostController) {
     val graph = remember { Graph.instance }
     val ve = veTheme()
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val poller = graph.poller
-    val online by graph.connectivity.online.collectAsState()
+    val online by graph.connectivity.online.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -193,7 +207,8 @@ fun ShellScaffold(nav: NavHostController) {
         Modifier
             .fillMaxSize()
             .background(ve.bg)
-            .padding(top = 44.dp),
+            .topInset()
+            .keyboardInset(),
     ) {
         // ── Banner de salud ──
         val manualActive = RateSource.of(
@@ -298,7 +313,7 @@ fun BottomTabBar(selected: Int, onSelect: (Int) -> Unit, cartBadge: String? = nu
         Modifier
             .fillMaxWidth()
             .background(ve.bg)
-            .padding(bottom = 8.dp),
+            .bottomInset(),
     ) {
         Box(
             Modifier
@@ -309,8 +324,9 @@ fun BottomTabBar(selected: Int, onSelect: (Int) -> Unit, cartBadge: String? = nu
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(WindowInsets.navigationBars.asPaddingValues())
-                .height(60.dp),
+                .height(64.dp)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             val tabs = listOf(
                 Triple(0, "home", "Inicio"),
@@ -324,8 +340,9 @@ fun BottomTabBar(selected: Int, onSelect: (Int) -> Unit, cartBadge: String? = nu
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable { onSelect(idx) }
-                        .padding(top = 8.dp),
+                        .padding(top = 8.dp, bottom = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box {
@@ -336,9 +353,10 @@ fun BottomTabBar(selected: Int, onSelect: (Int) -> Unit, cartBadge: String? = nu
                                 Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(start = 14.dp)
+                                    .size(width = 16.dp, height = 16.dp)
                                     .clip(CircleShape)
-                                    .background(ve.primary)
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    .background(ve.primary),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(cartBadge, color = ve.onPrimary,
                                     style = VeText.caption(FontWeight.W700), fontSize = 9.sp)

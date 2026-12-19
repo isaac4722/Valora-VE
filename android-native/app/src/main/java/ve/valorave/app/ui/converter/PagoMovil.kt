@@ -51,6 +51,7 @@ import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.toast
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Pago Móvil (port de pago_movil_sheet.dart) ─────────────────────────────
 
@@ -65,7 +66,7 @@ fun pagoMovilMessage(account: PayAccount, montoBs: Double): String {
 fun PagoMovilSheet(nav: NavHostController, onDismiss: () -> Unit, montoBs: Double?) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accounts = state.data.accounts.filter { it.cobraEnBs }

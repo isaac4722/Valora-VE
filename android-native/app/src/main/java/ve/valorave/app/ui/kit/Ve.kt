@@ -59,6 +59,7 @@ import ve.valorave.app.ui.theme.VeShapes
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.fmtNum
 import ve.valorave.app.core.fmtPct
+import ve.valorave.app.ui.kit.statusBarHeight
 
 // ─── Kit VE (port de widgets/ui.dart + ve/controls.dart) ────────────────────
 
@@ -115,12 +116,12 @@ fun VeBtn(
     Row(
         modifier = modifier
             .then(if (full) Modifier.fillMaxWidth() else Modifier)
-            .clip(RoundedCornerShape(if (size == VeBtnSize.SM) 10.dp else 12.dp))
-            .background(if (enabled) bg else ve.muted, RoundedCornerShape(if (size == VeBtnSize.SM) 10.dp else 12.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (enabled) bg else ve.muted, RoundedCornerShape(8.dp))
             .then(if (kind == VeBtnKind.SECONDARY) Modifier.border(
-                BorderStroke(1.dp, ve.border), RoundedCornerShape(12.dp)) else Modifier)
+                BorderStroke(1.dp, ve.border), RoundedCornerShape(8.dp)) else Modifier)
             .then(if (kind == VeBtnKind.DANGER && enabled) Modifier.border(
-                BorderStroke(1.dp, ve.destructive.copy(alpha = 0.4f)), RoundedCornerShape(12.dp)) else Modifier)
+                BorderStroke(1.dp, ve.destructive.copy(alpha = 0.4f)), RoundedCornerShape(8.dp)) else Modifier)
             .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = hPad, vertical = vPad),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -499,7 +500,11 @@ fun VeSheet(
                 }
             }
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp).weight(1f, fill = false),
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
                 content = content,
             )
             if (footer != null) {
@@ -523,7 +528,7 @@ fun PushScreen(
 ) {
     val ve = veTheme()
     Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

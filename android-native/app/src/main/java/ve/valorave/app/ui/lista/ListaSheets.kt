@@ -87,6 +87,7 @@ import ve.valorave.app.ui.kit.VeStepper
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.VeToggle
 import ve.valorave.app.core.fmtDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── ItemEditor (item_editor.dart) — botones Quitar/Guardar 50/50 ──────────
 
@@ -96,7 +97,7 @@ class ItemEditorResult(val item: CartItem?, val remove: Boolean)
 fun ItemEditor(item: CartItem, onDone: (ItemEditorResult) -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var name by remember { mutableStateOf(item.name) }
@@ -227,7 +228,7 @@ fun CheckoutModal(nav: NavHostController, onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val cart = state.data.cart
 
@@ -596,7 +597,7 @@ fun CacheaSheet(totalUSD: Double, calcCurrency: Currency, ctx: RateContext, onDi
 @Composable
 fun BudgetCard(store: AppStore, ctx: RateContext, totalUsd: Double, onOpen: () -> Unit) {
     val ve = veTheme()
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val b = state.data.budget
     if (b.amount <= 0) {
         VeCard(modifier = Modifier.fillMaxWidth()) {
@@ -660,7 +661,7 @@ fun BudgetSheet(onDismiss: () -> Unit) {
     val bctx = androidx.compose.ui.platform.LocalContext.current
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     var amount by remember {
         mutableStateOf(if (state.data.budget.amount > 0) fmtNum(state.data.budget.amount, 2) else "")
     }
@@ -736,7 +737,7 @@ fun ConfirmSheet(title: String, body: String, confirm: String, cancel: String,
 fun MisProductosSheet(onDismiss: () -> Unit, onPick: (Product) -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     var q by remember { mutableStateOf("") }
     val filtered = if (q.isBlank()) state.data.products
         else state.data.products.filter { fold(it.name).contains(fold(q)) }

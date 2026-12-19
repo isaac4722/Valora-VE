@@ -72,6 +72,8 @@ import ve.valorave.app.core.fmtDate
 import ve.valorave.app.core.fmtNumFull
 import ve.valorave.app.ui.rates.sourceLabelFor
 import ve.valorave.app.ui.kit.toast
+import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Conversor (port de converter_screen.dart) ──────────────────────────────
 
@@ -82,7 +84,7 @@ fun ConverterScreen(nav: NavHostController) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
     val store = graph.store
-    val state by store.state.collectAsState()
+    val state by store.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -176,7 +178,7 @@ fun ConverterScreen(nav: NavHostController) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             VeTitle("Conversor", modifier = Modifier.weight(1f))
             VeChip(if (precise) "Preciso" else "Redondeo", selected = precise,
@@ -307,7 +309,7 @@ fun ConverterScreen(nav: NavHostController) {
                     enabled = hasResult, onClick = { showPagoMovil = true })
             }
         }
-        Spacer(Modifier.height(90.dp))
+        Spacer(Modifier.height(24.dp))
     }
 
     // ── Teclado propio (piso fijo) ──
@@ -492,7 +494,7 @@ private fun Modifier.combinedClickableLong(onClick: () -> Unit, onLongClick: () 
 fun CalendarSheet(onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     var month by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
 
     val days = remember(state.snapshots, month) {

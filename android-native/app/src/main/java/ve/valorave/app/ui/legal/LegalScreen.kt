@@ -26,6 +26,7 @@ import androidx.navigation.NavHostController
 import ve.valorave.app.ui.theme.veTheme
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.theme.VeText
+import ve.valorave.app.ui.kit.statusBarHeight
 
 // ─── Legal (legal_screen.dart) ───────────────────────────────────────────────
 
@@ -36,7 +37,7 @@ fun LegalScreen(nav: NavHostController) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

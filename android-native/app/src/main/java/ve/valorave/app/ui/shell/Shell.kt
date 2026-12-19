@@ -48,6 +48,7 @@ import ve.valorave.app.ui.kit.VeEyebrow
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // ─── Paleta de comandos (⌘K) — port de command_palette.dart ──────────────────
 
@@ -57,7 +58,7 @@ private data class Cmd(val title: String, val sub: String, val icon: String, val
 fun CommandPalette(nav: NavHostController, onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(0) }
 
@@ -187,7 +188,7 @@ private fun run(c: Cmd, nav: NavHostController) {
 fun NotifsCenter(nav: NavHostController, onDismiss: () -> Unit) {
     val ve = veTheme()
     val graph = remember { Graph.instance }
-    val state by graph.store.state.collectAsState()
+    val state by graph.store.state.collectAsStateWithLifecycle()
     val notifs = state.notifs
     val unread = notifs.count { !it.read }
 
