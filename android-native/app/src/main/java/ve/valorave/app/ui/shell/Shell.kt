@@ -1,6 +1,8 @@
 package ve.valorave.app.ui.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import ve.valorave.app.ui.kit.VeBtnKind
 import ve.valorave.app.ui.kit.VeEyebrow
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.kit.VeSheet
+import ve.valorave.app.ui.kit.statusBarHeight
 import ve.valorave.app.ui.theme.VeText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -104,12 +107,28 @@ fun CommandPalette(nav: NavHostController, onDismiss: () -> Unit) {
     }
     val flat = groups.flatMap { it.cmds }
 
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+            ) { onDismiss() }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(top = statusBarHeight() + 12.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(ve.bg)
+            .border(1.dp, ve.border, RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+            ) {}
             .padding(14.dp),
     ) {
         // Input protagonista
@@ -174,6 +193,7 @@ fun CommandPalette(nav: NavHostController, onDismiss: () -> Unit) {
                 color = ve.faint, style = VeText.caption(),
                 modifier = Modifier.align(Alignment.CenterHorizontally))
         }
+    }
     }
 }
 
