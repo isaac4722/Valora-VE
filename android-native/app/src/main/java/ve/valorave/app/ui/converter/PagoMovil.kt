@@ -119,7 +119,7 @@ fun PagoMovilSheet(nav: NavHostController, onDismiss: () -> Unit, montoBs: Doubl
                     .background(ve.muted).padding(14.dp),
             ) {
                 Text(pagoMovilMessage(account, montoBs ?: 0.0), color = ve.fg,
-                    style = VeText.tabularBody(), modifier = Modifier.verticalScroll(rememberScrollState()))
+                    style = VeText.tabularBody())
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

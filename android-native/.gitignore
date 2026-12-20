@@ -12,3 +12,5 @@ captures/
 # Keystore local de firmado (nunca al repo)
 keystore/*.jks
 keystore/*.properties
+
+.kotlin/

@@ -207,7 +207,8 @@ fun ShellScaffold(nav: NavHostController) {
         Modifier
             .fillMaxSize()
             .background(ve.bg)
-            .topInset()
+            .topInset()           // SafeArea real (status bar viva)
+            .padding(top = 8.dp)   // respiro del ListView (fromLTRB 16,8,…)
             .keyboardInset(),
     ) {
         // ── Banner de salud ──

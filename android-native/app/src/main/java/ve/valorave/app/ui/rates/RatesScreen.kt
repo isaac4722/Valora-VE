@@ -57,6 +57,7 @@ import ve.valorave.app.ui.charts.VeSparkline
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 // ─── Tasas (port de rates_screen.dart) ──────────────────────────────────────
 
@@ -78,10 +79,11 @@ fun RatesScreen(nav: NavHostController) {
     val manualPairRate = ctx.manualPair(from, to)
 
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clip(RoundedCornerShape(20.dp)).size(40.dp)
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

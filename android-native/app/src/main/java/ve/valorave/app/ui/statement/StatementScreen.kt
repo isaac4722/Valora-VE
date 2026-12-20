@@ -63,6 +63,7 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 // ─── Constancia mensual (statement_screen + constancia_pdf) ─────────────────
 
@@ -93,9 +94,9 @@ fun StatementScreen(nav: NavHostController) {
     val stores = storeStats(purchases).take(6)
     val label = periodLabel(scopeSel, anchor)
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

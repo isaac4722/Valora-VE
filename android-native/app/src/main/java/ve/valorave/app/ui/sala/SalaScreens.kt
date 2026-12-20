@@ -80,6 +80,7 @@ import ve.valorave.app.ui.kit.VeToggle
 import ve.valorave.app.core.fmtUSD
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 // ─── Hub de la Sala (room_screen.dart) ───────────────────────────────────────
 
@@ -100,9 +101,9 @@ fun SalaHubScreen(nav: NavHostController) {
     var ads by remember { mutableStateOf<List<RoomAd>>(emptyList()) }
     var scanning by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -252,9 +253,9 @@ fun SalaCrearScreen(nav: NavHostController) {
     }
     val effectivePin = if (askPin) (if (manualPin) pin else randomPin) else null
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -391,9 +392,9 @@ fun SalaUnirseScreen(nav: NavHostController) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -625,9 +626,9 @@ fun SalaVivaScreen(nav: NavHostController) {
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Spacer(Modifier.height(statusBarHeight()))
+            Spacer(Modifier.height(statusBarHeight() + 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                     .clickable { showLeave = true }, contentAlignment = Alignment.Center) {

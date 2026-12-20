@@ -143,7 +143,6 @@ fun ListaScreen(nav: NavHostController) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Spacer(Modifier.height(statusBarHeight()))
             VeTitle("Lista de compras")
 
             // ── Héroe de cálculo ──

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Papel oscuro (theme.dart bgDark) -->
+    <color name="launch_bg">#0B0F17</color>
+    <color name="bg_ve">#0B0F17</color>
+</resources>

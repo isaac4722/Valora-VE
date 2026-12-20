@@ -60,6 +60,7 @@ import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.fmtNum
 import ve.valorave.app.core.fmtPct
 import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.compose.foundation.layout.imePadding
 
 // ─── Kit VE (port de widgets/ui.dart + ve/controls.dart) ────────────────────
 
@@ -500,10 +501,13 @@ fun VeSheet(
                 }
             }
             Column(
+                // v1.20: scrollable + imePadding — los formularios largos nunca
+                // quedan tapados por el teclado (paridad con useSafeArea).
                 Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
+                    .imePadding()
                     .padding(horizontal = 20.dp),
                 content = content,
             )
@@ -528,7 +532,7 @@ fun PushScreen(
 ) {
     val ve = veTheme()
     Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

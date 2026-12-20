@@ -64,6 +64,7 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ve.valorave.app.ui.kit.bottomInset
 
 // ─── Galería de Tickets (tickets_screen.dart) ───────────────────────────────
 
@@ -101,8 +102,8 @@ fun TicketsScreen(nav: NavHostController) {
     val purchases = state.data.purchases
 
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-            Spacer(Modifier.height(statusBarHeight()))
+        Column(Modifier.weight(1f).bottomInset().padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(statusBarHeight() + 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                     .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

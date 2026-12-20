@@ -57,6 +57,7 @@ import ve.valorave.app.ui.kit.VeBtnKind
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.theme.VeText
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import ve.valorave.app.ui.kit.statusBarHeight
 
 // ─── Escáner (scanner_screen.dart + roi_scanner.dart) ────────────────────────
 // CameraX + ZXing: ventana 72 % ancho × 32 % alto; QR-only o códigos de barras.
@@ -177,7 +178,7 @@ fun ScannerScreen(nav: NavHostController, qrOnly: Boolean) {
         }
 
         // Barra superior
-        Row(Modifier.fillMaxWidth().padding(top = 40.dp, start = 12.dp, end = 12.dp),
+        Row(Modifier.fillMaxWidth().padding(top = statusBarHeight() + 12.dp, start = 12.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

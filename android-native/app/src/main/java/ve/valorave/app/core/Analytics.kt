@@ -236,5 +236,5 @@ fun cacheaQuote(total: Double, initialPct: Int, quotas: Int): CacheaQuote? {
 
 // ─── Versión visible ────────────────────────────────────────────────────────
 
-const val K_APP_VERSION = "1.19.0-beta+85"
-const val K_APP_VERSION_VISIBLE = "62"
+const val K_APP_VERSION = "1.20.0-beta+86"
+const val K_APP_VERSION_VISIBLE = "63"

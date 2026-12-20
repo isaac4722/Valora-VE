@@ -178,7 +178,6 @@ fun ConverterScreen(nav: NavHostController) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(statusBarHeight()))
         Row(verticalAlignment = Alignment.CenterVertically) {
             VeTitle("Conversor", modifier = Modifier.weight(1f))
             VeChip(if (precise) "Preciso" else "Redondeo", selected = precise,

@@ -22,9 +22,9 @@ android {
         applicationId = "ve.valorave.app"
         minSdk = 24
         targetSdk = 34
-        // Paridad con la rama Flutter v1.19.0-beta+85 (visible 62).
-        versionCode = 85
-        versionName = "1.19.0-beta+85"
+        // v1.20.0-beta+86 (visible 63 = build − 23): pulido de insets reales.
+        versionCode = 86
+        versionName = "1.20.0-beta+86"
         vectorDrawables { useSupportLibrary = true }
     }
 

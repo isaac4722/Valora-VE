@@ -46,6 +46,7 @@ import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.ui.kit.toast
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 // ─── App Widgets (app_widgets.dart) — vista previa + pin del widget ──────────
 
@@ -60,9 +61,9 @@ fun AppWidgetsScreen(nav: NavHostController) {
     val bcv = state.data.board.sources["ves-bcv"]
     val usdt = state.data.board.sources["usdt-ves"]
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {

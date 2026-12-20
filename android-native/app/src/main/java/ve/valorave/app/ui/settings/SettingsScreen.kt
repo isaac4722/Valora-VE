@@ -77,6 +77,7 @@ import ve.valorave.app.ui.kit.VeToggle
 import ve.valorave.app.services.WorkService
 import ve.valorave.app.ui.kit.statusBarHeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ve.valorave.app.ui.kit.navigationBarHeight
 
 // ─── Ajustes (settings_screen.dart + settings_*.dart) ────────────────────────
 
@@ -106,7 +107,8 @@ fun SettingsScreen(nav: NavHostController) {
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 20.dp, end = 20.dp, top = statusBarHeight(), bottom = 40.dp),
+            start = 20.dp, end = 20.dp, top = statusBarHeight() + 8.dp,
+            bottom = navigationBarHeight() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

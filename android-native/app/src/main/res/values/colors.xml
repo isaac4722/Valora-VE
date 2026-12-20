@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Papel de la app (theme.dart bgLight) — usado por el fondo de
+         ventana para evitar el flash blanco en arranque en frío. -->
+    <color name="launch_bg">#F7F9FC</color>
+    <color name="bg_ve">#F7F9FC</color>
+</resources>

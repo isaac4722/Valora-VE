@@ -52,7 +52,7 @@ fun MoreScreen(nav: NavHostController) {
         Modifier.fillMaxWidth(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             start = 16.dp, end = 16.dp,
-            top = statusBarHeight() + 8.dp, bottom = 24.dp),
+            top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {

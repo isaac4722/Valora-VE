@@ -113,7 +113,7 @@ fun ProductsScreen(nav: NavHostController) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 20.dp, end = 20.dp, top = statusBarHeight(), bottom = 12.dp),
+                start = 20.dp, end = 20.dp, top = statusBarHeight() + 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

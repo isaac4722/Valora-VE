@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Tema base del port: papel claro, barras del sistema traslúcidas
-         (edge-to-edge lo maneja Compose con enableEdgeToEdge). -->
+         (edge-to-edge lo maneja Compose con enableEdgeToEdge).
+         v1.20: windowBackground del papel — sin flash blanco al abrir. -->
     <style name="Theme.ValoraVE" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/launch_bg</item>
     </style>
 </resources>

@@ -53,6 +53,7 @@ import ve.valorave.app.ui.kit.VeSheet
 import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.data.VersionTriple
 import ve.valorave.app.ui.kit.statusBarHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 // ─── Actualizaciones (actualizaciones_screen.dart) ──────────────────────────
 
@@ -81,9 +82,9 @@ fun ActualizacionesScreen(nav: NavHostController) {
         rel.version != null && rel.adjuntos.any { it.esApk }
     }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+        Spacer(Modifier.height(statusBarHeight() + 8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
