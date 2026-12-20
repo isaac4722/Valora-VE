@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -102,9 +103,13 @@ fun SettingsScreen(nav: NavHostController) {
     var confirmReset by remember { mutableStateOf(false) }
     var moduleSheet by remember { mutableStateOf<RateModule?>(null) }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spacer(Modifier.height(statusBarHeight()))
+    LazyColumn(
+        Modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 20.dp, end = 20.dp, top = statusBarHeight(), bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
                 .clickable { nav.popBackStack() }, contentAlignment = Alignment.Center) {
@@ -117,7 +122,8 @@ fun SettingsScreen(nav: NavHostController) {
             }
         }
 
-        // ══ BÁSICO ══
+        }
+        item {
         Group("Básico", "Tasas y fuentes") {
             // Fuente por divisa del foco
             for (c in Currency.focus.filter { it != Currency.USD }) {
@@ -197,8 +203,8 @@ fun SettingsScreen(nav: NavHostController) {
             Text("También aparecen en Tasas, junto al Dólar BCV y la referencia USDT.",
                 color = ve.faint, style = VeText.caption())
         }
-
-        // ══ Alertas ══
+        }
+        item {
         Group("Alertas", "Alertas") {
             val alerts = graph.alerts
             var perm by remember { mutableStateOf(
@@ -268,8 +274,8 @@ fun SettingsScreen(nav: NavHostController) {
                 alerts.setThreshold("product", it)
             }
         }
-
-        // ══ Diagnóstico ══
+        }
+        item {
         Group("Diagnóstico", "Diagnóstico de fuentes") {
             VeBtn("Ejecutar diagnóstico", kind = VeBtnKind.SECONDARY,
                 onClick = {
@@ -299,8 +305,8 @@ fun SettingsScreen(nav: NavHostController) {
                 }
             }
         }
-
-        // ══ País y decimales ══
+        }
+        item {
         Group("País y decimales", "País y decimales") {
             Text("Tu tablero está en ${Country.from(s.country).label}.",
                 color = ve.mutedFg, style = VeText.body())
@@ -323,8 +329,8 @@ fun SettingsScreen(nav: NavHostController) {
             Text("La escala se aplica fuera del conversor… El conversor tiene su propia píldora Redondeo/Preciso y no se toca desde aquí.",
                 color = ve.faint, style = VeText.caption())
         }
-
-        // ══ Datos y conexión ══
+        }
+        item {
         Group("Datos y conexión", "Datos y conexión") {
             ToggleRow("No consultar tasas automáticamente",
                 "", s.offlineMode) { store.setOfflineMode(it) }
@@ -364,8 +370,8 @@ fun SettingsScreen(nav: NavHostController) {
             Text("Las tasas se guardan en tu teléfono y siguen disponibles sin conexión.",
                 color = ve.faint, style = VeText.caption())
         }
-
-        // ══ PERSONALIZACIÓN ══
+        }
+        item {
         Group("Personalización", "Apariencia") {
             VeEyebrow("Tema")
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -389,8 +395,8 @@ fun SettingsScreen(nav: NavHostController) {
             Text("Las otras dos tarjetas siguen abajo, en el mismo orden.",
                 color = ve.faint, style = VeText.caption())
         }
-
-        // ══ Respaldo ══
+        }
+        item {
         Group("Datos y eventos", "Respaldo") {
             VeBtn("Exportar respaldo JSON", full = true, onClick = {
                 scope.launch(Dispatchers.IO) {
@@ -448,8 +454,8 @@ fun SettingsScreen(nav: NavHostController) {
             VeBtn("Borrar todos mis datos", kind = VeBtnKind.DANGER,
                 onClick = { confirmReset = true })
         }
-
-        // ══ ACERCA DE ══
+        }
+        item {
         Group("Acerca de", "Acerca de") {
             Row(Modifier.fillMaxWidth().clickable { nav.navigate("actualizaciones") }
                 .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -477,7 +483,7 @@ fun SettingsScreen(nav: NavHostController) {
             Text("ValoraVE es un libro de precios y divisas de Venezuela: todo lo que guardas vive en este teléfono.",
                 color = ve.faint, style = VeText.caption())
         }
-        Spacer(Modifier.height(40.dp))
+        }
     }
 
     // ── Sheets ──

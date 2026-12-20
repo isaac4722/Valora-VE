@@ -99,7 +99,7 @@ dependencies {
     // ── Red: HTTP + SSE + socket.io (Sala modo Servidor) ──────────────
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:okhttp-sse:4.12.0")
-    implementation("io.socket:socket.io-client:2.1.0")
+    implementation("io.socket:socket.io-client:2.1.2")
 
     // ── Escáner (códigos) y QR ─────────────────────────────────────────
     implementation("com.google.zxing:core:3.5.3")
@@ -116,5 +116,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
 
     // Desugaring java.time (minSdk 24)
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
 }

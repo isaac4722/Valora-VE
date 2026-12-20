@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,6 +56,7 @@ import ve.valorave.app.ui.kit.VeBtn
 import ve.valorave.app.ui.kit.VeBtnKind
 import ve.valorave.app.ui.kit.VeIcon
 import ve.valorave.app.ui.theme.VeText
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 // ─── Escáner (scanner_screen.dart + roi_scanner.dart) ────────────────────────
 // CameraX + ZXing: ventana 72 % ancho × 32 % alto; QR-only o códigos de barras.

@@ -110,126 +110,111 @@ fun ProductsScreen(nav: NavHostController) {
     val shown = filtered.drop(page * perPage).take(perPage)
 
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.height(statusBarHeight()))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("MÁS".uppercase(), color = ve.mutedFg,
-                        style = VeText.caption(FontWeight.W600))
-                    Text("Productos", style = veTextDisplay(), color = ve.fg)
-                }
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { importCsv = true },
-                    contentAlignment = Alignment.Center) {
-                    VeIcon("upload", size = 18.dp, tint = ve.fg)
-                }
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable {
-                    exportProductsCsv(context, store)
-                }, contentAlignment = Alignment.Center) {
-                    VeIcon("fileText", size = 18.dp, tint = ve.fg)
-                }
-            }
-
-            // Hero TU LIBRO
-            val conMeta = products.count { it.targetPrice != null }
-            val sinStock = products.count { it.isUnavailable }
-            val tiendas = storesInUse(products, state.data.purchases).size
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("${products.size}", style = VeText.tabularDisplay(FontWeight.W600), color = ve.fg)
-                    Text("productos guardados", color = ve.mutedFg, style = VeText.caption())
-                }
-                Stat("target", "Con meta", conMeta, ve.warn)
-                Stat("package", "Sin stock", sinStock, ve.neg)
-                Stat("store", "Tiendas", tiendas, ve.pos)
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    VeInput(q, { q = it; page = 0 }, hint = "Buscar producto…")
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(ve.muted)
-                    .clickable { nav.navigate("scanner/0") },
-                    contentAlignment = Alignment.Center) {
-                    VeIcon("scanLine", size = 18.dp, tint = ve.fg)
-                }
-            }
-
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(listOf<String?>(null) + categories.map { it.code } +
-                    listOf("nodisponibles", "conmeta")) { c ->
-                    val label = when (c) {
-                        null -> "Todas"
-                        "nodisponibles" -> "No disponibles"
-                        "conmeta" -> "Con meta"
-                        else -> ProductCategory.from(c).label
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 20.dp, end = 20.dp, top = statusBarHeight(), bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("MÁS".uppercase(), color = ve.mutedFg,
+                            style = VeText.caption(FontWeight.W600))
+                        Text("Productos", style = VeText.display(FontWeight.W600), color = ve.fg)
                     }
-                    VeChip(label, selected = chip == c, onClick = { chip = c; page = 0 })
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { importCsv = true },
+                        contentAlignment = Alignment.Center) {
+                        VeIcon("upload", size = 18.dp, tint = ve.fg)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable {
+                        exportProductsCsv(context, store)
+                    }, contentAlignment = Alignment.Center) {
+                        VeIcon("fileText", size = 18.dp, tint = ve.fg)
+                    }
                 }
             }
-
+            item {
+                // Hero TU LIBRO
+                val conMeta = products.count { it.targetPrice != null }
+                val sinStock = products.count { it.isUnavailable }
+                val tiendas = storesInUse(products, state.data.purchases).size
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${products.size}", style = VeText.tabularDisplay(FontWeight.W600), color = ve.fg)
+                        Text("productos guardados", color = ve.mutedFg, style = VeText.caption())
+                    }
+                    Stat("target", "Con meta", conMeta, ve.warn)
+                    Stat("package", "Sin stock", sinStock, ve.neg)
+                    Stat("store", "Tiendas", tiendas, ve.pos)
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        VeInput(q, { q = it; page = 0 }, hint = "Buscar producto…")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(ve.muted)
+                        .clickable { nav.navigate("scanner/0") },
+                        contentAlignment = Alignment.Center) {
+                        VeIcon("scanLine", size = 18.dp, tint = ve.fg)
+                    }
+                }
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf<String?>(null) + categories.map { it.code } +
+                        listOf("nodisponibles", "conmeta")) { c ->
+                        val label = when (c) {
+                            null -> "Todas"
+                            "nodisponibles" -> "No disponibles"
+                            "conmeta" -> "Con meta"
+                            else -> ProductCategory.from(c).label
+                        }
+                        VeChip(label, selected = chip == c, onClick = { chip = c; page = 0 })
+                    }
+                }
+            }
             if (products.isEmpty()) {
-                VeEmpty(
-                    icon = { VeIcon("package", size = 30.dp, tint = ve.faint) },
-                    title = "Sin productos",
-                    sub = "Agrega uno nuevo o importa un CSV con «Nombre» y «Código».")
+                item {
+                    VeEmpty(
+                        icon = { VeIcon("package", size = 30.dp, tint = ve.faint) },
+                        title = "Sin productos",
+                        sub = "Agrega uno nuevo o importa un CSV con «Nombre» y «Código».")
+                }
             } else if (shown.isEmpty()) {
-                VeEmpty(title = "Sin resultados para «$q».",
-                    sub = "Prueba con otra palabra o revisa los filtros.")
+                item {
+                    VeEmpty(title = "Sin resultados para «$q».",
+                        sub = "Prueba con otra palabra o revisa los filtros.")
+                }
             } else {
-                Text("${filtered.size} productos", color = ve.faint, style = VeText.caption())
-                for (p in shown) {
-                    val last = p.latestRecord
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(ve.card)
-                        .clickable { ficha = p }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, style = VeText.body(FontWeight.W600), color = ve.fg,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val tiendasN = p.records.mapNotNull { it.store }.distinct().size
-                            Text("${if (tiendasN > 0) "$tiendasN tiendas · " else ""}" +
-                                (last?.let { timeAgo(it.date) } ?: "sin registros"),
-                                color = ve.faint, style = VeText.caption())
-                        }
-                        // Badge de estado
-                        val (badge, toneKey) = statusKey(p)
-                        val tone = when (toneKey) {
-                            1 -> ve.neg; 2 -> ve.pos; 3 -> ve.warn; else -> ve.mutedFg
-                        }
-                        if (badge != null) {
-                            Box(Modifier.clip(RoundedCornerShape(7.dp))
-                                .background(tone.copy(alpha = 0.12f))
-                                .padding(horizontal = 7.dp, vertical = 3.dp)) {
-                                Text(badge, color = tone, style = VeText.caption(FontWeight.W700),
-                                    fontSize = 10.sp)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        val price = last?.price
-                        Text(if (price != null && price > 0) fmtUSD(price) else "—",
-                            color = ve.fg, style = VeText.tabularBody(FontWeight.W700))
-                    }
+                item {
+                    Text("${filtered.size} productos", color = ve.faint, style = VeText.caption())
+                }
+                items(shown, key = { it.id }) { p ->
+                    ProductRow(p = p, onClick = { ficha = p })
                 }
                 if (pages > 1) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        VeBtn("Anterior", kind = VeBtnKind.SECONDARY,
-                            enabled = page > 0, onClick = { page-- })
-                        Text("Página ${page + 1} de $pages", color = ve.mutedFg,
-                            style = VeText.caption(), modifier = Modifier.weight(1f),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        VeBtn("Siguiente", kind = VeBtnKind.SECONDARY,
-                            enabled = page < pages - 1, onClick = { page++ })
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            VeBtn("Anterior", kind = VeBtnKind.SECONDARY,
+                                enabled = page > 0, onClick = { page-- })
+                            Text("Página ${page + 1} de $pages", color = ve.mutedFg,
+                                style = VeText.caption(), modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            VeBtn("Siguiente", kind = VeBtnKind.SECONDARY,
+                                enabled = page < pages - 1, onClick = { page++ })
+                        }
                     }
                 }
-                Text("Toca un producto para ver su precio por tienda, si está disponible y tu meta.",
-                    color = ve.faint, style = VeText.caption())
+                item {
+                    Text("Toca un producto para ver su precio por tienda, si está disponible y tu meta.",
+                        color = ve.faint, style = VeText.caption())
+                }
             }
-            Spacer(Modifier.height(24.dp))
         }
         Box(Modifier.fillMaxWidth().background(ve.bg).bottomInset().padding(horizontal = 20.dp, vertical = 10.dp)) {
             VeBtn("Agregar producto", full = true,
@@ -260,6 +245,42 @@ private fun Stat(icon: String, label: String, n: Int, tone: androidx.compose.ui.
         VeIcon(icon, size = 15.dp, tint = tone)
         Text("$n", color = ve.fg, style = VeText.tabularBody(FontWeight.W700))
         Text(label, color = ve.faint, style = VeText.caption(), fontSize = 10.sp)
+    }
+}
+
+/** Fila del catálogo (clave estable por id para LazyColumn). */
+@Composable
+private fun ProductRow(p: Product, onClick: () -> Unit) {
+    val ve = veTheme()
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        .background(ve.card)
+        .clickable { onClick() }
+        .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(p.name, style = VeText.body(FontWeight.W600), color = ve.fg,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val tiendasN = p.records.mapNotNull { it.store }.distinct().size
+            Text("${if (tiendasN > 0) "$tiendasN tiendas · " else ""}" +
+                (p.latestRecord?.let { timeAgo(it.date) } ?: "sin registros"),
+                color = ve.faint, style = VeText.caption())
+        }
+        val (badge, toneKey) = statusKey(p)
+        val tone = when (toneKey) {
+            1 -> ve.neg; 2 -> ve.pos; 3 -> ve.warn; else -> ve.mutedFg
+        }
+        if (badge != null) {
+            Box(Modifier.clip(RoundedCornerShape(7.dp))
+                .background(tone.copy(alpha = 0.12f))
+                .padding(horizontal = 7.dp, vertical = 3.dp)) {
+                Text(badge, color = tone, style = VeText.caption(FontWeight.W700),
+                    fontSize = 10.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+        }
+        val price = p.latestRecord?.price
+        Text(if (price != null && price > 0) fmtUSD(price) else "—",
+            color = ve.fg, style = VeText.tabularBody(FontWeight.W700))
     }
 }
 

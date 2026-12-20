@@ -61,6 +61,7 @@ import ve.valorave.app.ui.theme.VeText
 import ve.valorave.app.core.fmtDate
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: NavHostController, onOpenPalette: () -> Unit, onOpenNotifs: () -> Unit) {
     val graph = remember { Graph.instance }
@@ -190,6 +191,10 @@ fun HomeScreen(nav: NavHostController, onOpenPalette: () -> Unit, onOpenNotifs: 
         }
     }
 
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = loading,
+        onRefresh = { graph.scope.launch { poller.retryNow() } },
+    ) {
     Column(
         Modifier.fillMaxWidth()
             .verticalScroll(rememberScrollState())
@@ -318,6 +323,7 @@ fun HomeScreen(nav: NavHostController, onOpenPalette: () -> Unit, onOpenNotifs: 
             }
         }
         Spacer(Modifier.height(20.dp))
+    }
     }
 }
 
