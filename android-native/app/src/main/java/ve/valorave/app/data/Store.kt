@@ -1,7 +1,6 @@
 package ve.valorave.app.data
 
 import android.content.Context
-import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -102,7 +101,6 @@ class AppStore private constructor(context: Context) {
 
     val hydrated = MutableStateFlow(false)
 
-    lateinit var prefs: SharedPreferences
 
     fun newId(): String = UUID.randomUUID().toString()
 
@@ -114,7 +112,6 @@ class AppStore private constructor(context: Context) {
 
     /** Hidrata las 3 cajas ANTES del primer frame. */
     fun hydrate() {
-        prefs = appContext.getSharedPreferences("valorave.prefs", Context.MODE_PRIVATE)
         val raw = boxData().takeIf { it.exists() }?.readText()
         val parsed = if (!raw.isNullOrEmpty()) {
             try {
@@ -761,35 +758,35 @@ class AppStore private constructor(context: Context) {
 
     fun pushRecentConversion(amount: Double, from: Currency, to: Currency) {
         val now = LocalDateTime.now()
-        val raw = prefs.getString("valorave.recents", null) ?: return
-        val list = raw.split("\u0000").filter { it.isNotEmpty() }.mapNotNull {
-            try { RecentConversion.fromJson(JSONObject(it)) } catch (_: Exception) { null }
-        }.toMutableList()
-        val dup = list.any {
-            it.from == from.code && it.to == to.code && it.amount == amount &&
-                it.at.year == now.year && it.at.monthValue == now.monthValue && it.at.dayOfMonth == now.dayOfMonth
+        // updateRecents hace la lectura-modificación-escritura atómica sobre DataStore.
+        SettingsStore.updateRecents(appContext) { raw ->
+            val list = raw.split("\u0000").filter { it.isNotEmpty() }.mapNotNull {
+                try { RecentConversion.fromJson(JSONObject(it)) } catch (_: Exception) { null }
+            }.toMutableList()
+            val dup = list.any {
+                it.from == from.code && it.to == to.code && it.amount == amount &&
+                    it.at.year == now.year && it.at.monthValue == now.monthValue && it.at.dayOfMonth == now.dayOfMonth
+            }
+            if (!dup) list.add(0, RecentConversion(amount, from.code, to.code, now))
+            list.take(10).joinToString("\u0000") { it.toJson().toString() }
         }
-        if (dup) return
-        list.add(0, RecentConversion(amount, from.code, to.code, now))
-        prefs.edit().putString("valorave.recents",
-            list.take(10).joinToString("\u0000") { it.toJson().toString() }).apply()
     }
 
     fun readRecentConversions(): List<RecentConversion> {
-        val raw = prefs.getString("valorave.recents", null) ?: return emptyList()
+        val raw = SettingsStore.recents(appContext)
         return raw.split("\u0000").filter { it.isNotEmpty() }.mapNotNull {
             try { RecentConversion.fromJson(JSONObject(it)) } catch (_: Exception) { null }
         }
     }
 
     fun clearRecentConversions() {
-        prefs.edit().remove("valorave.recents").apply()
+        SettingsStore.updateRecents(appContext) { "" }
     }
 
-    fun readConversionNotes(): String = prefs.getString("valorave.conv-notes", "") ?: ""
+    fun readConversionNotes(): String = SettingsStore.conversionNotes(appContext)
 
     fun writeConversionNotes(text: String) {
-        prefs.edit().putString("valorave.conv-notes", if (text.length > 5000) text.substring(0, 5000) else text).apply()
+        SettingsStore.setConversionNotes(appContext, text)
     }
 
     fun replaceAll(next: AppData) {

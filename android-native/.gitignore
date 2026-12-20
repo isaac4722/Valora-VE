@@ -8,3 +8,7 @@ app/build/
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Keystore local de firmado (nunca al repo)
+keystore/*.jks
+keystore/*.properties

@@ -112,6 +112,9 @@ dependencies {
     // ── Trabajo en 2º plano (refresco horario + respaldo semanal) ─────
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
+    // ── Persistencia de ajustes (plan: shared_preferences → DataStore) ─
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+
     // ── Sala P2P «Cerca» (Nearby Connections / Play Services) ─────────
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
 

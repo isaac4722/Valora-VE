@@ -1,7 +1,8 @@
 package ve.valorave.app.state
 
 import android.content.Context
-import android.content.SharedPreferences
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -27,6 +28,7 @@ import java.util.concurrent.TimeUnit
 import ve.valorave.app.services.AlertEngine
 import ve.valorave.app.data.AppStore
 import ve.valorave.app.data.Board
+import ve.valorave.app.data.SettingsStore
 import ve.valorave.app.core.RateBoard
 import ve.valorave.app.core.RateEntry
 import ve.valorave.app.services.WidgetService
@@ -35,7 +37,7 @@ import ve.valorave.app.services.WidgetService
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
-class ThemeController(private val prefs: SharedPreferences) {
+class ThemeController(private val context: Context) {
 
     private val _mode = MutableStateFlow(ThemeMode.SYSTEM)
     val mode: StateFlow<ThemeMode> = _mode.asStateFlow()
@@ -44,26 +46,26 @@ class ThemeController(private val prefs: SharedPreferences) {
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
     fun load() {
-        _mode.value = when (prefs.getString("valorave.themeMode", "system")) {
+        _mode.value = when (SettingsStore.themeMode(context)) {
             "light" -> ThemeMode.LIGHT
             "dark" -> ThemeMode.DARK
             else -> ThemeMode.SYSTEM
         }
-        _dynamicColor.value = prefs.getBoolean("valorave.dynamicColor", false)
+        _dynamicColor.value = SettingsStore.dynamicColor(context)
     }
 
     fun setMode(m: ThemeMode) {
         _mode.value = m
-        prefs.edit().putString("valorave.themeMode", when (m) {
+        SettingsStore.setThemeMode(context, when (m) {
             ThemeMode.LIGHT -> "light"
             ThemeMode.DARK -> "dark"
             ThemeMode.SYSTEM -> "system"
-        }).apply()
+        })
     }
 
     fun setDynamicColor(v: Boolean) {
         _dynamicColor.value = v
-        prefs.edit().putBoolean("valorave.dynamicColor", v).apply()
+        SettingsStore.setDynamicColor(context, v)
     }
 }
 
@@ -124,7 +126,7 @@ class RatesPoller(
     private var sseJob: Job? = null
     private var sseRetryJob: Job? = null
 
-    val alerts = AlertEngine(store.prefs, context)
+    val alerts = AlertEngine(context)
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()

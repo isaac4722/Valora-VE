@@ -36,6 +36,7 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import ve.valorave.app.data.AppStore
+import ve.valorave.app.data.SettingsStore
 import ve.valorave.app.core.CartItem
 import ve.valorave.app.core.keysList
 import ve.valorave.app.ui.nav.Graph
@@ -704,11 +705,11 @@ object RoomController {
 
     private fun store(): AppStore = Graph.instance.store
 
-    fun liveServerAddr(): String =
-        store().prefs.getString("valorave.liveServerAddr", "") ?: ""
+    fun liveServerAddr(context: Context): String =
+        SettingsStore.liveServerAddr(context.applicationContext)
 
-    fun liveServerToken(): String =
-        store().prefs.getString("valorave.liveServerToken", "") ?: ""
+    fun liveServerToken(context: Context): String =
+        SettingsStore.liveServerToken(context.applicationContext)
 
     fun makeTransport(mode: RoomMode, context: Context): RoomTransport = when (mode) {
         RoomMode.SERVIDOR -> ServerTransport()
@@ -746,7 +747,7 @@ object RoomController {
             roomId = roomId, code = code,
             roomName = _state.value.roomName, hostName = me.name,
             isPublic = isPublic, pin = pin,
-            liveAddr = liveServerAddr(), liveToken = liveServerToken(),
+            liveAddr = liveServerAddr(context), liveToken = liveServerToken(context),
         ), onEvent = { fromId, ev -> hostHandle(fromId, ev) },
            onPeer = { _, _ -> })
         startHostPulse()
@@ -853,7 +854,7 @@ object RoomController {
             pin = pin,
             name = RoomProtocol.cleanName(name),
             addr = ad?.addr ?: "",
-            liveAddr = liveServerAddr(), liveToken = liveServerToken(),
+            liveAddr = liveServerAddr(context), liveToken = liveServerToken(context),
         ), onEvent = { fromId, ev -> guestHandle(fromId, ev) },
            onClosed = { reason ->
                _state.value = _state.value.copy(

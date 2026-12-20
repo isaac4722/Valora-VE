@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import ve.valorave.app.core.cartTotals
 import ve.valorave.app.core.fmtMoney
+import ve.valorave.app.data.SettingsStore
 import ve.valorave.app.core.fold
 import ve.valorave.app.ui.theme.veTheme
 import ve.valorave.app.ui.kit.toast
@@ -197,17 +198,33 @@ fun SalaHubScreen(nav: NavHostController) {
             }
         }
 
-        // TU SERVIDOR
+        // TU SERVIDOR (port del diálogo «TU SERVIDOR (SOCKET.IO)» de room_screen)
         VeCard {
-            VeEyebrow("Tu servidor")
-            Spacer(Modifier.height(6.dp))
-            val addr = graph.store.prefs.getString("valorave.liveServerAddr", "") ?: ""
-            Text(if (addr.isEmpty()) "Sin servidor configurado" else addr,
-                color = if (addr.isEmpty()) ve.faint else ve.fg,
-                style = VeText.body())
+            VeEyebrow("Tu servidor (socket.io)")
+            Spacer(Modifier.height(4.dp))
+            Text("El servidor solo TRANSPORTA: la lista, los roles y la verificación viven en el teléfono del anfitrión.",
+                color = ve.faint, style = VeText.caption())
+            Spacer(Modifier.height(10.dp))
+            var sAddr by remember { mutableStateOf(SettingsStore.liveServerAddr(context)) }
+            var sToken by remember { mutableStateOf(SettingsStore.liveServerToken(context)) }
+            var saved by remember { mutableStateOf(false) }
+            VeInput(sAddr, { sAddr = it }, label = "URL del servidor",
+                hint = "http://192.168.1.20:3000")
             Spacer(Modifier.height(8.dp))
-            VeBtn("Configurar en Ajustes", kind = VeBtnKind.GHOST,
-                onClick = { nav.navigate("ajustes") })
+            VeInput(sToken, { sToken = it }, label = "Token (opcional)",
+                hint = "Token (opcional)")
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                VeBtn("Guardar", size = VeBtnSize.SM,
+                    onClick = {
+                        SettingsStore.setLiveServer(context, sAddr, sToken)
+                        saved = true
+                    })
+                Spacer(Modifier.width(10.dp))
+                if (saved) {
+                    Text("Guardado", color = ve.pos, style = VeText.caption(FontWeight.W600))
+                }
+            }
         }
         Spacer(Modifier.height(40.dp))
     }
@@ -322,6 +339,15 @@ fun SalaCrearScreen(nav: NavHostController) {
                     VeChip(m.label, selected = mode == m, onClick = { mode = m })
                 }
             }
+            if (mode == RoomMode.SERVIDOR) {
+                // Port del _ServerUrlCreate de create_screen.dart
+                Spacer(Modifier.height(10.dp))
+                var sAddr by remember { mutableStateOf(SettingsStore.liveServerAddr(context)) }
+                VeInput(sAddr, {
+                    sAddr = it
+                    SettingsStore.setLiveServer(context, sAddr, SettingsStore.liveServerToken(context))
+                }, label = "URL del servidor socket.io", hint = "http://192.168.1.20:3000")
+            }
         }
 
         VeBtn("Crear por ${mode.label}", full = true, onClick = {
@@ -409,6 +435,15 @@ fun SalaUnirseScreen(nav: NavHostController) {
                 for (m in RoomMode.entries) {
                     VeChip(m.label, selected = mode == m, onClick = { mode = m })
                 }
+            }
+            if (mode == RoomMode.SERVIDOR) {
+                // Port del _ServerUrlJoin de join_screen.dart
+                Spacer(Modifier.height(10.dp))
+                var sAddr by remember { mutableStateOf(SettingsStore.liveServerAddr(context)) }
+                VeInput(sAddr, {
+                    sAddr = it
+                    SettingsStore.setLiveServer(context, sAddr, SettingsStore.liveServerToken(context))
+                }, label = "URL del servidor socket.io", hint = "http://192.168.1.20:3000")
             }
         }
 

@@ -22,7 +22,7 @@ class AppGraph(
     companion object {
         fun build(context: android.content.Context): AppGraph {
             val store = AppStore.get(context)
-            val theme = ThemeController(store.prefs)
+            val theme = ThemeController(context.applicationContext)
             theme.load()
             val connectivity = ConnectivityService(context)
             try { connectivity.init() } catch (_: Exception) { }

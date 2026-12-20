@@ -25,6 +25,7 @@ import ve.valorave.app.data.AppStore
 import ve.valorave.app.data.Backup
 import ve.valorave.app.data.Board
 import ve.valorave.app.data.Http
+import ve.valorave.app.data.SettingsStore
 import ve.valorave.app.core.K_DATA_VERSION
 import ve.valorave.app.core.RateBoard
 import ve.valorave.app.core.RateEntry
@@ -62,9 +63,8 @@ object WorkService {
 
     /** Recordatorio diario exacto (id 1001). */
     fun scheduleDailyReminder(context: Context) {
-        val prefs = context.getSharedPreferences("valorave.prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("valorave.reminder.enabled", false)) return
-        val hour = prefs.getInt("valorave.reminder.hour", 9)
+        if (!SettingsStore.reminderEnabled(context)) return
+        val hour = SettingsStore.reminderHour(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val at = java.time.LocalDate.now().atTime(hour, 0)
         var next = at
@@ -90,8 +90,7 @@ object WorkService {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val prefs = context.getSharedPreferences("valorave.prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("valorave.reminder.enabled", false)) return
+        if (!SettingsStore.reminderEnabled(context)) return
         NotificationsService.showReminder(context)
         WorkService.scheduleDailyReminder(context)
     }
@@ -130,7 +129,7 @@ class RatesWorker(appContext: Context, params: WorkerParameters) :
                     summarized.sources["ves-bcv"]?.rate,
                     summarized.sources["usdt-ves"]?.rate)
             }
-            val alerts = AlertEngine(store.prefs, context)
+            val alerts = AlertEngine(context)
             alerts.reminderCheck(store)
             alerts.checkProductTargets(store)
             Result.success()

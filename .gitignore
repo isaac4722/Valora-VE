@@ -50,3 +50,6 @@ secrets/
 # corre npm install localmente; solo el lockfile se commitea).
 node_modules/
 scripts/visual_gate/failures/
+
+# El port nativo SÍ necesita el wrapper jar para ./gradlew
+!android-native/gradle/wrapper/gradle-wrapper.jar

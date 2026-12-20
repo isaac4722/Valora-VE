@@ -1,9 +1,6 @@
 package ve.valorave.app.services
 
 import android.content.Context
-import android.content.SharedPreferences
-import ve.valorave.app.core.getDoubleOr
-import ve.valorave.app.core.putDoubleOr
 import ve.valorave.app.core.fmtNum
 import ve.valorave.app.core.fmtPct
 import ve.valorave.app.core.fmtRate
@@ -11,6 +8,7 @@ import ve.valorave.app.core.fmtUSD
 import java.time.Duration
 import java.time.LocalDateTime
 import ve.valorave.app.data.AppStore
+import ve.valorave.app.data.SettingsStore
 import ve.valorave.app.core.K_TARGET_EPS
 import ve.valorave.app.core.keysList
 import ve.valorave.app.core.NotifKind
@@ -25,37 +23,31 @@ typealias AlertPersist = (NotifKind, String, String) -> Unit
 private fun liveVerified(e: RateEntry?): Boolean =
     e != null && !e.isSnapshotFallback && (e.verification?.valid ?: true)
 
-class AlertEngine(private val prefs: SharedPreferences, private val context: Context) {
+class AlertEngine(private val context: Context) {
 
+    private val appContext = context.applicationContext
     private val fired = HashMap<String, LocalDateTime>()
-
-    companion object {
-        const val K_FIRED = "valorave.alert-fired"
-        const val K_THRESHOLDS = "valorave.alert-thresholds"
-        const val K_REMINDER_ENABLED = "valorave.reminder.enabled"
-        const val K_REMINDER_HOUR = "valorave.reminder.hour"
-    }
 
     init { loadFired() }
 
     var reminderEnabled: Boolean
-        get() = prefs.getBoolean(K_REMINDER_ENABLED, false)
-        set(v) { prefs.edit().putBoolean(K_REMINDER_ENABLED, v).apply() }
+        get() = SettingsStore.reminderEnabled(appContext)
+        set(v) { SettingsStore.setReminder(appContext, v, reminderHour) }
 
     var reminderHour: Int
-        get() = prefs.getInt(K_REMINDER_HOUR, 9)
-        set(h) { prefs.edit().putInt(K_REMINDER_HOUR, h).apply() }
+        get() = SettingsStore.reminderHour(appContext)
+        set(h) { SettingsStore.setReminder(appContext, reminderEnabled, h) }
 
-    val gapThreshold: Double get() = prefs.getDoubleOr("${K_THRESHOLDS}.gap", 15.0)
-    val dailyThreshold: Double get() = prefs.getDoubleOr("${K_THRESHOLDS}.daily", 5.0)
-    val productRiseThreshold: Double get() = prefs.getDoubleOr("${K_THRESHOLDS}.product", 10.0)
+    val gapThreshold: Double get() = SettingsStore.threshold(appContext, "gap")
+    val dailyThreshold: Double get() = SettingsStore.threshold(appContext, "daily")
+    val productRiseThreshold: Double get() = SettingsStore.threshold(appContext, "product")
 
     fun setThreshold(key: String, value: Double) {
-        prefs.edit().putDoubleOr("${K_THRESHOLDS}.$key", value).apply()
+        SettingsStore.setThreshold(appContext, key, value)
     }
 
     private fun loadFired() {
-        val raw = prefs.getStringSet(K_FIRED, null) ?: return
+        val raw = SettingsStore.firedSet(appContext)
         // Guardado como lista en la app Flutter — aquí usamos StringSet serializado.
         for (item in raw) {
             val parts = item.split("|")
@@ -68,8 +60,8 @@ class AlertEngine(private val prefs: SharedPreferences, private val context: Con
     }
 
     private fun saveFired() {
-        prefs.edit().putStringSet(K_FIRED,
-            fired.entries.map { "${it.key}|${it.value}" }.toSet()).apply()
+        SettingsStore.saveFired(appContext,
+            fired.entries.associate { it.key to it.value.toString() })
     }
 
     /** Dedupe ~60 s por clave. */
@@ -218,17 +210,17 @@ class AlertEngine(private val prefs: SharedPreferences, private val context: Con
         if (!liveVerified(entry)) return
         val rate = entry.rate
         if (rate <= 0) return
-        val armed = prefs.getBoolean("valorave.target-armed.$key", true)
+        val armed = SettingsStore.targetArmed(appContext, key)
         if (rate >= target) {
             if (armed && claim("target.$key")) {
-                prefs.edit().putBoolean("valorave.target-armed.$key", false).apply()
+                SettingsStore.setTargetArmed(appContext, key, false)
                 notify(NotifKind.TARGET, NotificationsService.CH_RATE_ALERTS,
                     "$label alcanzó tu meta",
                     "La tasa de $label llegó a ${fmtRate(rate)} (meta ${fmtRate(target)}).",
                     store)
             }
         } else {
-            if (!armed) prefs.edit().putBoolean("valorave.target-armed.$key", true).apply()
+            if (!armed) SettingsStore.setTargetArmed(appContext, key, true)
         }
     }
 
