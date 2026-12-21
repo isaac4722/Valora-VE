@@ -142,7 +142,8 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   receptor ve carácter a carácter lo que el autor envió.
 - **Acceso (v39):** código de sala de EXACTAMENTE 8 caracteres
   alfanuméricos (A-Z · 0-9, `RoomProtocol.isValidCode` como única
-  verdad, mismo alfabeto en el servidor lista-sync) + nombre; se escribe
+  verdad, EN el teléfono — el relay lista-sync es sin estado y jamás ve
+  el código, solo su SHA-256 en mayúsculas; v62) + nombre; se escribe
   DIRECTO del teclado en 8 celdas con avance automático (`CodeCells`),
   sin selectores ni ruedas. **PIN de 3 o 4 emojis** opcional (paleta
   fija de 12, longitud y generación —aleatoria o manual— las elige el

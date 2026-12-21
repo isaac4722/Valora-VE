@@ -26,7 +26,7 @@ compartida en vivo y libro de precios por producto — todo
 | **Conversor** | teclado propio VeKeypad, la tasa del par a la vista, precisión Redondeo/Preciso propia del módulo (aplicable a toda la app desde Ajustes), puente USD + EUR visible, fecha histórica honesta (findes con la última tasa publicada) y **Pago Móvil** compartible (cuentas propias con titular y logos reales de 68 bancos — VE · CO · MX · US · BR; los 10 de BR van por monograma de color de marca) |
 | **Lista** | tope de gasto del mes sobre la lista (barra, porcentaje, alerta configurable y aviso al sobrepasarlo), **Cálculo Cashea** (Venezuela), checkout con vuelto, división de cuenta y foto de ticket, **sala en vivo** |
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
-| **Historial** | asientos por compra, filtros, CSV de compras, constancias |
+| **Historial** | asientos por compra, filtros, CSV de compras y de movimientos, constancias |
 | **Tasas** | cotización completa por divisa, héroe «Cualquier par» (tasa directa, cruzada o manual de par), tus tasas con nombre y el estado de cada fuente |
 | **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Ajustes, Actualizaciones y Privacidad (la Sala vive en la Lista) |
 | **Ajustes** | una pantalla por secciones: Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia (con la tarjeta principal del Inicio), Respaldo y Acerca de |
@@ -87,9 +87,9 @@ respaldos son JSON tuyos. Fuentes de tasas: dolarapi.com (VE/CO/MX/BR),
 dolarvzla.com (respaldo BCV), datos.gov.co, AwesomeAPI,
 api.frankfurter.dev (respaldo MX), api.coingecko.com (tether),
 p2p.binance.com (referencia P2P USDT), criptoya.com, open.er-api.com,
-www.banxico.org.mx y www.bcv.org.ve (oficiales directos) y el worker
-público de CalculaYa (USDT↔Bs y respaldo BCV) — consultas anónimas
-directas. iOS no es canal de soporte: la carpeta ios/ es plantilla sin
+www.banxico.org.mx, www.bcv.org.ve y olinda.bcb.gov.br (oficiales
+directos: PTAX de Brasil, v58) y el worker público de CalculaYa
+(USDT↔Bs y respaldo BCV) — consultas anónimas directas. iOS no es canal de soporte: la carpeta ios/ es plantilla sin
 mantenimiento (v41).
 
 ## Licencia

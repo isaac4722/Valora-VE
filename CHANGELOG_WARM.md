@@ -1,6 +1,47 @@
 # Changelog
 
 
+## v59 — Los diez ajustes del dueño: sin huella, la tasa del par y el tope que guía
+
+Ronda de producto con DIEZ órdenes del dueño. **(1) HUELLA FUERA:** el
+bloqueo biométrico se retiró por completo — `BiometricService`,
+`local_auth`, la puerta al abrir la app, el candado de Cuentas y los
+campos `biometricLock`/`accountsBiometric` (respaldos viejos con esas
+claves cargan igual: se ignoran en silencio). **(2) LA TASA DEL PAR:** el
+selector del Conversor ahora muestra la tasa del cruce «1 FROM = X TO»
+con su frescura; los pares SIN conversión directa por API eligen su
+tasa por TIPO — «Oficial Referencial» (bancos centrales de ambas patas
+por puente USD, la Regla 2 de v58), «Mercado Referencial» (P2P USDT ·
+DolarAPI mercado · tether global) y «Promedio Referencial» (VES y COP) —
+o la «Manual del par» (v42); la hoja ya NO lista las patas del dólar una
+por una. **(3) FECHA HONESTA:** «Mañana» se retiró del selector; los
+días sin tasa propia (sábados, domingos, feriados) usan la ÚLTIMA tasa
+publicada — el calendario los marca contorneados, la fila de fecha dice
+«usa la del DD (última disponible)» y el sello de la fuente muestra el
+día REAL del dato. **(4) PRECISIÓN:** la píldora Redondeo/Preciso del
+Conversor es LOCAL (`ConverterState.precision`, default 2) y Ajustes
+gana «Aplicar la precisión en toda la app» (apagada por defecto — toda
+la app pinta redondeo salvo que el usuario elija otra cosa). **(5)
+LIBRO VACÍO:** las 21 semillas `CATALOG_VE` se retiraron — Productos
+nace limpio. **(6) TOPE QUE GUÍA:** el módulo de presupuesto SUBE sobre
+la lista (limita y guía ANTES de capturar) con barra + PORCENTAJE
+visible, aviso configurable de acercamiento al límite (chips 80/85/90/95
+%, default 90) y pop-up al intentar agregar un producto que lo
+sobrepasa («Agregar igual» · «Editar» · «Cancelar») en los cuatro puntos
+de alta: captura, editor, escáner y picker. **(7) SIN ESPACIO MUERTO:**
+la barra pegadiza se oculta mientras el teclado está abierto — la
+franja de papel que «se desplazaba» al teclear ya no existe. **(8)
+FUNCIÓN POR PAÍS:** «Cálculo Cashea» solo se muestra con país Venezuela
+(el BNPL con red propia del país); para CO/MX/BR/US nada se inventa —
+la app queda genérica y las Cuentas siguen visibles en todos. **(9)
+HEADERS LIMPIOS:** todos los subtítulos bajo encabezados fuera —
+Inicio, Lista, Productos, Historial, Tasas, Más, Ajustes, Galería,
+salas y las pistas de las secciones de Ajustes. **(10) SIN LÍNEA
+LATERAL:** la fila de tasa activa pierde la barra de acento izquierda —
+el degradado basta. Gate visual VLM: teclado y filas limpios, sin
+superposiciones; el microcopy redundante del tope («Fija tu tope
+aquí…») también salió. Bump 1.18.0-beta+83 / visible 60 (build − 23).
+
 ## v58 — Sistema de tasas v2.0: la cascada por capas, la verificación y la palabra honesta
 
 Implementación del spec «Especificación Técnica del Sistema de Tasas
@@ -344,46 +385,3 @@ cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
 marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
 en `v50_test.dart`) · analyze 0 · gate local verde.
 
-## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
-
-Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
-GUI/accesibilidad y deps/permisos/drift) sobre el estado `b9afbf1`
-(v48, CI/Build verdes). Registro completo en `HALLAZGOS_v49.md`.
-
-**Código (7):** el invitado BT vuelve a oír — el stream de eventos del
-plugin se instancia UNA VEZ: los listeners temporales de
-`connectToHost` (bond/connect) dejaban el `sink` único del plugin
-nativo a null al cancelarse y el welcome jamás llegaba — el invitado
-caía a «El anfitrión no respondió» con la sala viva al otro lado y el
-watchdog cerraba con `host_lost` (GF-A1, P1, con test de regreso por
-el canal real); `emit` de BT/Cerca itera COPIA de pares — un
-peerClosed en plena difusión ya no lanza ConcurrentModificationError
-ni aborta el broadcast a medias (GF-A2, P3); el hub LAN DRENA todos
-los datagramas pendientes — una ráfaga de anuncios ya no queda
-diferida hasta el próximo (GF-A3, P3); el respaldo semanal OMITE un
-store vacío — si hydrate cae al blindaje, la retención ya no borra los
-respaldos buenos con uno vacío y el dueño ve el aviso (GF-A4, P3);
-`flushOutbox` captura el enlace localmente — leave() en pleno drenaje
-ya no lanza null-check en un futuro unawaited (GF-A5, P3); el
-comentario del test v48 ya no invierte la regresión COD-1 (GF-A6,
-P3); y hallazgo encontrado por la propia red de seguridad de la
-ronda: el log exportado vuelve a ser LEGIBLE — talker 5.x no
-sobreescribe `toString()` y el visor de Diagnóstico mostraba
-«Instance of TalkerLog» en cada línea; ahora usa
-`generateTextMessage()` (GF-A7, P2).
-
-**GUI/AA (2):** el trigger de `VeSelect` (el campo «Banco» del alta de
-cuenta — único trigger del kit sin rol) anuncia `button` a TalkBack
-(B-1, P2); el peso de la galería de Tickets usa coma decimal es-VE —
-«0,5 MB», era la única cifra de UI con punto (B-2, P3).
-
-**Higiene (2):** los jobs de CI/Build ganan `timeout-minutes`
-(25/10/10/15) — un paso colgado ya no retiene el runner 360 min
-(C-1, P3); el comentario de `banks_ve.dart` ya no dice que CO/MX/US
-pintan monograma cuando desde v44 llevan logos reales con fallback
-(C-2, P3).
-
-Goldfish final del diff: **APROBADO**. Gate visual: 12 goldens
-regenerados — 11 idénticos byte a byte y `sala_viva_dark` por su
-regeneración aleatoria documentada (**VLM: LIMPIO**). Suite: 450/450
-(10 tests nuevos en `v49_test.dart`, incl. el que destapó GF-A7).

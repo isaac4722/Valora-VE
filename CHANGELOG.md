@@ -1,5 +1,48 @@
 # Changelog
 
+## v62 — Ronda Goldfish diaria: el checkout que no miente y la AA fina que faltaba
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs) con 22 hallazgos aplicables — cero de severidad ALTA (la base
+v61 sigue sólida), 11 MEDIA + 11 BAJA, todos aplicados. **(1) CHECKOUT
+HONESTO:** sin tasa viva para la divisa de cálculo, el vuelto muestra el
+aviso §1.2 en vez de «Vuelto: 0,00» verde y el reparto respira en USD
+(patrón v54 de Cashea); de paso, el héroe y el hint del monto pagado ya no
+pintan «VES 0,00» decorativo (dicen «VES sin tasa» o solo hablan en USD) y
+el segundo renglón homónimo con precio distinto entra al libro de precios
+como récord (antes se descartaba sin aviso). **(2) MOTOR:** `cop-avg` por
+fin aplica la Regla 4 tal cual está escrita — cuenta los operandos con
+valor > 0 (con TRM viva y mercado caído el «Promedio» de COP ya no muere en
+«sin tasa»). **(3) SELLOS HONESTOS:** conversor, Inicio y el widget 4×1 ya
+no se «actualizan» con copias de respaldo — `isSnapshotFallback` manda su
+fecha real (el widget ni refresca con la copia; su sello dice la fecha de
+publicación). **(4) DINERO:** el pago legado en COP/MXN/EUR sin
+`paidTotalUSD` ya no se suma como USD crudo (50 COP eran 50 «USD» en Tu
+mes/Tiendas) — cuenta el total de la compra; el crudo USD sigue siendo
+honesto. **(5) SALA:** el error del enlace dice lo que pasa («Se perdió el
+enlace de la sala» — «Cambio inválido» queda para validaciones reales).
+**(6) AA:** Unirme/Crear conservan su CTA con el teclado abierto
+(`persistWithKeyboard` — el botón único ya no se desmonta de debajo del
+foco); el alta de tasa propia valida ANTES de cerrar (error inline dentro
+de la hoja — nada de perder lo escrito); el foco viaja al primer campo que
+falta en el editor de ítems y la captura de Lista (molde B6 v61); los 8
+interruptores de Ajustes se nombran para TalkBack (WCAG 4.1.2); liveRegion
+en 10 estados vivos (histórico del conversor, diagnóstico, descarga,
+«Probar conexión», sello de sincronía, pista de Unirme, vuelto, avisos);
+`ReadWindow` aísla la lectura (el héroe se dice UNA vez, no resumen +
+textos crudos); borde de Tienda y contorno del finde al 3:1 (AA 1.4.11);
+filas del menú de tasas con golpe 44 (§9); 4 animaciones (VePulseDot,
+VeFlash, VeEntry, AnimatedNumber) respetan «quitar animaciones» del
+sistema. **(7) DOCS/REPO sin drift:** PTAX (olinda.bcb.gov.br) entra a la
+Privacidad del README; Historial con sus 2 CSV; fuera las referencias
+fantasma a docs/RELEASE.md; el smoke del relay sin cifra que envejece;
+«mismo alfabeto en el servidor» corregido a la verdad (el relay jamás ve
+el código — solo su SHA-256, en MVP §6 y README del relay); y el wrapper
+de Gradle 8.14 vuelve a ser real (gradlew · gradlew.bat · jar commiteados
+— el pin ya no es config muerta). Goldens regenerados y auditados con VLM.
+Gate: analyze 0 · 596 tests (587 + 9 v62) · quality_gate VERDE · bump
+1.19.0-beta+86 (visible 63).
+
 ## v61 — Ronda Goldfish diaria: el motor honesto, la sala que cumple §6 y la AA fina
 
 Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
@@ -83,43 +126,3 @@ centra vertical y horizontalmente y se enriquece con medallón, guía de
 tres pasos y acción directa; el ALTA es pública (`abrirAltaCuenta`) y
 la comparten la pantalla y Ajustes.
 
-## v59 — Los diez ajustes del dueño: sin huella, la tasa del par y el tope que guía
-
-Ronda de producto con DIEZ órdenes del dueño. **(1) HUELLA FUERA:** el
-bloqueo biométrico se retiró por completo — `BiometricService`,
-`local_auth`, la puerta al abrir la app, el candado de Cuentas y los
-campos `biometricLock`/`accountsBiometric` (respaldos viejos con esas
-claves cargan igual: se ignoran en silencio). **(2) LA TASA DEL PAR:** el
-selector del Conversor ahora muestra la tasa del cruce «1 FROM = X TO»
-con su frescura; los pares SIN conversión directa por API eligen su
-tasa por TIPO — «Oficial Referencial» (bancos centrales de ambas patas
-por puente USD, la Regla 2 de v58), «Mercado Referencial» (P2P USDT ·
-DolarAPI mercado · tether global) y «Promedio Referencial» (VES y COP) —
-o la «Manual del par» (v42); la hoja ya NO lista las patas del dólar una
-por una. **(3) FECHA HONESTA:** «Mañana» se retiró del selector; los
-días sin tasa propia (sábados, domingos, feriados) usan la ÚLTIMA tasa
-publicada — el calendario los marca contorneados, la fila de fecha dice
-«usa la del DD (última disponible)» y el sello de la fuente muestra el
-día REAL del dato. **(4) PRECISIÓN:** la píldora Redondeo/Preciso del
-Conversor es LOCAL (`ConverterState.precision`, default 2) y Ajustes
-gana «Aplicar la precisión en toda la app» (apagada por defecto — toda
-la app pinta redondeo salvo que el usuario elija otra cosa). **(5)
-LIBRO VACÍO:** las 21 semillas `CATALOG_VE` se retiraron — Productos
-nace limpio. **(6) TOPE QUE GUÍA:** el módulo de presupuesto SUBE sobre
-la lista (limita y guía ANTES de capturar) con barra + PORCENTAJE
-visible, aviso configurable de acercamiento al límite (chips 80/85/90/95
-%, default 90) y pop-up al intentar agregar un producto que lo
-sobrepasa («Agregar igual» · «Editar» · «Cancelar») en los cuatro puntos
-de alta: captura, editor, escáner y picker. **(7) SIN ESPACIO MUERTO:**
-la barra pegadiza se oculta mientras el teclado está abierto — la
-franja de papel que «se desplazaba» al teclear ya no existe. **(8)
-FUNCIÓN POR PAÍS:** «Cálculo Cashea» solo se muestra con país Venezuela
-(el BNPL con red propia del país); para CO/MX/BR/US nada se inventa —
-la app queda genérica y las Cuentas siguen visibles en todos. **(9)
-HEADERS LIMPIOS:** todos los subtítulos bajo encabezados fuera —
-Inicio, Lista, Productos, Historial, Tasas, Más, Ajustes, Galería,
-salas y las pistas de las secciones de Ajustes. **(10) SIN LÍNEA
-LATERAL:** la fila de tasa activa pierde la barra de acento izquierda —
-el degradado basta. Gate visual VLM: teclado y filas limpios, sin
-superposiciones; el microcopy redundante del tope («Fija tu tope
-aquí…») también salió. Bump 1.18.0-beta+83 / visible 60 (build − 23).

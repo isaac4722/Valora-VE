@@ -12,7 +12,9 @@ cuentas: sala vacía → GC inmediato.
 ```bash
 bun install && bun run start        # Bun (recomendado)
 npm install && npm run start:node   # Node ≥ 23.6 (ejecuta TS nativo)
-npm run smoke                       # smoke del contrato (v41: 9/9)
+npm run smoke                       # smoke del contrato (handshake, estrella,
+                                    # suplantación, relevo — cifra libre de
+                                    # versiones para que no quede vieja)
 PORT=3030 bun run index.ts          # puerto fijo 3030 por defecto
 ```
 
@@ -23,8 +25,12 @@ PORT=3030 bun run index.ts          # puerto fijo 3030 por defecto
   indexada además por la **huella del código** (`codeHash` = SHA-256 del
   código de 8). El código y el PIN **nunca** viajan al relay: dentro del
   protocolo viajan como HMAC, extremo a extremo.
-- Código de sala: 8 caracteres alfanuméricos `A-Z` · `0-9` (v39), igual
-  en app y servidor.
+- Código de sala: 8 caracteres alfanuméricos `A-Z` · `0-9` (v39). La
+  única verdad del formato es `RoomProtocol.isValidCode`, EN EL
+  TELÉFONO — este relay es sin estado y JAMÁS ve el código: solo su
+  huella `codeHash` (SHA-256 en mayúsculas) llega por el cable (v62:
+  el doc ya no declara una validación de alfabeto que el relay no
+  tiene ni puede tener).
 - Límites: 11 sockets por sala (anfitrión + 10 invitados, red de
   seguridad — la autoridad del cupo es el anfitrión) · 16 KB por payload.
 - Cliente → servidor:
