@@ -314,7 +314,10 @@ class _FilaSwitch extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          VeToggle(value: value, onChanged: onChanged),
+          // v62 (G4): el interruptor se NOMBRA — TalkBack decía «desactivado,
+          // interruptor» sin saber qué apaga (WCAG 4.1.2; el label ya existía
+          // en el kit y el checkout lo usaba).
+          VeToggle(value: value, onChanged: onChanged, label: titulo),
         ],
       ),
     );

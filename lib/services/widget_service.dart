@@ -10,6 +10,7 @@ library;
 import 'package:home_widget/home_widget.dart';
 
 import '../core/fmt.dart';
+import '../core/models.dart';
 
 const _kAndroidGroup = 'valorave_widgets';
 
@@ -22,13 +23,18 @@ class WidgetService {
   /// cada fetchBoard OK). Degradación honesta: si el canal no está
   /// disponible (host de prueba, OEM capado), el widget se salta — jamás
   /// produce errores async no manejados ni afecta al flujo del tablero.
+  /// v62 (GF-A2): la COPIA DE RESPALDO no actualiza el widget — el sello
+  /// «14:32» mentía sobre una tasa del libro de hasta 7 días (fuente
+  /// caída); con fuente viva el sello dice la fecha REAL de publicación.
   static Future<void> updateBcv({
     required double? bcv,
     double? usdt,
+    RateEntry? bcvEntry,
   }) async {
     if (bcv == null || bcv <= 0) return;
+    if (bcvEntry?.isSnapshotFallback == true) return;
     try {
-      final now = DateTime.now();
+      final now = bcvEntry?.updatedAt ?? DateTime.now();
       // v19.0: el widget también habla es-VE («832,49») — mismo formato que
       // toda la app, punto de miles y coma decimal.
       await HomeWidget.saveWidgetData<String>(

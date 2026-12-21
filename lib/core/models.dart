@@ -983,15 +983,19 @@ class Purchase {
   /// Total pagado efectivo (ajustado o total), SIEMPRE en USD.
   /// v44: usa la normalización del checkout; para registros LEGADOS
   /// (pre-v44, sin paidTotalUSD) el pago en Bs se convierte con la tasa
-  /// guardada de la propia compra. Otras monedas de legado quedan tal
-  /// cual (ventana mínima: COP/MXN llegó en v42).
+  /// guardada de la propia compra. Otras monedas de legado: v62 (GF-A5) —
+  /// el crudo de COP/MXN/EUR NO es USD (50 COP se sumaban como 50 USD en
+  /// «Tu mes»/Tiendas): sin conversión conocida se cuenta el total en USD
+  /// de la compra, jamás una cifra inventada. El crudo USD sigue siendo
+  /// honesto (identidad).
   double get paidUSD {
     final usd = paidTotalUSD;
     if (usd != null) return usd;
     final raw = paidTotal;
     if (raw == null) return totalUSD;
     if (paidCurrency == 'VES' && rate > 0) return raw / rate;
-    return raw;
+    if (paidCurrency == 'USD') return raw;
+    return totalUSD;
   }
 
   Purchase copyWith({

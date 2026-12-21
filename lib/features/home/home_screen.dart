@@ -212,9 +212,12 @@ class _RateCard extends ConsumerWidget {
     // cuándo llegó el ÚLTIMO TABLERO (fetchedAt), no cuándo publicó la API
     // (updatedAt — BCV publica 1 vez al día y el sello quedaba clavado en
     // «hace 9 horas» aunque actualizaras a mano). Solo la manual conserva
-    // su propio reloj.
+    // su propio reloj. v62 (GF-A2): la copia de respaldo NO refresca el
+    // sello — la fecha real del dato manda sobre el reloj de la ingesta.
     final DateTime freshnessAt = s.category == SourceCategory.manual
         ? (e?.updatedAt ?? DateTime.now())
+        : e?.isSnapshotFallback == true
+        ? (e!.updatedAt)
         : (store.board.fetchedAt ?? e!.updatedAt);
 
     final dayKey = SnapshotPoint.dayKey(
@@ -288,6 +291,10 @@ class _RateCard extends ConsumerWidget {
           Semantics(
             label:
                 '1 ${s.base.code} igual a ${fmtRatePrecise(displayRate, precision)} ${s.quote.code}',
+            // v62 (G6): la etiqueta RESUME la lectura — sin aislamiento
+            // TalkBack leía el resumen y luego los textos crudos («1 USD»,
+            // «=», la cifra y «Bs») en el dato más importante de la app.
+            excludeSemantics: true,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,

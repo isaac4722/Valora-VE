@@ -171,7 +171,10 @@ class StoreAutocompleteField extends StatelessWidget {
                   ),
                 ),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: scheme.border),
+                  // v62 (G7): borde `input` (line-strong ≥3:1) — era el único
+                  // campo de formulario que conservaba la línea débil
+                  // `border` (≈1.36:1) que GF-B1 v56 retiró del kit.
+                  borderSide: BorderSide(color: scheme.input),
                 ),
                 focusedBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: scheme.primary, width: 2),
@@ -266,6 +269,10 @@ class _ItemEditorState extends State<_ItemEditor> {
   late final TextEditingController _priceCtrl;
   late final TextEditingController _barcodeCtrl;
   late final TextEditingController _sizeCtrl;
+  // v62 (G3): el foco viaja al PRIMER campo que falta (molde B6 v61 de
+  // cuentas) — el toast refuerza y TalkBack cae en el campo con teclado.
+  final FocusNode _fnNombre = FocusNode();
+  final FocusNode _fnPrecio = FocusNode();
   late Currency _currency;
   late int _qty;
   String? _storeName;
@@ -310,6 +317,8 @@ class _ItemEditorState extends State<_ItemEditor> {
     _priceCtrl.dispose();
     _barcodeCtrl.dispose();
     _sizeCtrl.dispose();
+    _fnNombre.dispose();
+    _fnPrecio.dispose();
     super.dispose();
   }
 
@@ -335,11 +344,23 @@ class _ItemEditorState extends State<_ItemEditor> {
   }
 
   /// Valida y cierra con el ítem listo (el toast de validación se mantiene:
-  /// nunca se cierra en silencio con datos incompletos).
+  /// nunca se cierra en silencio con datos incompletos). v62 (G3): además
+  /// el foco va al primer campo que falta (misma gramática que el alta de
+  /// cuentas v61 B6).
   void save() {
     final name = _nameCtrl.text.trim();
     final qty = _qty.clamp(1, 999);
     if (name.isEmpty || _price <= 0) {
+      final node = name.isEmpty ? _fnNombre : _fnPrecio;
+      final ctx = node.context;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.2,
+        );
+      }
+      node.requestFocus();
       showToast(
         context,
         'Escribe nombre y precio válidos (> 0)',
@@ -404,6 +425,7 @@ class _ItemEditorState extends State<_ItemEditor> {
         // — «Producto» en todas partes, no «Nombre» aquí y allá).
         VeInput(
           controller: _nameCtrl,
+          focusNode: _fnNombre,
           autofocus: !editing && widget.presetName == null,
           label: 'Producto',
           placeholder: '¿Qué estás comprando?',
@@ -417,6 +439,7 @@ class _ItemEditorState extends State<_ItemEditor> {
             Expanded(
               child: VeInput(
                 controller: _priceCtrl,
+                focusNode: _fnPrecio,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),

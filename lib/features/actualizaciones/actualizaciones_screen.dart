@@ -761,13 +761,18 @@ class _FilaApk extends StatelessWidget {
               const SizedBox(width: 6),
               SizedBox(
                 width: 26,
-                child: Text(
-                  '$pct%',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: scheme.primary,
+                // v62 (G5): el porcentaje avanza sin foco — TalkBack lo
+                // anuncia (patrón liveRegion v54).
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '$pct%',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: scheme.primary,
+                    ),
                   ),
                 ),
               ),

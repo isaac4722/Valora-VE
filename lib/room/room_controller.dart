@@ -563,7 +563,9 @@ class RoomController extends ChangeNotifier {
       onError: (Object e) {
         // Sorpresa del borde de red: el estado refleja el fallo honesto
         // (misma ruta que room_error), no muere en silencio.
-        _lastError = RoomProtocol.errorMessage('bad_update');
+        // v62 (GF-A6): es un error del ENLACE, no de una validación de
+        // parche — «Cambio inválido» decía lo que no pasaba.
+        _lastError = RoomProtocol.errorMessage('link_lost');
         if (_status == RoomStatus.connected && !_disposed) {
           _status = RoomStatus.error;
           notifyListeners();

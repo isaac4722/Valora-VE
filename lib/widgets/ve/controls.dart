@@ -687,6 +687,15 @@ class _VePulseDotState extends State<VePulseDot>
 
   @override
   Widget build(BuildContext context) {
+    // v62 (G10): «quitar animaciones» del sistema — punto FIJO (opaco) en
+    // vez de un latido infinito (contrato propio del kit, ui.dart).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+      );
+    }
     return FadeTransition(
       opacity: Tween<double>(
         begin: 1,

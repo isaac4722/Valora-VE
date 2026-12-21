@@ -113,6 +113,10 @@ class ListaScreen extends ConsumerStatefulWidget {
 class _ListaScreenState extends ConsumerState<ListaScreen> {
   final _nameCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
+  // v62 (G3): el foco va al PRIMER campo que falta al agregar (molde B6
+  // v61 de cuentas) — el toast refuerza, el campo queda a la vista.
+  final FocusNode _fnNombre = FocusNode();
+  final FocusNode _fnPrecio = FocusNode();
   final _qtyCtrl = TextEditingController(text: '1');
   final _storeCtrl =
       TextEditingController(); // tienda sugerida (anti-duplicado)
@@ -145,6 +149,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     scanRequest.removeListener(_onScanRequest);
     _nameCtrl.dispose();
     _priceCtrl.dispose();
+    _fnNombre.dispose();
+    _fnPrecio.dispose();
     _qtyCtrl.dispose();
     _storeCtrl.dispose();
     super.dispose();
@@ -344,6 +350,16 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     final price = parseLocaleNum(_priceCtrl.text) ?? 0;
     final qty = int.tryParse(_qtyCtrl.text) ?? 1;
     if (name.isEmpty || price <= 0) {
+      final node = name.isEmpty ? _fnNombre : _fnPrecio;
+      final ctx = node.context;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.2,
+        );
+      }
+      node.requestFocus();
       showToast(
         context,
         'Escribe nombre y precio válidos (> 0)',
@@ -744,6 +760,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                             child: VeInput(
                               key: const Key('lista-nombre'),
                               controller: _nameCtrl,
+                              focusNode: _fnNombre,
                               // v52 (orden del dueño): etiqueta FLOTANTE —
                               // después de teclear el campo DECÍA qué es
                               // (el placeholder desaparecía y quedaba
@@ -789,6 +806,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                             child: VeInput(
                               key: const Key('lista-precio'),
                               controller: _priceCtrl,
+                              focusNode: _fnPrecio,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,

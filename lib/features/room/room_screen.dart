@@ -1026,13 +1026,18 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
           if (_probeMsg != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _probeMsg!,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: _probeMsg == 'Conexión OK' ? ink.pos : ink.neg,
+              child: Semantics(
+                // v62 (G5): resultado vivo de «Probar conexión» — TalkBack
+                // lo anuncia (patrón connection_overlay v54).
+                liveRegion: true,
+                child: Text(
+                  _probeMsg!,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _probeMsg == 'Conexión OK' ? ink.pos : ink.neg,
+                  ),
                 ),
               ),
             ),

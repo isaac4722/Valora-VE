@@ -305,7 +305,11 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
                 ? RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                      // v62 (G8): contorno `input` (line-strong ≥3:1) — el
+                      // outlineVariant al 70 % medía ~1.2:1 y el día «usa la
+                      // última anterior» era indistinguible de baja visión
+                      // (1.4.11). La gramática relleno vs contorno se queda.
+                      color: context.ve.colorScheme.input,
                     ),
                   )
                 : null,

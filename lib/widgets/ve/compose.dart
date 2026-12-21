@@ -403,6 +403,9 @@ class VeEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // v62 (G10): reduced motion del sistema — entrada directa, sin fade
+    // ni desplazamiento.
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 180),
@@ -850,17 +853,29 @@ class _VeSheetChrome extends StatelessWidget {
 /// una franja de papel muerto que «se desplazaba» al teclear. Sin teclado,
 /// la barra vuelve a su sitio.
 class VeStickyBar extends StatelessWidget {
-  const VeStickyBar({super.key, required this.children});
+  const VeStickyBar({
+    super.key,
+    required this.children,
+    this.persistWithKeyboard = false,
+  });
 
   final List<Widget> children;
+
+  /// v62 (G1): Unirme/Crear llevan el ÚNICO botón de salida en esta barra —
+  /// ocultarla con el IME abierto desmontaba el CTA de debajo del foco y
+  /// obligaba a cerrar el teclado para pulsar. Lista/Historial/Productos
+  /// conservan el comportamiento del orden v59 (default false).
+  final bool persistWithKeyboard;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
 
     // Teclado abierto (IME en pantalla): nada de barra — el cuerpo entero
-    // respira y no queda espacio en blanco junto a los botones.
-    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+    // respira y no queda espacio en blanco junto a los botones. v62 (G1):
+    // salvo las pantallas que dependen de esta barra para salir.
+    if (!persistWithKeyboard &&
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
     }
 
@@ -1002,7 +1017,9 @@ class _VeFlashState extends State<VeFlash> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(covariant VeFlash old) {
     super.didUpdateWidget(old);
-    if (old.value != widget.value) {
+    // v62 (G10): con reduced motion el destello no corre (hijo directo).
+    if (old.value != widget.value &&
+        !MediaQuery.disableAnimationsOf(context)) {
       _c.forward(from: 0);
     }
   }
@@ -1015,6 +1032,8 @@ class _VeFlashState extends State<VeFlash> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // v62 (G10): reduced motion del sistema — sin destello, el hijo directo.
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     final shad = context.ve;
     final VeInk ink = Theme.of(context).extension<VeInk>()!;
     final bool dark = shad.brightness == Brightness.dark;

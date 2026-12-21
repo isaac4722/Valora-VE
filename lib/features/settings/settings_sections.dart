@@ -441,6 +441,11 @@ class _CustomRates extends ConsumerWidget {
   Future<void> _abrirAlta(BuildContext context, AppStore store) async {
     final nameCtrl = TextEditingController();
     final rateCtrl = TextEditingController();
+    // v62 (G2): la validación corre ANTES del pop — v56 ya decía el rechazo,
+    // pero la hoja estaba CERRADA y el trabajo escrito se perdía con solo
+    // un toast. La línea de error vive DENTRO de la hoja (patrón del alta
+    // de cuentas) y Guardar solo cierra con datos válidos.
+    final error = ValueNotifier<String?>(null);
     // v23.3 (pez 2-a P0-1): alta con el patrón COMPLETO del kit —
     // showVeSheet (radio 14, asa, cabecera 48 + ✕), VeField/VeInput y pie
     // con VeBtn. Antes: modal crudo de radio 20, TextField con
@@ -471,6 +476,7 @@ class _CustomRates extends ConsumerWidget {
               placeholder: 'Zelle',
               maxLength: 18,
               semantic: 'Nombre de la tasa',
+              onChanged: (_) => error.value = null,
             ),
           ),
           const SizedBox(height: 10),
@@ -481,6 +487,25 @@ class _CustomRates extends ConsumerWidget {
               maxDecimals: 4,
               hintText: '0,00',
             ),
+          ),
+          ValueListenableBuilder<String?>(
+            valueListenable: error,
+            builder: (ctx, err, _) => err == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        err,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: VeColors.of(ctx).warn,
+                        ),
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -500,7 +525,21 @@ class _CustomRates extends ConsumerWidget {
               child: VeBtn(
                 variant: VeBtnVariant.primary,
                 expands: true,
-                onPressed: () => Navigator.of(sheetCtx).pop(true),
+                onPressed: () {
+                  final bs = parseLocaleNum(rateCtrl.text) ?? 0;
+                  final err = validarTasaPropia(
+                    nameCtrl.text,
+                    bs,
+                    store.data.customRates,
+                  );
+                  if (err != null) {
+                    // v56: el rechazo SE DICE — ahora dentro de la hoja y
+                    // sin perder lo escrito (v62 · G2).
+                    error.value = err;
+                    return;
+                  }
+                  Navigator.of(sheetCtx).pop(true);
+                },
                 child: const Text('Guardar'),
               ),
             ),
@@ -510,19 +549,9 @@ class _CustomRates extends ConsumerWidget {
     );
     if (ok == true) {
       final bs = parseLocaleNum(rateCtrl.text) ?? 0;
-      final String? error = validarTasaPropia(
-        nameCtrl.text,
-        bs,
-        store.data.customRates,
-      );
-      if (error != null) {
-        // v56: el rechazo SE DICE (el patrón R-30c del alta de cuentas) —
-        // antes la hoja cerraba y la tasa simplemente no aparecía.
-        if (context.mounted) showToast(context, error, kind: ToastKind.warn);
-      } else {
-        store.addCustomRate(nameCtrl.text, bs);
-      }
+      store.addCustomRate(nameCtrl.text, bs);
     }
+    error.dispose();
     nameCtrl.dispose();
     rateCtrl.dispose();
   }
@@ -923,15 +952,21 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
         ],
         // (scheme e ink: usados por las filas de resultado abajo)
         if (_running)
-          const Row(
+          Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2.2),
               ),
-              SizedBox(width: 12),
-              Text('Consultando regiones…'),
+              const SizedBox(width: 12),
+              Expanded(
+                // v62 (G5): estado vivo — TalkBack lo anuncia.
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text('Consultando regiones…'),
+                ),
+              ),
             ],
           )
         else
@@ -947,9 +982,14 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  Stamp(
-                    r.ok ? 'OK' : 'Sin respuesta',
-                    color: r.ok ? ink.pos : ink.neg,
+                  // v62 (G5): el resultado del diagnóstico cambia al correr
+                  // — TalkBack lo anuncia (patrón liveRegion v54/v61).
+                  Semantics(
+                    liveRegion: true,
+                    child: Stamp(
+                      r.ok ? 'OK' : 'Sin respuesta',
+                      color: r.ok ? ink.pos : ink.neg,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

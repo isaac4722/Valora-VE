@@ -77,4 +77,15 @@ library;
 /// botones uniformes en el modal de edición; encabezado prominente del
 /// módulo «Más»; Galería → Lista directa; CSV del Historial en md; y el
 /// estado vacío de Cuentas centrado con guía — CHANGELOG v60).
-const String kAppVersionVisible = '62';
+/// Versión visible (ronda v62 · Goldfish diaria: el vuelto y el reparto del
+/// checkout honestos sin tasa viva (aviso §1.2 / reparto en USD) y fuera el
+/// «VES 0,00» decorativo del héroe y del hint del pago; cop-avg cuenta
+/// operandos vivos (Regla 4 íntegra); sellos y widget sin refrescarse con
+/// copias del libro; pago legado sin tasa ya no se suma como USD crudo; el
+/// renglón homónimo llega al libro; «Se perdió el enlace» en la sala; CTA de
+/// Unirme/Crear persiste con el teclado; el alta de tasa propia valida antes
+/// de cerrar; foco al primer campo que falta en ítems; toggles nombrados;
+/// liveRegion ×10; héroe leído UNA vez; bordes y contornos al 3:1; golpe 44
+/// en el menú de tasas; 4 animaciones respetan reduced motion — CHANGELOG
+/// v62).
+const String kAppVersionVisible = '63';

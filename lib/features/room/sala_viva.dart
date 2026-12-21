@@ -1190,6 +1190,9 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
                 label: syncing
                     ? 'Sincronizando la lista'
                     : 'Lista sincronizada',
+                // v62 (G5): el sello cambia (Sincronizado ↔ Sincronizando…)
+                // — TalkBack lo anuncia (patrón B5 de v61).
+                liveRegion: true,
                 child: Row(
                   children: [
                     Icon(

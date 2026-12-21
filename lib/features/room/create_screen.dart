@@ -252,7 +252,9 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                   ),
                 ),
                 // ── Barra inferior: pista honesta + botón ÚNICO ──
+                // v62 (G1): persiste con el teclado — es la ÚNICA salida.
                 VeStickyBar(
+                  persistWithKeyboard: true,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

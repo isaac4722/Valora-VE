@@ -130,11 +130,18 @@ class AppStore extends ChangeNotifier {
     if (vivos.isNotEmpty) {
       rates['ves-avg'] = vivos.reduce((a, b) => a + b) / vivos.length;
     }
-    // v2.0 (Regla 4): cop-avg derivado LOCALMENTE (TRM + mercado) / 2 —
+    // v2.0 (Regla 4): cop-avg derivado LOCALMENTE (TRM + mercado) —
     // jamás de red aunque un proveedor publique un campo «promedio»
     // (§12.1 reforzada). Solo cuentan los operandos con valor > 0.
+    // v62 (GF-A3): la regla cuenta operandos, NO exige ambos — era la
+    // misma regla que ves-avg pero con la condición contraria: con TRM
+    // viva y mercado caído el «Promedio» de COP moría en «sin tasa».
     final trm = rates['cop-trm'] ?? 0, mkt = rates['cop-market'] ?? 0;
-    if (trm > 0 && mkt > 0) rates['cop-avg'] = (trm + mkt) / 2;
+    final operandosCop = [if (trm > 0) trm, if (mkt > 0) mkt];
+    if (operandosCop.isNotEmpty) {
+      rates['cop-avg'] =
+          operandosCop.reduce((a, b) => a + b) / operandosCop.length;
+    }
     // v2.0: estatus por fuente para los cruces oficial-referenciales
     // (Regla 2.4 — el cruce hereda el PEOR estado de sus operandos).
     final entryStatus = <String, String>{

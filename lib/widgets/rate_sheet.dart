@@ -321,7 +321,15 @@ class RateTile extends ConsumerWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Container(
+              // v62 (G9): en modo MENÚ la fila es una sola línea — sin
+              // minHeight el golpe quedaba ~31 px, a más de la mitad del
+              // piso 44 del producto (§9). El alto sube sin cambiar la
+              // píldora visual; la hoja de Tasas (con detalle) ya respira.
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              constraints: plain
+                  ? const BoxConstraints(minHeight: 44)
+                  : null,
+              alignment: plain ? Alignment.centerLeft : null,
               decoration: selected
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
@@ -654,7 +662,10 @@ class _SeguirGlobalTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
+            child: Container(
+              // v62 (G9): mismo golpe de 44 de las filas del menú.
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.centerLeft,
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
               child: Row(
                 children: <Widget>[
@@ -936,6 +947,10 @@ class _PairRateTile extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Container(
+              // v62 (G9): fila de TIPO del menú del par — una sola línea,
+              // mismo golpe de 44 de las filas del menú (§9).
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.centerLeft,
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
               decoration: selected
                   ? BoxDecoration(

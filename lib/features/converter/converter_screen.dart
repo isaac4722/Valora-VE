@@ -640,7 +640,13 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // usuario es la de la ÚLTIMA CONSULTA (fetchedAt) — la fecha de
     // publicación de la API (BCV 1 vez al día) jamás se movía al
     // actualizar a mano. La manual conserva su propio reloj.
+    // v62 (GF-A2): la COPIA DE RESPALDO no refresca el sello — con la
+    // fuente caída el tablero llega «hace instantes» pero la tasa es la
+    // del libro (viernes): manda la fecha real del dato.
+    final bool esRespaldo = entry?.isSnapshotFallback == true;
     final when = src?.category == SourceCategory.manual
+        ? (entry?.updatedAt ?? store.board.fetchedAt)
+        : esRespaldo
         ? (entry?.updatedAt ?? store.board.fetchedAt)
         : (store.board.fetchedAt ?? entry?.updatedAt);
     // v53 (P1): un PAR MANUAL del usuario (v42, id 'VES/USD') no es fuente
@@ -982,15 +988,24 @@ class _FechaTasas extends StatelessWidget {
         if (mode != 'today') ...[
           const SizedBox(height: 8),
           if (loading)
-            const Row(
+            Row(
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                SizedBox(width: 8),
-                Text('Buscando tasas…', style: TextStyle(fontSize: 13.5)),
+                const SizedBox(width: 8),
+                Expanded(
+                  // v62 (G5): estado vivo — TalkBack lo anuncia.
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Buscando tasas…',
+                      style: TextStyle(fontSize: 13.5),
+                    ),
+                  ),
+                ),
               ],
             )
           else
@@ -1006,15 +1021,21 @@ class _FechaTasas extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      sinDatos
-                          ? 'Sin datos ese día. Elige otro en el calendario.'
-                          : contexto,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: ink?.warn ?? scheme.onSurfaceVariant,
+                    child: Semantics(
+                      // v62 (G5): el resultado de la fecha histórica
+                      // («sin datos ese día» / contexto) cambia al navegar
+                      // el calendario — TalkBack lo anuncia.
+                      liveRegion: true,
+                      child: Text(
+                        sinDatos
+                            ? 'Sin datos ese día. Elige otro en el calendario.'
+                            : contexto,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: ink?.warn ?? scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

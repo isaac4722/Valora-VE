@@ -1,6 +1,7 @@
 /// ─── Integration tests (MVP Fase 7 · §Fase 9 checklist) ────────────────────
-/// Flujos completos. Se ejecutan LOCAL antes de cada tag (docs/RELEASE.md);
-/// CI corre solo unit+widget. Correr con:
+/// Flujos completos. Se ejecutan LOCAL antes de cada tag (la release
+/// sale por tag vía .github/workflows/build.yml); CI corre solo
+/// unit+widget. Correr con:
 ///   `flutter test integration_test/app_test.dart -d <emulador>`   (ideal)
 ///   `flutter test integration_test/app_test.dart -d flutter-tester`
 /// (en host los canales de plataforma están degradados: main() los tolera
@@ -35,12 +36,12 @@ void main() {
     testWidgets('arranque → onboarding → tablero honesto sin red', (tester) async {
       // En host (flutter-tester) el binding live NO despacha taps a la vista
       // (multi-view de Flutter 3.47): este flujo UI se valida en emulador o
-      // dispositivo real (docs/RELEASE.md §2); el onboarding queda cubierto
+      // dispositivo real antes del tag; el onboarding queda cubierto
       // además por widget tests en test/. En host se salta con motivo.
       if (!Platform.isAndroid && !Platform.isIOS) {
         // ignore: avoid_print
         print('SKIP host: flujo UI de onboarding requiere emulador/dispositivo '
-            '(binding live sin dispatch de taps); ver docs/RELEASE.md §2.');
+            '(binding live sin dispatch de taps).');
         return;
       }
       SharedPreferences.setMockInitialValues({});

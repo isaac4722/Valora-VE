@@ -394,7 +394,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                   ),
                 ),
                 // ── Barra inferior: pista honesta + botón ÚNICO ──
+                // v62 (G1): persiste con el teclado — es la ÚNICA salida
+                // (y para TalkBack el botón no se desmonta del foco).
                 VeStickyBar(
+                  persistWithKeyboard: true,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -402,13 +405,18 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                         if (_hint.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              _hint,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: scheme.mutedForeground,
+                            child: Semantics(
+                              // v62 (G5): la pista cambia al teclear —
+                              // TalkBack la anuncia.
+                              liveRegion: true,
+                              child: Text(
+                                _hint,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  color: scheme.mutedForeground,
+                                ),
                               ),
                             ),
                           ),

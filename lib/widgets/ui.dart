@@ -236,7 +236,17 @@ class ReadWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding,
-      child: Semantics(label: semanticLabel, child: child),
+      // v62 (G6): con etiqueta sintética, la ventana aísla la lectura —
+      // TalkBack dice el resumen UNA vez, no resumen + textos crudos
+      // («TOTAL DE LA COMPRA», «123,45», «Bs»…) del mismo dato.
+      child: semanticLabel == null
+          ? child
+          : Semantics(
+              container: true,
+              excludeSemantics: true,
+              label: semanticLabel,
+              child: child,
+            ),
     );
   }
 }
@@ -989,6 +999,12 @@ class _AnimatedNumberState extends State<AnimatedNumber>
     if (old.value != widget.value) {
       _from = _to;
       _to = widget.value;
+      // v62 (G10): reduced motion del sistema — la cifra salta directa al
+      // valor nuevo (mismo resultado final, sin odómetro).
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _anim = AlwaysStoppedAnimation(_to);
+        return;
+      }
       _anim = Tween<double>(
         begin: _from,
         end: _to,

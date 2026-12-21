@@ -218,10 +218,13 @@ class RatesPoller extends ChangeNotifier {
     );
     // Widget Dólar BCV 4×1 (home_widget) — v50: la secundaria es la
     // referencia P2P USDT (antes el paralelo, retirado con su fuente).
+    // v62 (GF-A2): la entrada viaja al widget — si es copia de respaldo
+    // el servicio se salta el refresco y el sello usa la fecha real.
     unawaited(
       WidgetService.updateBcv(
         bcv: board.sources['ves-bcv']?.rate,
         usdt: board.sources['usdt-ves']?.rate,
+        bcvEntry: board.sources['ves-bcv'],
       ),
     );
     _networkBlocked = false;

@@ -547,6 +547,9 @@ class RoomProtocol {
     'bad_remove' => 'No se puede quitar ese ítem',
     'bad_items' => 'Lista inválida',
     'list_full' => 'La sala llegó a 120 ítems',
+    // v62 (GF-A6): error del PROPIO enlace (.onError del stream) — distinto
+    // de una validación de parche («Cambio inválido» era mentira honesta).
+    'link_lost' => 'Se perdió el enlace de la sala',
     'host_lost' => 'Se perdió al anfitrión',
     'permissions' =>
       'La sala necesita permiso de Bluetooth/Nearby (y '

@@ -215,6 +215,13 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
 
   Currency get _calcCur => CurrencyX.from(_store.settings.calcCurrency);
 
+  /// v62 (GF-A1 · Goldfish final): «sin tasa de cálculo» se mira en la
+  /// TASA (patrón v56 del héroe), no en el total 0 — con VES viva e ítems
+  /// en COP caído el total en Bs es 0 por los ítems, pero la causa la
+  /// dice el aviso de ítems, no esta pieza.
+  bool get _calcViva =>
+      _calcCur == Currency.usd || (_ctx.unitsPerUSD(_calcCur) ?? 0) > 0;
+
   double get _totalInCalc {
     final t = _totals;
     if (_calcCur == Currency.usd) return t.usd;
@@ -377,7 +384,29 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       }
       // Producto nuevo: reutiliza el creado en esta misma compra si ya pasó.
       final key = '${it.name.toLowerCase().trim()}|${itemStore ?? ''}';
-      if (created.containsKey(key)) continue;
+      final reusedPid = created[key];
+      if (reusedPid != null) {
+        // v62 (GF-A4): el carrito solo fusiona renglones con precio IGUAL —
+        // dos líneas homónimas con precio distinto conviven y la segunda
+        // observación se descartaba sin aviso (el libro perdía el dato).
+        // Entra como otro récord del producto ya creado, misma regla de
+        // tasa del alta inicial.
+        _store.addRecord(
+          reusedPid,
+          PriceRecord(
+            id: '',
+            price: purchaseItem.priceUSD,
+            originalPrice: purchaseItem.originalPrice,
+            currency: 'USD',
+            quantity: purchaseItem.quantity,
+            store: itemStore,
+            rate: vesRate,
+            sourceId: _ctx.sel(Currency.ves),
+            date: DateTime.now(),
+          ),
+        );
+        continue;
+      }
       // Presentación/tamaño normalizados a unidad base del catálogo.
       Presentation pres = Presentation.unit;
       double sizeBase = 1;
@@ -490,7 +519,12 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${_calcCur.code} ${fmtMoney(_totalInCalc, _calcCur)}',
+                    // v62 (GF-A1): sin tasa viva el total en esa moneda NO
+                    // se calcula — «VES 0,00» decorativo fuera (patrón v56
+                    // del héroe de la Lista).
+                    _calcViva
+                        ? '${_calcCur.code} ${fmtMoney(_totalInCalc, _calcCur)}'
+                        : '${_calcCur.code} sin tasa',
                     style: VeText.displayNum(30, color: scheme.onSurface),
                   ),
                 ),
@@ -585,14 +619,19 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
-                  'Sin tasa viva para ${sinTasaMonedas.join(' · ')}: '
-                  '$sinTasaItems ${sinTasaItems == 1 ? 'ítem no suma' : 'ítems no suman'} '
-                  'al total en USD. Se guardan con su precio y moneda originales.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: scheme.onSurfaceVariant,
+                child: Semantics(
+                  // v62 (G5): el aviso de líneas sin tasa cambia con el
+                  // carrito — TalkBack lo anuncia (patrón liveRegion v54).
+                  liveRegion: true,
+                  child: Text(
+                    'Sin tasa viva para ${sinTasaMonedas.join(' · ')}: '
+                    '$sinTasaItems ${sinTasaItems == 1 ? 'ítem no suma' : 'ítems no suman'} '
+                    'al total en USD. Se guardan con su precio y moneda originales.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -672,8 +711,11 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                // v62 (GF-A1): el hint honesto — con la divisa de cálculo
+                // muerta solo habla el USD (no «VES 0,00» decorativo).
                 placeholder:
-                    'Total: ${fmtUSD(t.usd)} · ${_calcCur.code} ${fmtMoney(_totalInCalc, _calcCur)}',
+                    'Total: ${fmtUSD(t.usd)}'
+                    '${_calcViva ? ' · ${_calcCur.code} ${fmtMoney(_totalInCalc, _calcCur)}' : ''}',
                 semantic: 'Monto pagado',
               ),
             ),
@@ -734,6 +776,8 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
           totals: t,
           calcCur: _calcCur,
           totalInCalc: _totalInCalc,
+          // v62 (Goldfish final): la causa honesta es la TASA, no el total.
+          calcViva: _calcViva,
         ),
         VeEyebrow(child: const Text('DIVIDIR LA CUENTA')),
         VeCard(
@@ -742,6 +786,7 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
             totalUsd: t.usd,
             totalInCalc: _totalInCalc,
             calcCur: _calcCur,
+            calcViva: _calcViva,
           ),
         ),
       ],
@@ -780,12 +825,17 @@ class _Vuelto extends ConsumerStatefulWidget {
     required this.totals,
     required this.calcCur,
     required this.totalInCalc,
+    required this.calcViva,
   });
 
   final RateContext ctx;
   final ({double usd, Map<Currency, double> byCurrency, int units}) totals;
   final Currency calcCur;
   final double totalInCalc;
+
+  /// v62 (Goldfish final): ¿la divisa de cálculo tiene tasa viva? La causa
+  /// del aviso es la TASA (patrón v56), no el total en 0 por ítems muertos.
+  final bool calcViva;
 
   @override
   ConsumerState<_Vuelto> createState() => _VueltoState();
@@ -849,12 +899,31 @@ class _VueltoState extends ConsumerState<_Vuelto> {
     }
     final bool hasInput = rows.isNotEmpty;
     final double change = delivered - widget.totalInCalc;
+    // v62 (GF-A1): la divisa de cálculo sin tasa viva deja el total en 0 —
+    // mostrar «Vuelto: 0,00» verde o «todo lo entregado» miente (§1.2).
+    // Aviso honesto en vez de la calculadora (mismo espíritu v54 del
+    // checkout y v56 del héroe de la Lista).
+    final bool sinTasaCalc = !widget.calcViva;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         VeEyebrow(child: const Text('CALCULADORA DE VUELTO')),
-        VeCard(
+        if (sinTasaCalc)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Sin tasa viva para ${widget.calcCur.code}: el vuelto no se '
+              'calcula — cambia la divisa de cálculo en Ajustes.',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: sem.warn,
+              ),
+            ),
+          )
+        else
+          VeCard(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -926,13 +995,18 @@ class _VueltoState extends ConsumerState<_Vuelto> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    change >= 0
-                        ? 'Vuelto: ${fmtCurrency(change, calcCur)}'
-                        : 'Faltan: ${fmtCurrency(-change, calcCur)}',
-                    style: VeText.displayNum(
-                      30,
-                      color: change >= 0 ? sem.pos : sem.neg,
+                  child: Semantics(
+                    // v62 (G5): el vuelto cambia con cada tecla — TalkBack
+                    // lo anuncia sin robar el foco del campo.
+                    liveRegion: true,
+                    child: Text(
+                      change >= 0
+                          ? 'Vuelto: ${fmtCurrency(change, calcCur)}'
+                          : 'Faltan: ${fmtCurrency(-change, calcCur)}',
+                      style: VeText.displayNum(
+                        30,
+                        color: change >= 0 ? sem.pos : sem.neg,
+                      ),
                     ),
                   ),
                 ),
@@ -986,11 +1060,16 @@ class DividirCuentaPanel extends ConsumerStatefulWidget {
     required this.totalUsd,
     required this.totalInCalc,
     required this.calcCur,
+    required this.calcViva,
   });
 
   final double totalUsd;
   final double totalInCalc;
   final Currency calcCur;
+
+  /// v62 (Goldfish final): ¿la divisa de cálculo tiene tasa viva? Mismo
+  /// criterio honesto del vuelto — la TASA manda, no el total en 0.
+  final bool calcViva;
 
   @override
   ConsumerState<DividirCuentaPanel> createState() => _DividirCuentaPanelState();
@@ -1009,17 +1088,21 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
     final sem = VeColors.of(context);
     final people = _people.clamp(1, 50);
     final factor = _tipIncluded ? 1.0 : 1 + _tipPct / 100;
-    final perPerson = widget.totalInCalc * factor / people;
+    // v62 (GF-A1): divisa de cálculo sin tasa viva → el reparto RESPIRA en
+    // USD (patrón v54 de cachea_sheet): «Cada quien: 0,00 Bs» mentía.
+    final bool calcViva = widget.calcViva;
+    final double basis = calcViva ? widget.totalInCalc : widget.totalUsd;
+    final perPerson = basis * factor / people;
     final perPersonUsd = widget.totalUsd * factor / people;
-    final tipAmount = widget.totalInCalc * _tipPct / 100;
+    final tipAmount = basis * _tipPct / 100;
 
     final copyText =
         'Reparto ValoraVE · ${fmtDate(DateTime.now())}\n'
-        'Total: ${fmtCurrency(widget.totalInCalc, widget.calcCur)}'
+        'Total: ${calcViva ? fmtCurrency(widget.totalInCalc, widget.calcCur) : fmtUSD(widget.totalUsd)}'
         ' (${fmtUSD(widget.totalUsd)})\n'
         'Propina: $_tipPct % — ${_tipIncluded ? 'ya incluida en el total' : 'se añade al total'}\n'
         '$people ${people == 1 ? 'persona' : 'personas'} → '
-        '${fmtCurrency(perPerson, widget.calcCur)} c/u';
+        '${calcViva ? fmtCurrency(perPerson, widget.calcCur) : fmtUSD(perPerson)} c/u';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1041,11 +1124,25 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      fmtCurrency(widget.totalInCalc, widget.calcCur),
+                      calcViva
+                          ? fmtCurrency(widget.totalInCalc, widget.calcCur)
+                          : fmtUSD(widget.totalUsd),
                       style: VeText.displayNum(30, color: scheme.onSurface),
                     ),
                   ),
-                  if (widget.calcCur != Currency.usd)
+                  if (widget.calcCur != Currency.usd && !calcViva)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Sin tasa viva para ${widget.calcCur.code} — reparto en USD.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: sem.warn,
+                        ),
+                      ),
+                    )
+                  else if (widget.calcCur != Currency.usd)
                     Text(
                       '≈ ${fmtUSD(widget.totalUsd)}',
                       style: TextStyle(
@@ -1149,11 +1246,11 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Cada quien: ${fmtCurrency(perPerson, widget.calcCur)}',
+                  'Cada quien: ${calcViva ? fmtCurrency(perPerson, widget.calcCur) : fmtUSD(perPerson)}',
                   style: VeText.displayNum(17, color: scheme.onSurface),
                 ),
               ),
-              if (widget.calcCur != Currency.usd)
+              if (calcViva && widget.calcCur != Currency.usd)
                 Text(
                   '≈ ${fmtUSD(perPersonUsd)} c/u',
                   style: TextStyle(
@@ -1164,8 +1261,8 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
               if (_tipPct > 0)
                 Text(
                   _tipIncluded
-                      ? 'Propina $_tipPct % (${fmtCurrency(tipAmount, widget.calcCur)}) dentro del total'
-                      : 'Propina $_tipPct % añadida: ${fmtCurrency(tipAmount, widget.calcCur)}',
+                      ? 'Propina $_tipPct % (${calcViva ? fmtCurrency(tipAmount, widget.calcCur) : fmtUSD(tipAmount)}) dentro del total'
+                      : 'Propina $_tipPct % añadida: ${calcViva ? fmtCurrency(tipAmount, widget.calcCur) : fmtUSD(tipAmount)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: _tipIncluded ? scheme.onSurfaceVariant : sem.pos,
