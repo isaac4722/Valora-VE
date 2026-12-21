@@ -22,7 +22,10 @@ android/app/valorave-release.keystore
 *.keystore
 keystore.properties
 *.jks
-gradle-wrapper.jar
+# v62 (Goldfish D5): el wrapper SE COMMITEA (gradlew · gradlew.bat · jar) —
+# la línea que lo excluía dejaba el pin gradle-8.14 como config muerta y el
+# build dependía del Gradle del runner. El jar es binario de distribución
+# oficial (v8.14.0), no un artefacto de compilación.
 
 # Símbolos de ofuscación (se suben como artifacts, nunca al repo)
 build/symbols/

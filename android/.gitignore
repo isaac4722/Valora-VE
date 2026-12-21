@@ -1,8 +1,8 @@
-gradle-wrapper.jar
+# v62 (Goldfish D5): el wrapper SE COMMITEA (gradlew · gradlew.bat ·
+# gradle-wrapper.jar) — la plantilla de Flutter los excluía y el pin
+# gradle-8.14 quedaba como config muerta dependiendo del Gradle del runner.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/

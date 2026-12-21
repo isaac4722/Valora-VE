@@ -2,23 +2,26 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
-# 1.19.0-beta+85 — RONDA GOLDFISH v61 (3 auditorías fresh-context · 24
-# hallazgos: 23 aplicados + 1 escalado al dueño). El libro de snapshots ya
-# no escribe copias de respaldo (el calendario del finde vuelve a ser
-# honesto); la vía SSE pasa por la MISMA verificación §5.2 que el poll y el
-# reloj de frescura solo avanza con fuentes vivas (el banner «>15 min» vuelve
-# a ser alcanzable en degradación parcial) con su propio reloj lastIngestAt;
-# el worker de 2º plano aplica SOLO sus parches (metSince + anillo fusionado
-# por id) sin pisar lo que la app escribió vivo; el registro de producto
-# vinculado desde el checkout estampa la tasa VES real (ya no la identidad
-# USD→USD que valía SIEMPRE 1); la sala cumple el LWW §6 por (itemId, campo)
-# con sello ts y el vigilante cierra el limbo de Servidor sin co-propietario;
-# la cifra de Tasas escala dentro del 45 % de la pantalla (precisión completa
-# sin desbordes); monogramas BR legibles (tinta ≥3:1, marca intacta);
-# TalkBack anuncia errores y progreso (liveRegion) y el foco del alta de
-# cuentas viaja al primer campo que falta; MVP-CRUD/README/GUIA/AGENT sin
-# drift y el gate de calidad ahora también caza secretos.
-version: 1.19.0-beta+85
+# 1.19.0-beta+86 — RONDA GOLDFISH v62 (3 auditorías fresh-context · 22
+# hallazgos aplicables: 11 MEDIA + 11 BAJA, cero ALTA). El vuelto y el
+# reparto del checkout son honestos sin tasa viva (aviso §1.2 / reparto que
+# respira en USD — y el héroe y el hint ya no pintan «VES 0,00» decorativo);
+# cop-avg cuenta operandos vivos como ves-avg (Regla 4 por fin íntegra);
+# los sellos de frescura y el widget ya no se «actualizan» con copias del
+# libro (isSnapshotFallback manda su fecha real); el pago legado sin tasa
+# no se suma como USD crudo; el segundo renglón homónimo llega al libro de
+# precios; el error del enlace de sala dice lo que pasa («Se perdió el
+# enlace», no «Cambio inválido»); Unirme/Crear conservan su CTA con el
+# teclado abierto; el alta de tasa propia valida ANTES de cerrar (nada se
+# pierde); foco al primer campo que falta en ítems; los 8 interruptores de
+# Ajustes se nombran para TalkBack; liveRegion en 10 estados vivos; la
+# lectura del héroe se dice UNA vez (ReadWindow aísla); borde de Tienda al
+# 3:1; contorno del finde al 3:1; filas del menú de tasas con golpe 44;
+# 4 animaciones respetan «quitar animaciones»; docs sin drift (PTAX en
+# Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
+# alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
+# real (gradlew · jar commiteados).
+version: 1.19.0-beta+86
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
