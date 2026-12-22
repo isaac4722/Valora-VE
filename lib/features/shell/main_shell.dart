@@ -235,9 +235,26 @@ class MainShell extends ConsumerWidget {
                 : const SizedBox(width: double.infinity),
           ),
           Expanded(
-            child: MediaQuery.removeViewInsets(
-              context: context,
-              removeBottom: true,
+            child: MediaQuery(
+              // v64 (orden del dueño · espacio en blanco bajo los botones):
+              // la cadena anterior leía el MediaQuery del CONTEXTO del shell
+              // (el ambient de la app) — y el ÚLTIMO wrapper
+              // (removeViewInsets) GANABA, REINTRODUCIENDO el padding.bottom
+              // COMPLETO de la vista para TODO el navigationShell (medido en
+              // CI: inner(Lista) padding=(0,59,0,34)). Las sticky bars de las
+              // pantallas volvían a consumir el inset del sistema y quedaban
+              // ~34 px por encima de la barra de tabs — LA BANDA que el dueño
+              // marcó en cada pantalla con botones (los goldens del visual
+              // gate no la vieron: corren con insets 0). Un SOLO MediaQuery
+              // explícito con la intención real del shell: inset de teclado
+              // ANULADO (el AnimatedPadding lo aplica UNA vez alrededor de la
+              // columna) y padding inferior ANULADO (el inset de gestos lo
+              // consume la propia barra de tabs con su SafeArea). El superior
+              // se conserva: las cabeceras de las pantallas nacen bajo el
+              // notch con su SafeArea propio.
+              data: MediaQuery.of(context)
+                  .removeViewInsets(removeBottom: true)
+                  .removePadding(removeBottom: true),
               child: navigationShell,
             ),
           ),

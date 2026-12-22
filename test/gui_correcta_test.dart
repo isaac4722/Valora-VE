@@ -176,44 +176,14 @@ Future<void> main() async {
 
     final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
 
-    // ── V64DEBUG: diagnóstico de la banda (se retira al cerrar la ronda) ──
-    void v64debug(String label, Element el) {
-      final mq = MediaQuery.of(el);
-      debugPrint(
-        'V64DEBUG $label padding=${mq.padding} '
-        'viewPadding=${mq.viewPadding} viewInsets=${mq.viewInsets}',
-      );
-    }
-
-    final stickyRect = tester.getRect(find.byType(VeStickyBar));
-    final navRect = tester.getRect(find.byKey(kNavBarKey));
-    final btnRect = tester.getRect(find.text('Cerrar compra'));
-    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
-    debugPrint('V64DEBUG stickyRect=$stickyRect navRect=$navRect btnRect=$btnRect');
-    debugPrint(
-      'V64DEBUG navTop=$navTop btnBottom=$btnBottom gap=${navTop - btnBottom}',
-    );
-    v64debug('root(MaterialApp)', tester.element(find.byType(Scaffold).first));
-    v64debug('inner(Lista)', tester.element(find.byType(Scaffold).last));
-    v64debug('VeStickyBar', tester.element(find.byType(VeStickyBar)));
-    // MediaQuery que ve el shell ANTES del removePadding propio:
-    final shellEl = tester.element(find.byType(Navigator).first);
-    v64debug('navigator(1º)', shellEl);
-    final scaffolds = tester.widgetList<Scaffold>(find.byType(Scaffold));
-    debugPrint('V64DEBUG nScaffolds=${scaffolds.length}');
-    final stickyHeight = stickyRect.height;
-    debugPrint(
-      'V64DEBUG stickyHeight=$stickyHeight '
-      '(esperado sin inset: 61 · con inset 34: 95)',
-    );
-    // ── fin V64DEBUG ──
-
     // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline: el
     //     hueco al hairline (≤ 20 px) es el padding interno de la píldora
     //     lg, NO aire de papel. Un inset duplicado o overlay lo infla.
-    final btnBottom2 = btnBottom;
+    //     v64: el fix vive en el shell (el wrapper del navigationShell
+    //     imponía el padding completo de la vista — V64DEBUG medido en CI).
+    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
     expect(
-      navTop - btnBottom2,
+      navTop - btnBottom,
       lessThanOrEqualTo(20),
       reason: 'los botones pegadizos deben abrazar la barra de tabs '
           '(sin franja de papel entre ellos y el navbar)',
