@@ -176,12 +176,42 @@ Future<void> main() async {
 
     final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
 
+    // ── V64DEBUG: diagnóstico de la banda (se retira al cerrar la ronda) ──
+    void v64debug(String label, Element el) {
+      final mq = MediaQuery.of(el);
+      // ignore: avoid_print
+      print(
+        'V64DEBUG $label padding=${mq.padding} '
+        'viewPadding=${mq.viewPadding} viewInsets=${mq.viewInsets}',
+      );
+    }
+
+    final stickyRect = tester.getRect(find.byType(VeStickyBar));
+    final navRect = tester.getRect(find.byKey(kNavBarKey));
+    final btnRect = tester.getRect(find.text('Cerrar compra'));
+    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
+    // ignore: avoid_print
+    print('V64DEBUG stickyRect=$stickyRect navRect=$navRect btnRect=$btnRect');
+    print('V64DEBUG navTop=$navTop btnBottom=$btnBottom gap=${navTop - btnBottom}');
+    v64debug('root(MaterialApp)', tester.element(find.byType(Scaffold).first));
+    v64debug('inner(Lista)', tester.element(find.byType(Scaffold).last));
+    v64debug('VeStickyBar', tester.element(find.byType(VeStickyBar)));
+    // MediaQuery que ve el shell ANTES del removePadding propio:
+    final shellEl = tester.element(find.byType(Navigator).first);
+    v64debug('navigator(1º)', shellEl);
+    final scaffolds = tester.widgetList<Scaffold>(find.byType(Scaffold));
+    // ignore: avoid_print
+    print('V64DEBUG nScaffolds=${scaffolds.length}');
+    final stickyHeight = stickyRect.height;
+    print('V64DEBUG stickyHeight=$stickyHeight (esperado sin inset: 61 · con inset 34: 95)');
+    // ── fin V64DEBUG ──
+
     // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline: el
     //     hueco al hairline (≤ 20 px) es el padding interno de la píldora
     //     lg, NO aire de papel. Un inset duplicado o overlay lo infla.
-    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
+    final btnBottom2 = btnBottom;
     expect(
-      navTop - btnBottom,
+      navTop - btnBottom2,
       lessThanOrEqualTo(20),
       reason: 'los botones pegadizos deben abrazar la barra de tabs '
           '(sin franja de papel entre ellos y el navbar)',
