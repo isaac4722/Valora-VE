@@ -2,6 +2,24 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+88 — ORDEN DEL DUEÑO v64 (espacio en blanco bajo los botones).
+# La banda en blanco entre los botones pegadizos y la barra de tabs NO era
+# un inset duplicado ni un overlay: era la caja mínima de 64 px de la
+# pestaña móvil (_TabButton) con su contenido de ~40 px CENTRADO — ~12 px
+# de aire fantasma sobre los iconos en TODAS las pantallas con barra
+# (Lista · Productos · Historial con botones, y el hairline de todas las
+# pestañas). Ahora la pestaña alinea ARRIBA con piso 48 (barra 76 → 60 px,
+# golpe ≥ 44 intacto, altura flexible con textScale): los iconos nacen
+# pegados al hairline (respiro 7 px, cero banda) y el aire sobrante cae
+# BAJO el label, donde ya vive el inset de gestos de la SafeArea. Guardián
+# NUEVO en gui_correcta_test («pegado: la barra pegadiza abraza a la barra
+# de tabs»): con inset inferior real de 34 px fija el botón «Cerrar compra»
+# a ≤ 20 px del hairline (caza insets duplicados / overlay / SafeArea
+# mínimo) y los iconos a ≤ 8 px del borde superior (caza la caja inflada).
+# Gate local PENDIENTE (sin SDK en el entorno: analyze/test corren en CI,
+# precedente v60 · ruta 8_CI). Goldens a REGENERAR (--update-goldens) en la
+# próxima ronda con GUI: la barra de tabs cambió de alto (76 → 60 + inset).
+#
 # 1.19.0-beta+87 — RONDA GOLDFISH v63 (3 auditorías fresh-context · 19
 # hallazgos: 7 MEDIA + 12 BAJA, cero ALTA — 18 aplicados + 1 escalado).
 # Desmarcar en sala limpia el «marcó» en TODOS los pares (el clear sobrevive
@@ -42,7 +60,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+87
+version: 1.19.0-beta+88
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

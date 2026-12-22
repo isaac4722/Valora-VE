@@ -99,4 +99,4 @@ library;
 /// Tickets al 3:1; encadenado IME del alta de producto con nodos explícitos;
 /// docs sin drift (api.github.com en Privacidad, engines del relay,
 /// comentario del manifest y rótulo de semillas) — CHANGELOG v63).
-const String kAppVersionVisible = '64';
+const String kAppVersionVisible = '65';
