@@ -1457,7 +1457,11 @@ BoardResult mergeRegionBlocks(
     final pair = usdPair(id);
     if (pair != null) {
       final q = ratesMap[pair] ?? 0;
-      return e.copyWith(usdDerivedRate: q > 0 ? q / e.rate : null);
+      // v63 (GF-A5): la pata MUERTA limpia la derivada en vez de arrastrar
+      // la del ciclo anterior (copyWith con null no limpiaba).
+      return q > 0
+          ? e.copyWith(usdDerivedRate: q / e.rate)
+          : e.copyWith(clearUsdDerivedRate: true);
     }
     return e;
   });

@@ -431,10 +431,13 @@ void main() {
     } else {
       // El create() del controlador espera 400 ms de handshake — en el
       // reloj falso solo avanzan con pumps (colgaba con await directo).
+      // v63 (Goldfish FINAL): código HORNEADO — el golden de sala es un
+      // asset de regresión y con RNG cambiaba en cada regeneración.
       final f = room.create(
         name: 'Isa',
         roomName: 'Compra del mes',
         pin: '🍎🍌🌵',
+        code: 'ABCD2345',
       );
       await tester.pump(const Duration(milliseconds: 500));
       await f;

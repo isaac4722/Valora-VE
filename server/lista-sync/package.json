@@ -4,6 +4,9 @@
   "description": "ValoraVE · sala de compras en vivo (socket.io, protocolo lista-sync)",
   "module": "index.ts",
   "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
   "scripts": {
     "start": "bun run index.ts",
     "dev": "bun run --watch index.ts",

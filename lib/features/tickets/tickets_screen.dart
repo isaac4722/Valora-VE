@@ -456,7 +456,10 @@ class _AddTile extends ConsumerWidget {
             borderRadius: BorderRadius.circular(kVeRadius),
           ),
           foregroundDecoration: _DashedAddDecoration(
-            color: shad.mutedForeground.withValues(alpha: 0.55),
+            // v63 (G-B5): el contorno tocable pasa 3:1 — la mezcla
+            // mutedForeground 55 % medía ~2.2:1 (1.4.11), mismo patrón del
+            // contorno del finde corregido en v62 con este token.
+            color: shad.input,
             radius: kVeRadius,
           ),
           child: Column(

@@ -2768,14 +2768,19 @@ class _SettleState extends State<Settle> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, 4 * (1 - Curves.easeOutCubic.transform(_c.value))),
-      child: Opacity(opacity: _c.value, child: child),
-    ),
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    // v63 (G-B6): el dibujo respeta «quitar animaciones» — mismo molde de
+    // VeEntry en compose.dart (hijo directo, sin tween).
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, 4 * (1 - Curves.easeOutCubic.transform(_c.value))),
+        child: Opacity(opacity: _c.value, child: child),
+      ),
+      child: widget.child,
+    );
+  }
 }
 
 /// Leyenda de categorías de tasa (v34 · código de colores del dueño): el

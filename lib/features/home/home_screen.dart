@@ -145,6 +145,9 @@ class _HomeHeader extends ConsumerWidget {
                 icon: LucideIcons.bell,
                 label: 'Avisos',
                 dot: unread,
+                // v63 (G-B9): el punto rojo llega al árbol semántico —
+                // TalkBack distingue «Avisos» vacío de «hay avisos sin leer».
+                dotLabel: unread ? 'Avisos, hay avisos sin leer' : null,
                 // v32 (orden del dueño): header de Inicio SIN lupa — la
                 // búsqueda vive en el sidebar de escritorio (⌘K) y muere en
                 // el móvil. Los iconos que quedan son GRANDES (40/18) y
@@ -269,10 +272,17 @@ class _RateCard extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               if (poller.loading)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 1.8),
+                // v63 (G-B2): el estado vivo del héroe se ANUNCIA —
+                // TalkBack oye que la app está actualizando (residual de
+                // G5 en un archivo que la ronda v62 no barró).
+                Semantics(
+                  liveRegion: true,
+                  label: 'Actualizando tasas…',
+                  child: const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 1.8),
+                  ),
                 )
               else
                 Text(
@@ -434,12 +444,17 @@ class _RateEmpty extends ConsumerWidget {
             style: VeText.labelCaps(11, color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),
-          Text(
-            poller.loading ? 'Buscando tasas…' : 'Sin tasa todavía',
-            style: VeText.displayNum(
-              30,
-              color: scheme.onSurface,
-              weight: FontWeight.w600,
+          // v63 (G-B2): estado vivo — el título cambia solo y antes era
+          // mudo para TalkBack.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              poller.loading ? 'Buscando tasas…' : 'Sin tasa todavía',
+              style: VeText.displayNum(
+                30,
+                color: scheme.onSurface,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 4),

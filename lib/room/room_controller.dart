@@ -298,6 +298,11 @@ class RoomController extends ChangeNotifier {
     bool isPublic = true,
     RoomMode? mode,
     String pin = '',
+    // v63 (Goldfish FINAL · BAJA): seam de tests — el gate visual hornea el
+    // código de sala para que el golden NO cambie en cada regeneración
+    // (Random.secure masca el pixel-compare del asset de regresión).
+    // Producción: null → el código sigue saliendo del RNG seguro.
+    String? code,
   }) async {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
     if (_status == RoomStatus.connected) {
@@ -320,7 +325,7 @@ class RoomController extends ChangeNotifier {
     _roomName = roomName.trim();
     _isPublic = isPublic;
     _pinEmoji = pin;
-    _code = RoomProtocol.newCode();
+    _code = (code != null && code.isNotEmpty) ? code : RoomProtocol.newCode();
     // v36/F12: la identidad pública es un ID distinto del código. El
     // anuncio/QR lleva `_roomId`; el código solo se comparte de palabra.
     _roomId = RoomProtocol.newCode();
@@ -1369,7 +1374,12 @@ class RoomController extends ChangeNotifier {
             'checked',
             'checkedBy',
           ]) {
-            if (old[k] != m[k]) patch[k] = m[k];
+            if (old[k] != m[k]) {
+              // v63 (GF-A1): el borrado viaja como '' (protocolo), no como
+              // null — un parche con null no limpia la atribución del otro
+              // lado y la sala diverge (§6).
+              patch[k] = (k == 'checkedBy' && m[k] == null) ? '' : m[k];
+            }
           }
           if (patch.isNotEmpty) {
             // v61 (Goldfish): el parche PROPIO viaja con sello ts y lo

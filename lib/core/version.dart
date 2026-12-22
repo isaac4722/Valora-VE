@@ -88,4 +88,15 @@ library;
 /// liveRegion ×10; héroe leído UNA vez; bordes y contornos al 3:1; golpe 44
 /// en el menú de tasas; 4 animaciones respetan reduced motion — CHANGELOG
 /// v62).
-const String kAppVersionVisible = '63';
+/// Versión visible (ronda v63 · Goldfish diaria: desmarcar en sala limpia el
+/// «marcó» en TODOS los pares (el clear sobrevive al protocolo); el Modo
+/// offline ELEGIDO es local-ÚNICO en el histórico del conversor; el Promedio
+/// de COP vive en Ayer/Fecha (gemelo ves-avg en unitsPerUSD); el tope se
+/// niega a medir en silencio cuando la divisa del ítem no tiene tasa; la
+/// derivada USD muere con su pata; piso 44 en los botones de diálogo; el
+/// punto de avisos se anuncia y las casillas se nombran (label muerto en el
+/// kit); la hoja de modos respira con la barra de gestos; contorno de
+/// Tickets al 3:1; encadenado IME del alta de producto con nodos explícitos;
+/// docs sin drift (api.github.com en Privacidad, engines del relay,
+/// comentario del manifest y rótulo de semillas) — CHANGELOG v63).
+const String kAppVersionVisible = '64';

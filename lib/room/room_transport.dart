@@ -511,11 +511,18 @@ class RoomProtocol {
       if (r['checked'] is! bool) return null;
       out['checked'] = r['checked'];
     }
-    if (r['checkedBy'] != null) {
-      if (r['checkedBy'] is! String) return null;
-      final cb = (r['checkedBy'] as String).trim();
-      if (cb.length > 24) return null;
-      out['checkedBy'] = cb; // '' limpia la atribución
+    // v63 (GF-A1): la clave PRESENTE con valor null es un BORRADO — sin
+    // esto el anfitrión aplicaba y retransmitía el parche sin el clear y
+    // los pares conservaban «marcó X» sobre un ítem desmarcado (§6).
+    if (r.containsKey('checkedBy')) {
+      if (r['checkedBy'] == null) {
+        out['checkedBy'] = '';
+      } else {
+        if (r['checkedBy'] is! String) return null;
+        final cb = (r['checkedBy'] as String).trim();
+        if (cb.length > 24) return null;
+        out['checkedBy'] = cb; // '' limpia la atribución
+      }
     }
     return out.isNotEmpty ? out : null;
   }

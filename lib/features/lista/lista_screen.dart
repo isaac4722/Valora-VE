@@ -62,11 +62,42 @@ Future<String> _preguntarSobreTope(
   final uBudget = ctx.unitsPerUSD(CurrencyX.from(budget.currency)) ?? 0;
   if (uBudget <= 0) return 'add'; // sin tasa del tope: no se puede medir
   final budgetUsd = budget.amount / uBudget;
-  final itemUsd = ctx.toUSD(
-    item.price * item.quantity,
-    CurrencyX.from(item.currency),
-  );
+  final rawUsd = item.price * item.quantity;
+  final itemUsd = rawUsd > 0
+      ? ctx.toUSD(rawUsd, CurrencyX.from(item.currency))
+      : 0.0;
   final totalNow = cartTotals(store.cart, ctx).usd;
+
+  // v63 (GF-A4): el ÍTEM en divisa sin tasa viva no pasa mudo — §9 promete
+  // el tope y «no se puede medir» se dice; el caso gratis (raw 0) sí entra.
+  if (rawUsd > 0 && itemUsd <= 0) {
+    final decidio = await showDialog<String>(
+      context: context,
+      builder: (dctx) => AlertDialog(
+        title: const Text('No se pudo medir el tope'),
+        content: Text(
+          'Sin tasa viva para ${item.currency} no sabemos cuánto suma '
+          '«${item.name}» en tu tope. ¿Agregarlo igual, revisarlo o '
+          'cancelarlo?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dctx, 'cancel'),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dctx, 'edit'),
+            child: const Text('Editar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dctx, 'add'),
+            child: const Text('Agregar igual'),
+          ),
+        ],
+      ),
+    );
+    return decidio ?? 'cancel';
+  }
   if (itemUsd <= 0 || totalNow + itemUsd <= budgetUsd) return 'add';
 
   // El candidato sobrepasa: cifras honestas antes de decidir.

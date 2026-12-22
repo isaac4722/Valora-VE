@@ -756,9 +756,17 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
             ),
             if (_ticketRef != null) ...[
               Icon(Icons.photo, size: 14, color: scheme.primary),
-              Text(
-                'Ticket adjunto (~200 KB)',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              // v63 (G-B8): el éxito de la foto se ANUNCIA en vivo — el
+              // texto aparece solo y TalkBack no lo oía (patrón v54/v62).
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Ticket adjunto (~200 KB)',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
               VeBtn(
                 variant: VeBtnVariant.ghost,

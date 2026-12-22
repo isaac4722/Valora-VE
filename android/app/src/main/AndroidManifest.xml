@@ -27,7 +27,9 @@
     <!-- Descubrimiento P2P en API < 31 (Nearby lo exige para el scan): -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="30"/>
-    <!-- WiFi local: descubrimiento de anfitrión por broadcast en API 33+: -->
+    <!-- v63 (D-C4): Nearby Connections (WiFi-Direct) en API 33+ — el
+         broadcast UDP del WiFi local NO exige este permiso (ServerSocket
+         48130 + UDP); lo pide el plugin nearby_connections: -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation"/>
 

@@ -235,7 +235,14 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   Future<void> _loadHistoric(DateTime date) async {
     final gen = _historicGen;
     final store = ref.read(appStoreProvider);
-    final offlineNet = ref.read(ratesPollerProvider).offlineNet;
+    // v63 (GF-A2): el Modo offline ELEGIDO también manda aquí — antes solo
+    // se miraba el estado de red (offlineNet) y con la opción activa y red
+    // disponible el cargador histórico consultaba APIs igual. La opción
+    // ELEGIDA es local-ÚNICO (rateOn no dispara la serie remota); sin red
+    // queda el local-primero de v19.
+    final elegidoOffline = store.settings.offlineMode;
+    final offline =
+        elegidoOffline || ref.read(ratesPollerProvider).offlineNet;
     final base = store.contextOf(module: RateModule.converter);
     final from = CurrencyX.from(store.data.converter.from);
     final to = CurrencyX.from(store.data.converter.to);
@@ -275,7 +282,10 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           final point = await rateOn(
             id,
             day,
-            preferLocal: offlineNet,
+            preferLocal: offline,
+            // v63 (GF-A2): con la opción ELEGIDA jamás sale a la red —
+            // solo el libro local responde (o nada: «sin tasa» honesto).
+            localOnly: elegidoOffline,
             // v59 (finde honesto): el respaldo local usa la ÚLTIMA tasa
             // DISPONIBLE ≤ fecha — el sábado/domingo sin publicación toma
             // la del viernes, igual que la serie remota.
@@ -348,6 +358,17 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     ];
     if (vivos.isNotEmpty) {
       rates['ves-avg'] = vivos.reduce((a, b) => a + b) / vivos.length;
+    }
+    // v63 (GF-A3): gemelo del bloque ves-avg — el «Promedio» de COP en el
+    // histórico se deriva con la Regla 4 (operandos > 0); sin siembra el
+    // plan() moría en «sin tasa» aunque TRM/Mercado tuvieran dato.
+    final copVivos = <double>[
+      if ((rates['cop-trm'] ?? 0) > 0) rates['cop-trm']!,
+      if ((rates['cop-market'] ?? 0) > 0) rates['cop-market']!,
+    ];
+    if (copVivos.isNotEmpty) {
+      rates['cop-avg'] =
+          copVivos.reduce((a, b) => a + b) / copVivos.length;
     }
     if (mounted && gen == _historicGen) {
       setState(() {
@@ -423,7 +444,12 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   }
 
   Future<Set<String>> _diasRemotos(List<String> ids) async {
-    if (ref.read(ratesPollerProvider).offlineNet) return const <String>{};
+    // v63 (GF-A2): guarda doble — opción ELEGIDA o red caída (misma regla
+    // que el poller y el SSE).
+    if (ref.read(appStoreProvider).settings.offlineMode ||
+        ref.read(ratesPollerProvider).offlineNet) {
+      return const <String>{};
+    }
     final probes = <String>{
       for (final id in ids)
         // v50: el promedio se busca por sus PUNTOS (los que el usuario

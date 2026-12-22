@@ -253,6 +253,10 @@ class RateEntry {
     double? rate,
     DateTime? updatedAt,
     double? usdDerivedRate,
+    // v63 (GF-A5): sin bandera, un null explícito no puede LIMPIAR la
+    // derivada (copyWith la conservaba) y una arista cuya pareja USD murió
+    // arrastraba para siempre la derivada del ciclo anterior.
+    bool clearUsdDerivedRate = false,
     int? tierUsed,
     String? status,
     String? provider,
@@ -263,7 +267,9 @@ class RateEntry {
   }) => RateEntry(
     rate: rate ?? this.rate,
     updatedAt: updatedAt ?? this.updatedAt,
-    usdDerivedRate: usdDerivedRate ?? this.usdDerivedRate,
+    usdDerivedRate: clearUsdDerivedRate
+        ? null
+        : (usdDerivedRate ?? this.usdDerivedRate),
     tierUsed: tierUsed ?? this.tierUsed,
     status: status ?? this.status,
     provider: provider ?? this.provider,
@@ -2351,5 +2357,8 @@ class AppData {
   );
 }
 
-// ─── 1.10 Semillas del catálogo VE (21 productos, CATALOG_VE del web) ──────
+// ─── Historia: las «1.10 Semillas del catálogo VE» (21 productos,
+// CATALOG_VE del web) se RETIRARON en v59 — el libro nace VACÍO (§2).
+// v63 (D-C3): el rótulo viejo quedó contando una sección inexistente.
+// ───────────────────────────────────────────────────────────────
 

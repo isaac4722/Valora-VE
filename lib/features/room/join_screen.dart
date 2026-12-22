@@ -478,6 +478,10 @@ Future<RoomMode?> showModeSheetPicker(BuildContext context) async {
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    // v63 (G-B4): la hoja iba a ras del borde físico — la última fila de
+    // modo y la nota de seguridad quedaban bajo la zona de gesto (única
+    // hoja viva fuera del chrome showVeSheet).
+    useSafeArea: true,
     builder: (_) => const _ModeSheetPicker(),
   );
 }

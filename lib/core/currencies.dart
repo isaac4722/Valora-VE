@@ -608,6 +608,10 @@ class RateContext {
     final def = RateSource.of(id);
     if (def?.category == SourceCategory.manual) return rate(id);
     if (id == 'ves-avg') return avgVes(); // SIEMPRE derivado, nunca de red
+    // v63 (GF-A3): mismo trato para el promedio COP — el contexto
+    // histórico (Ayer/Fecha) no siembra la clave y sin esto el «Promedio»
+    // de COP moría en «sin tasa» aunque TRM/Mercado tuvieran dato.
+    if (id == 'cop-avg') return avgCop(); // SIEMPRE derivado, nunca de red
     return rate(id);
   }
 
@@ -909,17 +913,22 @@ class RateContext {
     if (c == Currency.eur) return resolveEur()?.eurPerUSD;
     final def = RateSource.of(sel(c));
     if (def == null) return null;
-    final r = rate(def.id);
-    if (r <= 0) return null;
-    // v42: la fuente manual ya NO retorna `r` a ciegas. La anterior línea
-    // `if (def.category == manual) return r;` rompía USDT→USD (la manual
-    // «Bs por USDT» se leía como si fueran USD por USDT) y cualquier otra
-    // manual cuya base no fuera USD. La dirección real la resuelven las
-    // ramas de abajo: base USD → r; otra base → unitsPerUSD(quote)/r.
+    // v63 (GF-A3): los promedios DERIVAN de sus operandos — no dependen de
+    // su propia clave en el mapa (el contexto histórico puede no sembrar
+    // la clave), así que van ANTES del early-exit r <= 0 que los mataba.
     if (def.id == 'ves-avg') {
       final a = avgVes();
       return a > 0 ? a : null;
     }
+    if (def.id == 'cop-avg') {
+      final a = avgCop();
+      return a > 0 ? a : null;
+    }
+    final r = rate(def.id);
+    if (r <= 0) return null;
+    // v42: la fuente manual ya NO retorna `r` a ciegas — la dirección real
+    // la resuelven las ramas de abajo: base USD → r; otra base →
+    // unitsPerUSD(quote)/r.
     if (def.base == Currency.usd && def.quote == c) return r;
     final quoteU = unitsPerUSD(def.quote, visited);
     if (quoteU == null) return null;

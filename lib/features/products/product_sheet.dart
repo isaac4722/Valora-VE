@@ -1629,6 +1629,16 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
   final _priceCtrl = TextEditingController();
   final _storeCtrl = TextEditingController();
 
+  // v63 (G-B7 · Goldfish FINAL): FocusNodes EXPLÍCITOS — nextFocus()
+  // recorre el orden de lectura del árbol COMPLETO y caía en el escáner
+  // (¡Enter abría la cámara!) y en el selector de moneda, sin llegar a
+  // la tienda. Cadena real: nombre → código → tamaño → precio → tienda.
+  final _fnNombre = FocusNode();
+  final _fnBarcode = FocusNode();
+  final _fnSize = FocusNode();
+  final _fnPrecio = FocusNode();
+  final _fnTienda = FocusNode();
+
   ProductCategory _cat = ProductCategory.otros;
   Presentation _pres = Presentation.unit;
   Currency _currency = Currency.usd;
@@ -1642,6 +1652,11 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
     _sizeCtrl.dispose();
     _priceCtrl.dispose();
     _storeCtrl.dispose();
+    _fnNombre.dispose();
+    _fnBarcode.dispose();
+    _fnSize.dispose();
+    _fnPrecio.dispose();
+    _fnTienda.dispose();
     super.dispose();
   }
 
@@ -1760,6 +1775,12 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                   autofocus: widget.initialBarcode == null,
                   placeholder: 'p. ej. Pasta larga 500 g',
                   semantic: 'Nombre del producto',
+                  // v63 (G-B7): Enter ENCADENA el alta con nodos
+                  // explícitos (nombre → código → tamaño → precio →
+                  // tienda → crear); nextFocus() genérico caía en el
+                  // escáner y el selector de moneda.
+                  focusNode: _fnNombre,
+                  onSubmitted: (_) => _fnBarcode.requestFocus(),
                 ),
               ),
               const SizedBox(height: 10),
@@ -1776,6 +1797,9 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                       keyboardType: TextInputType.number,
                       placeholder: 'Código (opcional)',
                       semantic: 'Código de barras',
+                      // v63 (G-B7): encadena al tamaño.
+                      focusNode: _fnBarcode,
+                      onSubmitted: (_) => _fnSize.requestFocus(),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1838,6 +1862,9 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                 ),
                 placeholder: sizeHint,
                 semantic: 'Tamaño',
+                // v63 (G-B7): encadena al precio.
+                focusNode: _fnSize,
+                onSubmitted: (_) => _fnPrecio.requestFocus(),
               ),
             ],
           ),
@@ -1857,6 +1884,10 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                         hintText: 'Precio que pagaste',
                         prefixIcon: Icon(Icons.payments_outlined, size: 18),
                       ),
+                      // v63 (G-B7): encadena a la tienda.
+                      focusNode: _fnPrecio,
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => _fnTienda.requestFocus(),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1871,6 +1902,11 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                 controller: _storeCtrl,
                 placeholder: 'Tienda (opcional)',
                 semantic: 'Tienda',
+                // v63 (G-B7): el último campo del alta LANZA «Crear
+                // producto» — salida completa sin soltar el teclado.
+                focusNode: _fnTienda,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => create(),
               ),
               const SizedBox(height: 6),
               Text(

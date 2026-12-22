@@ -504,6 +504,10 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: effPrimary,
+          // v63 (G-B1): piso de golpe §9 también en las acciones de
+          // diálogo — el default M3 (~40 px) quedaba bajo el 44 del
+          // producto (Vaciar, Cerrar sala, zona de peligro…).
+          minimumSize: const Size(64, 44),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 13.5,

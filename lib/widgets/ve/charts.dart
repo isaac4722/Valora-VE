@@ -162,13 +162,16 @@ class VeBars extends StatelessWidget {
     final scheme = context.ve.colorScheme;
     final Color color = _toneColor(context, tone);
     final max = math.max(1.0, data.isEmpty ? 1 : data.reduce(math.max));
+    // v63 (G-B6): «quitar animaciones» — sin odómetro, el gráfico nace en
+    // su valor final (mismo criterio de G10 en AnimatedNumber).
+    final bool quiet = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
       label: semantic ?? 'Gráfico de barras',
       child: SizedBox(
         height: height,
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
+          tween: Tween(begin: quiet ? 1 : 0, end: 1),
           duration: const Duration(milliseconds: 450),
           curve: kEaseVe,
           builder: (context, t, _) => BarChart(
@@ -300,13 +303,15 @@ class VeDonut extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
     final total = data.fold<double>(0, (a, b) => a + b);
+    // v63 (G-B6): «quitar animaciones» — sin tween, nace completa.
+    final bool quiet = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
       label: semantic ?? 'Gráfico de categorías',
       child: Row(
         children: [
           TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
+            tween: Tween(begin: quiet ? 1 : 0, end: 1),
             duration: const Duration(milliseconds: 500),
             curve: kEaseVe,
             builder: (context, t, _) => SizedBox(

@@ -374,6 +374,7 @@ class VeIconBtn extends StatelessWidget {
     this.size = 36,
     this.iconSize = 17,
     this.dot = false,
+    this.dotLabel,
     this.danger = false,
   });
 
@@ -386,6 +387,11 @@ class VeIconBtn extends StatelessWidget {
   /// Punto de notificación (esquina superior derecha).
   final bool dot;
 
+  /// v63 (G-B9): etiqueta SEMÁNTICA cuando el punto está vivo — sin esto
+  /// TalkBack decía el mismo «Avisos» con y sin pendientes. REEMPLAZA al
+  /// label (la frase completa se oye una vez); null = igual que siempre.
+  final String? dotLabel;
+
   /// Tinta destructiva para el icono.
   final bool danger;
 
@@ -394,13 +400,15 @@ class VeIconBtn extends StatelessWidget {
     final scheme = context.ve.colorScheme;
     final VeInk ink = Theme.of(context).extension<VeInk>()!;
 
+    final String etiqueta = dotLabel ?? label;
+
     Widget core = Semantics(
       button: true,
-      label: label,
+      label: etiqueta,
       child: _TapScaleVe(
         onTap: onTap,
         child: Tooltip(
-          message: label,
+          message: etiqueta,
           waitDuration: const Duration(milliseconds: 450),
           child: _VeRawButton(
             onPressed: onTap,
@@ -806,7 +814,11 @@ class VeCheckbox extends StatelessWidget {
     // 18×18, bajo el piso del producto (§9). El visual sigue siendo 18.
     // v40 (VIS-13): reposo con mutedForeground (la línea fuerte daba
     // 1.48:1 sobre la tarjeta — WCAG 1.4.11 pide 3:1).
+    // v63 (G-B3): el parámetro `label` era MUERTO — nunca llegaba al árbol
+    // semántico y TalkBack leía «desactivado, casilla» sin saber qué marca
+    // (Lista y Sala). Con label: la casilla se anuncia con su ítem.
     return Semantics(
+      label: label,
       checked: value,
       enabled: onChanged != null,
       child: SizedBox(

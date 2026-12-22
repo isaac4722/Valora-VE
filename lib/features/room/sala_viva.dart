@@ -1317,6 +1317,10 @@ class _SalaItemRow extends StatelessWidget {
           VeCheckbox(
             value: item.checked,
             onChanged: viewOnly ? null : () => onChecked(!item.checked),
+            // v63 (G-B3): gemelo de G4 — la casilla del renglón compartido
+            // era anónima para TalkBack («desactivado, casilla»). Mismo
+            // molde que el renglón de la Lista; ni un píxel cambia.
+            label: 'Marcar ${item.name}',
           ),
           const SizedBox(width: 10),
           Expanded(

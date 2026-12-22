@@ -219,11 +219,16 @@ Future<HistPoint?> rateOn(
   String date, {
   HistPoint? Function(String, String)? localFallback,
   bool preferLocal = false,
+  // v63 (GF-A2): local-ÚNICO — el Modo offline ELEGIDO (v17.2: «la app NO
+  // consulta ninguna API») jamás dispara la serie remota; sin punto local
+  // devuelve null (la pantalla dice «sin tasa», honesta).
+  bool localOnly = false,
 }) async {
   if (preferLocal && localFallback != null) {
     final local = localFallback(sourceId, date);
     if (local != null) return local;
   }
+  if (localOnly) return localFallback?.call(sourceId, date);
   // v51 (GF-A1): la serie remota puede NO existir para la fuente
   // (usdt-ves no tiene serie — su verdad es el libro local) o fallar la
   // red; la excepción no puede saltarse el respaldo de snapshots: se
