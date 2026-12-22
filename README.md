@@ -89,7 +89,10 @@ api.frankfurter.dev (respaldo MX), api.coingecko.com (tether),
 p2p.binance.com (referencia P2P USDT), criptoya.com, open.er-api.com,
 www.banxico.org.mx, www.bcv.org.ve y olinda.bcb.gov.br (oficiales
 directos: PTAX de Brasil, v58) y el worker público de CalculaYa
-(USDT↔Bs y respaldo BCV) — consultas anónimas directas. iOS no es canal de soporte: la carpeta ios/ es plantilla sin
+(USDT↔Bs y respaldo BCV) — consultas anónimas directas. El canal de
+actualizaciones consulta y descarga de api.github.com / github.com
+(Releases del propio repo, anónimas y sin credenciales — v63, antes
+declarado por omisión). iOS no es canal de soporte: la carpeta ios/ es plantilla sin
 mantenimiento (v41).
 
 ## Licencia

@@ -1,5 +1,51 @@
 # Changelog
 
+## v63 — Ronda Goldfish diaria: la sala que converge, el offline que obedece y el AA que se oye
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs) con 19 hallazgos — cero de severidad ALTA (la base v62 sigue
+sólida), 7 MEDIA + 12 BAJA, 18 aplicados + 1 escalado al dueño. El
+Goldfish FINAL del diff pescó 4 fixes que no llegaban al código que corre
+y se corrigieron antes de subir (dos rondas de FINAL: NO APTO → APTO).
+**(1) SALA CONVERGE (§6):** desmarcar un ítem limpia el «marcó X» en
+TODOS los pares — el clear (`checkedBy` → `''`) sobrevive al protocolo y
+al anfitrión (antes el parche con null se quedaba sin borrado y la sala
+divergía). **(2) OFFLINE QUE OBEDECE:** el Modo offline ELEGIDO ya cubre
+el cargador histórico del Conversor y es local-ÚNICO (`rateOn` gana
+`localOnly` — jamás dispara la serie remota; sin punto local dice «sin
+tasa», no consulta APIs). **(3) PROMEDIO COP VIVO EN AYER/FECHA:** el
+gemelo de `ves-avg` deriva de sus operandos ANTES del early-exit de
+`unitsPerUSD` (la primera corrección quedó en un API sin consumidores —
+el FINAL lo exigió sobre la ruta real `plan()`/`unitsPerUSD`/`toUSD`) y
+el histórico siembra `cop-avg` con la Regla 4. **(4) TOPE HONESTO:** la
+divisa del ítem sin tasa ya no pasa muda («No se pudo medir el tope» con
+las mismas tres salidas; el caso gratis sigue entrando). **(5) TRAZA:** la
+derivada USD de una arista muere con su pata (`clearUsdDerivedRate` en el
+kit — antes la vieja sobrevivía al `null`). **(6) AA:** piso de golpe 44
+en los TextButton de diálogo (`minimumSize` en el tema — una línea, ~28
+sitios); el punto rojo de avisos se anuncia (`dotLabel` — TalkBack
+distingue «Avisos» de «hay avisos sin leer»); las casillas se nombran (el
+parámetro `label` de `VeCheckbox` era MUERTO en el kit — Lista y Sala
+ahora sí se oyen, con test de semántica); estado vivo del héroe de Inicio
+con `liveRegion` (spinner y título); «Ticket adjunto» en vivo; la hoja de
+modos de Unirme respira con la barra de gestos (`useSafeArea`); contorno
+de «Agregar foto» de Tickets al 3:1; VeBars/VeDonut/Settle respetan
+«quitar animaciones»; y el encadenado IME del alta de producto con
+FocusNodes EXPLÍCITOS (nombre → código → tamaño → precio → tienda →
+crear — la primera versión con `nextFocus()` genérico hacía que Enter
+abriera el escáner: pescado por el FINAL). **(7) DOCS/REPO sin drift:**
+api.github.com entra a la Privacidad (canal de actualizaciones);
+`engines` Node ≥ 23.6 en el relay; comentario del manifest fiel al
+código (WiFi-Direct pide `NEARBY_WIFI_DEVICES`, el UDP no); y fuera el
+rótulo huérfano de las semillas retiradas en v59. **(8) GATE VISUAL
+DETERMINISTA:** el golden de Sala deja de cambiar en cada regeneración
+(seam `code:` en `create` + harness hornea `ABCD2345` — verificado byte a
+byte). Escalado al dueño: colisión de build number con la rama
+experimental kotlin (`1.20.0-beta+86` vs activa — decisión de producto:
+renumerar al retomar o documentar como archivo muerto). Gate: analyze 0 ·
+611 tests (596 + 15 v63) · quality_gate VERDE · bump 1.19.0-beta+87
+(visible 64).
+
 ## v62 — Ronda Goldfish diaria: el checkout que no miente y la AA fina que faltaba
 
 Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
@@ -82,47 +128,4 @@ bcv.org.ve); GUIA a v61; `quality_gate.sh` caza secretos; los goldens
 del visual gate quedan declarados assets de regresión permanentes
 (AGENT.md 3.5 alineado) y se regeneraron con VLM LIMPIO ×2; comentario
 residual del AAB fuera.
-
-## v60 — Los selectores del dueño: la tasa sin ruido, el promedio por mercado y la precisión completa
-
-Ronda de producto con las órdenes del dueño sobre selectores de tasas,
-precisión y ajustes de interfaz. **(1) CRITERIOS DEL SELECTOR:** sin
-promedios forzados cuando existe tasa directa de API — el cruce
-referencial devuelve vacío y la hoja de fuentes del par sirve la
-directa; el «Promedio Referencial» se EXCLUYE del cruce COP↔VES porque
-Colombia no suele promediar la TRM con la del mercado (la nueva regla
-`marketAverages` lo declara por mercado, no por par: Venezuela SÍ
-promedia — su BCV-USDT sigue siendo fuente elegible de VES); la
-evaluación contextual no es obligatoria: nada se decide por país a
-ciegas. **(2) SELECTOR ACTIVO:** solo el nombre de la tasa y su fecha de
-actualización — la línea «1 FROM = N TO» se retiró del Conversor y la
-fila de cálculo de la Lista quedó en nombre + frescura (sin el «1 USD =
-X» de siempre). **(3) MENÚ SOLO BANDERA + NOMBRE:** las filas del
-selector muestran únicamente el nombre junto a su bandera — fuera la
-línea secundaria (par · frescura · pista) y todo valor de cálculo; la
-hoja de pares igual (bandera de la divisa destino + nombre del tipo).
-**(4) OPCIÓN GLOBAL INTEGRADA:** «Seguir usando la global» vive DENTRO
-del menú (Conversor directo, hoja de pares y Lista); el botón externo
-«Seguir global» se retiró, y elegir la fuente global limpia el override
-del módulo. **(5) PRECISIÓN Y REDONDEO:** redondeo = parte entera, coma
-y dos decimales; preciso = parte entera, coma y TODOS los decimales
-posibles — `fmtNumFull` perdió el techo de 6 de v29 (1/3 →
-«0,3333333333333333»; los exponenciales conservan el techo honesto).
-**(6) BOTÓN AGREGAR PRODUCTO:** la barra de pestañas se pliega y
-despliega ANIMADA (120 ms, en sincronía con el padding del teclado) —
-fin de los saltos de ~64 px y del hueco de papel al cerrar el teclado.
-**(7) MODAL DE EDICIÓN:** «Quitar» y «Guardar cambios» miden lo mismo
-(mitad y mitad, la pauta del kit) y la hoja de media pantalla ya no
-reserva el teclado DOS veces (se fue el hueco muerto entre los campos y
-los botones). **(8) MÓDULO «MÁS»:** encabezado prominente
-`VeModuleHeader` (camino MÁS ▸ pantalla + título grande) en
-Productos/Historial/Ajustes y camino MÁS ▸ en las pantallas empujadas
-(Tickets, Cuentas, Legal, Actualizaciones). **(9) GALERÍA → LISTA:**
-«Ir a la lista de compras» navega directo con `go()` — el `push()` de
-una ruta de rama dejaba la pantalla en blanco. **(10) HISTORIAL:** los
-botones «CSV compras»/«CSV movimientos» pasan a md — el pie uniforme
-del kit, sin apretujón. **(11) CUENTAS DE COBRO:** el estado vacío se
-centra vertical y horizontalmente y se enriquece con medallón, guía de
-tres pasos y acción directa; el ALTA es pública (`abrirAltaCuenta`) y
-la comparten la pantalla y Ajustes.
 
