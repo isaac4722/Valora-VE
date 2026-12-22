@@ -2,6 +2,27 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+87 — RONDA GOLDFISH v63 (3 auditorías fresh-context · 19
+# hallazgos: 7 MEDIA + 12 BAJA, cero ALTA — 18 aplicados + 1 escalado).
+# Desmarcar en sala limpia el «marcó» en TODOS los pares (el clear sobrevive
+# al protocolo — convergencia §6); el Modo offline ELEGIDO es local-ÚNICO en
+# el histórico del conversor (rateOn gana localOnly); el Promedio de COP
+# vive en Ayer/Fecha (gemelo de ves-avg ANTES del early-exit de
+# unitsPerUSD + siembra en el histórico); el tope se niega a medir en
+# silencio cuando la divisa del ítem no tiene tasa; la derivada USD muere
+# con su pata (clearUsdDerivedRate); piso 44 en los botones de diálogo; el
+# punto de avisos se anuncia (dotLabel); las casillas se nombran (el label
+# de VeCheckbox era muerto en el kit); liveRegion del héroe de Inicio y del
+# ticket adjunto; la hoja de modos respira con la barra de gestos; contorno
+# de Tickets al 3:1; 3 animaciones más respetan «quitar animaciones»; el
+# alta de producto encadena el IME con FocusNodes explícitos (Enter ya no
+# abre el escáner); docs sin drift (api.github.com en Privacidad, engines
+# Node ≥ 23.6 en el relay, comentario del manifest fiel, rótulo de semillas
+# fuera) y el golden de Sala es determinista (seam code: + ABCD2345
+# horneado — verificado byte a byte). El Goldfish FINAL corrió ×2 (NO APTO
+# → APTO): 4 fixes en la ruta real + el golden. Gate: analyze 0 · 611
+# tests (596 + 15 v63) · quality_gate VERDE · 1.19.0-beta+87 visible 64.
+# 
 # 1.19.0-beta+86 — RONDA GOLDFISH v62 (3 auditorías fresh-context · 22
 # hallazgos aplicables: 11 MEDIA + 11 BAJA, cero ALTA). El vuelto y el
 # reparto del checkout son honestos sin tasa viva (aviso §1.2 / reparto que
@@ -21,7 +42,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+86
+version: 1.19.0-beta+87
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
