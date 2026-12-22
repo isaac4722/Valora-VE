@@ -179,8 +179,7 @@ Future<void> main() async {
     // ── V64DEBUG: diagnóstico de la banda (se retira al cerrar la ronda) ──
     void v64debug(String label, Element el) {
       final mq = MediaQuery.of(el);
-      // ignore: avoid_print
-      print(
+      debugPrint(
         'V64DEBUG $label padding=${mq.padding} '
         'viewPadding=${mq.viewPadding} viewInsets=${mq.viewInsets}',
       );
@@ -190,9 +189,10 @@ Future<void> main() async {
     final navRect = tester.getRect(find.byKey(kNavBarKey));
     final btnRect = tester.getRect(find.text('Cerrar compra'));
     final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
-    // ignore: avoid_print
-    print('V64DEBUG stickyRect=$stickyRect navRect=$navRect btnRect=$btnRect');
-    print('V64DEBUG navTop=$navTop btnBottom=$btnBottom gap=${navTop - btnBottom}');
+    debugPrint('V64DEBUG stickyRect=$stickyRect navRect=$navRect btnRect=$btnRect');
+    debugPrint(
+      'V64DEBUG navTop=$navTop btnBottom=$btnBottom gap=${navTop - btnBottom}',
+    );
     v64debug('root(MaterialApp)', tester.element(find.byType(Scaffold).first));
     v64debug('inner(Lista)', tester.element(find.byType(Scaffold).last));
     v64debug('VeStickyBar', tester.element(find.byType(VeStickyBar)));
@@ -200,10 +200,12 @@ Future<void> main() async {
     final shellEl = tester.element(find.byType(Navigator).first);
     v64debug('navigator(1º)', shellEl);
     final scaffolds = tester.widgetList<Scaffold>(find.byType(Scaffold));
-    // ignore: avoid_print
-    print('V64DEBUG nScaffolds=${scaffolds.length}');
+    debugPrint('V64DEBUG nScaffolds=${scaffolds.length}');
     final stickyHeight = stickyRect.height;
-    print('V64DEBUG stickyHeight=$stickyHeight (esperado sin inset: 61 · con inset 34: 95)');
+    debugPrint(
+      'V64DEBUG stickyHeight=$stickyHeight '
+      '(esperado sin inset: 61 · con inset 34: 95)',
+    );
     // ── fin V64DEBUG ──
 
     // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline: el
