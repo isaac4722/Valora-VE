@@ -3,22 +3,32 @@ description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, prom
 publish_to: 'none'
 
 # 1.19.0-beta+88 — ORDEN DEL DUEÑO v64 (espacio en blanco bajo los botones).
-# La banda en blanco entre los botones pegadizos y la barra de tabs NO era
-# un inset duplicado ni un overlay: era la caja mínima de 64 px de la
-# pestaña móvil (_TabButton) con su contenido de ~40 px CENTRADO — ~12 px
-# de aire fantasma sobre los iconos en TODAS las pantallas con barra
-# (Lista · Productos · Historial con botones, y el hairline de todas las
-# pestañas). Ahora la pestaña alinea ARRIBA con piso 48 (barra 76 → 60 px,
-# golpe ≥ 44 intacto, altura flexible con textScale): los iconos nacen
-# pegados al hairline (respiro 7 px, cero banda) y el aire sobrante cae
-# BAJO el label, donde ya vive el inset de gestos de la SafeArea. Guardián
-# NUEVO en gui_correcta_test («pegado: la barra pegadiza abraza a la barra
-# de tabs»): con inset inferior real de 34 px fija el botón «Cerrar compra»
-# a ≤ 20 px del hairline (caza insets duplicados / overlay / SafeArea
-# mínimo) y los iconos a ≤ 8 px del borde superior (caza la caja inflada).
-# Gate local PENDIENTE (sin SDK en el entorno: analyze/test corren en CI,
-# precedente v60 · ruta 8_CI). Goldens a REGENERAR (--update-goldens) en la
-# próxima ronda con GUI: la barra de tabs cambió de alto (76 → 60 + inset).
+# LA BANDA entre los botones pegadizos y la barra de tabs tenía DOS capas,
+# ambas invisibles para el visual gate (los goldens corren con insets 0):
+#  1) El shell IMPOÑÍA el MediaQuery completo de la vista a TODO el
+#     navigationShell: la cadena de wrappers terminaba en un
+#     removeViewInsets leído del CONTEXTO del shell, que SOBRESCRIBÍA el
+#     removePadding previo — medido en CI (V64DEBUG): la Lista veía
+#     padding=(0,59,0,34) y sus sticky bars volvían a consumir el inset de
+#     gestos (~34 px) encima de la barra de tabs. FIX: UN MediaQuery
+#     explícito en el shell con la intención real (viewInsets y
+#     padding.bottom ANULADOS; el notch superior se conserva) — las barras
+#     pegadizas abrazan a la barra en TODAS las pantallas (Lista ·
+#     Productos · Historial y las 4 pestañas), vertical Y ancho, con
+#     insets reales.
+#  2) La caja mínima 64 de la pestaña móvil con su contenido de ~40 px
+#     CENTRADO dejaba ~12 px de aire fantasma sobre los iconos. FIX:
+#     alineada ARRIBA con piso 48 (barra 76 → 60 px, golpe ≥ 44 intacto,
+#     altura flexible con textScale): iconos pegados al hairline y el aire
+#     sobrante bajo el label, junto al inset de gestos.
+# Guardián NUEVO en gui_correcta_test («pegado: la barra pegadiza abraza a
+# la barra de tabs») con inset inferior REAL de 34 px: «Cerrar compra»
+# ≤ 20 px del hairline (caza insets duplicados/overlay) y los iconos
+# ≤ 8 px del borde (caza la caja inflada) — cualquier reintroducción de la
+# banda rompe CI. Gate local PENDIENTE (sin SDK en el entorno:
+# analyze/test corren en CI, precedente v60 · ruta 8_CI). Goldens a
+# REGENERAR (--update-goldens) en la próxima ronda con GUI: la barra de
+# tabs cambió de alto y las sticky bars bajaron ~34 px con insets reales.
 #
 # 1.19.0-beta+87 — RONDA GOLDFISH v63 (3 auditorías fresh-context · 19
 # hallazgos: 7 MEDIA + 12 BAJA, cero ALTA — 18 aplicados + 1 escalado).
