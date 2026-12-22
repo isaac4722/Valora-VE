@@ -1,6 +1,49 @@
 # Changelog
 
 
+## v60 — Los selectores del dueño: la tasa sin ruido, el promedio por mercado y la precisión completa
+
+Ronda de producto con las órdenes del dueño sobre selectores de tasas,
+precisión y ajustes de interfaz. **(1) CRITERIOS DEL SELECTOR:** sin
+promedios forzados cuando existe tasa directa de API — el cruce
+referencial devuelve vacío y la hoja de fuentes del par sirve la
+directa; el «Promedio Referencial» se EXCLUYE del cruce COP↔VES porque
+Colombia no suele promediar la TRM con la del mercado (la nueva regla
+`marketAverages` lo declara por mercado, no por par: Venezuela SÍ
+promedia — su BCV-USDT sigue siendo fuente elegible de VES); la
+evaluación contextual no es obligatoria: nada se decide por país a
+ciegas. **(2) SELECTOR ACTIVO:** solo el nombre de la tasa y su fecha de
+actualización — la línea «1 FROM = N TO» se retiró del Conversor y la
+fila de cálculo de la Lista quedó en nombre + frescura (sin el «1 USD =
+X» de siempre). **(3) MENÚ SOLO BANDERA + NOMBRE:** las filas del
+selector muestran únicamente el nombre junto a su bandera — fuera la
+línea secundaria (par · frescura · pista) y todo valor de cálculo; la
+hoja de pares igual (bandera de la divisa destino + nombre del tipo).
+**(4) OPCIÓN GLOBAL INTEGRADA:** «Seguir usando la global» vive DENTRO
+del menú (Conversor directo, hoja de pares y Lista); el botón externo
+«Seguir global» se retiró, y elegir la fuente global limpia el override
+del módulo. **(5) PRECISIÓN Y REDONDEO:** redondeo = parte entera, coma
+y dos decimales; preciso = parte entera, coma y TODOS los decimales
+posibles — `fmtNumFull` perdió el techo de 6 de v29 (1/3 →
+«0,3333333333333333»; los exponenciales conservan el techo honesto).
+**(6) BOTÓN AGREGAR PRODUCTO:** la barra de pestañas se pliega y
+despliega ANIMADA (120 ms, en sincronía con el padding del teclado) —
+fin de los saltos de ~64 px y del hueco de papel al cerrar el teclado.
+**(7) MODAL DE EDICIÓN:** «Quitar» y «Guardar cambios» miden lo mismo
+(mitad y mitad, la pauta del kit) y la hoja de media pantalla ya no
+reserva el teclado DOS veces (se fue el hueco muerto entre los campos y
+los botones). **(8) MÓDULO «MÁS»:** encabezado prominente
+`VeModuleHeader` (camino MÁS ▸ pantalla + título grande) en
+Productos/Historial/Ajustes y camino MÁS ▸ en las pantallas empujadas
+(Tickets, Cuentas, Legal, Actualizaciones). **(9) GALERÍA → LISTA:**
+«Ir a la lista de compras» navega directo con `go()` — el `push()` de
+una ruta de rama dejaba la pantalla en blanco. **(10) HISTORIAL:** los
+botones «CSV compras»/«CSV movimientos» pasan a md — el pie uniforme
+del kit, sin apretujón. **(11) CUENTAS DE COBRO:** el estado vacío se
+centra vertical y horizontalmente y se enriquece con medallón, guía de
+tres pasos y acción directa; el ALTA es pública (`abrirAltaCuenta`) y
+la comparten la pantalla y Ajustes.
+
 ## v59 — Los diez ajustes del dueño: sin huella, la tasa del par y el tope que guía
 
 Ronda de producto con DIEZ órdenes del dueño. **(1) HUELLA FUERA:** el
@@ -348,40 +391,4 @@ saben que el mercado vive en USDT y que «De/A» se retiraron (el
 derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
 goldens cambian: 3 saludos por hora del día + 1 código de sala
 aleatorio — ninguno por diseño).
-
-## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
-
-Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
-Las tasas **«Paralelo» se retiran** (VES y EUR — las conocidas por ese
-nombre, no la categoría «Mercado»: la referencia del mercado vive en la
-**P2P USDT**, que se queda): motor (`RateSource`), ingesta (`board.dart`
-ya no ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela,
-y la derivación Bs/USDT se retiró con su insumo), metas de tasa (la
-«Paralelo» se fue con su fuente), brecha (ahora Dólar BCV ↔ USDT),
-widgets de pantalla (Dólar BCV con secundario USDT; «Paralelo» y
-«Brecha» retirados del manifest y sus layouts borrados), Análisis
-(ancla Divisas con la serie USDT local de snapshots) y atajos. **(2)**
-El **Promedio es NUEVO y del usuario**: ya NO calcula (BCV+paralelo)/2 —
-el usuario **elige los puntos a promediar** (Dólar BCV · USDT · Manual)
-desde el lápiz de la fila Promedio (`showAvgPointsEditor`, `avgPoints`
-en settings con default honesto, `avgVes()` promedia solo los vivos). **(3)**
-**Rebranding**: «BCV» a secas ya no existe en la UI — **«Dólar BCV»**
-(fuentes, alertas, tour, bienvenida, leyenda, Análisis, atajos, canal). **(4)**
-**Conversor**: el selector de tasa dice «Tasa:» al lateral y su sello de
-actualización vive SIEMPRE presente («sin tasa» solo cuando la fuente no
-tiene dato — antes mentía con los inputs vacíos); sin «De»/«A»; el teclado
-usa **todo el ancho** en una franja separada del contenido con hairline
-superior; y la lógica respeta el **cursor** (inserta y borra EN el cursor,
-no «el último» a ciegas). **(5) Cuentas calibradas con la operación real**
-(verificado contra las guías públicas de Pago Móvil y la tabla IBP del
-BCV): tipo de documento elegible (VE V·E·J·G·P · CO CC·CE·NIT·TI·PA),
-banco con su **código de la red bancaria** («Banesco · 0134»), concepto
-OPCIONAL del cobro y lectura facilitada de los datos («C.I:
-V-12.345.678» · «0414-1234567» · cuentas agrupadas de 4 en 4). **(6)**
-El generador de imágenes comparte en los **estándares de compartir**
-(chat 1:1 e historia 9:16 — feed/post siguen respondiendo en el motor
-pero ya no se ofrecen: no es un publicador a redes) y la tarjeta de
-cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
-marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
-en `v50_test.dart`) · analyze 0 · gate local verde.
 

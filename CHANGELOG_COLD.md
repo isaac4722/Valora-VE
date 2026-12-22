@@ -1,6 +1,42 @@
 # Changelog
 
 
+## v50 — Orden del dueño: fuera «Paralelo», Promedio propio y «Dólar BCV»
+
+Ronda con las decisiones del dueño sobre la paridad de la app. **(1)**
+Las tasas **«Paralelo» se retiran** (VES y EUR — las conocidas por ese
+nombre, no la categoría «Mercado»: la referencia del mercado vive en la
+**P2P USDT**, que se queda): motor (`RateSource`), ingesta (`board.dart`
+ya no ingiere la fuente paralelo de DolarAPI ni la arista EUR paralela,
+y la derivación Bs/USDT se retiró con su insumo), metas de tasa (la
+«Paralelo» se fue con su fuente), brecha (ahora Dólar BCV ↔ USDT),
+widgets de pantalla (Dólar BCV con secundario USDT; «Paralelo» y
+«Brecha» retirados del manifest y sus layouts borrados), Análisis
+(ancla Divisas con la serie USDT local de snapshots) y atajos. **(2)**
+El **Promedio es NUEVO y del usuario**: ya NO calcula (BCV+paralelo)/2 —
+el usuario **elige los puntos a promediar** (Dólar BCV · USDT · Manual)
+desde el lápiz de la fila Promedio (`showAvgPointsEditor`, `avgPoints`
+en settings con default honesto, `avgVes()` promedia solo los vivos). **(3)**
+**Rebranding**: «BCV» a secas ya no existe en la UI — **«Dólar BCV»**
+(fuentes, alertas, tour, bienvenida, leyenda, Análisis, atajos, canal). **(4)**
+**Conversor**: el selector de tasa dice «Tasa:» al lateral y su sello de
+actualización vive SIEMPRE presente («sin tasa» solo cuando la fuente no
+tiene dato — antes mentía con los inputs vacíos); sin «De»/«A»; el teclado
+usa **todo el ancho** en una franja separada del contenido con hairline
+superior; y la lógica respeta el **cursor** (inserta y borra EN el cursor,
+no «el último» a ciegas). **(5) Cuentas calibradas con la operación real**
+(verificado contra las guías públicas de Pago Móvil y la tabla IBP del
+BCV): tipo de documento elegible (VE V·E·J·G·P · CO CC·CE·NIT·TI·PA),
+banco con su **código de la red bancaria** («Banesco · 0134»), concepto
+OPCIONAL del cobro y lectura facilitada de los datos («C.I:
+V-12.345.678» · «0414-1234567» · cuentas agrupadas de 4 en 4). **(6)**
+El generador de imágenes comparte en los **estándares de compartir**
+(chat 1:1 e historia 9:16 — feed/post siguen respondiendo en el motor
+pero ya no se ofrecen: no es un publicador a redes) y la tarjeta de
+cuenta comparte la **misma Visual de Cuenta** que la de monto (mismo
+marco, marca, encabezado, filas y pie). Suite 467/467 (14 tests nuevos
+en `v50_test.dart`) · analyze 0 · gate local verde.
+
 ## v49 — Ronda diaria Goldfish EGM: el invitado Bluetooth vuelve a oír
 
 Revisión diaria con 3 Goldfish EGM de contexto fresco (código/config,
