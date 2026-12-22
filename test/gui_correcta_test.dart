@@ -19,8 +19,8 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
-import 'package:valorave/widgets/app_router.dart';
-import 'package:valorave/widgets/ve/ve.dart' show showVeSheet;
+import 'package:valorave/widgets/app_router.dart' show buildRouter, kNavBarKey;
+import 'package:valorave/widgets/ve/ve.dart' show VeStickyBar, showVeSheet;
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -124,6 +124,87 @@ Future<void> main() async {
     expect(tabIcon, findsOneWidget);
     final tabBottom = tester.getBottomLeft(tabIcon).dy;
     expect(tabBottom, lessThan(844 - 34 + 1));
+  });
+
+  /// v64 (orden del dueño · espacio en blanco): guardián de la UNIÓN
+  /// botones pegadizos ↔ barra de tabs con un inset inferior REAL (34 px,
+  /// como el home indicator). La banda en blanco que el dueño marcó nacía
+  /// de DOS colas posibles y ambas quedan fijadas aquí:
+  ///  1. Sticky bar ↔ hairline de la barra: pegado (≤ 20 px al texto del
+  ///     botón — el resto es el padding INTERNO de la píldora, no aire).
+  ///     Caza cualquier inset duplicado (SafeArea mínimo, overlay, padding
+  ///     de pantalla) — la clase de bug que sospechaba el dueño.
+  ///  2. Hairline ↔ iconos de las tabs: ≤ 8 px (solo el respiro del
+  ///     padding). Caza la caja inflada que devolvía los ~12 px fantasma
+  ///     (minHeight 64 con contenido centrado, el fix v32/v36 original).
+  testWidgets('pegado: la barra pegadiza abraza a la barra de tabs (sin banda)', (
+    tester,
+  ) async {
+    final (store, theme, prefs) = await prep();
+    // Carrito con ítem → la Lista muestra su barra pegadiza de botones.
+    store.addToCart(
+      const CartItem(
+        id: 'g1',
+        name: 'Pan',
+        quantity: 1,
+        price: 1.5,
+        currency: 'USD',
+      ),
+    );
+    tester.view
+      ..physicalSize = const Size(780, 1688)
+      ..devicePixelRatio = 2.0
+      ..padding = FakeViewPadding(top: 118, bottom: 68);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(store, theme, prefs));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // A la Lista — por el NAVBAR (la tarjeta de Herramientas también dice
+    // «Lista»: el descendiente del navbar desambigua, patrón widgets_test).
+    // Pumps FIJOS (estilo del archivo): el poller de tasas vive con timers
+    // y pumpAndSettle no tiene por qué apaciguarse.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(kNavBarKey),
+        matching: find.text('Lista'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
+
+    // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline: el
+    //     hueco al hairline (≤ 20 px) es el padding interno de la píldora
+    //     lg, NO aire de papel. Un inset duplicado o overlay lo infla.
+    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
+    expect(
+      navTop - btnBottom,
+      lessThanOrEqualTo(20),
+      reason: 'los botones pegadizos deben abrazar la barra de tabs '
+          '(sin franja de papel entre ellos y el navbar)',
+    );
+
+    // 2 · Los iconos de las tabs nacen pegadas al hairline: ≤ 8 px del
+    //     borde superior de la barra (solo el respiro del padding). La caja
+    //     inflada (v21-v63: 64 px centrado) devolvía ~19 px de banda.
+    final iconTop = tester.getTopLeft(
+      find.descendant(
+        of: find.byKey(kNavBarKey),
+        matching: find.byIcon(LucideIcons.home),
+      ),
+    ).dy;
+    expect(
+      iconTop - navTop,
+      lessThanOrEqualTo(8),
+      reason: 'sin banda fantasma entre el hairline y los iconos de las tabs',
+    );
+
+    // Y la barra pegadiza de la Lista existe de verdad (guardia del propio
+    // escenario: si la barra desaparece, las medidas arriba no significan).
+    expect(find.byType(VeStickyBar), findsOneWidget);
   });
 
   testWidgets('toggle de tema: un toque alterna el brillo y persiste', (

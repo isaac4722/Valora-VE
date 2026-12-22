@@ -931,10 +931,21 @@ class _TabButton extends ConsumerWidget {
         // expandiría y dejaba el body en 0 px — el bug que el test de
         // notch caza. Por eso la píldora es decoración pura dentro del
         // ConstrainedBox de siempre y el Padding la hace respirar.
+        //
+        // v64 (orden del dueño · espacio en blanco): la caja mínima de 64
+        // con el contenido de ~40 px CENTRADO dejaba ~12 px de aire
+        // FANTASMA entre el hairline y los iconos — la banda en blanco
+        // bajo los botones pegadizos (Lista/Productos/Historial) que el
+        // dueño marcó, en TODAS las pantallas con barra. Ahora el piso es
+        // 48 (barra 60 px, golpe ≥ 44 intacto) y el contenido alinea
+        // ARRIBA: los iconos nacen pegados al hairline (respiro 7 px del
+        // padding, cero banda) y el aire sobrante cae BAJO el label,
+        // donde ya vive el inset de gestos de la SafeArea. Con textScale
+        // grande la caja crece sola (altura flexible, a11y heredado).
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 7, 6, 5),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(minHeight: 48),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: kEaseVe,
@@ -943,7 +954,6 @@ class _TabButton extends ConsumerWidget {
               decoration: const BoxDecoration(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Stack(
                     clipBehavior: Clip.none,
