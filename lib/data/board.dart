@@ -1459,7 +1459,14 @@ BoardResult mergeRegionBlocks(
       final q = ratesMap[pair] ?? 0;
       // v63 (GF-A5): la pata MUERTA limpia la derivada en vez de arrastrar
       // la del ciclo anterior (copyWith con null no limpiaba).
-      return q > 0
+      // v66 («el módulo de Lista no carga»): la pata muerta también es la
+      // PROPIA fuente — e.rate en 0 o no finito fabricaba una derivada
+      // infinita (q / 0) que llegaba VIVA al motor Decimal del carrito y
+      // mataba el build de la Lista en el dispositivo (los tests corren
+      // con tableros sanos y jamás la vieron). Se deriva solo con las dos
+      // patas vivas y finitas.
+      final derivable = q.isFinite && q > 0 && e.rate.isFinite && e.rate > 0;
+      return derivable
           ? e.copyWith(usdDerivedRate: q / e.rate)
           : e.copyWith(clearUsdDerivedRate: true);
     }

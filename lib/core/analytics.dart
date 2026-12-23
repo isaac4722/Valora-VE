@@ -12,6 +12,18 @@ import 'models.dart';
 
 const double kTargetEps = 0.005; // tolerancia de meta (§9.4 TARGET_EPS)
 
+/// v66 (orden del dueño · «el módulo de Lista no carga»): el motor Decimal
+/// parsea doubles con Decimal.parse(…) — un double NO FINITO (inf/NaN)
+/// lanzaba FormatException DENTRO del build y mataba la pantalla entera
+/// (reproducido: precio o tasa no finita → Lista muere, «no carga»). La
+/// filosofía de la app es «nunca lanza» en cada parser (parseLocaleNum,
+/// CurrencyX.from, fmtNum ya degradan) — el dinero exacto hace lo mismo:
+/// no finito → 0, la línea/tasa corrupta queda sin medir y el RESTO del
+/// carrito sigue sumando. La puerta de entrada real: divisiones double
+/// (x / 0 → inf) de tasas derivadas o datos viejos de Hive/relay.
+Decimal _decOf(double v) =>
+    v.isFinite ? Decimal.parse(v.toString()) : Decimal.zero;
+
 /// Dinero exacto simple: toUSD del web (rate<=0 → 0).
 double toUSD(double amount, double rate) {
   if (rate <= 0) return 0;
@@ -31,13 +43,16 @@ double toUSD(double amount, double rate) {
   var totalUSD = Decimal.zero;
   var units = 0;
   for (final item in cart) {
-    final line =
-        Decimal.fromInt(item.quantity) * Decimal.parse(item.price.toString());
+    // v66: precio no finito → línea 0 (el ítem se pinta «—» con fmtNum,
+    // jamás tumba el build).
+    final line = Decimal.fromInt(item.quantity) * _decOf(item.price);
     byCurrency[item.currency] =
         (byCurrency[item.currency] ?? Decimal.zero) + line;
     final c = CurrencyX.from(item.currency);
     final u = usdOf(c);
-    if (u > 0) {
+    // v66: tasa no finita (inf de una derivada x/0) → sin medir en USD,
+    // mismo bacheo que u <= 0 (el ítem sigue contando en su divisa).
+    if (u.isFinite && u > 0) {
       totalUSD += (line / Decimal.parse(u.toString())).toDecimal();
     }
     units += item.quantity;
@@ -60,14 +75,16 @@ double toUSD(double amount, double rate) {
   required double paidBS,
   required double rate,
 }) {
-  if (rate <= 0) {
+  // v66: tasa no finita → mismo bacheo que rate <= 0 (sin tasa viva no se
+  // mide el vuelto; jamás lanza).
+  if (!rate.isFinite || rate <= 0) {
     return (paid: paidUSD + paidBS, diff: 0, missing: 0, change: 0);
   }
   final r = Decimal.parse(rate.toString());
-  final totalUsd = (Decimal.parse(totalBS.toString()) / r).toDecimal();
+  // v66: montos no finitos → 0 (misma degradación honesta del carrito).
+  final totalUsd = (_decOf(totalBS) / r).toDecimal();
   final paidTotal =
-      Decimal.parse(paidUSD.toString()) +
-      (Decimal.parse(paidBS.toString()) / r).toDecimal();
+      _decOf(paidUSD) + (_decOf(paidBS) / r).toDecimal();
   final diff = paidTotal - totalUsd;
   if (diff < Decimal.zero) {
     return (
