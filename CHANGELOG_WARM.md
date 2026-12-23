@@ -1,6 +1,89 @@
 # Changelog
 
 
+## v62 — Ronda Goldfish diaria: el checkout que no miente y la AA fina que faltaba
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs) con 22 hallazgos aplicables — cero de severidad ALTA (la base
+v61 sigue sólida), 11 MEDIA + 11 BAJA, todos aplicados. **(1) CHECKOUT
+HONESTO:** sin tasa viva para la divisa de cálculo, el vuelto muestra el
+aviso §1.2 en vez de «Vuelto: 0,00» verde y el reparto respira en USD
+(patrón v54 de Cashea); de paso, el héroe y el hint del monto pagado ya no
+pintan «VES 0,00» decorativo (dicen «VES sin tasa» o solo hablan en USD) y
+el segundo renglón homónimo con precio distinto entra al libro de precios
+como récord (antes se descartaba sin aviso). **(2) MOTOR:** `cop-avg` por
+fin aplica la Regla 4 tal cual está escrita — cuenta los operandos con
+valor > 0 (con TRM viva y mercado caído el «Promedio» de COP ya no muere en
+«sin tasa»). **(3) SELLOS HONESTOS:** conversor, Inicio y el widget 4×1 ya
+no se «actualizan» con copias de respaldo — `isSnapshotFallback` manda su
+fecha real (el widget ni refresca con la copia; su sello dice la fecha de
+publicación). **(4) DINERO:** el pago legado en COP/MXN/EUR sin
+`paidTotalUSD` ya no se suma como USD crudo (50 COP eran 50 «USD» en Tu
+mes/Tiendas) — cuenta el total de la compra; el crudo USD sigue siendo
+honesto. **(5) SALA:** el error del enlace dice lo que pasa («Se perdió el
+enlace de la sala» — «Cambio inválido» queda para validaciones reales).
+**(6) AA:** Unirme/Crear conservan su CTA con el teclado abierto
+(`persistWithKeyboard` — el botón único ya no se desmonta de debajo del
+foco); el alta de tasa propia valida ANTES de cerrar (error inline dentro
+de la hoja — nada de perder lo escrito); el foco viaja al primer campo que
+falta en el editor de ítems y la captura de Lista (molde B6 v61); los 8
+interruptores de Ajustes se nombran para TalkBack (WCAG 4.1.2); liveRegion
+en 10 estados vivos (histórico del conversor, diagnóstico, descarga,
+«Probar conexión», sello de sincronía, pista de Unirme, vuelto, avisos);
+`ReadWindow` aísla la lectura (el héroe se dice UNA vez, no resumen +
+textos crudos); borde de Tienda y contorno del finde al 3:1 (AA 1.4.11);
+filas del menú de tasas con golpe 44 (§9); 4 animaciones (VePulseDot,
+VeFlash, VeEntry, AnimatedNumber) respetan «quitar animaciones» del
+sistema. **(7) DOCS/REPO sin drift:** PTAX (olinda.bcb.gov.br) entra a la
+Privacidad del README; Historial con sus 2 CSV; fuera las referencias
+fantasma a docs/RELEASE.md; el smoke del relay sin cifra que envejece;
+«mismo alfabeto en el servidor» corregido a la verdad (el relay jamás ve
+el código — solo su SHA-256, en MVP §6 y README del relay); y el wrapper
+de Gradle 8.14 vuelve a ser real (gradlew · gradlew.bat · jar commiteados
+— el pin ya no es config muerta). Goldens regenerados y auditados con VLM.
+Gate: analyze 0 · 596 tests (587 + 9 v62) · quality_gate VERDE · bump
+1.19.0-beta+86 (visible 63).
+
+## v61 — Ronda Goldfish diaria: el motor honesto, la sala que cumple §6 y la AA fina
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs) con 24 hallazgos: 23 aplicados + 1 escalado al dueño. **(1)
+TASAS:** el libro de snapshots ignora las copias de respaldo
+(`isSnapshotFallback` jamás entra — el calendario del finde vuelve a ser
+honesto con v59); el push SSE pasa por `verifySseSources` (mismo
+`verifyRate` §5.2 que el poll — un dato sin verificar ya no cuenta como
+«vivo y verificado» para las alertas); el reloj de frescura solo avanza
+con fuentes vivas (`boardHasLiveSources` — el banner «>15 min» vuelve a
+ser alcanzable cuando VES muere y COP vive) y el ciclo deja su evidencia
+propia en `lastIngestAt`. **(2) WORKER:** el workmanager aplica SOLO sus
+parches al cerrar (`persistBackgroundPatches`: read-modify-write del
+metSince tocado + anillo de avisos fusionado por id) — una compra hecha
+mientras el worker vivía ya no se restaura al JSON viejo. **(3) STORE:**
+el registro de producto vinculado desde el checkout estampa la tasa VES
+real (era la identidad USD→USD, SIEMPRE 1 — el mismo bug que v44 arregló
+en la vía UI y sobrevivía en el camino «vincular»; el CSV y
+`recordPriceBS` dejan de mentir). **(4) SALA:** LWW por (itemId, campo)
+según §6 — los parches viajan con el `ts` del autor, el anfitrión
+descarta lo viejo y retransmite el ts original (un mensaje retrasado ya
+no pisa la última escritura; clientes sin sello compatibles); el
+vigilante cierra el limbo de Servidor sin co-propietario (2×30 s de
+silencio → `host_lost` honesto). **(5) GUI/AA:** la cifra de la fila de
+Tasas escala dentro del 45 % de la pantalla (`fmtNumFull` sin techo
+desbordaba el Row con 17-22 caracteres); monogramas BR legibles (la
+tinta de iniciales se oscurece hasta ≥3:1 — Banco do Brasil pasaba de
+1,86:1 — el tinte de marca al 10 % intacto); TalkBack anuncia los errores
+inline y el progreso de la escucha (`liveRegion` en ficha de producto ·
+unirse · sala viva · hub · subtítulo de PushScreen) y el foco del alta
+de cuentas viaja al PRIMER campo que falta (ensureVisible +
+requestFocus; el toast queda como refuerzo). **(6) DOCS/REPO:**
+MVP-CRUD sin la biometría fantasma de §12 y al día con v60 (selector
+solo nombre+fecha, `marketAverages`, dedupe mismo día); README lista
+TODOS los hosts consultados (binance · criptoya · er-api · banxico ·
+bcv.org.ve); GUIA a v61; `quality_gate.sh` caza secretos; los goldens
+del visual gate quedan declarados assets de regresión permanentes
+(AGENT.md 3.5 alineado) y se regeneraron con VLM LIMPIO ×2; comentario
+residual del AAB fuera.
+
 ## v60 — Los selectores del dueño: la tasa sin ruido, el promedio por mercado y la precisión completa
 
 Ronda de producto con las órdenes del dueño sobre selectores de tasas,
@@ -327,68 +410,4 @@ del tablero vivo), hint neutro en ambos campos, el sello de frescura cede
 antes que desbordar y el punto USDT manual del Promedio es visible y
 elegible. Gate visual VLM: LIMPIO (5 goldens regenerados y auditados).
 analyze 0 · 515/515.
-
-## v52 — La sala vuelve a funcionar y viste el prototipo del dueño
-
-Ronda del dueño sobre su encargo en cinco frentes. **(1) EL BUG DE LA
-SALA (raíz v19, encontrada con su guía «revisa cómo funcionaba antes»):**
-la unión MANUAL por código JAMÁS tocaba al anfitrión — el dial de Cerca
-y WiFi solo casaba por roomId desde la separación identidad/credencial
-de v19; ahora cualquier sala pública del modo es candidata y el
-ANFITRIÓN valida el código en el `hello` (punta a punta probado con
-ServerSocket real). **(2)** El «conectando» JAMÁS es eterno: guardián que
-corta solo con `leave()` + error honesto — «la sala queda cargando
-indefinidamente sin recuperarse» ya no existe. **(3)** El QR y el deep
-link SOLO LLENAN la pantalla de unirse (jamás entran solos, sin hojas
-extra — orden del dueño). **(4) Lista:** el CÁLCULO SUBE ENCIMA del total
-en la MISMA tarjeta (prototipo V1 «unidos» — de tres evaluados por skin
-de diseño + accesibilidad), la denominación VIAJA con la cifra
-(«219,06 Bs» + «≈ 6,00 USD» textual) y la tarjeta ES tan ancha como el
-contenedor de captura (el padding del ReadWindow la metía 28 px desde
-v29); los inputs ganan ETIQUETAS FLOTANTES que sobreviven al tecleo.
-**(5) El prototipo visual del dueño sobre las pantallas de la sala:**
-hub (modo segmentado · dos puertas · salas cercanas con radar y escucha
-explícita), Unirse (8 celdas en dos grupos · vía · overlay de pasos con
-reintentar), Crear (interruptores + PIN en vista previa) y Sala Viva
-(código grande XXXX-XXXX · chips de meta · QR desplegable con PNG ·
-personas con gobierno · lista compartida con alta rápida) — más el
-banner de sala activa encabezando la Lista. Gate visual VLM: 15/15
-LIMPIO (3 capturas nuevas de sala). analyze 0 · 498/498.
-
-## v51 — Ronda diaria Goldfish EGM: el histórico del Conversor vuelve a decir la verdad
-
-Ronda Goldfish (3 contextos frescos y read-only) sobre la v50 del
-dueño — su código nuevo concentró los hallazgos. **(1) El modo
-histórico del Conversor** («Ayer»/«Fecha») hereda los PUNTOS del
-promedio y los pares manuales del contexto vivo (antes re-derivaba con
-los DEFAULT: la cifra contradecía tu configuración) y el punto USDT
-cae al LIBRO LOCAL cuando la serie remota no existe — antes lanzaba y
-el Promedio de «Ayer» era solo-BCV con red y (BCV+USDT)/2 sin red, dos
-verdades para el mismo día. El sello de frescura del histórico dice el
-DÍA de la tasa («tasa del 12-dic-2026»), no un «hace X min» del
-tablero vivo. **(2) El RFC de México vuelve a ser TECLEABLE** — el teclado
-numérico de la mejora VE/CO no tenía letras y el campo quedó
-inservible (solo pegable). **(3) El Promedio respeta la CANCELACIÓN**
-(selecciona solo si GUARDASTE puntos; `showAvgPointsEditor` devuelve
-bool) y su lápiz anuncia «Editar puntos del promedio»; «⌫» anuncia el
-borrado ANTES DEL CURSOR (contrato v50). **(4) Divisas honesto**: el
-error «sin snapshots» ya no se pinta sobre una gráfica USDT local que
-SÍ tiene datos. **(5) Golpe 44** en el «Agregar» de la galería de
-widgets (era un FilledButton crudo a 34 px). **(6) El nativo del
-widget ya no promete el «Paralelo»**: la description del picker y el
-texto inicial del preview dicen «referencia USDT» / «USDT —», y los
-recursos huérfanos de la familia retirada salieron (2 strings, 4
-colores, 2 PNG). **(7) `spikeWatch` purgado de ids retirados cae al
-default** («Picos de tasa» no muere en silencio con la alerta ON;
-`parseSpikeWatch`, mismo patrón que `parseAvgPoints`). **(8) Higiene y
-drift documental de la v50 cerrado**: `deriveUsdtVesFromGlobal` muerta
-fuera (con su no-op y su grupo de test), 8 comentarios de la era
-paralelo alineados, y MVP-CRUD (§3/§5/§9/§12/§13), README, GUIA,
-docs/NOTIFICACIONES, docs/NOMENCLATURA y las descripciones web ya
-saben que el mercado vive en USDT y que «De/A» se retiraron (el
-9.º comentario: el detalle de la fuente EUR ya dice «Dólar BCV»). Suite
-480/480 (16 tests nuevos en `v51_test.dart` − 3 del grupo de la
-derivación retirada) · analyze 0 · gate visual con VLM LIMPIO (4
-goldens cambian: 3 saludos por hora del día + 1 código de sala
-aleatorio — ninguno por diseño).
 
