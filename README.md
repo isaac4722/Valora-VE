@@ -2,8 +2,8 @@
 
 <div align="center">
 
-[![CI](https://github.com/isaac4722/Valora-VE/actions/workflows/ci.yml/badge.svg)](https://github.com/isaac4722/Valora-VE/actions/workflows/ci.yml)
-[![Build](https://github.com/isaac4722/Valora-VE/actions/workflows/build.yml/badge.svg)](https://github.com/isaac4722/Valora-VE/actions/workflows/build.yml)
+[![CI](https://github.com/isaac4722/Valora-VE/actions/workflows/ci.yml/badge.svg?branch=v1.1.0-dp4-paridad)](https://github.com/isaac4722/Valora-VE/actions/workflows/ci.yml?branch=v1.1.0-dp4-paridad)
+[![Build](https://github.com/isaac4722/Valora-VE/actions/workflows/build.yml/badge.svg?branch=v1.1.0-dp4-paridad)](https://github.com/isaac4722/Valora-VE/actions/workflows/build.yml?branch=v1.1.0-dp4-paridad)
 
 </div>
 

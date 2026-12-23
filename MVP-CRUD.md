@@ -49,7 +49,7 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
 
 ## §3 · Motor de tasas
 
-- **Fuentes:** 17 con kind/category + DEFAULT oficiales (Dólar BCV
+- **Fuentes:** 19 con kind/category + DEFAULT oficiales (Dólar BCV
   oficial, Promedio por puntos del usuario, manuales) + cripto v23.2 por
   orden del dueño: USDT (P2P «Referencia P2P», Global «tether» y Manual) —
   `lib/core/currencies.dart`. USDT↔Bs es arista DIRECTA. ETH se retiró en
