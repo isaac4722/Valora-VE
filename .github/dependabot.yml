@@ -2,6 +2,11 @@
 # (checkout, setup-java, cache, upload/download-artifact, flutter-action,
 # gh-release). El repo las usa en sus mayores vigentes y conviene enterarse
 # cuando salen parches de seguridad.
+#
+# v65 (D-C7 · Goldfish): pub y el npm del relay entran al aviso semanal —
+# el socket.io del relay y las dependencias Dart quedaban FUERA del ojo
+# semanal. Son SOLO avisos (PRs de dependabot): ninguna dependencia se
+# toca sin pasar por el «preguntar primero» del AGENT.md.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,5 +15,21 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci(actions): "
+    labels:
+      - ci
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps): "
+    labels:
+      - ci
+  - package-ecosystem: npm
+    directory: /server/lista-sync
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(relay): "
     labels:
       - ci
