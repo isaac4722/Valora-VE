@@ -1,5 +1,32 @@
 # Changelog
 
+## v66 — Orden del dueño: «el módulo de Lista no carga» — el motor Decimal jamás lanza
+
+Reporte del dueño tras instalar la v65: el módulo de Lista muere al
+cargar. **Reproducido con causa raíz (SDK 3.47.5 local + insets reales de
+teléfono):** el `cartTotals` del v65 (GF-A6 «una sola verdad de totales»)
+normaliza el carrito con el motor Decimal exacto — `Decimal.parse(…)`
+**lanza `FormatException` con un double NO FINITO** (inf/NaN). Un
+precio corrupto (dato viejo de Hive/relay) o una tasa infinita — la
+derivada `q / e.rate` que el tablero fabricaba cuando la fuente EUR
+llegaba muerta y su par seguía vivo — mataban el build ENTERO de la
+pantalla: «no carga». Invisible para CI: los tests corren con carritos
+sanos, tableros finitos e insets 0. **El parche es GENERAL** — la
+filosofía de la app es «nunca lanza» (parseLocaleNum, CurrencyX.from y
+fmtNum ya degradan): **(1)** `core/analytics.dart` gana `_decOf` — no
+finito → 0 (la línea corrupta queda sin medir, el RESTO del carrito
+sigue sumando), la tasa no finita queda sin medición en USD (mismo
+bacheo que `u <= 0`) y `computeChange` aplica el mismo blindaje; la
+capa de pintura ya degradaba (`fmtNum` pinta «—»). **(2)**
+`data/board.dart` ya no fabrica derivadas infinitas: `usdDerivedRate`
+solo nace con las DOS patas vivas y finitas (la pata muerta limpia la
+derivada — v63 GF-A5 extendida a la propia fuente `e.rate`; antes
+`q / e.rate` con `e.rate` 0/inf producía inf que llegaba viva al
+motor). **(3)** Guardián `test/v66_test.dart`: 7 tests en tres niveles
+(motor · tablero · GUI con insets reales — la Lista CARGA con precio
+inf/NaN y con tasa viva infinita). Gate: analyze 0 · 630 tests (623 +
+7 v66) · bump 1.19.0-beta+90 (visible 67).
+
 ## v65 — Ronda Goldfish diaria: el libro que no siembra ceros y la sala que guarda secretos
 
 Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
