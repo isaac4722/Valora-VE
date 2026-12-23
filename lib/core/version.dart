@@ -111,4 +111,13 @@ library;
 /// campo confirman con Enter; repo sin drift (bloque v64 del CHANGELOG,
 /// MVP-CRUD 19 fuentes, fail-fast del keystore, badges a la ronda,
 /// dependabot pub+npm) — CHANGELOG v65).
-const String kAppVersionVisible = '66';
+/// Versión visible (ronda v66 · orden del dueño «el módulo de Lista no
+/// carga»: el motor Decimal del v65 parsea doubles NO FINITOS y lanzaba
+/// FormatException DENTRO del build — un precio corrupto o una tasa
+/// infinita (derivada q/0 del tablero) mataba la pantalla en el
+/// dispositivo y el CI no lo veía (carritos sanos, insets 0). El parche
+/// general restaura la filosofía «nunca lanza»: _decOf degrada no
+/// finito → 0, la tasa no finita queda sin medir (mismo bacheo que
+/// <= 0) y el tablero solo deriva con las dos patas vivas y finitas
+/// (antes fabricaba infinitos con la fuente EUR muerta) — CHANGELOG v66).
+const String kAppVersionVisible = '67';
