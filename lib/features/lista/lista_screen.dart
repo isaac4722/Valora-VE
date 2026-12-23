@@ -60,7 +60,13 @@ Future<String> _preguntarSobreTope(
   if (budget.amount <= 0) return 'add';
   final ctx = store.contextOf(module: RateModule.calculator);
   final uBudget = ctx.unitsPerUSD(CurrencyX.from(budget.currency)) ?? 0;
-  if (uBudget <= 0) return 'add'; // sin tasa del tope: no se puede medir
+  // v65 (GF-A5): la divisa del TOPE sin tasa viva tampoco pasa muda —
+  // con el tope inmedible ningún ítem pasaría por el pop-up del §9 y la
+  // promesa quedaba desactivada en silencio (el panel muestra «—» pero el
+  // aviso no se decía). Misma pieza del v63 GF-A4.
+  if (uBudget <= 0) {
+    return _topeInmedible(context, moneda: budget.currency, nombre: item.name);
+  }
   final budgetUsd = budget.amount / uBudget;
   final rawUsd = item.price * item.quantity;
   final itemUsd = rawUsd > 0
@@ -71,32 +77,7 @@ Future<String> _preguntarSobreTope(
   // v63 (GF-A4): el ÍTEM en divisa sin tasa viva no pasa mudo — §9 promete
   // el tope y «no se puede medir» se dice; el caso gratis (raw 0) sí entra.
   if (rawUsd > 0 && itemUsd <= 0) {
-    final decidio = await showDialog<String>(
-      context: context,
-      builder: (dctx) => AlertDialog(
-        title: const Text('No se pudo medir el tope'),
-        content: Text(
-          'Sin tasa viva para ${item.currency} no sabemos cuánto suma '
-          '«${item.name}» en tu tope. ¿Agregarlo igual, revisarlo o '
-          'cancelarlo?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dctx, 'cancel'),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dctx, 'edit'),
-            child: const Text('Editar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dctx, 'add'),
-            child: const Text('Agregar igual'),
-          ),
-        ],
-      ),
-    );
-    return decidio ?? 'cancel';
+    return _topeInmedible(context, moneda: item.currency, nombre: item.name);
   }
   if (itemUsd <= 0 || totalNow + itemUsd <= budgetUsd) return 'add';
 
@@ -134,6 +115,42 @@ Future<String> _preguntarSobreTope(
   return decidio ?? 'cancel';
 }
 
+/// v63 (GF-A4) · v65 (GF-A5) · «No se pudo medir el tope» — el §9 promete
+/// el pop-up del tope y una medición imposible (ítem o TOPE en divisa sin
+/// tasa viva) jamás pasa en silencio. Tres salidas honestas: agregar igual
+/// · editar · cancelar.
+Future<String> _topeInmedible(
+  BuildContext context, {
+  required String moneda,
+  required String nombre,
+}) async {
+  final decidio = await showDialog<String>(
+    context: context,
+    builder: (dctx) => AlertDialog(
+      title: const Text('No se pudo medir el tope'),
+      content: Text(
+        'Sin tasa viva para $moneda no sabemos cuánto suma '
+        '«$nombre» en tu tope. ¿Agregarlo igual, revisarlo o cancelarlo?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, 'cancel'),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, 'edit'),
+          child: const Text('Editar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dctx, 'add'),
+          child: const Text('Agregar igual'),
+        ),
+      ],
+    ),
+  );
+  return decidio ?? 'cancel';
+}
+
 class ListaScreen extends ConsumerStatefulWidget {
   const ListaScreen({super.key});
 
@@ -148,6 +165,12 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   // v61 de cuentas) — el toast refuerza, el campo queda a la vista.
   final FocusNode _fnNombre = FocusNode();
   final FocusNode _fnPrecio = FocusNode();
+  // v65 (G-B1 · Goldfish): la cadena IME de la captura (el barrido G-B7
+  // v63 arregló SOLO product_sheet) — Producto → Cant. → Precio → Tienda
+  // → agregar. «Listo» solo cerraba el teclado y el usuario volvía a
+  // tocar cada campo.
+  final FocusNode _fnCant = FocusNode();
+  final FocusNode _fnTienda = FocusNode();
   final _qtyCtrl = TextEditingController(text: '1');
   final _storeCtrl =
       TextEditingController(); // tienda sugerida (anti-duplicado)
@@ -182,6 +205,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     _priceCtrl.dispose();
     _fnNombre.dispose();
     _fnPrecio.dispose();
+    _fnCant.dispose();
+    _fnTienda.dispose();
     _qtyCtrl.dispose();
     _storeCtrl.dispose();
     super.dispose();
@@ -418,6 +443,9 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     _nameCtrl.clear();
     _priceCtrl.clear();
     _qtyCtrl.text = '1';
+    // v65 (G-B1): el foco vuelve al nombre — la captura en cadena sigue
+    // (Enter → Enter → Enter sin volver a tocar la pantalla).
+    _fnNombre.requestFocus();
   }
 
   /// Sala: conectado → pantalla de la sala; sin sala → crear/unirse.
@@ -792,12 +820,24 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                               key: const Key('lista-nombre'),
                               controller: _nameCtrl,
                               focusNode: _fnNombre,
+                              // v65 (GF-A4): el protocolo lista-sync
+                              // rechaza nombres > 200 (sanitizeItem) — un
+                              // paste largo salía del diff como
+                              // item_remove y el ítem DESAPARECÍA en los
+                              // pares sin aviso. El tope viaja al campo.
+                              inputFormatters: [
+                                LengthLimitingTextInputFormatter(200),
+                              ],
                               // v52 (orden del dueño): etiqueta FLOTANTE —
                               // después de teclear el campo DECÍA qué es
                               // (el placeholder desaparecía y quedaba
                               // mudo).
                               label: 'Producto',
                               semantic: 'Nombre del producto',
+                              // v65 (G-B1): Enter ENCADENA la captura
+                              // (nodos explícitos — nextFocus() genérico
+                              // salta por el árbol completo).
+                              onSubmitted: (_) => _fnCant.requestFocus(),
                               // v40 (COD-11): el circuito «escribiendo…»
                               // nace aquí (el controlador hace throttle).
                               onChanged: (_) =>
@@ -826,10 +866,12 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                             child: VeInput(
                               key: const Key('lista-cant'),
                               controller: _qtyCtrl,
+                              focusNode: _fnCant,
                               keyboardType: TextInputType.number,
                               textAlign: TextAlign.center,
                               label: 'Cant.',
                               semantic: 'Cantidad',
+                              onSubmitted: (_) => _fnPrecio.requestFocus(),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -844,6 +886,10 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                   ),
                               label: 'Precio',
                               semantic: 'Precio unitario',
+                              // v65 (G-B1): Precio salta a Tienda (el
+                              // selector de moneda queda fuera de la
+                              // cadena — mismo molde del alta de producto).
+                              onSubmitted: (_) => _fnTienda.requestFocus(),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -859,9 +905,13 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                       VeInput(
                         key: const Key('lista-tienda'),
                         controller: _storeCtrl,
+                        focusNode: _fnTienda,
                         onChanged: (v) => setState(() => _storeName = v),
                         label: 'Tienda',
                         semantic: 'Tienda',
+                        // v65 (G-B1): el último eslabón agrega — mismo
+                        // molde del alta de producto (tienda → crear).
+                        onSubmitted: (_) => _addItem(store),
                       ),
                       if (suggestion != null)
                         // Sugerencia PASIVA anti-duplicado: nunca bloquea

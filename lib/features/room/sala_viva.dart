@@ -1272,6 +1272,9 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
               Expanded(
                 child: VeInput(
                   controller: _addCtrl,
+                  // v65 (GF-A4): el nombre viaja a la sala — el protocolo
+                  // rechaza > 200 (sanitizeItem); el tope vive en el campo.
+                  inputFormatters: [LengthLimitingTextInputFormatter(200)],
                   label: 'Añadir artículo compartido…',
                   semantic: 'Añadir artículo compartido',
                   onSubmitted: (_) => _quickAdd(),

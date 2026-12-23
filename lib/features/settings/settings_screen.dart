@@ -616,6 +616,9 @@ class _DatosConexion extends ConsumerWidget {
                 hintText: 'https://tu-despliegue.valorave.app',
                 labelText: 'URL base del despliegue web',
               ),
+              // v65 (G-B5 · Goldfish): Enter confirma con la URL escrita —
+              // el botón «Guardar» no era alcanzable por teclado.
+              onSubmitted: (_) => Navigator.of(ctx).pop(ctrl.text.trim()),
             ),
             const SizedBox(height: 10),
             const Text(

@@ -29,6 +29,10 @@ import 'package:valorave/providers/providers.dart';
 /// Enlace falso: implementa el SEAM tal cual — el controlador no sabe que
 /// no hay radio de por medio.
 class FakeLink implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   FakeLink(this.modeId);
 
   @override

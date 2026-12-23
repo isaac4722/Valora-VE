@@ -635,10 +635,14 @@ class AppStore extends ChangeNotifier {
       );
       if ((r.store ?? '').trim().isNotEmpty) nuevaTienda = r.store!;
       // Meta alcanzada: estampa metSince (v13.2) si quedó BAJO meta.
+      // v65 (GF-A1 · Goldfish): un récord en 0 (ítem sin tasa que colaba
+      // el checkout viejo) NUNCA es «bajo meta» — era una cifra
+      // decorativa estampando metSince de mentira.
       var metSince = p.metSince;
       final target = p.targetPrice;
       if (target != null &&
           target > 0 &&
+          r.price > 0 &&
           r.price < target * (1 - an.kTargetEps)) {
         metSince ??= r.date;
       } else {

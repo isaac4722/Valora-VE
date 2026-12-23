@@ -83,6 +83,11 @@ class RatesPoller extends ChangeNotifier {
     // transición que escuchar — el flag nace con la verdad del día uno.
     _offlineNet = !(connectivity?.isOnline ?? true);
     _netSub = connectivity?.onLineChanged.listen(_onNetChanged);
+    // v65 (GF-A3): el «visto» del ciclo nace con la verdad del día uno —
+    // el arranque arma el ciclo por fuera (main llama startAuto()); sin
+    // esta siembra, un flip de config SIN mutación previa del store no
+    // re-armaba nada.
+    _pollSeenKey = _pollKeyOf(_store.settings);
   }
 
   final AppStore _store;
@@ -151,8 +156,9 @@ class RatesPoller extends ChangeNotifier {
   /// ¿El stream SSE está recibiendo tableros? (punto de estado en Ajustes)
   bool get sseConnected => _sseConnected;
 
-  /// Reacciona a cambios de settings relevantes (sseUrl/offlineMode) sin
-  /// reaccionar a cada mutación de productos/compras (comparación barata).
+  /// Reacciona a cambios de settings relevantes (sseUrl/offlineMode y el
+  /// ciclo de polling) sin reaccionar a cada mutación de
+  /// productos/compras (comparación barata).
   void _onStoreChanged() {
     if (_disposed) return;
     final s = _store.settings;
@@ -164,7 +170,36 @@ class RatesPoller extends ChangeNotifier {
       _sseSeenUrl = s.sseUrl;
       _syncSse();
     }
+    // v65 (GF-A3): el ciclo de POLLING también obedece a la config. Antes
+    // solo lo armaba startAuto() (arranque/resume): apagar el Modo offline
+    // tras una caída de red dejaba el latido MUETO hasta un flap (con
+    // sseUrl vacío las tasas no refrescaban jamás) y cambiar pollMinutes
+    // no aplicaba hasta el disparo del Timer viejo (hasta 60 min).
+    final pollKey = _pollKeyOf(s);
+    if (pollKey != _pollSeenKey) {
+      _pollSeenKey = pollKey;
+      if (!s.offlineMode && s.autoRefresh) {
+        // v23.3 intacto: pausado por idle/background NO revive con un
+        // cambio de settings (markActive/startAuto manda).
+        if (!_autoPaused) startAuto();
+      } else {
+        _timer?.cancel();
+        _timer = null;
+      }
+    }
   }
+
+  /// v65 (GF-A3): estado «visto» de la config que arma el ciclo — el flip
+  /// de offlineMode/autoRefresh o el cambio de pollMinutes re-agendan.
+  String _pollSeenKey = '';
+
+  String _pollKeyOf(Settings s) =>
+      '${s.offlineMode}|${s.autoRefresh}|${s.pollMinutes}';
+
+  /// v65 (GF-A3): seam de tests — ¿el latido está ARMADO? (un Timer
+  /// cancelado deja de ser activo: stopAuto() cancela sin anular).
+  @visibleForTesting
+  bool get debugPollTimerActive => _timer?.isActive ?? false;
 
   /// Último fetch OK (§5 rate-health): null = jamás se vio el tablero vivo.
   DateTime? _lastBoardOk;

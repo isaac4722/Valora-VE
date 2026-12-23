@@ -588,6 +588,10 @@ class _MuteLink extends FakeLinkV52 {
 /// Copia mínima del FakeLink de room_test.dart (el original es privado de
 /// ese archivo): graba lo enviado y deja inyectar lo que llega.
 class FakeLinkV52 implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   FakeLinkV52(this.modeId);
 
   @override

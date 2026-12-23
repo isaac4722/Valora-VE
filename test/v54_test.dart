@@ -41,6 +41,10 @@ import 'package:valorave/widgets/ve/controls.dart' show VeCheckbox;
 /// Enlace falso para pruebas de CONTROLADOR: graba lo enviado y permite
 /// inyectar eventos de un par (el mismo patrón de room_test).
 class _FakeRoomLink implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   _FakeRoomLink(this.modeId);
 
   @override

@@ -127,6 +127,14 @@ abstract class RoomLink {
   Stream<RoomEvent> get events;
   Stream<RoomStatus> get statusStream;
 
+  /// v65 (GF-A2 · Goldfish): identidad pública RESUELTA por el transporte
+  /// durante el dial ('' si no hay). El relay lista-sync devuelve `room`
+  /// en el ack de join_room: una unión MANUAL por código puede salir del
+  /// dial sabiendo SU roomId — el `hello` entonces viaja como prueba HMAC
+  /// (v36/F12) y el código y el PIN JAMÁS llegan en claro al relay (§6
+  /// v62). Cerca/WiFi/BT resuelven por descubrimiento: siempre ''.
+  String get resolvedRoomId => '';
+
   /// Anfitrión: la sala queda VIVA (escuchando/anunciando) cuando resuelve.
   /// Lanza/entra en error si no pudo (puerto tomado, BT apagado, permisos…).
   Future<void> startHost({
@@ -164,6 +172,8 @@ class NearbyLink implements RoomLink {
 
   @override
   String get modeId => 'cerca';
+  @override
+  String get resolvedRoomId => ''; // descubre por anunciación (v65 GF-A2)
   @override
   RoomStatus get status => hub.status;
   @override
@@ -220,6 +230,8 @@ class LanLink implements RoomLink {
 
   @override
   String get modeId => 'wifi';
+  @override
+  String get resolvedRoomId => ''; // descubre por broadcast (v65 GF-A2)
   @override
   RoomStatus get status => hub.status;
   @override
@@ -284,6 +296,8 @@ class BtLink implements RoomLink {
 
   @override
   String get modeId => 'bt';
+  @override
+  String get resolvedRoomId => ''; // empareja por socket RFCOMM (v65 GF-A2)
   @override
   RoomStatus get status => hub.status;
   @override
@@ -740,6 +754,14 @@ class SalaInvite {
 class ServerLink implements RoomLink {
   ServerLink({required this.serverUrl, this.token = ''});
 
+  /// v65 (GF-A2): identidad pública que el relay entregó en el ack del
+  /// join_room (index.ts devuelve `room: roomId`). La unión MANUAL por
+  /// código dial SIN roomId y sale de aquí sabiendo cuál es — con ella el
+  /// `hello` viaja como prueba HMAC y NADA sensible pasa en claro (§6).
+  String _resolvedRoomId = '';
+  @override
+  String get resolvedRoomId => _resolvedRoomId;
+
   /// URL base del socket.io del usuario (http://host:puerto).
   final String serverUrl;
   final String token;
@@ -860,6 +882,11 @@ class ServerLink implements RoomLink {
       throw Exception(reason.isEmpty ? 'Sin respuesta del servidor' : reason);
     }
     _myId = '${res['id'] ?? _socket!.id ?? ''}';
+    // v65 (GF-A2): el relay devuelve la identidad pública resuelta (por
+    // roomId o por codeHash). El invitado manual sale del dial sabiendo
+    // SU roomId — el controlador la adopta y el `hello` viaja como prueba
+    // HMAC (§6: el relay ve la prueba, no la credencial).
+    _resolvedRoomId = '${res['room'] ?? ''}'.trim();
     _setStatus(RoomStatus.connected);
   }
 

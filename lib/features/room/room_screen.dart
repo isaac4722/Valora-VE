@@ -995,6 +995,9 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
                 variant: VeBtnVariant.secondary,
                 icon: _probing ? null : LucideIcons.plugZap,
                 enabled: !_probing,
+                // v65 (G-B3 · Goldfish): el spinner desnudo dejaba el botón
+                // anónimo durante la prueba — «Probando conexión…» en vivo.
+                semantic: _probing ? 'Probando conexión…' : null,
                 onPressed: _probing
                     ? null
                     : () async {

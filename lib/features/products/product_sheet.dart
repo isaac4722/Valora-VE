@@ -128,6 +128,9 @@ Future<String?> scanBarcode(BuildContext context) async {
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(hintText: 'Código de barras'),
+          // v65 (G-B5 · Goldfish): Enter confirma — el teclado físico o
+          // bluetooth del scáner quedaba sin salida por teclado.
+          onSubmitted: (_) => Navigator.pop(ctx, true),
         ),
         actions: [
           TextButton(

@@ -273,6 +273,12 @@ class _ItemEditorState extends State<_ItemEditor> {
   // cuentas) — el toast refuerza y TalkBack cae en el campo con teclado.
   final FocusNode _fnNombre = FocusNode();
   final FocusNode _fnPrecio = FocusNode();
+  // v65 (G-B1 · Goldfish): cadena IME del editor (el barrido G-B7 v63
+  // arregló SOLO product_sheet) — Producto → Precio → Código →
+  // Contenido (si hay presentación) → guardar. La tienda (autocomplete
+  // con foco propio) queda fuera del encadenado, igual que el escáner.
+  final FocusNode _fnBarcode = FocusNode();
+  final FocusNode _fnContenido = FocusNode();
   late Currency _currency;
   late int _qty;
   String? _storeName;
@@ -319,6 +325,8 @@ class _ItemEditorState extends State<_ItemEditor> {
     _sizeCtrl.dispose();
     _fnNombre.dispose();
     _fnPrecio.dispose();
+    _fnBarcode.dispose();
+    _fnContenido.dispose();
     super.dispose();
   }
 
@@ -427,9 +435,14 @@ class _ItemEditorState extends State<_ItemEditor> {
           controller: _nameCtrl,
           focusNode: _fnNombre,
           autofocus: !editing && widget.presetName == null,
+          // v65 (GF-A4): tope del protocolo (sanitizeItem 200) en el campo
+          // — un paste largo se quedaba fuera de la sala sin aviso.
+          inputFormatters: [LengthLimitingTextInputFormatter(200)],
           label: 'Producto',
           placeholder: '¿Qué estás comprando?',
           semantic: 'Nombre del producto',
+          // v65 (G-B1): Enter ENCADENA el editor con nodos explícitos.
+          onSubmitted: (_) => _fnPrecio.requestFocus(),
         ),
         const SizedBox(height: 12),
         // Precio + moneda.
@@ -447,6 +460,9 @@ class _ItemEditorState extends State<_ItemEditor> {
                 label: 'Precio unitario',
                 placeholder: '0,00',
                 semantic: 'Precio unitario',
+                // v65 (G-B1): Precio salta al código (el selector de
+                // moneda y el stepper quedan fuera de la cadena).
+                onSubmitted: (_) => _fnBarcode.requestFocus(),
               ),
             ),
             const SizedBox(width: 8),
@@ -489,10 +505,16 @@ class _ItemEditorState extends State<_ItemEditor> {
             Expanded(
               child: VeInput(
                 controller: _barcodeCtrl,
+                focusNode: _fnBarcode,
                 keyboardType: TextInputType.number,
                 label: 'Código de barras',
                 placeholder: 'Opcional — o escanéalo',
                 semantic: 'Código de barras',
+                // v65 (G-B1): con presentación pasa al Contenido; sin
+                // presentación, el último eslabón guarda (molde G-B7).
+                onSubmitted: (_) => _mode != _SizeMode.none
+                    ? _fnContenido.requestFocus()
+                    : save(),
               ),
             ),
             const SizedBox(width: 8),
@@ -545,6 +567,7 @@ class _ItemEditorState extends State<_ItemEditor> {
               Expanded(
                 child: VeInput(
                   controller: _sizeCtrl,
+                  focusNode: _fnContenido,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -552,6 +575,8 @@ class _ItemEditorState extends State<_ItemEditor> {
                   label: 'Contenido',
                   placeholder: _mode == _SizeMode.weight ? '600 (g)' : '500 (ml)',
                   semantic: 'Contenido',
+                  // v65 (G-B1): el último eslabón guarda.
+                  onSubmitted: (_) => save(),
                 ),
               ),
               const SizedBox(width: 8),

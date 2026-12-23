@@ -41,6 +41,10 @@ import 'package:valorave/widgets/ve/controls.dart'
 // ── Enlace falso para el controlador de sala (seam RoomLink) ─────────────────
 
 class GatedLink implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   GatedLink(this.modeId);
 
   @override

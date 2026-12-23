@@ -608,7 +608,10 @@ class VeChip extends StatelessWidget {
       fontWeight: FontWeight.w500,
       color: fg,
     ),
-    child: child,
+    // v65 (G-B4 · Goldfish): el texto se ENCOGE antes que romper la
+    // píldora de 28 px con Dynamic Type alto (molde FittedBox del
+    // VeKeypad, GF-B3 v54).
+    child: FittedBox(fit: BoxFit.scaleDown, child: child),
   );
 }
 
@@ -1088,16 +1091,22 @@ class VeStepper extends StatelessWidget {
             SizedBox(
               width: 36,
               child: Center(
-                child: Text(
-                  '$value',
-                  style: TextStyle(
-                    fontFamily: 'SpaceGrotesk',
-                    fontSize: 13.5,
-                    // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el
-                    // w600 renderizaba Bold en silencio (matching arriba).
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: scheme.foreground,
+                // v65 (G-B4 · Goldfish): el valor se ENCOGE antes que
+                // desbordar la caja fija de 36 (999 a textScale ≥ 1,5
+                // rompía la fila — molde del VeKeypad, GF-B3 v54).
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$value',
+                    style: TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      fontSize: 13.5,
+                      // v41 (DEPS-4): w700 — SpaceGrotesk declara 500/700; el
+                      // w600 renderizaba Bold en silencio (matching arriba).
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: scheme.foreground,
+                    ),
                   ),
                 ),
               ),

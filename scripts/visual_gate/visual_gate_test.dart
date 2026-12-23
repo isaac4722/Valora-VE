@@ -13,9 +13,10 @@
 /// Genera: goldens/vg_*.png (móvil 390×844 · escritorio 1280×860).
 /// v41 (VIS-27): claras Y oscuras (los P1 dark de v40 — QR, toast,
 /// contrastes — eran invisibles para este gate) + Sala Viva, Ajustes e
-/// Historial reales (antes stubs). La Sala Viva genera código/QR/PIN
-/// ALEATORIOS en cada corrida: su golden se REGENERAR SIEMPRE con
-/// --update-goldens y se audita con VLM (el pixel-compare no aplica).
+/// Historial reales (antes stubs). v63: la Sala Viva es DETERMINISTA —
+/// el seam `code:` en RoomController.create hornea `ABCD2345` y el
+/// pixel-compare APLICA a los 17 goldens (hash idéntico verificado entre
+/// regeneraciones; hallazgo del FINAL en HALLAZGOS_v63).
 library;
 
 import 'dart:async';
@@ -206,6 +207,10 @@ AppStore _storeConDatos() {
 /// conectado al instante (host) y permite inyectar eventos (hello), mismo
 /// seam que test/room_test.dart, sin radio ni red.
 class _FakeLinkHost implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   final _events = StreamController<RoomEvent>.broadcast();
   final _statuses = StreamController<RoomStatus>.broadcast();
 

@@ -487,9 +487,15 @@ class _TarjetaCargando extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           const SizedBox(width: 10),
-          Text(
-            'Buscando en GitHub…',
-            style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
+          // v65 (G-B2 · Goldfish): «Buscando en GitHub…» en VIVO — TalkBack
+          // no oía que la comprobación empezó (misma clase G-B2/G5: héroe
+          // v63, Conversor, diagnóstico de regiones; esta tarjeta faltó).
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Buscando en GitHub…',
+              style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
+            ),
           ),
         ],
       ),

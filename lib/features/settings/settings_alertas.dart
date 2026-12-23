@@ -278,6 +278,9 @@ class _AlertasState extends ConsumerState<_Alertas> {
         content: TextField(
           controller: ctrl,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          // v65 (G-B5 · Goldfish): Enter confirma («Fijar») — el IME no se
+          // quedaba sin salida.
+          onSubmitted: (_) => Navigator.pop(ctx, true),
         ),
         actions: [
           TextButton(

@@ -30,6 +30,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
+import '../../core/analytics.dart' as an;
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../services/photo_compress.dart';
@@ -68,22 +69,23 @@ Future<void> showCheckoutSheet(BuildContext context) async {
 
 /// Totales del carrito (USD + por moneda + unidades) — motor compartido
 /// entre la pantalla Lista y este modal (antes vivía en lista_screen.dart).
+/// v65 (GF-A6 · Goldfish): UNA SOLA VERDAD — delega en la cartTotals
+/// exacta (Decimal, §3.2) de core/analytics.dart; la copia double local
+/// podía divergir de la exacta (misma familia del GF-A3 v63: API sin
+/// consumidores).
 ({double usd, Map<Currency, double> byCurrency, int units}) cartTotals(
   List<CartItem> cart,
   RateContext ctx,
 ) {
+  final anTot = an.cartTotals(cart, (c) => ctx.unitsPerUSD(c) ?? 0);
   final by = <Currency, double>{};
-  var usd = 0.0;
-  var units = 0;
-  for (final item in cart) {
-    final c = CurrencyX.from(item.currency);
-    final u = ctx.unitsPerUSD(c) ?? 0;
-    final line = item.price * item.quantity;
-    by[c] = (by[c] ?? 0) + line;
-    usd += u > 0 ? line / u : 0;
-    units += item.quantity;
+  // v65 (FINAL): se ACUMULA (no se pisa) — un código no canónico que
+  // caiga en la misma divisa no borra la entrada de otra.
+  for (final entry in anTot.byCurrency.entries) {
+    final cur = CurrencyX.from(entry.key);
+    by[cur] = (by[cur] ?? 0) + entry.value;
   }
-  return (usd: usd, byCurrency: by, units: units);
+  return (usd: anTot.totalUSD, byCurrency: by, units: anTot.units);
 }
 
 /// Construye la Purchase del carrito. [multiStore] define dónde vive la
@@ -352,6 +354,12 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       final itemStore = _multiStore
           ? ((it.store ?? '').trim().isEmpty ? null : it.store!.trim())
           : single;
+      // v65 (GF-A1 · Goldfish): ítem sin tasa viva (o gratis) — el ASIENTO
+      // lo conserva con su precio y moneda originales, pero el LIBRO no
+      // siembra un «0,00 USD» decorativo (§1.2): sparkline hundida,
+      // cifra vigente falsa y metSince estampado de mentira. El producto
+      // entra al libro cuando tenga precio real.
+      if (purchaseItem.priceUSD <= 0) continue;
       final pid = it.productId;
       if (pid != null && pid.isNotEmpty) {
         // Vinculado (de origen o por «Vincular»): el precio entra al libro.
@@ -626,7 +634,8 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
                   child: Text(
                     'Sin tasa viva para ${sinTasaMonedas.join(' · ')}: '
                     '$sinTasaItems ${sinTasaItems == 1 ? 'ítem no suma' : 'ítems no suman'} '
-                    'al total en USD. Se guardan con su precio y moneda originales.',
+                    'al total en USD. Se guardan con su precio y moneda '
+                    'originales; no entran al libro de precios.',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.35,
@@ -746,6 +755,10 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
               enabled: !_picking,
               onPressed: _pickTicket,
               icon: _picking ? null : LucideIcons.camera,
+              // v65 (G-B3 · Goldfish): durante la carga el hijo es un
+              // spinner desnudo — el botón quedaba ANÓNIMO en el árbol
+              // semántico y «estoy buscando» nunca se oía.
+              semantic: _picking ? 'Buscando la foto…' : null,
               child: _picking
                   ? const SizedBox(
                       width: 14,

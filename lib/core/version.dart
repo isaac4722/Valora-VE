@@ -99,4 +99,16 @@ library;
 /// Tickets al 3:1; encadenado IME del alta de producto con nodos explícitos;
 /// docs sin drift (api.github.com en Privacidad, engines del relay,
 /// comentario del manifest y rótulo de semillas) — CHANGELOG v63).
-const String kAppVersionVisible = '65';
+/// Versión visible (ronda v65 · Goldfish diaria: el libro no siembra
+/// «0,00» — el ítem sin tasa entra solo al asiento y metSince exige
+/// precio real; la unión manual por código en Servidor viaja como prueba
+/// HMAC (el relay jamás ve código ni PIN) y el welcome fuera del
+/// handshake se ignora; el ciclo de polling re-arma con la config
+/// (offline off, pollMinutes al tiro); una sola verdad de totales
+/// (Decimal); cadena IME completa en captura y editor de ítems; el tope
+/// en divisa sin tasa SE DICE; «Buscando en GitHub…» en vivo; botones de
+/// carga con nombre; VeStepper/VeChip con Dynamic Type; diálogos de un
+/// campo confirman con Enter; repo sin drift (bloque v64 del CHANGELOG,
+/// MVP-CRUD 19 fuentes, fail-fast del keystore, badges a la ronda,
+/// dependabot pub+npm) — CHANGELOG v65).
+const String kAppVersionVisible = '66';

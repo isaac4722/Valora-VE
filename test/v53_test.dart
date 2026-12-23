@@ -695,6 +695,10 @@ void main() {
 
 /// Enlace que revienta en dial(): para la cortina del fallo con Reintentar.
 class _FailDialLink implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   _FailDialLink({this.onDial});
 
   final void Function(int call)? onDial;
@@ -759,6 +763,10 @@ class _FailDialLink implements RoomLink {
 /// Enlace que cuelga en startHost(): la cortina de CREAR queda viva para
 /// fotografiar los pasos del creador.
 class _HangHostLink implements RoomLink {
+
+  // v65 (GF-A2): los fakes no resuelven identidad pública.
+  @override
+  String get resolvedRoomId => '';
   @override
   final String modeId = 'cerca';
 

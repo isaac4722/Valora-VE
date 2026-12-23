@@ -479,11 +479,20 @@ class RoomController extends ChangeNotifier {
                 : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
                       'creó en otro modo?');
       }
+      // v65 (GF-A2): la unión MANUAL por código en Servidor sale del dial
+      // con la identidad pública resuelta por el relay (ack `room`). Se
+      // adopta ANTES del hello — entonces viaja como prueba HMAC (v36/F12)
+      // y el código y el PIN JAMÁS pasan en claro por el relay (§6 v62).
+      if (_roomId.isEmpty) {
+        final rid = link.resolvedRoomId.trim();
+        if (rid.isNotEmpty) _roomId = rid;
+      }
       // Handshake: hello → welcome. Sin respuesta del anfitrión no hay sala.
-      // v36/F12: cuando se conoce la identidad pública (roomId), el código
-      // y el PIN viajan como HMAC-SHA256(code|pin, roomId) — el relay ve
-      // la prueba, no la credencial. El fallback con `code` queda solo para
-      // uniones manuales sin roomId (servidor por código).
+      // v36/F12: cuando se conoce la identidad pública (roomId — por
+      // anunciación o resuelta por el relay, v65 GF-A2), el código y el PIN
+      // viajan como HMAC-SHA256(code|pin, roomId) — el relay ve la prueba,
+      // no la credencial. El fallback con `code` queda SOLO para uniones
+      // cuyo transporte no resolvió identidad pública (pares viejos).
       _welcome = Completer<String?>();
       final hello = <String, dynamic>{'name': _myName};
       if (_roomId.isNotEmpty) {
@@ -1008,7 +1017,11 @@ class RoomController extends ChangeNotifier {
 
   /// Invitado: el anfitrión entregó la sala completa — AHORA está en sala.
   void _onWelcome(Map<String, dynamic> p) {
-    if (_isHost) return;
+    // v65 (GF-A7): el welcome SOLO vale durante el handshake propio
+    // (hello→welcome). Uno repetido o fuera de tiempo es un eco/forjado —
+    // re-aplicaría list_replace + members sobre la sala VIVA del invitado
+    // (el gemelo COD-1 v41 del lado anfitrión, ahora cerrado en el otro).
+    if (_isHost || _welcome == null) return;
     _code = '${p['code'] ?? _code}';
     _roomName = '${p['roomName'] ?? ''}';
     // v42 (Goldfish M-6): la identidad pública viaja en el welcome.
