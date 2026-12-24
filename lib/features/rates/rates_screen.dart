@@ -506,39 +506,51 @@ class RatesBoard extends ConsumerWidget {
           hint: 'Tasas de hoy y qué tasa usan tus cálculos',
         ),
         if (!hasAnyCustom)
+          // v67 (GF-B10): los estados de bloque del tablero se anuncian cuando
+          // se intercambian (vacío → datos → offline) — liveRegion en el sitio
+          // de llamada, kit intacto (patrón v54).
           if (poller.offlineActive)
             // Desconexión ELEGIDA (modo offline): cloud_off + guía local.
-            OfflineState(
-              'Modo sin conexión activo',
-              hint:
-                  'Todo corre en tu teléfono. Pega una tasa o desactiva el '
-                  'modo sin conexión.',
-              actionLabel: 'Tasa manual',
-              onAction: () => editManualRate(context, ref, store, manualId),
+            Semantics(
+              liveRegion: true,
+              child: OfflineState(
+                'Modo sin conexión activo',
+                hint:
+                    'Todo corre en tu teléfono. Pega una tasa o desactiva el '
+                    'modo sin conexión.',
+                actionLabel: 'Tasa manual',
+                onAction: () => editManualRate(context, ref, store, manualId),
+              ),
             )
           else if (poller.networkBlocked || poller.offlineNet)
             // Sin red (señal viva v17.8) o red bloqueada SIN datos guardados:
             // wifi_off + salidas reales — NUNCA spinner de 7 s que va a fallar.
-            OfflineState(
-              'Sin conexión · sin tasas guardadas todavía',
-              // v23.3 (pez 2-a P1-2): UNA línea — el claim v23.2 de «offline
-              // a una línea» no había llegado a este estado (3 líneas a
-              // 390 px). La salida corta conserva el mensaje y las dos
-              // salidas reales siguen a un toque.
-              hint: 'Todo lo demás funciona igual: pega una tasa o espera la red.',
-              icon: Icons.wifi_off,
-              actionLabel: poller.loading ? 'Consultando…' : 'Reintentar',
-              onAction: poller.loading ? null : () => poller.retryNow(),
-              secondaryLabel: 'Tasa manual',
-              onSecondary: () => editManualRate(context, ref, store, manualId),
+            Semantics(
+              liveRegion: true,
+              child: OfflineState(
+                'Sin conexión · sin tasas guardadas todavía',
+                // v23.3 (pez 2-a P1-2): UNA línea — el claim v23.2 de «offline
+                // a una línea» no había llegado a este estado (3 líneas a
+                // 390 px). La salida corta conserva el mensaje y las dos
+                // salidas reales siguen a un toque.
+                hint: 'Todo lo demás funciona igual: pega una tasa o espera la red.',
+                icon: Icons.wifi_off,
+                actionLabel: poller.loading ? 'Consultando…' : 'Reintentar',
+                onAction: poller.loading ? null : () => poller.retryNow(),
+                secondaryLabel: 'Tasa manual',
+                onSecondary: () => editManualRate(context, ref, store, manualId),
+              ),
             )
           else
             // PRIMERA CARGA: spinner, cero iconografía de red.
-            LoadingState(
-              'Buscando tasas…',
-              hint: 'Primera carga… o pega una tasa manual ya.',
-              actionLabel: 'Tasa manual',
-              onAction: () => editManualRate(context, ref, store, manualId),
+            Semantics(
+              liveRegion: true,
+              child: LoadingState(
+                'Buscando tasas…',
+                hint: 'Primera carga… o pega una tasa manual ya.',
+                actionLabel: 'Tasa manual',
+                onAction: () => editManualRate(context, ref, store, manualId),
+              ),
             )
         else
           // v28 · SECCIONES con jerarquía completa (orden del dueño): cada

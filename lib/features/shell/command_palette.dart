@@ -339,11 +339,18 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                               color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: 10),
-                            Text(
-                              'Sin resultados para «$_query»',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                color: scheme.onSurfaceVariant,
+                            // v67 (GF-B7): el estado vacío del palette
+                            // cambia con cada tecla — liveRegion para
+                            // TalkBack (WCAG 4.1.3; patrón v61 B4 de salas
+                            // cercanas).
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                'Sin resultados para «$_query»',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],
@@ -397,14 +404,19 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                       ),
                     ),
                     const Spacer(),
-                    Text(
-                      '${hits.length} ${hits.length == 1 ? 'resultado' : 'resultados'}',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                        // v46 (COD-B6): tinta plena — el alpha 0.75 caía a
-                        // 3.24:1 en claro (mismo patrón VIS-25 v41).
-                        color: scheme.onSurfaceVariant,
+                    // v67 (GF-B7): el contador anuncia los resultados al
+                    // teclear (liveRegion, gemelo del estado vacío).
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        '${hits.length} ${hits.length == 1 ? 'resultado' : 'resultados'}',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          // v46 (COD-B6): tinta plena — el alpha 0.75 caía a
+                          // 3.24:1 en claro (mismo patrón VIS-25 v41).
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],

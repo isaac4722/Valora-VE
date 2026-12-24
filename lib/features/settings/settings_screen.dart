@@ -403,8 +403,13 @@ class _AppWidgetsRow extends ConsumerWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => showAppWidgetGallery(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Container(
+              // v67 (GF-B4): fila de una sola línea a ~38 px de golpe —
+              // bajo el piso 44 del producto (§9). Molde G9/v62: el alto
+              // sube sin cambiar la fila visual.
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Icon(

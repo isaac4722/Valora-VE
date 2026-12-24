@@ -397,6 +397,12 @@ class LanHubImpl {
         },
       );
       _setStatus(RoomStatus.connected);
+      // v67 (GF-A4): conectado por TCP, el invitado cesa su descubrimiento —
+      // las sondas WHO cada 3 s y los sockets UDP/scan morían solo en
+      // disconnect(). stopScan() ya cierra exactamente eso para el invitado
+      // (v43 P3): probe + scanSocket + udp (_isHost == false). La emisión
+      // de la sesión es TCP-only.
+      await stopScan();
     } catch (_) {
       _setStatus(RoomStatus.error);
     } finally {

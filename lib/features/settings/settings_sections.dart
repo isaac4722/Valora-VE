@@ -356,7 +356,13 @@ class _ManualField extends ConsumerWidget {
           onTap: () =>
               showManualRateEditor(context, ref: ref, sourceId: sourceId),
           borderRadius: BorderRadius.circular(10),
-          child: Padding(
+          child: Container(
+            // v67 (GF-B5): la fila entera es el golpe (ya declara
+            // Semantics button, v46 B7) y medía ~34 px — bajo el piso 44
+            // del producto (§9). Molde G9/v62: el alto sube sin cambiar
+            // la fila visual.
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             child: Row(
               children: [

@@ -1075,12 +1075,19 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        'Sin tasa viva para ${calcCur.code} — el total en esa moneda no se calcula.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: VeColors.of(context).warn,
+                      // v67 (GF-B3): el aviso entra/sale con el tablero —
+                      // TalkBack lo anuncia (patrón G5/v62; el gemelo del
+                      // checkout ya lo lleva). Solo el texto: sin el ícono
+                      // para no duplicar la lectura.
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Sin tasa viva para ${calcCur.code} — el total en esa moneda no se calcula.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: VeColors.of(context).warn,
+                          ),
                         ),
                       ),
                     ),
@@ -1099,12 +1106,16 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        'Sin tasa viva para $key: $value ${value == 1 ? 'ítem no suma' : 'ítems no suman'} al total.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: VeColors.of(context).warn,
+                      // v67 (GF-B3): liveRegion — ver el aviso de arriba.
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Sin tasa viva para $key: $value ${value == 1 ? 'ítem no suma' : 'ítems no suman'} al total.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: VeColors.of(context).warn,
+                          ),
                         ),
                       ),
                     ),

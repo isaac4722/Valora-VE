@@ -573,53 +573,23 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
     Product p,
     PriceRecord r,
   ) async {
-    final priceCtrl = TextEditingController(
-      text: fmtMoney(r.originalPrice, CurrencyX.from(r.currency)),
-    );
-    final storeCtrl = TextEditingController(
-      text: _storeOf(r) == 'Sin tienda' ? '' : r.store,
-    );
-    final ok = await showDialog<bool>(
+    // v67 (GF-A2b): los controllers VIVEN en el estado del diálogo y mueren
+    // con él. Antes se disponían justo tras el pop — el future de showDialog
+    // resuelve ANTES de que termine la animación de salida y el TextField se
+    // reconstruía cada frame con un controller muerto («used after being
+    // disposed» en debug; oyentes perdidos en release). El texto ya no se
+    // lee del controller fuera del diálogo: el pop entrega el par
+    // (precioCrudo, tienda).
+    final res = await showDialog<(String, String)>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Editar registro'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            MoneyField(
-              controller: priceCtrl,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Precio',
-                labelText: 'Precio (${r.currency})',
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: storeCtrl,
-              decoration: const InputDecoration(hintText: 'Tienda (opcional)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Guardar'),
-          ),
-        ],
+      builder: (_) => _RecordEditDialog(
+        record: r,
+        initialStore: _storeOf(r) == 'Sin tienda' ? '' : (r.store ?? ''),
       ),
     );
-    // FIX 9P·Performance: los textos se leen ANTES de disponer los
-    // controllers — cada edición de registro dejaba dos vivos.
-    final price = parseLocaleNum(priceCtrl.text);
-    final storeName = storeCtrl.text.trim();
-    priceCtrl.dispose();
-    storeCtrl.dispose();
-    if (ok != true || !context.mounted) return;
+    if (res == null || !context.mounted) return;
+    final price = parseLocaleNum(res.$1);
+    final storeName = res.$2.trim();
     if (price == null || price <= 0) {
       showToast(
         context,
@@ -628,11 +598,26 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
       );
       return;
     }
+    // v67 (GF-A2): el campo `price` del record es USD normalizado (§2) — la
+    // edición pisaba ese USD con el crudo de la divisa del récord (un récord
+    // VES 100 editado a «150» quedaba con priceUSD=150 y el sparkline, la
+    // meta y recordPriceBS saltaban a cifras absurdas). Misma normalización
+    // del alta (normalizePriceUSD) con la divisa del récord.
+    final cur = CurrencyX.from(r.currency);
+    final norm = normalizePriceUSD(store, price, cur);
+    if (norm == null) {
+      showToast(
+        context,
+        'Sin tasa activa para ${cur.label} — inténtalo cuando haya tasa',
+        kind: ToastKind.warn,
+      );
+      return;
+    }
     store.updateRecord(
       p.id,
       r.id,
-      newUSD: price,
-      newOriginal: price,
+      newUSD: norm.usd, // USD normalizado (contrato §2)
+      newOriginal: price, // tal cual se pagó en la divisa del récord
       store: storeName,
     );
   }
@@ -833,12 +818,17 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
         ),
         if (_detailsError != null) ...[
           const SizedBox(height: 6),
-          Text(
-            _detailsError!,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: ink.neg,
+          // v67 (GF-B2): el error inline de los detalles también se anuncia —
+          // el gemelo del alta (_error, v61 B3) ya lleva liveRegion.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _detailsError!,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: ink.neg,
+              ),
             ),
           ),
         ],
@@ -1957,6 +1947,76 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Diálogo de edición de un récord del libro (v67 · GF-A2b): widget CON
+/// ESTADO dueño de sus controllers — el dispose corre cuando la ruta del
+/// diálogo se desmonta de verdad (tras la animación de salida), no al
+/// resolver el pop. El pop entrega el par (precioCrudo, tienda); cancelar
+/// entrega null.
+class _RecordEditDialog extends StatefulWidget {
+  const _RecordEditDialog({required this.record, required this.initialStore});
+
+  final PriceRecord record;
+  final String initialStore;
+
+  @override
+  State<_RecordEditDialog> createState() => _RecordEditDialogState();
+}
+
+class _RecordEditDialogState extends State<_RecordEditDialog> {
+  late final TextEditingController _priceCtrl = TextEditingController(
+    text: fmtMoney(
+      widget.record.originalPrice,
+      CurrencyX.from(widget.record.currency),
+    ),
+  );
+  late final TextEditingController _storeCtrl = TextEditingController(
+    text: widget.initialStore,
+  );
+
+  @override
+  void dispose() {
+    _priceCtrl.dispose();
+    _storeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Editar registro'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MoneyField(
+            controller: _priceCtrl,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: 'Precio',
+              labelText: 'Precio (${widget.record.currency})',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _storeCtrl,
+            decoration: const InputDecoration(hintText: 'Tienda (opcional)'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, null),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, (_priceCtrl.text, _storeCtrl.text)),
+          child: const Text('Guardar'),
+        ),
       ],
     );
   }

@@ -1021,7 +1021,11 @@ class RoomController extends ChangeNotifier {
     // (hello→welcome). Uno repetido o fuera de tiempo es un eco/forjado —
     // re-aplicaría list_replace + members sobre la sala VIVA del invitado
     // (el gemelo COD-1 v41 del lado anfitrión, ahora cerrado en el otro).
-    if (_isHost || _welcome == null) return;
+    // v67 (GF-A3): endurecimiento del guard de la v65 (GF-A7) — además del
+    // null, un welcome que llega con el handshake YA RESUELTO (rechazado o
+    // cancelado: la ventana entre `complete(err)` y `_welcome = null`) no
+    // re-aplica `list_replace` sobre el store.
+    if (_isHost || _welcome == null || _welcome!.isCompleted) return;
     _code = '${p['code'] ?? _code}';
     _roomName = '${p['roomName'] ?? ''}';
     // v42 (Goldfish M-6): la identidad pública viaja en el welcome.

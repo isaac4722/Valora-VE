@@ -319,35 +319,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         ),
                     ],
                   ),
-                // ── Paginador del prototipo: Anterior · Página X de Y ·
-                // Siguiente (compacto, centrado, con botones Ve).
+                // ── Paginador (v67 GF-B6): el kit trae el componente
+                // accesible — Paginator declara liveRegion en el contador
+                // («Página X de Y») igual que Productos. Antes una Row
+                // propia cambiaba de página en silencio para TalkBack.
                 if (items.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      VeBtn(
-                        size: VeBtnSize.sm,
-                        enabled: cur > 0,
-                        onPressed: () => setState(() => _page = cur - 1),
-                        child: const Text('Anterior'),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Página ${cur + 1} de $pages · 20 por página',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      VeBtn(
-                        size: VeBtnSize.sm,
-                        enabled: cur < pages - 1,
-                        onPressed: () => setState(() => _page = cur + 1),
-                        child: const Text('Siguiente'),
-                      ),
-                    ],
+                  Paginator(
+                    page: cur + 1,
+                    totalPages: pages,
+                    onPage: (p) => setState(() => _page = p - 1),
                   ),
                 ],
               ],

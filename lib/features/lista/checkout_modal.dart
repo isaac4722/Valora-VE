@@ -178,6 +178,11 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
   String? _ticketRef;
   bool _picking = false;
 
+  /// v67 (GF-A1): guard de reentrada del guardado — un doble toque en
+  /// «Guardar compra» (o el retap durante el cierre de sala) ya no duplica
+  /// el asiento ni los productos del libro. Mismo molde que _picking.
+  bool _saving = false;
+
   /// H: decisiones «ya existe» — itemId → true = vincular al match;
   /// ausente/false = crear nuevo producto al guardar.
   final Map<String, bool> _link = {};
@@ -475,13 +480,22 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
   /// y cada quien vuelve a su lista. Tolerante: la compra YA quedó guardada
   /// pase lo que pase).
   Future<void> confirmAndClose() async {
-    final ok = await _save();
-    if (!mounted || !ok) return;
+    // v67 (GF-A1): el guard ANTES del await evita que el segundo toque
+    // (el botón sigue en pantalla durante el await) vuelva a ejecutar
+    // _save() con el snapshot _cart aún lleno y duplique la compra.
+    if (_saving) return;
+    _saving = true;
     try {
-      await ref.read(roomControllerProvider).closeAfterPurchase();
-    } catch (_) {}
-    if (mounted) {
-      Navigator.of(context).pop(true);
+      final ok = await _save();
+      if (!mounted || !ok) return;
+      try {
+        await ref.read(roomControllerProvider).closeAfterPurchase();
+      } catch (_) {}
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } finally {
+      _saving = false;
     }
   }
 
@@ -1003,13 +1017,19 @@ class _VueltoState extends ConsumerState<_Vuelto> {
                 if (missing.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
-                      'no puedo convertir ese pago — revisa su fuente en Ajustes.',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: sem.warn,
+                    // v67 (GF-B9): el aviso de pago no convertible entra con
+                    // la escritura — liveRegion (patrón G5/v62; el aviso mayor
+                    // de la calculadora y el resultado ya lo llevan).
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
+                        'no puedo convertir ese pago — revisa su fuente en Ajustes.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: sem.warn,
+                        ),
                       ),
                     ),
                   ),
