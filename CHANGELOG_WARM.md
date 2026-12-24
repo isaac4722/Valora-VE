@@ -1,6 +1,71 @@
 # Changelog
 
 
+## v64 — Orden del dueño: fin de la banda en blanco bajo los botones
+
+El dueño pidió cerrar el espacio en blanco entre el contenido y la barra
+de tabs. Dos runs de diagnóstico V64DEBUG midieron el gap real (49,97 px)
+y hallaron la causa raíz: la cadena de wrappers del shell leía el
+MediaQuery del CONTEXTO (el ambient de la app) y el ÚLTIMO wrapper
+(`removeViewInsets`) GANABA, reintroduciendo el inset de gestos completo
+para TODO el navigationShell — las sticky bars consumían el inset del
+sistema DEBAJO de sus botones y quedaban ~34 px sobre la barra de tabs
+(≈46 px hasta los iconos; invisible para goldens y tests: corren con
+insets 0). Fix en `main_shell.dart`: UN solo MediaQuery explícito con la
+intención real del shell — viewInsets bottom y padding.bottom ANULADOS
+(el teclado lo aplica el AnimatedPadding una vez; el inset de gestos lo
+consume la barra de tabs con su SafeArea) y los botones ABRAZAN a la
+barra (c00a218). Diagnóstico V64DEBUG retirado al cerrar. Goldens REGENERADOS
+en v65 (deterministas). Gate: CI run 51140799392 y
+Build run 51140799684 en success — analyze 0 · 612 tests ·
+bump 1.19.0-beta+88 (visible 65).
+
+## v63 — Ronda Goldfish diaria: la sala que converge, el offline que obedece y el AA que se oye
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs) con 19 hallazgos — cero de severidad ALTA (la base v62 sigue
+sólida), 7 MEDIA + 12 BAJA, 18 aplicados + 1 escalado al dueño. El
+Goldfish FINAL del diff pescó 4 fixes que no llegaban al código que corre
+y se corrigieron antes de subir (dos rondas de FINAL: NO APTO → APTO).
+**(1) SALA CONVERGE (§6):** desmarcar un ítem limpia el «marcó X» en
+TODOS los pares — el clear (`checkedBy` → `''`) sobrevive al protocolo y
+al anfitrión (antes el parche con null se quedaba sin borrado y la sala
+divergía). **(2) OFFLINE QUE OBEDECE:** el Modo offline ELEGIDO ya cubre
+el cargador histórico del Conversor y es local-ÚNICO (`rateOn` gana
+`localOnly` — jamás dispara la serie remota; sin punto local dice «sin
+tasa», no consulta APIs). **(3) PROMEDIO COP VIVO EN AYER/FECHA:** el
+gemelo de `ves-avg` deriva de sus operandos ANTES del early-exit de
+`unitsPerUSD` (la primera corrección quedó en un API sin consumidores —
+el FINAL lo exigió sobre la ruta real `plan()`/`unitsPerUSD`/`toUSD`) y
+el histórico siembra `cop-avg` con la Regla 4. **(4) TOPE HONESTO:** la
+divisa del ítem sin tasa ya no pasa muda («No se pudo medir el tope» con
+las mismas tres salidas; el caso gratis sigue entrando). **(5) TRAZA:** la
+derivada USD de una arista muere con su pata (`clearUsdDerivedRate` en el
+kit — antes la vieja sobrevivía al `null`). **(6) AA:** piso de golpe 44
+en los TextButton de diálogo (`minimumSize` en el tema — una línea, ~28
+sitios); el punto rojo de avisos se anuncia (`dotLabel` — TalkBack
+distingue «Avisos» de «hay avisos sin leer»); las casillas se nombran (el
+parámetro `label` de `VeCheckbox` era MUERTO en el kit — Lista y Sala
+ahora sí se oyen, con test de semántica); estado vivo del héroe de Inicio
+con `liveRegion` (spinner y título); «Ticket adjunto» en vivo; la hoja de
+modos de Unirme respira con la barra de gestos (`useSafeArea`); contorno
+de «Agregar foto» de Tickets al 3:1; VeBars/VeDonut/Settle respetan
+«quitar animaciones»; y el encadenado IME del alta de producto con
+FocusNodes EXPLÍCITOS (nombre → código → tamaño → precio → tienda →
+crear — la primera versión con `nextFocus()` genérico hacía que Enter
+abriera el escáner: pescado por el FINAL). **(7) DOCS/REPO sin drift:**
+api.github.com entra a la Privacidad (canal de actualizaciones);
+`engines` Node ≥ 23.6 en el relay; comentario del manifest fiel al
+código (WiFi-Direct pide `NEARBY_WIFI_DEVICES`, el UDP no); y fuera el
+rótulo huérfano de las semillas retiradas en v59. **(8) GATE VISUAL
+DETERMINISTA:** el golden de Sala deja de cambiar en cada regeneración
+(seam `code:` en `create` + harness hornea `ABCD2345` — verificado byte a
+byte). Escalado al dueño: colisión de build number con la rama
+experimental kotlin (`1.20.0-beta+86` vs activa — decisión de producto:
+renumerar al retomar o documentar como archivo muerto). Gate: analyze 0 ·
+611 tests (596 + 15 v63) · quality_gate VERDE · bump 1.19.0-beta+87
+(visible 64).
+
 ## v62 — Ronda Goldfish diaria: el checkout que no miente y la AA fina que faltaba
 
 Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
@@ -329,85 +394,4 @@ que ponía cajas sobre cajas dentro del héroe) y el banner de la sala BAJA
 a su sitio bajo la zona de captura — deja de vivir pegado al total.
 Suite 487/487 · analyze 0 · gate visual VLM LIMPIO (goldens
 regenerados: 4 pestañas y Lista plana).
-
-## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
-
-Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
-lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
-sobre el cierre v53 — 24 hallazgos, 22 aplicados. **(1) LISTA HONESTA:**
-en sala, marcar un ítem atribuye el NOMBRE de quien lo marcó (era
-«marcó Yo» para cualquier par); el checkout ya no pinta «0,00 USD»
-decorativo — la línea sin tasa dice «sin tasa» y el pie avisa «Sin tasa
-viva para COP: N ítems no suman al total en USD» antes de guardar; el
-Cálculo Cashea RESPIRA en USD cuando la tasa de la divisa de cálculo
-está muerta (antes la hoja moría con «Agrega productos» y el carrito
-lleno). **(2) SALA QUE CUMPLE:** «Cerrar sala» del anfitrión sin
-co-propietario CIERRA de verdad (`closeRoom` difunde `room_closed` —
-antes los invitados leían «Se perdió al anfitrión» tras una caída de
-socket); el tope de 120 ítems que el protocolo heredó del servidor
-EXISTE ahora (`kRoomListCap`: el anfitrión rechaza `item_add` y
-`list_replace` fuera de techo con `room_error list_full` — el mensaje
-ya estaba en el transport y era inalcanzable); en modo Servidor sin URL
-el fallo es temprano y honesto («Pega la URL de tu servidor», nada de
-cortinas eternas sobre un `ServerLink('')`); los dispositivos
-emparejados por Bluetooth se llaman por su nombre («Dispositivo
-emparejado · Audífonos», no «sala pública»); la invitación del deep
-link EXPIRA a los 2 minutos (el QR de ayer ya no llena el formulario de
-hoy). **(3) ACCESIBILIDAD AA:** la cuenta brasileña encabeza como
-BRASIL con su bandera (el duplicado de la UI se quedó atrás de la
-v53); la cortina de conexión es MODAL para TalkBack (scope propio +
-anuncios en vivo del paso y del error); celdas del código «completa» y
-«llena» a tinta plena (estaban ~2.2:1); el lado activo del Conversor
-con anillo primario pleno (estaba al 28 %, ~1.6:1); la tecla del pad
-crece con el textScaler y su doc vuelve a decir la verdad (h 50); la
-pista del PIN cuenta («llevas 2 · son 3 o 4»); el cursor del teléfono
-VE queda donde editas (patrón MoneyField); los banners de sala con la
-piel completa (border 100 % + radio 16); tipografía dentro del canon
-(11/13.5/17/30). **(4) DOCS SIN DRIFT:** MVP-CRUD §9 en «VE · CO · MX ·
-US · BR», README con los 68 bancos reales (BR por monograma), GUIA al
-día (v54, BR, suite, typos) y la cabecera de HALLAZGOS_v53 matizada.
-Gate visual VLM: LIMPIO (goldens regenerados y auditados). analyze 0 ·
-523/523.
-
-## v53 — Refinamiento de la ronda del dueño: la sala honesta, la lista pulida y las cuentas de verdad
-
-Ronda de refinamiento sobre lo entregado en v50–v52 (cada frente re-auditado
-hasta el detalle). **(1) LA UNIÓN SE TOCA DE VERDAD:** el botón «Unirme»
-reacciona al teclear nombre y código (el `onChanged` era un no-op y el
-estado solo se evaluaba en rebuilds ajenos), la VÍA elegida en la pantalla
-MANDA en el dial (antes el rótulo decía «por WiFi» y conectaba por el modo
-del QR/hub), quitar el contexto de la invitación suelta el requisito de
-PIN que traía, y la coma decimal del pad respeta una selección activa.
-**(2) EL FALLO VIVE EN LA CORTINA:** la caja de error con «Reintentar» del
-prototipo era código muerto (nadie le pasaba `error`) — ahora la fase de
-fallo la usa, «Cancelar» corta de verdad (un `join()` tardío ya no toca la
-UI) y la pantalla se auto-corta si el guardián baja el controlador con el
-transporte mudo colgado. **(3) PASOS HONESTOS:** el creador por fin ve
-«Generando el código · Abriendo el canal · Esperando invitados» (el
-adivino por longitud pintaba SIEMPRE los del invitado) y el overlay ya no
-crashea al mostrarse (Positioned dentro de AnimatedSwitcher — bug latente
-que ningún test/golden había destapado). **(4) EL HUB NO MIENTE:** el error
-de ESCUCHA tiene su canal propio (un «Te sacaron de la sala» ya no se
-pinta como error de radio), `stopScan` se lleva las salas avistadas (nada
-de «Unirse» a anfitriones muertos) y en modo Servidor no existe el botón
-«Escuchar» (el relay no anuncia — la sección lo explica). El sello
-«Sincronizado» dice la verdad: ámbar «Sincronizando…» con cola pendiente o
-enlace caído. **(5) LISTA:** el editor de ítems y el autocompletado de
-tienda ganan etiquetas flotantes (el término «Producto» unificado con la
-captura), el tope dice «Marcados» (chocaba con el «N ítems» del héroe),
-sus chips hablan la divisa («500 Bs», montos con sentido por país), el
-tope lleva la misma piel de tarjeta que el héroe (radio 16), «Vaciar»
-confirma antes de desnudar la lista y el total del Cálculo Cashea también
-viaja con su moneda. **(6) CUENTAS DE VERDAD:** teléfono VE formateado EN
-VIVO «0414-123 4567» + aviso suave de prefijo no-móvil, pasaporte
-alfanumérico (P-VA123456, teclado de texto), RIF para J/G en vez de «C.I»,
-la cuenta de EE. UU. sin el «Corriente» heredado de Venezuela, CO agrupa
-sus cuentas largas y **BRASIL entra al alta** (CPF · CNPJ legibles,
-agência, catálogo con Nubank/Itaú/…, respaldo sin remapeo a VE). **(7)
-CONVERSOR:** el par manual del usuario dice su nombre («Manual VES/USD»,
-sello «tu tasa manual», tinta manual — antes la CLAVE cruda y la frescura
-del tablero vivo), hint neutro en ambos campos, el sello de frescura cede
-antes que desbordar y el punto USDT manual del Promedio es visible y
-elegible. Gate visual VLM: LIMPIO (5 goldens regenerados y auditados).
-analyze 0 · 515/515.
 

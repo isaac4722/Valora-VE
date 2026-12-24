@@ -1,6 +1,87 @@
 # Changelog
 
 
+## v54 — Ronda diaria EGM: la atribución honesta, el tope que por fin existe y el pulido AA
+
+Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
+lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
+sobre el cierre v53 — 24 hallazgos, 22 aplicados. **(1) LISTA HONESTA:**
+en sala, marcar un ítem atribuye el NOMBRE de quien lo marcó (era
+«marcó Yo» para cualquier par); el checkout ya no pinta «0,00 USD»
+decorativo — la línea sin tasa dice «sin tasa» y el pie avisa «Sin tasa
+viva para COP: N ítems no suman al total en USD» antes de guardar; el
+Cálculo Cashea RESPIRA en USD cuando la tasa de la divisa de cálculo
+está muerta (antes la hoja moría con «Agrega productos» y el carrito
+lleno). **(2) SALA QUE CUMPLE:** «Cerrar sala» del anfitrión sin
+co-propietario CIERRA de verdad (`closeRoom` difunde `room_closed` —
+antes los invitados leían «Se perdió al anfitrión» tras una caída de
+socket); el tope de 120 ítems que el protocolo heredó del servidor
+EXISTE ahora (`kRoomListCap`: el anfitrión rechaza `item_add` y
+`list_replace` fuera de techo con `room_error list_full` — el mensaje
+ya estaba en el transport y era inalcanzable); en modo Servidor sin URL
+el fallo es temprano y honesto («Pega la URL de tu servidor», nada de
+cortinas eternas sobre un `ServerLink('')`); los dispositivos
+emparejados por Bluetooth se llaman por su nombre («Dispositivo
+emparejado · Audífonos», no «sala pública»); la invitación del deep
+link EXPIRA a los 2 minutos (el QR de ayer ya no llena el formulario de
+hoy). **(3) ACCESIBILIDAD AA:** la cuenta brasileña encabeza como
+BRASIL con su bandera (el duplicado de la UI se quedó atrás de la
+v53); la cortina de conexión es MODAL para TalkBack (scope propio +
+anuncios en vivo del paso y del error); celdas del código «completa» y
+«llena» a tinta plena (estaban ~2.2:1); el lado activo del Conversor
+con anillo primario pleno (estaba al 28 %, ~1.6:1); la tecla del pad
+crece con el textScaler y su doc vuelve a decir la verdad (h 50); la
+pista del PIN cuenta («llevas 2 · son 3 o 4»); el cursor del teléfono
+VE queda donde editas (patrón MoneyField); los banners de sala con la
+piel completa (border 100 % + radio 16); tipografía dentro del canon
+(11/13.5/17/30). **(4) DOCS SIN DRIFT:** MVP-CRUD §9 en «VE · CO · MX ·
+US · BR», README con los 68 bancos reales (BR por monograma), GUIA al
+día (v54, BR, suite, typos) y la cabecera de HALLAZGOS_v53 matizada.
+Gate visual VLM: LIMPIO (goldens regenerados y auditados). analyze 0 ·
+523/523.
+
+## v53 — Refinamiento de la ronda del dueño: la sala honesta, la lista pulida y las cuentas de verdad
+
+Ronda de refinamiento sobre lo entregado en v50–v52 (cada frente re-auditado
+hasta el detalle). **(1) LA UNIÓN SE TOCA DE VERDAD:** el botón «Unirme»
+reacciona al teclear nombre y código (el `onChanged` era un no-op y el
+estado solo se evaluaba en rebuilds ajenos), la VÍA elegida en la pantalla
+MANDA en el dial (antes el rótulo decía «por WiFi» y conectaba por el modo
+del QR/hub), quitar el contexto de la invitación suelta el requisito de
+PIN que traía, y la coma decimal del pad respeta una selección activa.
+**(2) EL FALLO VIVE EN LA CORTINA:** la caja de error con «Reintentar» del
+prototipo era código muerto (nadie le pasaba `error`) — ahora la fase de
+fallo la usa, «Cancelar» corta de verdad (un `join()` tardío ya no toca la
+UI) y la pantalla se auto-corta si el guardián baja el controlador con el
+transporte mudo colgado. **(3) PASOS HONESTOS:** el creador por fin ve
+«Generando el código · Abriendo el canal · Esperando invitados» (el
+adivino por longitud pintaba SIEMPRE los del invitado) y el overlay ya no
+crashea al mostrarse (Positioned dentro de AnimatedSwitcher — bug latente
+que ningún test/golden había destapado). **(4) EL HUB NO MIENTE:** el error
+de ESCUCHA tiene su canal propio (un «Te sacaron de la sala» ya no se
+pinta como error de radio), `stopScan` se lleva las salas avistadas (nada
+de «Unirse» a anfitriones muertos) y en modo Servidor no existe el botón
+«Escuchar» (el relay no anuncia — la sección lo explica). El sello
+«Sincronizado» dice la verdad: ámbar «Sincronizando…» con cola pendiente o
+enlace caído. **(5) LISTA:** el editor de ítems y el autocompletado de
+tienda ganan etiquetas flotantes (el término «Producto» unificado con la
+captura), el tope dice «Marcados» (chocaba con el «N ítems» del héroe),
+sus chips hablan la divisa («500 Bs», montos con sentido por país), el
+tope lleva la misma piel de tarjeta que el héroe (radio 16), «Vaciar»
+confirma antes de desnudar la lista y el total del Cálculo Cashea también
+viaja con su moneda. **(6) CUENTAS DE VERDAD:** teléfono VE formateado EN
+VIVO «0414-123 4567» + aviso suave de prefijo no-móvil, pasaporte
+alfanumérico (P-VA123456, teclado de texto), RIF para J/G en vez de «C.I»,
+la cuenta de EE. UU. sin el «Corriente» heredado de Venezuela, CO agrupa
+sus cuentas largas y **BRASIL entra al alta** (CPF · CNPJ legibles,
+agência, catálogo con Nubank/Itaú/…, respaldo sin remapeo a VE). **(7)
+CONVERSOR:** el par manual del usuario dice su nombre («Manual VES/USD»,
+sello «tu tasa manual», tinta manual — antes la CLAVE cruda y la frescura
+del tablero vivo), hint neutro en ambos campos, el sello de frescura cede
+antes que desbordar y el punto USDT manual del Promedio es visible y
+elegible. Gate visual VLM: LIMPIO (5 goldens regenerados y auditados).
+analyze 0 · 515/515.
+
 ## v52 — La sala vuelve a funcionar y viste el prototipo del dueño
 
 Ronda del dueño sobre su encargo en cinco frentes. **(1) EL BUG DE LA
