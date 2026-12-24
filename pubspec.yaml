@@ -2,6 +2,25 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+91 — RONDA GOLDFISH v67 (3 auditorías fresh-context sobre la
+# v62 · rebasada a la v66: 4 rondas v63-v66 de la otra sesión cerraron lo
+# corrido; 24 ítems de mi auditoría → 20 siguen vigentes tras el cruce, 4
+# ya aplicados por las rondas v63-v65: guard de welcome GF-A7 v65, checkbox
+# de sala nombrado, fuentes 19 y Privacidad api.github.com). Los 20
+# aplicados: el doble toque en «Guardar compra» ya no duplica la compra ni
+# los productos (guard de reentrada); «Editar registro» normaliza el USD
+# como el alta (el crudo de la divisa ya no pisa priceUSD) y su diálogo
+# posee sus controllers (fin del «used after being disposed» en la
+# animación de salida); endurecimiento del guard de welcome (isCompleted —
+# la ventana entre complete(err) y _welcome = null); el invitado WiFi deja
+# de sondear WHO al conectar (stopScan); liveRegion en el error de
+# detalles de la ficha, los avisos sin tasa de la Lista y del vuelto, el
+# palette ⌘K y los bloques de Tasas; filas «Agregar widget» y «Tasa
+# manual» al golpe 44; el Historial usa el Paginator del kit;
+# MiniRateCard declara rol botón; docs sin drift (MVP §3 cascada por
+# capas v58, NOMENCLATURA §2-§3, NEARBY_WIFI_DEVICES→Cerca en el README,
+# HALLAZGOS v62 ·9, GUIA al día, JetBrainsMono sin asset duplicado).
+#
 # 1.19.0-beta+90 — ORDEN DEL DUEÑO v66 («el módulo de Lista no carga»).
 # CAUSA RAÍZ (reproducida con SDK local + insets reales): el motor Decimal
 # del v65 (GF-A6 — una sola verdad de totales) parsea precios y tasas con
@@ -121,7 +140,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+90
+version: 1.19.0-beta+91
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
@@ -244,8 +263,10 @@ flutter:
       fonts:
         - asset: assets/fonts/JetBrainsMono.ttf
           weight: 400
-        - asset: assets/fonts/JetBrainsMono.ttf
-          weight: 500
+        # v67 (GF-C9): la entrada duplicada (mismo .ttf para weight 500) no
+        # aporta glifos distintos — el peso real de la familia es 400 y el
+        # motor resuelve 500 al glifo más cercano. Una sola entrada.
+        # (Si algún día se commitea JetBrainsMono-Medium.ttf, vuelve aquí.)
 
 dependency_overrides:
   # §trap 3: path_provider_android 2.3.x arrastra el paquete jni (binario

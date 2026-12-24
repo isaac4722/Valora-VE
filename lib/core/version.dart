@@ -120,4 +120,12 @@ library;
 /// finito → 0, la tasa no finita queda sin medir (mismo bacheo que
 /// <= 0) y el tablero solo deriva con las dos patas vivas y finitas
 /// (antes fabricaba infinitos con la fuente EUR muerta) — CHANGELOG v66).
-const String kAppVersionVisible = '67';
+/// Versión visible (ronda v67 · Goldfish diaria rebasada a la v66: el
+/// doble toque en «Guardar compra» ya no duplica la compra ni los
+/// productos; «Editar registro» normaliza el USD como el alta y su
+/// diálogo posee sus controllers; guard de welcome endurecido con
+/// isCompleted; el invitado WiFi deja de sondear WHO al conectar;
+/// liveRegion en ficha/Lista/vuelto/palette/bloques de Tasas; golpe 44 en
+/// dos filas de Ajustes; Historial con el Paginator del kit;
+/// MiniRateCard declara botón; docs sin drift — CHANGELOG v67).
+const String kAppVersionVisible = '68';
