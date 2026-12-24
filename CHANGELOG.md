@@ -1,5 +1,40 @@
 # Changelog
 
+## v67 — Ronda Goldfish diaria rebasada: el guard que frena el doble toque, el libro que no se pisa y la AA que cierra los huecos
+
+Ronda 2026-12-24 auditorizada sobre la v62 y **rebasada a la v66** (otra
+sesión cerró v63-v66 mientras esta corría; el cruce de hallazgos deja 20
+vigentes de los 24 — 4 ya aplicados por esas rondas). **(1) CHECKOUT A
+PRUEBA DE DOBLE TOQUE:** «Guardar compra» estrena guard de reentrada —
+dos toques rápidos (o el retap durante el cierre de sala) ejecutaban
+`_save()` dos veces con el snapshot del carrito aún lleno: compra
+duplicada en «Tu mes»/Tiendas y producto duplicado por cada ítem del
+libro. **(2) LIBRO DE PRECIOS:** «Editar registro» ya no pisa el USD
+normalizado con el crudo de la divisa del récord (un VES 100 editado a
+«150» dejaba priceUSD=150 y el sparkline, la meta y el Bs saltaban a
+cifras absurdas) — normaliza como el alta y sin tasa avisa en vez de
+corromper; de paso el diálogo posee sus controllers (los tests destaparon
+el «used after being disposed» en cada frame de la animación de salida).
+**(3) SALA/WIFI:** el guard del welcome de la v65 se endurece con
+`isCompleted` (la ventana entre `complete(err)` y `_welcome = null`) y el
+invitado WiFi conectado deja de sondear WHO cada 3 s (probes y sockets
+UDP mueren en `stopScan`; la sesión es TCP-only). **(4) AA:** liveRegion
+en el error de detalles de la ficha, los avisos sin tasa de la Lista y
+del vuelto, el estado vacío y el contador del palette ⌘K y los bloques de
+estado del tablero de Tasas; filas «Agregar un widget de Android» y
+«Tasa manual» al golpe 44 (§9, molde G9 v62); el Historial usa el
+`Paginator` del kit (el contador anuncia la página, igual que Productos);
+`MiniRateCard` declara su rol botón. **(5) DOCS/REPO sin drift:** MVP §3
+reescrito con la cascada por capas v58 (el doc llevaba la cadena de
+respaldos de v23.2 invertida); NOMENCLATURA §2-§3 al día con la frescura
+v62 y los shortLabels completos (Euro BCE, USDT, Global);
+NEARBY_WIFI_DEVICES atribuido a «Cerca (Nearby)» en el README (el
+manifest ya lo decía la v63); HALLAZGOS_v62 §E «· 9»; GUIA al día (ronda
+v67 · 633 tests); JetBrainsMono sin asset duplicado (mismo .ttf en dos
+pesos). Gate visual: 17/17 goldens con VLM — LIMPIO (solo cambian los de
+«Más» por el pie de versión). Gate: analyze 0 · 633 tests (630 + 3 v67) ·
+quality_gate VERDE · bump 1.19.0-beta+91 (visible 68).
+
 ## v66 — Orden del dueño: «el módulo de Lista no carga» — el motor Decimal jamás lanza
 
 Reporte del dueño tras instalar la v65: el módulo de Lista muere al

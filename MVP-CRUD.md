@@ -55,15 +55,23 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   `lib/core/currencies.dart`. USDT↔Bs es arista DIRECTA. ETH se retiró en
   v27 y las tasas «Paralelo» (VES/EUR) en v50, ambos por orden del dueño
   — el mercado vive en la P2P USDT.
-- **Respaldos por región (v23.2):** VE → DolarAPI → DolarVZLA → Worker
-  CalculaYa (`calculaya-api.jalvarezgw19.workers.dev/tasas`, hallado por
-  REA del APK 1.1.0; `usd` = BCV verificado al dígito en vivo) — el
-  respaldo NUNCA pisa dato fresco. COP mercado → AwesomeAPI → remesas
-  CalculaYa. MXN con respaldo en Frankfurter (`api.frankfurter.dev`) si
-  falta Banxico. Cripto: USDT P2P desde CalculaYa; tether global desde
-  CoinGecko (queda como `usdt-usd`). v50: SIN derivación — al retirarse
-  el «Paralelo» no hay insumo para «Bs por USDT = paralelo × tether»;
-  sin Worker la fuente queda vacía (honesto, no se inventa).
+- **Respaldos por capas (v58):** cada fuente recorre Capa 1 (bancos
+  centrales: BCV, Superfinanciera, PTAX, Banxico, BCE vía Frankfurter) →
+  Capa 2 (Binance P2P mediana robusta, CriptoYa, AwesomeAPI,
+  open.er-api.com, Worker de CalculaYa
+  `calculaya-api.jalvarezgw19.workers.dev/tasas` — hallado por REA del
+  APK 1.1.0, `usd` = BCV verificado al dígito en vivo —, DolarVZLA como
+  espejo CDN del BCV, CoinGecko) → Capa 3 (DolarAPI, 4 regiones, último
+  recurso). El respaldo NUNCA pisa dato fresco: lo obtenido y validado
+  en Capa 1 no se sobrescribe (§2.1). VE: BCV → DolarVZLA/CalculaYa/
+  er-api → DolarAPI. COP mercado nace en su capa nativa (DolarAPI CO es
+  la vía principal del mercado, con AwesomeAPI y remesas CalculaYa de
+  respaldo). MXN con respaldo en Frankfurter si falta Banxico. Cripto:
+  USDT P2P por Binance (mediana) con CriptoYa y CalculaYa de respaldo
+  («referencia P2P histórica»); tether global desde CoinGecko (queda
+  como `usdt-usd`). v50: SIN derivación — al retirarse el «Paralelo» no
+  hay insumo para «Bs por USDT = paralelo × tether»; sin la cascada la
+  fuente queda vacía (honesto, no se inventa).
 - **Plan de conversión:** `RateContext.plan` devuelve la ruta VISIBLE
   (path + sourceIds), incl. puente USD y ruta EUR de 4 tramos
   (`ConversionPlan.direct`).

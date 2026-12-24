@@ -27,16 +27,20 @@ BASE → QUOTE
 La dirección **nunca** se esconde dentro del nombre de la fuente. Un nombre
 como «Oficial a Bs» es ambiguo: no dice qué divisa es la base ni cuál es la
 cotización. Se usa `RateSource.shortLabel` (Dólar BCV, Promedio, Manual,
-TRM, Mercado, Brasil, Banxico, Oficial, COP, BRL — v51: la «Paralelo» se
-retiró en v50 por orden del dueño y la lista acompaña al catálogo vivo) y
-la dirección se escribe aparte con los códigos.
+TRM, Mercado, Brasil, Banxico, Oficial, COP, BRL, Euro BCE, USDT y Global —
+v51: la «Paralelo» se retiró en v50 por orden del dueño y la lista acompaña
+al catálogo vivo; v67: la lista recupera la familia euro y cripto que el
+catálogo ya tenía) y la dirección se escribe aparte con los códigos.
 
 ## 3. Fuentes
 
 Cada fuente tiene `id`, `label`, `shortLabel`, `pairCode` (`BASE → QUOTE`),
 categoría (oficial/mercado/promedio/manual) y frescura a partir de
-`board.fetchedAt` (la última consulta), no de `updatedAt` (la publicación de
-la API).
+`board.fetchedAt` (la última consulta del tablero vivo). **v62 (GF-A2):**
+en las tasas manuales y en las copias de respaldo servidas del libro
+(`entry.isSnapshotFallback`) manda `entry.updatedAt` (la fecha real de
+publicación del dato) — el sello de frescura nunca avanza con una ingesta
+de respaldo.
 
 ## 4. Dónde aparece
 

@@ -155,7 +155,7 @@ aplicables: **cero de severidad ALTA** (la base v61 sigue sólida) ·
   desbordes ni slop; los cambios honestos del checkout son estados de
   aviso que no alteran la gramática visual del sistema.
 
-## E. Cobertura de tests nueva (test/v62_test.dart · 8)
+## E. Cobertura de tests nueva (test/v62_test.dart · 9)
 
 1. `cop-avg` = TRM sola (un operando vivo) y seleccionable como fuente
    activa (GF-A3).
