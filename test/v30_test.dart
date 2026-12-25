@@ -493,9 +493,10 @@ Future<void> main() async {
       await tester.pumpWidget(_wrap(const SettingsScreen(), store: store));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
-      // v42: Cuentas se mudó a «Más»; Ajustes arranca en Tasas y fuentes.
+      // v42: Cuentas se mudó a «Más». v69 (rediseño): Ajustes arranca en
+      // País y decimales (grupo BÁSICO — Tasas y fuentes baja al grupo 2).
       expect(find.text('Cuentas y cobro'), findsNothing);
-      expect(find.text('Tasas y fuentes'), findsOneWidget);
+      expect(find.text('País y decimales'), findsOneWidget);
     });
 
     testWidgets(

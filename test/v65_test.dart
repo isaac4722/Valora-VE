@@ -429,6 +429,13 @@ void main() {
       // mudo y el pop-up del §9 quedaba desactivado.
       await tester.enterText(find.byKey(const Key('lista-nombre')), 'Café');
       await tester.enterText(find.byKey(const Key('lista-precio')), '5');
+      // v69: la sala SUBIÓ al tope y la captura bajó — se baja hasta el
+      // botón antes de tocarlo (molde widgets_test/v59).
+      await tester.scrollUntilVisible(
+        find.text('Agregar a la lista'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Agregar a la lista'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

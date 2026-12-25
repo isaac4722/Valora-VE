@@ -167,6 +167,11 @@ void main() {
       final store = AppStore.withData(
         const AppData(settings: Settings(onboarded: true)),
       );
+      // v69: sin banner de salud — el poller lo despliega ASÍNCRONO entre
+      // ruta y ruta y desplaza el tope del título a mitad de animación
+      // (+14 px medido en CI). Offline true lo apaga de determinista y el
+      // tope se mide ESTABLE en las cuatro ramas.
+      store.setOfflineMode(true);
       final theme = ThemeController();
       final router = buildRouter(store: store);
 

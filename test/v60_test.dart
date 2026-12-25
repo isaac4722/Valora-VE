@@ -461,7 +461,7 @@ void main() {
       expect(tabEfectiva(6), 3);
     });
 
-    testWidgets('los headers de módulo declaran el camino MÁS ▸ pantalla', (
+    testWidgets('v69: headers sin camino — solo el título grande al tope', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -487,10 +487,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // El encabezado prominente: el camino (MÁS) y la pantalla actual
-      // (Productos) — la jerarquía se lee de un vistazo.
-      expect(find.text('MÁS'), findsOneWidget);
-      expect(find.text('Productos'), findsNWidgets(2));
+      // v69 (orden del dueño · «títulos o headers del mismo tamaño y lugar
+      // originalmente»): el camino MÁS ▸ del v60 se RETIRA — el eyebrow
+      // desplazaba el título ~19 px respecto de Lista/Conversor y los
+      // headers saltaban al cambiar de pestaña. Queda el título de 30 px,
+      // UNA sola vez, al ras del tope (VeModuleHeader fuera del kit).
+      expect(find.text('MÁS'), findsNothing);
+      expect(find.text('Productos'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
