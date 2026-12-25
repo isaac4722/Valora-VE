@@ -418,6 +418,13 @@ void main() {
     testWidgets('tope en divisa sin tasa: «No se pudo medir» se dice (GF-A5)', (
       tester,
     ) async {
+      // v69: la sala SUBIÓ al tope y la captura bajó del pliegue del
+      // 800×600 default — viewport ALTO para este test: la captura entera
+      // nace a la vista (la semántica de scrollUntilVisible no entra al
+      // juego y el tap del botón no puede caer fuera del render root).
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final (store, _) = await pumpLista(
         tester,
         data: const AppData(
@@ -429,18 +436,6 @@ void main() {
       // mudo y el pop-up del §9 quedaba desactivado.
       await tester.enterText(find.byKey(const Key('lista-nombre')), 'Café');
       await tester.enterText(find.byKey(const Key('lista-precio')), '5');
-      // v69: la sala SUBIÓ al tope y la captura bajó — se baja hasta el
-      // botón antes de tocarlo. El scrollable se ANCLA al ancestro del
-      // input de la Lista: con el router el IndexedStack del shell tiene
-      // el ListView de CADA rama y el «primero» es el de Inicio.
-      await tester.scrollUntilVisible(
-        find.text('Agregar a la lista'),
-        200,
-        scrollable: find.ancestor(
-          of: find.byKey(const Key('lista-nombre')),
-          matching: find.byType(Scrollable),
-        ),
-      );
       await tester.tap(find.text('Agregar a la lista'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
