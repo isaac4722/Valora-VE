@@ -1,6 +1,45 @@
 # Changelog
 
 
+## v65 — Ronda Goldfish diaria: el libro que no siembra ceros y la sala que guarda secretos
+
+Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
+config/docs/deps/permisos/ramas) con 19 hallazgos — **1 ALTA ESCALADA AL
+DUEÑO** (credenciales de keystore en la HISTORIA pública de la rama
+kotlin: purga con filter-repo o rotación de credenciales, decisión de
+producto), 9 MEDIA + 9 BAJA, 18 aplicados. **(1) LIBRO HONESTO:** el
+ítem sin tasa viva (o gratis) entra SOLO al asiento con su precio y
+moneda originales — ya no siembra «0,00 USD» en el libro (sparkline
+hundida, cifra vigente falsa) ni estampa metSince de mentira
+(`addRecord` exige precio > 0). **(2) SALA QUE GUARDA SECRETOS (§6):** la
+unión manual por código en Servidor adopta el roomId que el relay
+devuelve en el ack y el `hello` viaja como prueba HMAC — el código y el
+PIN JAMÁS pasan en claro (contrato v62 aplicado también al manual); el
+welcome fuera del handshake se ignora (gemelo COD-1 v41 del lado
+invitado) y el tope de nombre 200 vive en los tres campos de captura (un
+paste largo ya no elimina el ítem en los pares). **(3) CICLO QUE
+OBEDECE:** apagar el Modo offline re-arma el latido de consulta (antes
+quedaba muerto hasta un flap) y cambiar el período aplica al tiro
+(v23.3 intacto: pausado por idle no revive). **(4) UNA SOLA VERDAD DE
+TOTALES:** el `cartTotals` vivo delega en el motor Decimal de analytics.
+**(5) CADENA IME COMPLETA:** captura de la Lista (Producto → Cant. →
+Precio → Tienda → agregar, el foco vuelve al nombre) y editor de ítems
+(→ Código → Contenido → guardar) — el barrido G-B7 v63 arregló solo el
+alta de producto. **(6) TOPE HONESTO ×2:** la divisa del TOPE sin tasa
+también dice «No se pudo medir el tope» (gemelo GF-A4 v63). **(7) AA
+FINA:** «Buscando en GitHub…» en vivo; los botones de carga se nombran
+(spinner desnudo = botón anónimo); VeStepper/VeChip respiran con Dynamic
+Type (FittedBox — a escala 1.0 ni un píxel); los 3 diálogos de un solo
+campo confirman con Enter. **(8) REPO SIN DRIFT:** bloque v64 del
+CHANGELOG (faltaba), MVP-CRUD §3 dice 19 fuentes (el test lo fija),
+comentario del visual gate al día, fail-fast del keystore en Build (sin
+secret no quema 13 min ×4), badges del README a la ronda viva,
+dependabot vigila pub + npm del relay. **(9) GATE VISUAL:** goldens
+regenerados por la deuda de v64 (10 actualizados — la banda retirada del
+shell) y DETERMINISTAS (hash idéntico entre regeneraciones); VLM LIMPIO.
+Gate: analyze 0 · 623 tests (612 + 11 v65) · quality_gate VERDE ·
+bump 1.19.0-beta+89 (visible 66).
+
 ## v64 — Orden del dueño: fin de la banda en blanco bajo los botones
 
 El dueño pidió cerrar el espacio en blanco entre el contenido y la barra
@@ -369,29 +408,4 @@ de lib/ y pubspec dejan de citar Análisis, outbox y tips como vivos; el
 fixture del gate usa el id real del Promedio y la auditoría de rutas del
 test ya no pinta la página de error de /analisis. Gate visual VLM:
 LIMPIO. analyze 0 · 500/500.
-## v55 — La limpieza del dueño: fuera lo que no hace nada
-
-Ronda de órdenes directas del dueño sobre lo que sobraba. **(1) FUERA EL
-OUTBOX DE SALA (la dependencia sobre los box de Hive):** la cola offline
-no hacía nada en la práctica — se retiró entera (caja `valorave.outbox`,
-`persistOutbox`, `flushOutbox` y la lógica de encolado de `_emit`); sin
-enlace el evento simplemente no sale y el sello de la Sala Viva solo
-mira el enlace. **(2) FUERA EL REGISTRO DE ERRORES:** el buffer talker +
-el visor «Registros de la app» en Ajustes → Acerca de se retiraron
-(dependencia `talker_flutter` fuera del pubspec; los errores de red
-siguen siendo honestos en la UI, solo que sin buffer invisible). **(3)
-FUERA TIPS Y TUTORIALES:** la bienvenida de 4 slides, el tour guiado con
-coach marks, el motor de tips contextuales y sus replays en Ajustes se
-retiraron — la app abre DIRECTA en Inicio con 4 pestañas y la guía vive
-en la descripción de cada sección. **(4) FUERA EL MÓDULO ANÁLISIS:**
-pestaña, ruta `/analisis`, paleta ⌘K y el botón «Ver análisis» del
-Inicio — el shell queda en 4 pestañas (Inicio · Conversor · Lista ·
-Más). **(5) LISTA, LA INTERFAZ CORREGIDA (el tope amontonado):** la
-tarjeta de total se APLANA — el cálculo vive en UNA fila plana (rótulo
-«CÁLCULO DE LA LISTA» + fuente con su tinta + cifra viva a la izquierda,
-píldora de moneda a la derecha; sin el selector delineado con gradiente
-que ponía cajas sobre cajas dentro del héroe) y el banner de la sala BAJA
-a su sitio bajo la zona de captura — deja de vivir pegado al total.
-Suite 487/487 · analyze 0 · gate visual VLM LIMPIO (goldens
-regenerados: 4 pestañas y Lista plana).
 
