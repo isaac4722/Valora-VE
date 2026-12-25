@@ -286,4 +286,29 @@ class GithubReleasesClient {
       throw ReleasesException(traducirFalloReleases(e));
     }
   }
+
+  /// v70: lee el `dev-version.json` adjunto de la PRE-RELEASE rodante
+  /// «dev-latest» (el workflow la re-publica en cada push a la rama y
+  /// siempre hay exactamente UNA, por lo que la devuelve `listar()`) —
+  /// la versión REAL del canal (la del pubspec que compiló el build, con
+  /// su número: la misma que reporta PackageInfo en el teléfono). null si
+  /// el adjunto no está o no se entiende; JAMÁS revienta la comprobación.
+  Future<VersionTriple?> versionDev(ReleaseInfo r) async {
+    String? url;
+    for (final a in r.adjuntos) {
+      if (a.nombre == 'dev-version.json') url = a.url;
+    }
+    if (url == null || url.isEmpty) return null;
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(url);
+      final d = res.data;
+      if (d == null) return null;
+      final version = '${d['version'] ?? ''}'.trim();
+      return version.isEmpty ? null : VersionTriple.tryParse(version);
+    } catch (_) {
+      // Descarga/parseo del manifiesto fallido: el canal común (tags «v*»)
+      // sigue mandando — la ronda de actualización no muere por esto.
+      return null;
+    }
+  }
 }

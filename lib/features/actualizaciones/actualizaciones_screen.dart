@@ -109,6 +109,12 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
   VersionTriple? _instalada;
   String _instaladaTexto = '';
 
+  /// v70: la PRE-RELEASE rodante «dev-latest» del canal dev — el workflow
+  /// la re-publica en cada push. Su versión real vive en el adjunto
+  /// `dev-version.json` (el tag es fijo: no se puede comparar de ahí).
+  ReleaseInfo? _devRelease;
+  VersionTriple? _devVersion;
+
   @override
   void initState() {
     super.initState();
@@ -126,12 +132,31 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
     setState(() => _fase = _Fase.cargando);
     try {
       final cruda = widget.versionInstalada ?? await _versionDePlataforma();
-      final releases = await (widget.cliente ?? _clientePropio).listar();
+      final cliente = widget.cliente ?? _clientePropio;
+      final releases = await cliente.listar();
+      // v70: el canal dev del día a día es la PRE-RELEASE rodante
+      // «dev-latest» (build de cada push a la rama — llega en la propia
+      // lista de Releases). Su versión real viaja en el adjunto
+      // dev-version.json; si el canal no está o no responde, las Releases
+      // comunes (tags «v*») siguen mandando.
+      ReleaseInfo? dev;
+      for (final r in releases) {
+        if (r.tag == 'dev-latest') {
+          dev = r;
+          break;
+        }
+      }
+      VersionTriple? devVersion;
+      if (dev != null) {
+        devVersion = await cliente.versionDev(dev);
+      }
       if (!mounted) return;
       setState(() {
         _instalada = VersionTriple.tryParse(cruda);
         _instaladaTexto = _instalada?.bonito ?? cruda;
         _releases = releases;
+        _devRelease = dev != null && devVersion != null ? dev : null;
+        _devVersion = devVersion;
         _fase = _Fase.lista;
         _error = '';
       });
@@ -145,18 +170,26 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
   }
 
   /// Primera Release cuyo tag se sabe leer (la API manda la más reciente
-  /// primero; un tag raro no bloquea el resto).
+  /// primero; un tag raro no bloquea el resto). v70: la PRE-RELEASE
+  /// rodante «dev-latest» tiene PRIORIDAD — es el canal dev del día a día
+  /// y su versión real se leyó del dev-version.json.
   ReleaseInfo? get _ultima {
+    if (_devRelease != null && _devVersion != null) return _devRelease;
     for (final r in _releases) {
       if (r.version != null) return r;
     }
     return null;
   }
 
+  /// v70: la versión de [_ultima] — para el canal rodante es la del
+  /// dev-version.json; para las Releases de tag «v*», la del tag.
+  VersionTriple? get _ultimaVersion =>
+      _devRelease != null ? _devVersion : _ultima?.version;
+
   bool get _hayNovedad =>
       _instalada != null &&
-      _ultima != null &&
-      _ultima!.version!.esPosteriorA(_instalada!);
+      _ultimaVersion != null &&
+      _ultimaVersion!.esPosteriorA(_instalada!);
 
   Future<void> _abrir(String url) async {
     final ok = await abrirEnlaceExterno(Uri.parse(url));
@@ -365,7 +398,8 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'v${r.version!.bonito} · publicada el ${_fecha(r.publicada)}',
+            'v${(_ultimaVersion ?? r.version)?.bonito ?? r.tag} · '
+            'publicada el ${_fecha(r.publicada)}',
             style: TextStyle(fontSize: 13.5, color: scheme.onSurfaceVariant),
           ),
           if (r.notas.trim().isNotEmpty) ...[
