@@ -128,6 +128,18 @@ library;
 /// liveRegion en ficha/Lista/vuelto/palette/bloques de Tasas; golpe 44 en
 /// dos filas de Ajustes; Historial con el Paginator del kit;
 /// MiniRateCard declara botón; docs sin drift — CHANGELOG v67).
+/// Versión visible (ronda v69 · orden del dueño, 5 pedidos de GUI: el
+/// pegado del v64 gana SU respiro — 6 px leves bajo los botones, respetados
+/// con el teclado abierto por el cuerpo scrolleable; la Lista con la SALA
+/// AL TOPE bajo el título y sus ítems en BLOQUES delineados con el nombre
+/// COMPLETO, el detalle pintado y TODOS los atajos (marcar · cantidad ·
+/// editar · eliminar directo); los TÍTULOS unificados — Productos ·
+/// Historial · Ajustes vuelven al VeTitle de 30 px al ras del tope como
+/// todas las pantallas del shell; AJUSTES rediseñado de verdad: solo
+/// preferencias en 4 grupos, Respaldo se muda a «Más» como módulo propio
+/// y Acerca de sale por duplicado de Actualizaciones/Privacidad; y el ALTA
+/// DE PRODUCTO sin el input de tienda no obligatorio — el desglose por
+/// tienda del checkout intacto — CHANGELOG v69).
 /// Versión visible (ronda v68 · Goldfish diaria: los 7 gemelos del
 /// dispose pos-pop — 5 del GF-A2b v67 + 2 del FINAL (Servidor SSE y
 /// «Editar compra») — disponen sus controllers al desmontarse la ruta de
@@ -138,4 +150,4 @@ library;
 /// código duplicado y períodos de Historial/Constancia; sliders de
 /// umbrales con nombre accesible; docs sin drift (desglose de la suite
 /// armonizado) — CHANGELOG v68).
-const String kAppVersionVisible = '69';
+const String kAppVersionVisible = '70';

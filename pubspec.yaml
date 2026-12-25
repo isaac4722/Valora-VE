@@ -2,6 +2,32 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+93 — RONDA v69 (orden del dueño, 5 pedidos de GUI). (1) El
+# pegado absoluto del v64 gana SU RESPIRO: 6 px leves de separación bajo los
+# botones de la barra pegadiza (guardián recalibrado 18 ≤ hueco ≤ 28 — ni
+# re-pegado a 0 ni la banda muerta de ~34 px) y el espacio SE RESPETA con
+# el teclado: la barra se esconde con el IME y el cuerpo scrolleable sostiene
+# el respiro (padding inferior ≥ 24). (2) LISTA: la sala SUBE al tope,
+# debajo del título (v55 la había bajado); los ítems viven en BLOQUES
+# delineados (la piel del héroe: superficie + hairline + radio 16) con el
+# NOMBRE COMPLETO a la vista (antes una línea con puntos suspensivos), el
+# detalle (precio c/u · tienda · peso · quién marcó) PINTADO bajo el nombre
+# y TODOS los atajos: marcar · cantidad · editar (lápiz) · ELIMINAR (basura,
+# tinta negativa, directo sin hoja). (3) TÍTULOS UNIFICADOS: Productos ·
+# Historial · Ajustes vuelven al VeTitle de 30 px al ras del tope como TODAS
+# las pantallas del shell — el eyebrow MÁS ▸ del v60 los desplazaba ~19 px
+# (VeModuleHeader retirado del kit). (4) AJUSTES REDISEÑADO DE VERDAD:
+# SOLO preferencias en 4 grupos por orden de uso (Básico: país+decimales ·
+# datos y conexión · Tasas: fuentes+diagnóstico · Personalización ·
+# Avisos y eventos); Respaldo se muda a «Más» como MÓDULO PROPIO
+# (/respaldo, mismo veredicto que Cuentas v42) y Acerca de SALE — duplicaba
+# a Actualizaciones y Privacidad que ya viven en «Más». (5) ALTA DE
+# PRODUCTO SIN TIENDA: el input no obligatorio se retira (Enter en precio
+# crea directo) y el primer precio nace sin tienda — el desglose por
+# tienda del checkout queda intacto. Gate: analyze 0 · tests v69 (6 + 4
+# guardadas en gui/widgets) · goldens a regenerar en la próxima ronda con
+# GUI (el pie de versión cambia a 70 y «Más» gana la fila Respaldo).
+
 # 1.19.0-beta+92 — RONDA GOLDFISH v68 (3 auditorías fresh-context sobre el
 # hot v67 + Goldfish FINAL del diff · 15 hallazgos: 6 MEDIA + 9 BAJA, cero
 # ALTA — 14 aplicados + 1 escalado al dueño). Los 5 gemelos del GF-A2b v67
@@ -161,7 +187,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+92
+version: 1.19.0-beta+93
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige
