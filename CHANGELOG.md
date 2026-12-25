@@ -1,5 +1,76 @@
 # Changelog
 
+## v69 — Orden del dueño: el respiro leve, la sala al tope, los ítems en bloques, los títulos unificados, Ajustes rediseñado y el alta sin tienda
+
+Ronda 2026-12-25 sobre el hot v68 (`b2f759a`). Cinco pedidos de GUI del
+dueño, todos aplicados con guardianes.
+
+**(1) EL RESPIRO LEVE (v64 → v69):** tras el pegado absoluto de la v64
+(eliminar la banda en blanco de ~34 px bajo los botones), el dueño pidió
+«dejar un espacio leve de separación… que se respete cuando se desplace
+al usar el teclado»: la barra pegadiza (`VeStickyBar`) gana 6 px de
+respiro bajo los botones — lejos de la banda muerta original (~20-34 px
+de papel). El guardián `pegado` de `gui_correcta_test` se recalibra a
+banda `18 ≤ hueco ≤ 28`: el mínimo caza el re-pegado a 0, el máximo caza
+la banda muerta del v64. Con el teclado abierto la barra ya se esconde
+(v62 G1) y el respiro lo sostiene el propio cuerpo scrolleable de cada
+pantalla (padding inferior ≥ 24 del ListView) — el contenido nunca queda
+pegado al IME al desplazarse escribiendo.
+
+**(2) LISTA · LA SALA AL TOPE Y LOS ÍTEMS EN BLOQUES:** la sala SUBE al
+tope, debajo del título (v55 la había bajado bajo la captura) — quien
+compra en sala lo primero que ve es que la sala vive. Los ítems dejan de
+ser filas fundidas con divisores y pasan a BLOQUES delineados (la misma
+piel del héroe/captura/tope: superficie + hairline + radio 16) con: el
+NOMBRE COMPLETO en su propia línea (antes: UNA línea con puntos
+suspensivos en una fila apretada); el detalle (precio c/u · tienda ·
+peso · quién marcó) PINTADO bajo el nombre (antes solo vivía en TalkBack
+y en la hoja de edición); y TODOS los atajos a la vista: marcar
+(checkbox) · cantidad (stepper) · total tabular · editar (lápiz nuevo) ·
+**ELIMINAR (basura, tinta negativa, directo — sin pasar por la hoja de
+edición)**. En modo visualizador de sala los atajos avisan como siempre
+(COD-13).
+
+**(3) TÍTULOS UNIFICADOS:** «que los títulos o headers estén todos del
+mismo tamaño y lugar originalmente» — Productos, Historial y Ajustes
+vuelven al `VeTitle` de 30 px naciendo al ras del tope, como
+Lista/Conversor/Inicio/Más. El eyebrow `MÁS ▸ Pantalla` del v60
+(`VeModuleHeader`) desplazaba el título ~19 px más abajo que sus hermanas
+y los headers saltaban al cambiar de pestaña; el widget se RETIRA del
+kit. Guardianes: test de tope idéntico entre las 4 ramas del shell
+(v69_test) y el test de Ajustes actualizado (título ÚNICO, sin eyebrow).
+
+**(4) AJUSTES REDISEÑADO DE VERDAD:** «necesita un rediseño total… debes
+investigar qué puede estar en él o qué se mueve a independiente a Más».
+Investigación: la pantalla tenía 9 tarjetas de todo tipo. **Respaldo**
+(gestión de DATOS: exportar/importar JSON + zona de peligro) se muda a
+«Más» como MÓDULO PROPIO `/respaldo` (mismo veredicto que Cuentas en
+v42 — el panel intacto, ahora público como `RespaldoPanel`, con
+PushScreen y camino MÁS ▸ Respaldo). **Acerca de** SALE: duplicaba a
+los módulos «Actualizaciones» y «Privacidad y licencias» que ya viven en
+«Más». La pantalla queda SOLO con preferencias en 4 grupos por orden de
+uso: BÁSICO (País y decimales · Datos y conexión) · TASAS (Tasas y
+fuentes · Diagnóstico) · PERSONALIZACIÓN (Apariencia) · AVISOS Y EVENTOS
+(Alertas · Repetir eventos), con pie de mudanza para quien busca lo
+movido. La ruta `/respaldo` entra a la auditoría de rutas del test
+guardián (390 + notch).
+
+**(5) ALTA DE PRODUCTO SIN TIENDA:** «que en el agregar producto no salga
+el input de tienda, ya que no es obligatorio… pero que se mantenga el
+indicador de tiendas en el apartado de cerrar compra»: el input se
+retira del alta (menos scroll, menos ruido; Enter en el precio LANZA
+«Crear producto» directamente — la cadena IME queda nombre → código →
+tamaño → precio → crear) y el primer precio nace SIN tienda (la ficha
+del producto y «Registrar precio» siguen capturándola como siempre). El
+indicador de tiendas del CHECKOUT queda INTACTO: el desglose
+multitienda y las etiquetas «Sin tienda» siguen pintándose igual.
+
+Gate: analyze 0 · 637 tests + 5 v69 (sala al tope · bloques con atajos ·
+títulos al mismo tope · alta sin tienda · «Más» ofrece Respaldo) ·
+`/respaldo` en la auditoría de rutas · goldens a regenerar en la
+próxima ronda con GUI (el pie de versión cambia a 70 y «Más» gana la
+fila Respaldo).
+
 ## v68 — Ronda Goldfish diaria: el ciclo de vida de los diálogos, el radar que se apaga y la AA que ya oye resultados
 
 Ronda 2026-12-25 auditorizada sobre el hot v67 (`1de6624`) — las rondas
