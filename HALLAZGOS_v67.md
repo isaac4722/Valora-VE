@@ -151,6 +151,14 @@ final — precedente C6/v62: el tally se corrige antes del push).
 - **GF-C7 · [BAJA] GUIA_DE_LA_APP citaba la ronda v62 y la cifra 587 de la
   v61.** **APLICADO:** cabecera «ronda v67» y suite vigente «633 tests:
   596 + 9 v62 + 15 v63 + 3 v65 + 7 v66 + 3 v67».
+  **CORRECCIÓN v68 (GF-C10):** el desglose congelado atribuía mal las
+  rondas — la base «596» ya incluye los 9 de v62, y faltaban el guardián
+  de la v64 (1) y la v65 (11, no 3): la suma cuadraba en 633 por
+  compensación de errores. Cadena real verificada contra
+  CHANGELOG/PROGRESS: 587 → 596 (9 v62) → 611 (15 v63) → 612 (1 v64) →
+  623 (11 v65) → 630 (7 v66) → 633 (3 v67); GUIA §8 corregida en v68
+  (precedente GF-C6/v67: la cuenta del registro se armoniza antes del
+  push).
 - **GF-C8 · [BAJA] NOMENCLATURA §2: la lista de `shortLabel` omitía la
   familia cripto y el euro BCE** («Euro BCE», «USDT», «Global» — fuentes
   que el catálogo ya tenía). **APLICADO:** lista completa con nota de la

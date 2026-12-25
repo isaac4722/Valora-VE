@@ -71,7 +71,9 @@ par**: «1 COP = X VES» (o el cruce que use), sin pasar por el dólar.
 ## 5bis. Puentes
 
 Algunos pares no tienen una arista directa y se calculan en dos tramos. Por
-ejemplo `EUR → USD` usa `EUR → VES` (fuente EUR) y `USD → VES` (fuente VES).
+ejemplo `BRL → MXN` usa `USD → BRL` y `USD → MXN` (puente USD). `EUR → USD`
+SÍ es directo con la fuente «Euro BCE» (arista `eur-usd`, v58) — el puente
+por VES solo aplica con la fuente EUR por defecto (`eur-ves-oficial`).
 El selector muestra la fuente principal y, entre paréntesis, la dirección de
 esa fuente (`EUR → VES`); la hoja muestra **todas las fuentes directas del
 par** (o de cada tramo del puente — `_sourcesForPair`, v37+); el formato

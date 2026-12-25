@@ -1,5 +1,40 @@
 # Changelog
 
+## v68 — Ronda Goldfish diaria: el ciclo de vida de los diálogos, el radar que se apaga y la AA que ya oye resultados
+
+Ronda 2026-12-25 auditorizada sobre el hot v67 (`1de6624`) — las rondas
+12-22/12-23/12-24 las cerraron otras sesiones (v63-v67). 13 hallazgos
+(0 ALTA · 6 MEDIA · 7 BAJA): **12 aplicados + 1 escalado al dueño**
+(GF-C12: comprimir los hitos de PROGRESS_COLD exige su orden — Cold es
+append-only). **(1) CICLO DE VIDA DE DIÁLOGOS:** `VeDisposeOwner` nuevo
+en el kit — el dispose corre cuando la RUTA se desmonta de verdad (tras
+la animación de salida), no cuando el future resuelve en el pop; los 5
+gemelos del GF-A2b v67 quedan cubiertos (meta de tasa, alta de tasa
+propia, renombrar sala y los dos «Código a mano») y `showManualPairEditor`
+deja de fugar su controller en cada edición de «Tasa manual del par».
+**(2) SALA/CERCA:** el invitado Nearby deja de descubrir endpoints al
+conectar (gemelo del GF-A4 v67 en WiFi — radio/batería; `stopDiscovery`
+directo porque el guard de `stopScan()` bloquea en la vía `dial()`).
+**(3) METAS HONESTAS:** editar o borrar el récord vigente reevalúa
+`metSince` vía `checkProductTargets` (mismo camino del 2º plano) — el
+estado «bajo meta» ya no queda rancio toda la sesión tras una edición
+hacia arriba o un borrado. **(4) AA:** liveRegion en el banner de salud
+(vive sobre todas las tabs), los 4 resultados de Actualizaciones y el
+subtítulo de descarga, el error del alta de precio y el aviso de código
+duplicado de la ficha, el mes del calendario histórico y el período de
+Constancias; los 3 sliders de umbrales anuncian QUÉ ajustan
+(`Semantics(label:)`). **(5) DOCS/REPO sin drift:** el desglose de la
+suite en GUIA §8 se ARMONIZA (GF-C10: el congelado por la v67 atribuía
+mal las rondas — cadena real 587→596→611→612→623→630→633, con nota de
+corrección en HALLAZGOS_v67); NOMENCLATURA §5bis con ejemplo real de
+puente (`BRL → MXN`) y la directa `EUR → USD` («Euro BCE», v58); el
+comentario de bootstrap cuenta la verdad (sin zone-guarded desde v55).
+Gate visual: solo cambian los 2 goldens de «Más» por el pie de versión
+(«ValoraVE 69») — VLM LIMPIO ×2, los otros 15 byte-idénticos. Gate:
+analyze 0 · 637 tests (633 + 4 v68: dispose-owner, metSince, banner y
+error de precio en vivo) · quality_gate VERDE · bump 1.19.0-beta+92
+(visible 69).
+
 ## v67 — Ronda Goldfish diaria rebasada: el guard que frena el doble toque, el libro que no se pisa y la AA que cierra los huecos
 
 Ronda 2026-12-24 auditorizada sobre la v62 y **rebasada a la v66** (otra
