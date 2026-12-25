@@ -123,14 +123,20 @@ Future<String?> scanBarcode(BuildContext context) async {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Código a mano'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'Código de barras'),
-          // v65 (G-B5 · Goldfish): Enter confirma — el teclado físico o
-          // bluetooth del scáner quedaba sin salida por teclado.
-          onSubmitted: (_) => Navigator.pop(ctx, true),
+        // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
+        // desmonta de verdad (VeDisposeOwner), no en el pop (molde
+        // _RecordEditDialog, v67 GF-A2b).
+        content: VeDisposeOwner(
+          onDispose: ctrl.dispose,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(hintText: 'Código de barras'),
+            // v65 (G-B5 · Goldfish): Enter confirma — el teclado físico o
+            // bluetooth del scáner quedaba sin salida por teclado.
+            onSubmitted: (_) => Navigator.pop(ctx, true),
+          ),
         ),
         actions: [
           TextButton(
@@ -144,11 +150,10 @@ Future<String?> scanBarcode(BuildContext context) async {
         ],
       ),
     );
-    // FIX 9P·Performance: el texto se lee ANTES de disponer (después de
-    // dispose, leer .text revienta). Cada apertura del diálogo dejaba un
-    // controller vivo.
+    // FIX 9P·Performance + v68 (GF-A1): el texto se lee aquí — el controller
+    // sigue vivo cuando el future resuelve (la ruta aún no se desmonta);
+    // el dispose corre en VeDisposeOwner al terminar la animación de salida.
     final typed = ctrl.text.trim();
-    ctrl.dispose();
     if (ok != true) return null;
     code = typed;
   }
@@ -620,6 +625,22 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
       newOriginal: price, // tal cual se pagó en la divisa del récord
       store: storeName,
     );
+    // v68 (GF-A4 · Goldfish): la reevaluación de metas también al EDITAR el
+    // récord — updateRecord no reestampa metSince y el estado «bajo meta»
+    // quedaba rancio (el único sanador era el alta o la tarea horaria de
+    // WorkManager). Mismo camino del 2º plano, en try/catch como arriba.
+    try {
+      ref
+          .read(alertsProvider)
+          .checkProductTargets(
+            store: store,
+            notifs: ref.read(notificationsProvider),
+            persist: (kind, title, body) =>
+                store.pushNotification(kind: kind, title: title, body: body),
+          );
+    } catch (_) {
+      // Sin Provider (previews/tests): la reevaluación es no-op.
+    }
   }
 
   Future<void> _confirmDeleteRecord(
@@ -651,7 +672,23 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
         ],
       ),
     );
-    if (ok == true) store.deleteRecord(p.id, r.id);
+    if (ok == true) {
+      store.deleteRecord(p.id, r.id);
+      // v68 (GF-A4 · Goldfish): metSince reevaluado también al BORRAR el
+      // récord — el vigente puede ser el que sostenía el «bajo meta».
+      try {
+        ref
+            .read(alertsProvider)
+            .checkProductTargets(
+              store: store,
+              notifs: ref.read(notificationsProvider),
+              persist: (kind, title, body) =>
+                  store.pushNotification(kind: kind, title: title, body: body),
+            );
+      } catch (_) {
+        // Sin Provider (previews/tests): la reevaluación es no-op.
+      }
+    }
   }
 
   @override
@@ -1118,12 +1155,18 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
               ),
               if (_priceError != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  _priceError!,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: sem.neg,
+                Semantics(
+                  // v68 (GF-B12 · Goldfish): el error del formulario de
+                  // precio se anuncia en vivo (WCAG 4.1.3) — sus gemelos del
+                  // MISMO archivo ya lo llevaban (B3 v61, GF-B2 v67).
+                  liveRegion: true,
+                  child: Text(
+                    _priceError!,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: sem.neg,
+                    ),
                   ),
                 ),
               ],
@@ -1805,11 +1848,17 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
               ),
               if (_barcodeWarn != null) ...[
                 const SizedBox(height: 5),
-                Text(
-                  _barcodeWarn!,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: VeColors.of(context).warn,
+                Semantics(
+                  // v68 (GF-B12 · Goldfish): la ÚNICA señal de que el código
+                  // de barras duplica un producto se anuncia en vivo — era
+                  // muda para TalkBack (patrón liveRegion, solo el texto).
+                  liveRegion: true,
+                  child: Text(
+                    _barcodeWarn!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: VeColors.of(context).warn,
+                    ),
                   ),
                 ),
               ],

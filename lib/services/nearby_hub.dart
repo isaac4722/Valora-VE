@@ -267,9 +267,17 @@ class NearbyHubImpl {
           _myName,
           id,
           onConnectionInitiated: _onConnInitiated,
-          onConnectionResult: (rid, result) {
+          onConnectionResult: (rid, result) async {
             if (result == Status.CONNECTED) {
               _setStatus(RoomStatus.connected);
+              // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
+              // descubrir al conectar — gemelo del GF-A4 v67 en el invitado
+              // WiFi (radio/batería toda la sesión). stopScan() no sirve
+              // aquí: en la vía dial() _scanning es false y el guard lo
+              // bloquea — se detiene el discovery directo.
+              try {
+                await Nearby().stopDiscovery();
+              } catch (_) {}
             } else {
               _joined = false;
               _setStatus(RoomStatus.error);

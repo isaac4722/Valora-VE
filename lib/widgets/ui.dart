@@ -2219,16 +2219,23 @@ class RateHealthBanner extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              netDown
-                  ? 'Sin conexión — tasas guardadas a la vista'
-                  : snapshotMode
-                  ? 'Sin respuesta de API · usando el último snapshot del $fecha'
-                  : 'Las tasas no se actualizan desde hace más de 15 min',
-              style: TextStyle(
-                fontSize: 13.5,
-                color: netDown ? sem.manual : sem.warn,
-                fontWeight: FontWeight.w600,
+            child: Semantics(
+              // v68 (GF-B13 · Goldfish): el banner aparece y cambia de
+              // mensaje EN VIVO para TalkBack (WCAG 4.1.3) — es el aviso de
+              // honestidad de datos (§5) y no se oía. Solo el texto (el
+              // ícono duplicaría la lectura).
+              liveRegion: true,
+              child: Text(
+                netDown
+                    ? 'Sin conexión — tasas guardadas a la vista'
+                    : snapshotMode
+                    ? 'Sin respuesta de API · usando el último snapshot del $fecha'
+                    : 'Las tasas no se actualizan desde hace más de 15 min',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: netDown ? sem.manual : sem.warn,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -2255,6 +2262,43 @@ class RateHealthBanner extends StatelessWidget {
 // Inicio — SE RETIRÓ: las tasas ya viven en la sección Cotización y el
 // papel gana ese alto para el contenido. Sus ajustes (modo/tamaño/
 // velocidad) y los campos del modelo viajaron con ella.
+
+/// Dueño del ciclo de vida de controllers/notifiers de una hoja o diálogo
+/// (v68 · GF-A1 Goldfish): el dispose corre cuando la RUTA se desmonta de
+/// verdad (al terminar la animación de salida), no cuando el future de
+/// showDialog/showVeSheet resuelve en el pop — que es ANTES, y el TextField
+/// se reconstruía cada frame con un controller ya muerto («used after
+/// being disposed» en debug; oyentes perdidos en release). Es el molde de
+/// _RecordEditDialog (v67 GF-A2b) para hojas con builder+footer separados,
+/// donde un único StatefulWidget no puede abarcar ambos: el contenido es
+/// dueño del ciclo de vida y los hijos se desmontan antes del dispose del
+/// padre (orden garantizado del framework).
+class VeDisposeOwner extends StatefulWidget {
+  const VeDisposeOwner({
+    super.key,
+    required this.onDispose,
+    required this.child,
+  });
+
+  /// Se invoca UNA sola vez, al desmontarse la ruta que monta este widget.
+  final VoidCallback onDispose;
+
+  final Widget child;
+
+  @override
+  State<VeDisposeOwner> createState() => _VeDisposeOwnerState();
+}
+
+class _VeDisposeOwnerState extends State<VeDisposeOwner> {
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// Skeleton de papel: altura exacta anti-CLS (skeleton-paper).
 class SkeletonPaper extends StatelessWidget {

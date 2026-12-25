@@ -275,12 +275,20 @@ class _AlertasState extends ConsumerState<_Alertas> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          // v65 (G-B5 · Goldfish): Enter confirma («Fijar») — el IME no se
-          // quedaba sin salida.
-          onSubmitted: (_) => Navigator.pop(ctx, true),
+        // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
+        // desmonta de verdad (VeDisposeOwner), no cuando el future resuelve
+        // en el pop — el TextField vivo durante la animación de salida se
+        // reconstruía cada frame con un controller ya muerto (molde
+        // _RecordEditDialog, v67 GF-A2b).
+        content: VeDisposeOwner(
+          onDispose: ctrl.dispose,
+          child: TextField(
+            controller: ctrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // v65 (G-B5 · Goldfish): Enter confirma («Fijar») — el IME no se
+            // quedaba sin salida.
+            onSubmitted: (_) => Navigator.pop(ctx, true),
+          ),
         ),
         actions: [
           TextButton(
@@ -294,15 +302,10 @@ class _AlertasState extends ConsumerState<_Alertas> {
         ],
       ),
     );
-    if (ok != true) {
-      // FIX 9P·Performance: el controller lo crea quien llama y nunca se
-      // disponía — cada meta fijada dejaba un controller vivo.
-      ctrl.dispose();
-      return null;
-    }
-    final v = parseLocaleNum(ctrl.text); // leer ANTES de disponer
-    ctrl.dispose();
-    return v;
+    if (ok != true) return null;
+    // El controller sigue vivo aquí: el future resuelve en el pop y la
+    // ruta aún no se desmonta — el dispose corre en VeDisposeOwner.
+    return parseLocaleNum(ctrl.text);
   }
 }
 
@@ -337,13 +340,18 @@ class _UmbralRow extends StatelessWidget {
         ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(trackHeight: 3),
-          child: Slider(
-            value: valor.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisiones,
-            label: '${valor.toStringAsFixed(0)} %',
-            onChanged: onChanged,
+          // v68 (GF-B14 · Goldfish): el slider anuncia QUÉ umbral ajusta
+          // (WCAG 4.1.2/1.3.1) — TalkBack leía «35 %, slider» sin nombre.
+          child: Semantics(
+            label: titulo,
+            child: Slider(
+              value: valor.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisiones,
+              label: '${valor.toStringAsFixed(0)} %',
+              onChanged: onChanged,
+            ),
           ),
         ),
         SizedBox(height: scheme.brightness == Brightness.dark ? 2 : 0),

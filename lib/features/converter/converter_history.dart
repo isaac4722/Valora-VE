@@ -173,12 +173,17 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
               ),
               Expanded(
                 child: Center(
-                  child: Text(
-                    '${mes[0].toUpperCase()}${mes.substring(1)} ${_month.year}',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onSurface,
+                  // v68 (GF-B15 · Goldfish): cambiar de mes se anuncia en
+                  // vivo — TalkBack no oía qué mes quedó activo.
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '${mes[0].toUpperCase()}${mes.substring(1)} ${_month.year}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
                 ),

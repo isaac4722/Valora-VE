@@ -351,9 +351,15 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
                 color: VeColors.of(context).pos,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Hay una actualización',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              // v68 (GF-B11 · Goldfish): el RESULTADO de la comprobación se
+              // anuncia en vivo — TalkBack oía «Buscando…» y después
+              // silencio (patrón del gemelo _TarjetaCargando, v65 G-B2).
+              Semantics(
+                liveRegion: true,
+                child: const Text(
+                  'Hay una actualización',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -524,9 +530,14 @@ class _TarjetaError extends StatelessWidget {
                 color: VeColors.of(context).warn,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'No se pudo comprobar',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              // v68 (GF-B11 · Goldfish): el fallo de la comprobación se
+              // anuncia en vivo (patrón liveRegion, solo el título).
+              Semantics(
+                liveRegion: true,
+                child: const Text(
+                  'No se pudo comprobar',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -567,9 +578,14 @@ class _TarjetaSinReleases extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Aún no hay Releases legibles',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+          // v68 (GF-B11 · Goldfish): el estado «sin releases legibles» se
+          // anuncia en vivo (patrón liveRegion, solo el título).
+          Semantics(
+            liveRegion: true,
+            child: const Text(
+              'Aún no hay Releases legibles',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -622,11 +638,16 @@ class _TarjetaAlDia extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Estás al día',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                // v68 (GF-B11 · Goldfish): «Estás al día» se anuncia en vivo
+                // (patrón liveRegion, solo el título).
+                Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'Estás al día',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -833,10 +854,16 @@ class _FilaApk extends StatelessWidget {
             _rotulo(asset.abi),
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
-          subtitle: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-            subtitulo,
-            maxLines: 1,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          subtitle: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Semantics(
+            // v68 (GF-B11 · Goldfish): el cambio de estado de la descarga
+            // («se interrumpió», «Descargado») se anuncia en vivo — el
+            // porcentaje ya lo llevaba (v62 G5).
+            liveRegion: true,
+            child: Text(
+              subtitulo,
+              maxLines: 1,
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
           )),
           trailing: trailing,
           onTap: enApp ? alInstalar : alAbrir,

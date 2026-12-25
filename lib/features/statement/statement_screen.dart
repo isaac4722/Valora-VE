@@ -362,10 +362,16 @@ class StatementDoc extends ConsumerWidget {
               // Flexible: en trimestral/anual el rótulo supera el ancho del
               // documento a textScale >=1.25 (fix overflow).
               Flexible(
-                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  style: VeText.labelCaps(11, color: Colors.black54),
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Semantics(
+                  // v68 (GF-B15 · Goldfish): el período visible se anuncia en
+                  // vivo al cambiar (chevrons o Mensual→Trimestral→Anual) —
+                  // antes el documento se re-renderizaba mudo.
+                  liveRegion: true,
+                  child: Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    style: VeText.labelCaps(11, color: Colors.black54),
+                  ),
                 )),
               ),
             ],

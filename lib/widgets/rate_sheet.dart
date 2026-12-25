@@ -715,7 +715,13 @@ Future<bool> showManualPairEditor(
   return showVeSheet<bool>(
     context: context,
     title: 'Tasa manual del par',
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => VeDisposeOwner(
+      // v68 (GF-A3 · Goldfish): el controller de esta hoja JAMÁS se
+      // disponía — fuga por cada edición de tasa manual del par. El
+      // contenido es dueño del ciclo de vida: dispose al desmontarse la
+      // ruta, no en el pop (VeDisposeOwner, molde _RecordEditDialog v67).
+      onDispose: ctrl.dispose,
+      child: StatefulBuilder(
       // v44 (Goldfish B-9): el chrome de showVeSheet YA reserva el IME —
       // el Padding interno duplicaba la franja muerta del teclado.
       builder: (ctx, _) => Column(
@@ -770,6 +776,7 @@ Future<bool> showManualPairEditor(
             ),
           ),
         ],
+      ),
       ),
     ),
     footer: Builder(

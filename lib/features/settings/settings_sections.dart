@@ -462,10 +462,21 @@ class _CustomRates extends ConsumerWidget {
       // v45 (Goldfish): el Padding de IME interno sobraba — el chrome de
       // showVeSheet YA reserva el teclado (v42); era la misma franja
       // muerta que B-9 quitó en rates y cuentas (tercer sitio).
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      builder: (ctx) => VeDisposeOwner(
+        // v68 (GF-A1 · Goldfish): el contenido es dueño del ciclo de vida —
+        // el dispose corre al desmontarse la hoja (tras la animación de
+        // salida), no cuando el future de showVeSheet resuelve en el pop
+        // (molde _RecordEditDialog, v67 GF-A2b). El footer sigue leyendo
+        // los controllers por cierre: están vivos mientras la hoja existe.
+        onDispose: () {
+          error.dispose();
+          nameCtrl.dispose();
+          rateCtrl.dispose();
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Text(
             'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al '
             'Dólar BCV.',
@@ -514,6 +525,7 @@ class _CustomRates extends ConsumerWidget {
                   ),
           ),
         ],
+        ),
       ),
       footer: Builder(
         builder: (sheetCtx) => Row(
@@ -557,9 +569,9 @@ class _CustomRates extends ConsumerWidget {
       final bs = parseLocaleNum(rateCtrl.text) ?? 0;
       store.addCustomRate(nameCtrl.text, bs);
     }
-    error.dispose();
-    nameCtrl.dispose();
-    rateCtrl.dispose();
+    // v68 (GF-A1 · Goldfish): sin dispose aquí — el future de showVeSheet
+    // resuelve ANTES de que la hoja se desmonte; los controllers/notifier
+    // los dispone VeDisposeOwner al terminar la animación de salida.
   }
 
   @override

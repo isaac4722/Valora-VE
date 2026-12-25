@@ -142,13 +142,20 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Renombrar sala'),
-        content: TextField(
-          controller: c,
-          maxLength: 32,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Nombre de la sala',
-            counterText: '',
+        // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
+        // desmonta de verdad (VeDisposeOwner), no en el pop — antes se
+        // disponía durante la animación de salida (molde _RecordEditDialog,
+        // v67 GF-A2b).
+        content: VeDisposeOwner(
+          onDispose: c.dispose,
+          child: TextField(
+            controller: c,
+            maxLength: 32,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Nombre de la sala',
+              counterText: '',
+            ),
           ),
         ),
         actions: [
@@ -163,9 +170,6 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
         ],
       ),
     );
-    // Fix leak: dispose del controller del diálogo (cada apertura dejaba
-    // uno vivo).
-    c.dispose();
     if (name != null && name.trim().isNotEmpty) {
       await room.renameRoom(name);
     }

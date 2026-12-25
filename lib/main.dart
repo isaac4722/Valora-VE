@@ -39,8 +39,11 @@ import 'widgets/app_router.dart';
 /// para que Hive hidrate sin canales de plataforma.
 Future<void> main({String? documentsDir}) => bootstrap(documentsDir: documentsDir);
 
-/// Cuerpo real del arranque (v42): separado para que el zone-guarded de
-/// [main] cubra también la hidratación y los plugins previos a runApp.
+/// Cuerpo real del arranque (v42): separado de [main] como seam de pruebas
+/// — tests y previews pasan [documentsDir] para hidratar Hive sin canales
+/// de plataforma. (v68 · GF-A5 Goldfish: el comentario histórico prometía
+/// un «zone-guarded» de [main] que ya no existe — la frontera global de
+/// errores se retiró en v55 junto al talker.)
 Future<void> bootstrap({String? documentsDir}) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Deep link web (v20.3): con la estrategia por defecto la ruta inicial

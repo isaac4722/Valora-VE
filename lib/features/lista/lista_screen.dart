@@ -227,12 +227,18 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setDialog) => AlertDialog(
             title: const Text('Código a mano'),
-            content: TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              onChanged: (_) => setDialog(() {}),
-              decoration: const InputDecoration(hintText: 'Código de barras'),
+            // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
+            // desmonta de verdad (VeDisposeOwner), no en el pop (molde
+            // _RecordEditDialog, v67 GF-A2b).
+            content: VeDisposeOwner(
+              onDispose: ctrl.dispose,
+              child: TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setDialog(() {}),
+                decoration: const InputDecoration(hintText: 'Código de barras'),
+              ),
             ),
             actions: [
               TextButton(
@@ -251,10 +257,9 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           ),
         ),
       );
-      // El texto se lee ANTES de disponer el controller (fix leak: cada
-      // apertura del diálogo dejaba un controller vivo para siempre).
+      // El texto se lee antes de que la ruta se desmonte (vivo cuando el
+      // future resuelve); el dispose corre en VeDisposeOwner (v68 GF-A1).
       final manual = ctrl.text.trim();
-      ctrl.dispose();
       if (ok != true || !mounted) return;
       if (manual.isEmpty) return;
       await _resolveScannedCode(store, manual);
