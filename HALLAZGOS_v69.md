@@ -95,6 +95,12 @@ documentación registra el pendiente del gate local).
 
 ## Notas de la ronda
 
+- **Cierre verificado por API:** CI run 51773287449 y Build run
+  51773287425 en success sobre `190dc69` — gate VERDE: analyze 0 ·
+  **642 tests** (637 + 5 v69) · lib/ limpia · versión sin drift. Cinco
+  rondas de CI (dos fallidas por guardianes viejos + tipos, dos por la
+  causa raíz del VeTitle `.end` y el scroll interno del TextField, la
+  quinta verde) — cada falla quedó documentada arriba.
 - **Goldens:** el pie de versión pasa a 70 y «Más» gana la fila
   Respaldo — `vg_movil_mas*` queda PENDIENTE de regenerar en la
   próxima ronda con GUI (mismo precedente v64; el harness visual es

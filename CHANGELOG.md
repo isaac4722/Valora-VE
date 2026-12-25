@@ -70,11 +70,12 @@ del producto y «Registrar precio» siguen capturándola como siempre). El
 indicador de tiendas del CHECKOUT queda INTACTO: el desglose
 multitienda y las etiquetas «Sin tienda» siguen pintándose igual.
 
-Gate: analyze 0 · 637 tests + 5 v69 (sala al tope · bloques con atajos ·
-títulos al mismo tope · alta sin tienda · «Más» ofrece Respaldo) ·
-`/respaldo` en la auditoría de rutas · goldens a regenerar en la
-próxima ronda con GUI (el pie de versión cambia a 70 y «Más» gana la
-fila Respaldo).
+Gate: analyze 0 · **642 tests** (637 + 5 v69: sala al tope · bloques
+con atajos · títulos al mismo tope · alta sin tienda · «Más» ofrece
+Respaldo) · `/respaldo` en la auditoría de rutas · CI run 51773287449 y
+Build run 51773287425 en success sobre `190dc69` · goldens a
+regenerar en la próxima ronda con GUI (el pie de versión cambia a 70 y
+«Más» gana la fila Respaldo).
 
 ## v68 — Ronda Goldfish diaria: el ciclo de vida de los diálogos, el radar que se apaga y la AA que ya oye resultados
 

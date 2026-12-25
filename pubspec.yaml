@@ -24,8 +24,9 @@ publish_to: 'none'
 # a Actualizaciones y Privacidad que ya viven en «Más». (5) ALTA DE
 # PRODUCTO SIN TIENDA: el input no obligatorio se retira (Enter en precio
 # crea directo) y el primer precio nace sin tienda — el desglose por
-# tienda del checkout queda intacto. Gate: analyze 0 · tests v69 (6 + 4
-# guardadas en gui/widgets) · goldens a regenerar en la próxima ronda con
+# tienda del checkout queda intacto. Gate VERDE sobre 190dc69 (CI
+# 51773287449 · Build 51773287425): analyze 0 · 642 tests (637 + 5 v69) ·
+# goldens a regenerar en la próxima ronda con
 # GUI (el pie de versión cambia a 70 y «Más» gana la fila Respaldo).
 
 # 1.19.0-beta+92 — RONDA GOLDFISH v68 (3 auditorías fresh-context sobre el
