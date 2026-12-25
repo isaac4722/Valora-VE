@@ -1,10 +1,10 @@
 /// ─── Más (v30 · H-41 · v36: Historial) ─────────────────────────────────────
 /// El hub de lo que no vive en la barra: SOLO los módulos autónomos —
-/// Productos · Tickets · Historial · Ajustes · Actualizaciones · Privacidad
-/// y licencias. Sala en vivo y Cuentas viven en sus sitios (Lista · Más —
-/// Análisis se retiró en v55) y Escanear vive donde se usa
-/// (captura de Lista y ficha de Productos). Sin buscador: seis módulos no
-/// lo necesitan.
+/// Productos · Tickets · Historial · Cuentas · Respaldo (v69) · Ajustes ·
+/// Actualizaciones · Privacidad y licencias. Sala en vivo y Cuentas viven
+/// en sus sitios (Lista · Más — Análisis se retiró en v55) y Escanear vive
+/// donde se usa (captura de Lista y ficha de Productos). Sin buscador:
+/// módulos no lo necesitan.
 library;
 
 import 'package:flutter/material.dart';
@@ -48,10 +48,19 @@ class MoreScreen extends StatelessWidget {
         body: 'Tus datos de cobro por país: VE · CO · MX · US · BR.',
         route: '/cuentas',
       ),
+      // v69 (rediseño de Ajustes · orden del dueño): el respaldo se muda
+      // del interior de Ajustes a MÓDULO PROPIO — exportar/importar
+      // JSON y la zona de peligro son gestión de datos, no preferencias.
+      _ModuleItem(
+        icon: LucideIcons.databaseBackup,
+        title: 'Respaldo',
+        body: 'Tus datos en un JSON: exportar, importar, reiniciar.',
+        route: '/respaldo',
+      ),
       _ModuleItem(
         icon: LucideIcons.settings,
         title: 'Ajustes',
-        body: 'Tasas, conexión, apariencia y datos.',
+        body: 'País, tasas, conexión y apariencia.',
         route: '/ajustes',
       ),
       _ModuleItem(

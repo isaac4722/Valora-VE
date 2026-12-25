@@ -30,6 +30,7 @@ import '../features/home/home_screen.dart';
 import '../features/legal/legal_screen.dart';
 import '../features/more/cuentas_screen.dart';
 import '../features/more/more_screen.dart';
+import '../features/more/respaldo_screen.dart';
 import '../features/lista/lista_screen.dart';
 import '../features/products/products_screen.dart';
 import '../features/rates/rates_screen.dart';
@@ -196,6 +197,14 @@ GoRouter buildRouter({required AppStore store}) {
         path: '/cuentas',
         pageBuilder: (context, s) =>
             vePage(context, s, const CuentasScreen()),
+      ),
+      // v69 (rediseño de Ajustes · orden del dueño): el Respaldo es gestión
+      // de DATOS, no una preferencia — módulo propio de «Más» (igual que
+      // Cuentas en v42). El panel intacto: exportar/importar/zona peligrosa.
+      GoRoute(
+        path: '/respaldo',
+        pageBuilder: (context, s) =>
+            vePage(context, s, const RespaldoScreen()),
       ),
       GoRoute(
         path: '/legal',

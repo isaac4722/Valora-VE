@@ -176,13 +176,15 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          // v60 (módulo «Más» · orden del dueño): encabezado PROMINENTE —
-          // el camino MÁS ▸ Productos identifica la pantalla actual dentro
-          // de la jerarquía (un indicador sutil no basta).
-          VeModuleHeader(
-            module: 'Más',
-            title: 'Productos',
-            moduleIcon: LucideIcons.layoutGrid,
+          // v69 (orden del dueño · «títulos o headers del mismo tamaño y
+          // lugar originalmente»): Productos vuelve al encabezado de TODAS
+          // las pantallas del shell — VeTitle de 30 px naciendo al ras del
+          // tope, como Lista/Conversor/Inicio/Más. El camino MÁS ▸ del v60
+          // (eyebrow sobre el título) desplazaba el título ~19 px más abajo
+          // que sus hermanas: los headers de la app saltaban al cambiar de
+          // pestaña. La jerarquía la sigue diciendo el hub «Más».
+          VeTitle(
+            child: const Text('Productos'),
             right: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

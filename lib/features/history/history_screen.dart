@@ -141,14 +141,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 // v20 (orden del dueño): botón VOLVER — Historial se
                 // abre con go() desde Inicio (sin stack) y con push()
                 // desde Lista: siempre hay salida.
-                // v60 (módulo «Más» · orden del dueño): encabezado
-                // PROMINENTE — el camino MÁS ▸ Historial identifica la
-                // pantalla actual dentro de la jerarquía (un indicador
-                // sutil no basta).
-                VeModuleHeader(
-                  module: 'Más',
-                  title: 'Historial',
-                  moduleIcon: LucideIcons.layoutGrid,
+                // v69 (orden del dueño · «títulos o headers del mismo
+                // tamaño y lugar originalmente»): Historial vuelve al
+                // VeTitle de 30 px al ras del tope de TODAS las pantallas
+                // del shell — el camino MÁS ▸ del v60 (eyebrow sobre el
+                // título) desplazaba el título ~19 px más abajo que
+                // Lista/Conversor y los headers saltaban al cambiar de
+                // pestaña. La jerarquía la sigue diciendo el hub «Más».
+                VeTitle(
+                  child: const Text('Historial'),
                   leading: VeIconBtn(
                     icon: LucideIcons.chevronLeft,
                     label: 'Volver',

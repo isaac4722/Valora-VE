@@ -1,13 +1,19 @@
-/// ─── Ajustes · respaldo y acerca (parte de settings_screen.dart) ───────────
-/// Respaldo JSON (replace/merge) + zona de peligro + acerca de.
+/// ─── Ajustes · respaldo (parte de settings_screen.dart) ──────────────
+/// Respaldo JSON (replace/merge) + zona de peligro.
 /// Parte del archivo principal: comparte privacidad e imports.
-/// v32: GUI plana — botones del kit a todo lo ancho, filas del kit para el
-/// bloque «Acerca de», zona de peligro en tinta negativa sin caja.
+/// v32: GUI plana — botones del kit a todo lo ancho, zona de peligro en
+/// tinta negativa sin caja. v69 (rediseño de Ajustes): el «acerca de»
+/// que vivía aquí se retiró — duplicaba a «Actualizaciones» y
+/// «Privacidad y licencias», que ya viven en «Más».
 part of 'settings_screen.dart';
 
-/// Ancla respaldo: export/import (replace|merge) + zona peligro.
-class _Respaldo extends StatelessWidget {
-  const _Respaldo({required this.store});
+/// Ancla respaldo: export/import (replace|merge) + zona peligro. v69
+/// (rediseño de Ajustes): el panel es PÚBLICO — ya no vive en Ajustes sino
+/// como MÓDULO PROPIO de «Más» (/respaldo), porque exportar/importar/
+/// reiniciar DATOS no es una preferencia (mismo veredicto que Cuentas,
+/// v42).
+class RespaldoPanel extends StatelessWidget {
+  const RespaldoPanel({super.key, required this.store});
   final AppStore store;
 
   @override
@@ -216,65 +222,6 @@ class _Respaldo extends StatelessWidget {
   }
 }
 
-/// Legal + versión (v32 filas del kit). v55 (orden del dueño): sin
-/// bienvenida ni tutorial — la app abre directa y la guía vive en la
-/// descripción de cada sección.
-class _TutorialLegal extends StatelessWidget {
-  const _TutorialLegal({required this.store});
-  final AppStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 10),
-        VeGroup(
-          semantic: 'Acerca de ValoraVE',
-          children: [
-            // Canal dev (v22.3): la app se entera de las Releases de
-            // GitHub del repo — comprueba si hay APK más nuevo que el
-            // build instalado y deja descargarlo desde el navegador.
-            VeRow(
-              label: const Text('Buscar actualizaciones'),
-              sub: const Text('APK de cada ronda en GitHub Releases.'),
-              showChevron: true,
-              semantic: 'Buscar actualizaciones',
-              onTap: () => context.push('/actualizaciones'),
-            ),
-            VeRow(
-              label: const Text('Licencias y privacidad'),
-              showChevron: true,
-              semantic: 'Licencias y privacidad',
-              onTap: () => context.push('/legal'),
-            ),
-            FutureBuilder<PackageInfo>(
-              future: PackageInfo.fromPlatform(),
-              builder: (context, snap) => VeRow(
-                label: const Text('Acerca de ValoraVE'),
-                sub: Text(
-                  'ValoraVE $kAppVersionVisible · build '
-                  '${snap.data?.buildNumber} · es-VE · offline-first',
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'ValoraVE es un libro de precios y divisas de Venezuela: todo lo '
-          'que guardas vive en este teléfono.',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.4,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// v36 (F10): eventos ya ocurridos que el usuario puede repetir — avisos
 /// leídos y estado de la sala. Todo local. v55: sin bienvenida ni tutorial

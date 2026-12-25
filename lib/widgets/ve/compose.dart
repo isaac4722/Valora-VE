@@ -892,9 +892,15 @@ class VeStickyBar extends StatelessWidget {
         // 12 = ~20 px de papel muerto entre los botones y las tabs.
         minimum: EdgeInsets.zero,
         child: Padding(
-          // v36 (F1): sin papel muerto bajo los botones — 8 px arriba, 0
-          // abajo (la barra de tabs pone su propio SafeArea).
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          // v69 (orden del dueño · «un espacio leve de separación»): tras
+          // el pegado absoluto del v64 el dueño pidió UN RESPIRO — 6 px
+          // leves bajo los botones, lejos de la banda muerta original
+          // (~20-34 px de papel). Con el teclado abierto la barra se
+          // esconde (arriba) y el respiro lo sostiene el propio cuerpo
+          // scrolleable de la pantalla (padding inferior ≥ 24 del
+          // ListView): el contenido NUNCA queda pegado al IME al
+          // desplazarse escribiendo.
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
           child: Row(
             children: [
               for (var i = 0; i < children.length; i++) ...[

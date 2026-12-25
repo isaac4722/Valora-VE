@@ -3,12 +3,14 @@
 /// gasto del mes con INPUT a la vista (v39, rebranding del presupuesto)
 /// con selector de tasa GRANDE (H-33) · captura por espacios lógicos
 /// QUÉ·CUÁNTO·DÓNDE (H-34) · sala en vivo como entrada propia bajo el
-/// título (H-37) · barra pegadiza en bottomNavigationBar (v30 V-1: jamás
-/// tapa los campos) · captura manual con detalle en tarjeta propia
-/// (precio, cantidad, tienda, escáner ROI) ·
-/// filas con checkbox + stepper + total tabular · checkout en SHEET Ve con
-/// multitienda, «ya existe» y foto de ticket · vuelto MULTI-DIVISA ·
-/// dividir con propina.
+/// título (H-37 · v69: el banner SUBE al tope, bajo el título) · barra
+/// pegadiza en bottomNavigationBar (v30 V-1: jamás tapa los campos · v69:
+/// respiro leve de 6 px sobre la barra de tabs) · captura manual con
+/// detalle en tarjeta propia (precio, cantidad, tienda, escáner ROI) ·
+/// ítems en BLOQUES delineados (v69 · orden del dueño): nombre COMPLETO +
+/// detalle pintado + TODOS los atajos (marcar · cantidad · editar ·
+/// eliminar) · checkout en SHEET Ve con multitienda, «ya existe» y foto
+/// de ticket · vuelto MULTI-DIVISA · dividir con propina.
 ///
 /// v29 (H-35/H-36): plantillas y toggle «Más» ELIMINADOS — nada se esconde:
 /// las frecuentes las cubre el picker del estado vacío y los totales son
@@ -607,6 +609,16 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           // capturar productos), después la lista viva, y AL FINAL la
           // configuración y las puertas de navegación.
           VeTitle(child: Text('Lista de compras')),
+          // ── 0 · SALA AL TOPE (v69 · orden del dueño: «ubica el apartado
+          // de sala al tope debajo del título»): el banner SUBE desde el
+          // fondo (v55) y nace JUSTO BAJO el título, antes del héroe del
+          // total — quien compra EN SALA lo primero que necesita ver es
+          // que la sala vive. Punto que late, código y dispositivos,
+          // «Volver» directo a la sala; sin sala, la puerta neutra al hub.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _SalaBanner(room: room, onTap: () => _openRoom(context)),
+          ),
           // ── 1 · El héroe: el CÁLCULO y el TOTAL en UNA tarjeta (v52,
           // orden del dueño: «el cálculo de lista debería estar SOBRE la
           // tarjeta del total» — se conserva). v55 (orden del dueño):
@@ -988,15 +1000,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
               totalUsd: totals.usd,
             ),
           ),
-          // ── 3 · SALA (v55 · orden del dueño: fuera del tope): el banner
-          // de la sala baja BAJO la zona de captura — pegado al héroe del
-          // total amontonaba el tope («muy pegada la sala», ronda v55).
-          // Punto que late, código y dispositivos, «Volver» directo a la
-          // sala; sin sala, la puerta neutra al hub.
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: _SalaBanner(room: room, onTap: () => _openRoom(context)),
-          ),
           // ── 4 · Lista de compras (lo capturado, a la vista).
           if (!hasCart)
             Padding(
@@ -1031,41 +1034,14 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 child: const Text('EN LA LISTA'),
               ),
             ),
-            VeGroup(
-              children: [
-                for (final item in store.cart)
-                  _CartRow(
-                    item: item,
-                    ctx: ctx,
-                    onChecked: (v, by) =>
-                        viewOnly // v40 (COD-13)
-                        ? _warnViewer(context)
-                        : store.updateCartItem(
-                            item.id,
-                            item.copyWith(
-                              checked: v,
-                              checkedBy: v ? (by ?? '') : null,
-                              clearCheckedBy: !v,
-                            ),
-                          ),
-                    onQty: (q) =>
-                        viewOnly // v40 (COD-13)
-                        ? _warnViewer(context)
-                        : store.updateCartItem(
-                            item.id,
-                            item.copyWith(quantity: q.clamp(1, 999)),
-                          ),
-                    onRemove: () =>
-                        viewOnly // v40 (COD-13)
-                        ? _warnViewer(context)
-                        : store.removeFromCart(item.id),
-                    onEdit: () =>
-                        viewOnly // v40 (COD-13)
-                        ? _warnViewer(context)
-                        : _editCartItem(store, item),
-                  ),
-              ],
-            ),
+            // v69 (orden del dueño · «crea bloques para los ítems de la
+            // lista»): cada ítem vive en su PROPIA tarjeta delineada con
+            // todos sus atajos a la vista (marcar · cantidad · editar ·
+            // eliminar) — ya no filas fundidas con divisores. Gap de 8:
+            // la misma separación que respira entre los bloques de la
+            // captura (construidos en _itemBlocks, que captura cada ítem
+            // en su propia iteración).
+            ..._itemBlocks(store, ctx, viewOnly),
             // Aviso honesto de tasas faltantes (v54: la divisa de cálculo;
             // v56: también la cuota de ítems por divisa que no suma).
             if (calcSinTasa && !itemsSinTasa.containsKey(calcCur.code))
@@ -1130,12 +1106,56 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           ],
           // ── 6 · (v39) «Cálculo Cashea» SUBE a la barra inferior — toma el
           // puesto que dejaba «Dividir cuenta»; aquí ya no hay fila propia.
-          // ── 7 · (v34 · v36): la Sala en vivo vive BAJO la zona de captura
-          // (banner v55 · fila plana del héroe) y el Historial de compras
-          // vive en Más (F3).
+          // ── 7 · (v34 · v36): el Historial de compras vive en Más (F3) — la
+          // Sala en vivo ya está arriba, bajo el título (v69).
         ],
       ),
     );
+  }
+
+  /// v69 (orden del dueño · bloques): los ítems del carrito como TARJETAS
+  /// delineadas separadas por un gap de 8. Cada ítem se captura en SU
+  /// iteración del for — los callbacks disparan tras posibles mutaciones
+  /// del carrito y deben referir al ítem que pintaron (mismo contrato que
+  /// las filas del v30, sin filas fundidas).
+  List<Widget> _itemBlocks(AppStore store, RateContext ctx, bool viewOnly) {
+    final blocks = <Widget>[];
+    for (final item in store.cart) {
+      if (blocks.isNotEmpty) blocks.add(const SizedBox(height: 8));
+      blocks.add(
+        _CartRow(
+          item: item,
+          ctx: ctx,
+          onChecked: (v, by) =>
+              viewOnly // v40 (COD-13)
+              ? _warnViewer(context)
+              : store.updateCartItem(
+                  item.id,
+                  item.copyWith(
+                    checked: v,
+                    checkedBy: v ? (by ?? '') : null,
+                    clearCheckedBy: !v,
+                  ),
+                ),
+          onQty: (q) =>
+              viewOnly // v40 (COD-13)
+              ? _warnViewer(context)
+              : store.updateCartItem(
+                  item.id,
+                  item.copyWith(quantity: q.clamp(1, 999)),
+                ),
+          onRemove: () =>
+              viewOnly // v40 (COD-13)
+              ? _warnViewer(context)
+              : store.removeFromCart(item.id),
+          onEdit: () =>
+              viewOnly // v40 (COD-13)
+              ? _warnViewer(context)
+              : _editCartItem(store, item),
+        ),
+      );
+    }
+    return blocks;
   }
 
   /// Picker de productos del libro (prototipo PickSheet): busca, agrega con
@@ -1371,11 +1391,19 @@ class _FuenteCalculo extends ConsumerWidget {
   }
 }
 
-/// ─── Fila de ítem del carrito (prototipo List.tsx) ──────────────────────────
-/// Checkbox de comprado + nombre (tachado y tenue al comprar) + subtítulo
-/// (tienda · precio c/u · peso · quién lo marcó) + stepper −/+ + total
-/// tabular a la derecha. Fondo subtle/50 en comprados; tocar el cuerpo abre
-/// la hoja de edición; «Quitar» vive en esa hoja.
+/// ─── Ítem de la lista como BLOQUE (v69 · orden del dueño) ────────────────
+/// «Crea bloques para los ítems de la lista… el atajo de eliminar un ítem…
+/// que el nombre aparezca… todos los atajos»: cada ítem vive en su propia
+/// tarjeta delineada — la MISMA piel del héroe, la captura y el tope
+/// (superficie + hairline + radio 16) — con TODO a la vista:
+/// · Marcar (checkbox) + el NOMBRE COMPLETO en su propia línea (antes:
+///   UNA línea con puntos suspensivos en una fila apretada — el dueño ya no
+///   adivina qué dice «Arroz blanco tipo…»).
+/// · El detalle (precio c/u · tienda · peso · quién marcó) PINTADO bajo el
+///   nombre — antes vivía solo en TalkBack y en la hoja de edición.
+/// · Fila de atajos al pie: cantidad (stepper) · total del ítem · editar
+///   (lápiz) · ELIMINAR (basura, tinta negativa) — atajo directo, sin
+///   pasar por la hoja de edición.
 class _CartRow extends ConsumerWidget {
   const _CartRow({
     required this.item,
@@ -1415,54 +1443,131 @@ class _CartRow extends ConsumerWidget {
         'marcó ${item.checkedBy}',
     ].join(' · ');
 
-    return GestureDetector(
-      onLongPress: onEdit,
-      child: Container(
-        color: item.checked ? scheme.muted.withValues(alpha: 0.5) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            VeCheckbox(
-              value: item.checked,
-              onChanged: () =>
-                  onChecked(!item.checked, room.connected ? room.myName : 'Yo'),
-              label: 'Marcar ${item.name}',
+    return Container(
+      width: double.infinity,
+      // La misma piel del héroe, la captura y el tope: superficie +
+      // hairline pleno + radio 16 (v69: los ítems son BLOQUES, no filas).
+      decoration: BoxDecoration(
+        color: item.checked ? scheme.muted.withValues(alpha: 0.45) : null,
+        border: Border.all(color: shad.colorScheme.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Fila 1 · marcar + el NOMBRE (completo) + eliminar ──
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              VeCheckbox(
+                value: item.checked,
+                onChanged: () =>
+                    onChecked(!item.checked, room.connected ? room.myName : 'Yo'),
+                label: 'Marcar ${item.name}',
+              ),
+              const SizedBox(width: 12),
+              // Cuerpo: tocar abre la hoja de edición. v69 (orden del dueño):
+              // el nombre ya no se recorta a una línea — el bloque le da su
+              // PROPIA línea y se lee entero (tope razonable de 3 líneas para
+              // nombres absurdos de 200 caracteres).
+              Expanded(
+                child: Semantics(
+                  label: '${item.name} · $sub',
+                  // v46 (COD-B4): el renglón EDITA al tocar — es un botón para
+                  // TalkBack, no texto plano (patrón B-10).
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onEdit,
+                    child: Text(
+                      item.name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        // v20 (orden del dueño): tachado MEJORADO — línea
+                        // más gruesa y bien trazada sobre texto atenuado;
+                        // el nombre se lee igual (no desaparece).
+                        decoration: item.checked
+                            ? TextDecoration.lineThrough
+                            : null,
+                        decorationThickness: item.checked ? 1.8 : null,
+                        decorationColor: scheme.mutedForeground.withValues(
+                          alpha: 0.85,
+                        ),
+                        // v40 (VIS-14): atenuación a mutedForeground PLENO
+                        // (4.83:1) — el tachado ya comunica el estado; el
+                        // 0.75 daba 3.01:1, bajo AA para texto.
+                        color: item.checked
+                            ? scheme.mutedForeground
+                            : scheme.foreground,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // v69 (orden del dueño · «el atajo de eliminar un ítem»): la
+              // basura al alcance de la mano — tinta negativa, sin pasar
+              // por la hoja de edición. En modo visualizador avisa (COD-13).
+              VeIconBtn(
+                icon: LucideIcons.trash,
+                danger: true,
+                onTap: onRemove,
+                label: 'Eliminar ${item.name} de la lista',
+              ),
+            ],
+          ),
+          // ── Fila 2 · el detalle que antes vivía en TalkBack ──
+          const SizedBox(height: 3),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              height: 1.35,
+              color: scheme.mutedForeground,
             ),
-            const SizedBox(width: 12),
-            // Cuerpo: tocar abre la hoja de edición. v36 (F7): UNA línea —
-            // el detalle (precio c/u · tienda · peso · quién marcó) vive en
-            // el lector de pantallas y en la hoja de edición, no ensancha la
-            // fila.
-            Expanded(
-              child: Semantics(
-                label: '${item.name} · $sub',
-                // v46 (COD-B4): el renglón EDITA al tocar — es un botón para
-                // TalkBack, no texto plano (patrón B-10).
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onEdit,
+          ),
+          const SizedBox(height: 8),
+          // ── Fila 3 · los atajos: cantidad · total · editar ──
+          Row(
+            children: [
+              VeStepper(
+                value: item.quantity,
+                min: 1,
+                max: 999,
+                onChanged: onQty,
+                semantic: 'Cantidad de ${item.name}',
+              ),
+              const Spacer(),
+              SizedBox(
+                width: 110,
+                // v44 (Goldfish B-5): montos VES con millones desbordaban
+                // la celda fija — escala hacia abajo como el héroe.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
                   child: Text(
-                    item.name,
+                    fmtMoney(item.price * item.quantity, c),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      // v20 (orden del dueño): tachado MEJORADO — línea
-                      // más gruesa y bien trazada sobre texto atenuado;
-                      // el nombre se lee igual (no desaparece).
-                      decoration: item.checked
-                          ? TextDecoration.lineThrough
-                          : null,
-                      decorationThickness: item.checked ? 1.8 : null,
-                      decorationColor: scheme.mutedForeground.withValues(
-                        alpha: 0.85,
-                      ),
-                      // v40 (VIS-14): atenuación a mutedForeground PLENO
-                      // (4.83:1) — el tachado ya comunica el estado; el
-                      // 0.75 daba 3.01:1, bajo AA para texto.
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      // v20: el TOTAL no se tacha — el monto sigue legible
+                      // (dato útil aunque el ítem ya esté comprado); solo se
+                      // atenúa. Antes el doble tachado ensuciaba la fila.
+                      // v40 (VIS-14): atenuación a mutedForeground pleno
+                      // (4.83:1) — al 0.6 daba 2.31:1, bajo AA.
                       color: item.checked
                           ? scheme.mutedForeground
                           : scheme.foreground,
@@ -1470,46 +1575,17 @@ class _CartRow extends ConsumerWidget {
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            VeStepper(
-              value: item.quantity,
-              min: 1,
-              max: 999,
-              onChanged: onQty,
-              semantic: 'Cantidad de ${item.name}',
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 68,
-              // v44 (Goldfish B-5): montos VES con millones desbordaban los
-              // 68 px y partían la fila — escala hacia abajo como el héroe.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  fmtMoney(item.price * item.quantity, c),
-                  maxLines: 1,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    // v20: el TOTAL no se tacha — el monto sigue legible
-                    // (dato útil aunque el ítem ya esté comprado); solo se
-                    // atenúa. Antes el doble tachado ensuciaba la fila.
-                    // v40 (VIS-14): atenuación a mutedForeground pleno
-                    // (4.83:1) — al 0.6 daba 2.31:1, bajo AA.
-                    color: item.checked
-                        ? scheme.mutedForeground
-                        : scheme.foreground,
-                  ),
-                ),
+              const SizedBox(width: 8),
+              // v69 (orden del dueño · «todos los atajos»): editar también
+              // es un botón VISIBLE del bloque — ya no solo tocar el nombre.
+              VeIconBtn(
+                icon: LucideIcons.penLine,
+                onTap: onEdit,
+                label: 'Editar ${item.name}',
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }

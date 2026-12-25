@@ -24,7 +24,9 @@
 ///    libro; sin precio avisa honesto).
 /// Alta de producto (req. 2): NewProductSheet — nombre + escaneo de código +
 /// PRIMER PRECIO (precio+moneda+tamaño opcional) → addProduct con
-/// firstRecord en un solo paso.
+/// firstRecord en un solo paso. v69 (orden del dueño): SIN campo de tienda —
+/// no es obligatorio y solo ocupaba lugar; la tienda del primer precio se
+/// registra después desde la ficha («Registrar precio»).
 library;
 
 import 'dart:async';
@@ -1663,17 +1665,17 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
   );
   final _sizeCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
-  final _storeCtrl = TextEditingController();
 
   // v63 (G-B7 · Goldfish FINAL): FocusNodes EXPLÍCITOS — nextFocus()
   // recorre el orden de lectura del árbol COMPLETO y caía en el escáner
-  // (¡Enter abría la cámara!) y en el selector de moneda, sin llegar a
-  // la tienda. Cadena real: nombre → código → tamaño → precio → tienda.
+  // (¡Enter abría la cámara!) y en el selector de moneda. v69 (orden del
+  // dueño · «que en el agregar producto no salga el input de tienda»):
+  // el campo se RETIRA del alta — no es obligatorio y solo ocupaba lugar.
+  // Cadena real: nombre → código → tamaño → precio → crear.
   final _fnNombre = FocusNode();
   final _fnBarcode = FocusNode();
   final _fnSize = FocusNode();
   final _fnPrecio = FocusNode();
-  final _fnTienda = FocusNode();
 
   ProductCategory _cat = ProductCategory.otros;
   Presentation _pres = Presentation.unit;
@@ -1687,12 +1689,10 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
     _barcodeCtrl.dispose();
     _sizeCtrl.dispose();
     _priceCtrl.dispose();
-    _storeCtrl.dispose();
     _fnNombre.dispose();
     _fnBarcode.dispose();
     _fnSize.dispose();
     _fnPrecio.dispose();
-    _fnTienda.dispose();
     super.dispose();
   }
 
@@ -1732,14 +1732,15 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
         );
         return;
       }
-      final storeName = _storeCtrl.text.trim();
+      // v69 (orden del dueño · alta sin tienda): el primer precio nace SIN
+      // tienda — la ficha del producto y el checkout siguen mostrando el
+      // indicador de tienda cuando exista (desglose «Sin tienda» incluido).
       first = PriceRecord(
         id: '',
         price: norm.usd,
         originalPrice: raw,
         currency: _currency.code,
         quantity: 1,
-        store: storeName.isEmpty ? null : storeName,
         rate: norm.rate,
         sourceId: store.contextOf(module: RateModule.finance).sel(Currency.ves),
         date: DateTime.now(),
@@ -1813,8 +1814,8 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                   semantic: 'Nombre del producto',
                   // v63 (G-B7): Enter ENCADENA el alta con nodos
                   // explícitos (nombre → código → tamaño → precio →
-                  // tienda → crear); nextFocus() genérico caía en el
-                  // escáner y el selector de moneda.
+                  // crear · v69: sin tienda); nextFocus() genérico caía
+                  // en el escáner y el selector de moneda.
                   focusNode: _fnNombre,
                   onSubmitted: (_) => _fnBarcode.requestFocus(),
                 ),
@@ -1926,10 +1927,12 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                         hintText: 'Precio que pagaste',
                         prefixIcon: Icon(Icons.payments_outlined, size: 18),
                       ),
-                      // v63 (G-B7): encadena a la tienda.
+                      // v69 (orden del dueño · alta sin tienda): el precio
+                      // es el ÚLTIMO campo — Enter LANZA «Crear producto»
+                      // (mismo molde de salida completa del v63 G-B7).
                       focusNode: _fnPrecio,
-                      textInputAction: TextInputAction.next,
-                      onSubmitted: (_) => _fnTienda.requestFocus(),
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => create(),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1939,21 +1942,10 @@ class _NewProductSheetState extends ConsumerState<NewProductSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              VeInput(
-                controller: _storeCtrl,
-                placeholder: 'Tienda (opcional)',
-                semantic: 'Tienda',
-                // v63 (G-B7): el último campo del alta LANZA «Crear
-                // producto» — salida completa sin soltar el teclado.
-                focusNode: _fnTienda,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => create(),
-              ),
               const SizedBox(height: 6),
               Text(
                 'Si no registras precio, igual se crea: lo agregas después '
-                'desde su ficha.',
+                'desde su ficha — con su tienda y su comparador.',
                 style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
               ),
             ],

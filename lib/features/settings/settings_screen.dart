@@ -5,9 +5,16 @@
 /// VeToggle / VeBtn), switches Material fuera, cajas dentro de cajas fuera,
 /// separación uniforme y nada encogido.
 ///
-/// Secciones: Cuentas y cobro (primero — el deep link del Conversor e Inicio
-/// aterriza aquí) · Tasas y fuentes · Alertas · Diagnóstico · País y
-/// decimales · Datos y conexión · Apariencia · Respaldo · Acerca de.
+/// Secciones v69 (rediseño total · orden del dueño): la pantalla vuelve a
+/// ser SOLO preferencias. Investigación de qué estaba y qué se muda:
+/// · Respaldo → «Más» como MÓDULO PROPIO (/respaldo): exportar/importar
+///   JSON y la zona de peligro son gestión de DATOS, no preferencias —
+///   mismo veredicto que Cuentas (v42).
+/// · Acerca de → FUERA: duplicaba a los módulos «Actualizaciones» y
+///   «Privacidad y licencias» que ya viven en «Más».
+/// Grupos: Básico (País y decimales · Datos y conexión) · Tasas (Tasas y
+/// fuentes · Diagnóstico) · Personalización (Apariencia) · Avisos y
+/// eventos (Alertas · Repetir eventos).
 /// Las subpantallas v27 murieron: `/ajustes/general|tasas|apariencia|datos`
 /// REDIRIGEN aquí y solo `/ajustes/cuentas` sobrevive.
 library;
@@ -19,8 +26,6 @@ import 'package:flutter/material.dart';
 // v53: TextInputFormatter del teléfono VE en vivo (cuentas_pago_movil).
 import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:file_picker/file_picker.dart';
-import 'package:go_router/go_router.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
@@ -40,7 +45,6 @@ import '../../widgets/share_card.dart'
     show renderAccountPng, showShareFormatSheet;
 import '../../widgets/ui.dart';
 import '../../core/banks_ve.dart';
-import '../../core/version.dart';
 import '../home/app_widgets.dart' show showAppWidgetGallery;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,8 +58,9 @@ part 'cuentas_pago_movil.dart';
 
 /// Ajustes en UNA pantalla (v30 · H-42) con la GUI v34 reescrita: cada
 /// sección vive en su PROPIA TARJETA delineada con encabezado de icono +
-/// título + pista — jerarquía de un vistazo, tamaños uniformes y cero
-/// bloques planos fundidos (orden del dueño).
+/// título — jerarquía de un vistazo, tamaños uniformes y cero bloques
+/// planos fundidos (orden del dueño). v69 (rediseño total): SOLO
+/// preferencias — Respaldo y Acerca de viven en «Más».
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -70,41 +75,22 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            // ── v60 (módulo «Más» · orden del dueño): encabezado PROMINENTE
-            // — el camino MÁS ▸ Ajustes identifica la pantalla actual
-            // dentro de la jerarquía (un indicador sutil no basta).
-            VeModuleHeader(
-              module: 'Más',
-              title: 'Ajustes',
-              moduleIcon: LucideIcons.layoutGrid,
-            ),
-            // ── v36 (F10): la pantalla se agrupa en Básico · Personalización ·
-            // Datos y eventos · Acerca de, para que la jerarquía se lea
-            // antes de entrar a cada tarjeta.
+            // v69 (orden del dueño · «títulos o headers del mismo tamaño y
+            // lugar originalmente»): Ajustes vuelve al VeTitle de 30 px
+            // naciendo al ras del tope, como TODAS las pantallas del shell —
+            // el camino MÁS ▸ del v60 (eyebrow sobre el título) desplazaba
+            // el título ~19 px más abajo que Lista/Conversor y los headers
+            // saltaban al cambiar de pestaña.
+            VeTitle(child: const Text('Ajustes')),
+            // ── v69 (rediseño total): la jerarquía sigue el ORDEN de uso
+            // real: primero lo que define cómo funciona la app todos los
+            // días (país · conexión), después las tasas y su salud,
+            // después la piel, y al final los avisos. Lo que NO es
+            // preferencia (Respaldo · Acerca de) ya no vive aquí.
             const _AjustesGrupo('BÁSICO'),
             // ── v34: cada sección en su tarjeta — el índice le dice al
             // ojo dónde empieza y dónde termina cada grupo.
-            // v42: Cuentas y cobro se mudó a «Más» (dato operativo, no
-            // preferencia); el deep link /ajustes/cuentas redirige allí.
-            // 1 · Tasas y fuentes: monedas por módulo, manuales y propias.
-            _AjustesSeccion(
-              icono: LucideIcons.arrowLeftRight,
-              titulo: 'Tasas y fuentes',
-              child: _Monedas(store: store),
-            ),
-            // 2 · Alertas: permiso + picos + metas + recordatorio.
-            _AjustesSeccion(
-              icono: LucideIcons.bell,
-              titulo: 'Alertas',
-              child: _Alertas(store: store),
-            ),
-            // 4 · Diagnóstico: salud de las fuentes, a pedido.
-            _AjustesSeccion(
-              icono: LucideIcons.activity,
-              titulo: 'Diagnóstico de fuentes',
-              child: const _Diagnostico(),
-            ),
-            // 5 · País y decimales: el foco del tablero y la escala.
+            // 1 · País y decimales: el foco del tablero y la escala.
             _AjustesSeccion(
               icono: LucideIcons.globe,
               titulo: 'País y decimales',
@@ -117,7 +103,7 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            // 6 · Datos y conexión: offline, intervalo, en vivo, widgets.
+            // 2 · Datos y conexión: offline, intervalo, en vivo, widgets.
             _AjustesSeccion(
               icono: LucideIcons.wifi,
               titulo: 'Datos y conexión',
@@ -129,33 +115,54 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const _AjustesGrupo('TASAS'),
+            // 3 · Tasas y fuentes: monedas por módulo, manuales y propias.
+            _AjustesSeccion(
+              icono: LucideIcons.arrowLeftRight,
+              titulo: 'Tasas y fuentes',
+              child: _Monedas(store: store),
+            ),
+            // 4 · Diagnóstico: salud de las fuentes, a pedido.
+            _AjustesSeccion(
+              icono: LucideIcons.activity,
+              titulo: 'Diagnóstico de fuentes',
+              child: const _Diagnostico(),
+            ),
             const _AjustesGrupo('PERSONALIZACIÓN'),
-            // 7 · Apariencia: tema y Material You.
+            // 5 · Apariencia: tema y Material You.
             _AjustesSeccion(
               icono: LucideIcons.palette,
               titulo: 'Apariencia',
               child: const _Apariencia(),
             ),
-            const _AjustesGrupo('DATOS Y EVENTOS'),
-            // 8 · Respaldo: exportar, importar y zona de peligro.
+            const _AjustesGrupo('AVISOS Y EVENTOS'),
+            // 6 · Alertas: permiso + picos + metas + recordatorio.
             _AjustesSeccion(
-              icono: LucideIcons.databaseBackup,
-              titulo: 'Respaldo',
-              child: _Respaldo(store: store),
+              icono: LucideIcons.bell,
+              titulo: 'Alertas',
+              child: _Alertas(store: store),
             ),
-            // 9 · Repetir eventos (v36/F10 · v55 sin bienvenida/tutorial):
+            // 7 · Repetir eventos (v36/F10 · v55 sin bienvenida/tutorial):
             // avisos y estado de la sala — todo local, sin cuentas.
             _AjustesSeccion(
               icono: LucideIcons.rotateCcw,
               titulo: 'Repetir eventos',
               child: _ReplayEventos(store: store),
             ),
-            const _AjustesGrupo('ACERCA DE'),
-            // 10 · Acerca de: actualizaciones, legal y versión.
-            _AjustesSeccion(
-              icono: LucideIcons.info,
-              titulo: 'Acerca de',
-              child: _TutorialLegal(store: store),
+            // v69 (rediseño): pie de mudanza — quien busque el respaldo o
+            // lo de «acerca de» llega a «Más» sin dar vueltas.
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'El respaldo de tus datos, las actualizaciones y la '
+                'privacidad viven en «Más». Todo lo que guardas sigue en '
+                'este teléfono.',
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.45,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ),
@@ -164,8 +171,9 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Rótulo de grupo de Ajustes (v36/F10): Básico · Personalización ·
-/// Datos y eventos · Acerca de. Separa las tarjetas sin añadir otra caja.
+/// Rótulo de grupo de Ajustes (v36/F10 · v69): Básico · Tasas ·
+/// Personalización · Avisos y eventos. Separa las tarjetas sin añadir otra
+/// caja.
 class _AjustesGrupo extends StatelessWidget {
   const _AjustesGrupo(this.titulo);
 

@@ -469,23 +469,27 @@ Future<void> main() async {
       await tester.pumpAndSettle();
       expect(find.textContaining('Cinta de cotizaciones'), findsNothing);
       expect(find.text('PERSONALIZACIÓN'), findsNothing);
-      // v60 (módulo «Más»): el encabezado prominente nombra «Ajustes» DOS
-      // veces — el camino MÁS ▸ Ajustes (eyebrow) y el título grande.
-      expect(find.text('Ajustes'), findsWidgets);
-      // v42: Cuentas vive en «Más» — Ajustes arranca en Tasas y fuentes.
+      // v69 (orden del dueño · headers unificados): el título grande de
+      // 30 px al ras del tope — sin eyebrow MÁS ▸ Ajustes que lo bajara.
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('MÁS'), findsNothing);
+      // v42: Cuentas vive en «Más» — Ajustes ya no abre con cuentas.
       expect(find.text('Cuentas y cobro'), findsNothing);
-      expect(find.text('Tasas y fuentes'), findsOneWidget);
+      // v69 (rediseño total): Ajustes arranca en País y decimales (BÁSICO).
+      expect(find.text('País y decimales'), findsOneWidget);
       // La lista es perezosa: se baja hasta cada una para construirla.
       final lista = find.byType(Scrollable).first;
       // v34: la GUI se reescribió en tarjetas — un encabezado por caja
-      // (icono + título + pista) y el contrato H-42 se mantiene: UNA
-      // pantalla, cero subpantallas.
+      // (icono + título) y el contrato H-42 se mantiene: UNA pantalla,
+      // cero subpantallas.
       for (final seccion in [
-        'Tasas y fuentes',
         'País y decimales',
+        'Datos y conexión',
+        'Tasas y fuentes',
+        'Diagnóstico de fuentes',
         'Apariencia',
-        'Respaldo',
-        'Acerca de',
+        'Alertas',
+        'Repetir eventos',
       ]) {
         await tester.scrollUntilVisible(
           find.text(seccion),
@@ -495,6 +499,11 @@ Future<void> main() async {
         await tester.pumpAndSettle();
         expect(find.text(seccion), findsOneWidget);
       }
+      // v69 (rediseño total · orden del dueño): Respaldo y Acerca de YA NO
+      // viven en Ajustes — Respaldo es módulo propio de «Más» y Acerca de
+      // duplicaba a Actualizaciones/Privacidad (que ya viven en «Más»).
+      expect(find.text('Respaldo'), findsNothing);
+      expect(find.text('Acerca de'), findsNothing);
     });
 
     testWidgets('v29 precisión uniforme: 2 · 3 · Completo sin relleno', (

@@ -176,17 +176,24 @@ Future<void> main() async {
 
     final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
 
-    // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline: el
-    //     hueco al hairline (≤ 20 px) es el padding interno de la píldora
-    //     lg, NO aire de papel. Un inset duplicado o overlay lo infla.
+    // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline con el
+    //     RESPIRO LEVE del v69: el hueco al hairline vive entre 18 y 28 px —
+    //     el padding interno de la píldora lg (~16 px) MÁS los 6 px leves de
+    //     separación que el dueño pidió tras el pegado absoluto del v64. El
+    //     mínimo (≥ 18) caza el re-pegado a 0 (la píldora sola no llega);
+    //     el máximo (≤ 28) caza la banda muerta original (inset duplicado,
+    //     overlay, padding de pantalla — los ~34 px que el dueño marcó).
     //     v64: el fix vive en el shell (el wrapper del navigationShell
     //     imponía el padding completo de la vista — V64DEBUG medido en CI).
     final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
     expect(
       navTop - btnBottom,
-      lessThanOrEqualTo(20),
-      reason: 'los botones pegadizos deben abrazar la barra de tabs '
-          '(sin franja de papel entre ellos y el navbar)',
+      allOf(
+        greaterThanOrEqualTo(18),
+        lessThanOrEqualTo(28),
+      ),
+      reason: 'los botones pegadizos abrazan la barra de tabs con UN respiro '
+          'leve (6 px) — ni pegados ni con franja de papel muerto',
     );
 
     // 2 · Los iconos de las tabs nacen pegadas al hairline: ≤ 8 px del
@@ -355,6 +362,9 @@ Future<void> main() async {
       '/tickets',
       '/sala',
       '/legal',
+      // v69 (rediseño de Ajustes): Respaldo es módulo propio de «Más» —
+      // auditarla también a 390 con notch real.
+      '/respaldo',
       // v56: '/analisis' sale de la lista (ruta retirada en v55 — auditarla
       // era pintar la página de error del router, un test verde vacío).
     ];
