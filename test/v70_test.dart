@@ -142,7 +142,10 @@ void main() {
       final link = _FakeLink('cerca');
       final c = RoomController(_store(), linkFactory: (_) => link);
       // Primer intento: el anfitrión no conoce esa sala (not_found).
-      final err1 = await c.join(name: 'Ana', code: 'ABC23456');
+      final first = c.join(name: 'Ana', code: 'ABC23456');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      link.inject('room_error', {'reason': 'not_found'});
+      final err1 = await first;
       expect(err1, 'No existe esa sala');
       expect(c.connected, isFalse);
       expect(c.canRetryLastJoin, isTrue,
