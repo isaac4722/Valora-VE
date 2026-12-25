@@ -348,7 +348,14 @@ class VeTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        // v69 (orden del dueño · «títulos o headers del mismo tamaño y
+        // lugar originalmente»): el título se ANCLA AL TOPE de la fila —
+        // antes la alineación .end lo bajaba hasta el fondo de las acciones
+        // (leading/right): el título de Productos/Historial nacía ~14 px
+        // más abajo que el de Lista y los headers saltaban al cambiar de
+        // pestaña. Con .start el texto grande SIEMPRE nace al ras (las
+        // acciones cuelgan alineadas arriba, mismas alturas del kit).
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 8)],
           Expanded(

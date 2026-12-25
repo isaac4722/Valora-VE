@@ -430,11 +430,16 @@ void main() {
       await tester.enterText(find.byKey(const Key('lista-nombre')), 'Café');
       await tester.enterText(find.byKey(const Key('lista-precio')), '5');
       // v69: la sala SUBIÓ al tope y la captura bajó — se baja hasta el
-      // botón antes de tocarlo (molde widgets_test/v59).
+      // botón antes de tocarlo. El scrollable se ANCLA al ancestro del
+      // input de la Lista: con el router el IndexedStack del shell tiene
+      // el ListView de CADA rama y el «primero» es el de Inicio.
       await tester.scrollUntilVisible(
         find.text('Agregar a la lista'),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.ancestor(
+          of: find.byKey(const Key('lista-nombre')),
+          matching: find.byType(Scrollable),
+        ),
       );
       await tester.tap(find.text('Agregar a la lista'));
       await tester.pump();

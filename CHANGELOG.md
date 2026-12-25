@@ -34,10 +34,15 @@ edición)**. En modo visualizador de sala los atajos avisan como siempre
 **(3) TÍTULOS UNIFICADOS:** «que los títulos o headers estén todos del
 mismo tamaño y lugar originalmente» — Productos, Historial y Ajustes
 vuelven al `VeTitle` de 30 px naciendo al ras del tope, como
-Lista/Conversor/Inicio/Más. El eyebrow `MÁS ▸ Pantalla` del v60
-(`VeModuleHeader`) desplazaba el título ~19 px más abajo que sus hermanas
-y los headers saltaban al cambiar de pestaña; el widget se RETIRA del
-kit. Guardianes: test de tope idéntico entre las 4 ramas del shell
+Lista/Conversor/Inicio/Más. DOS causas del salto, ambas cerradas: el
+eyebrow `MÁS ▸ Pantalla` del v60 (`VeModuleHeader`, retirado del kit)
+desplazaba el título ~19 px más abajo que sus hermanas; Y la alineación
+`.end` del propio `VeTitle` bajaba el texto hasta el FONDO de las
+acciones de la fila (leading/right) — con acciones presentes el título
+nacía ~14 px más abajo (medido en CI) y los headers saltaban al cambiar
+de pestaña. El título ahora se ANCLA AL TOPE de la fila
+(`CrossAxisAlignment.start`): nace al ras SIEMPRE, con o sin acciones.
+Guardianes: test de tope idéntico entre las 4 ramas del shell
 (v69_test) y el test de Ajustes actualizado (título ÚNICO, sin eyebrow).
 
 **(4) AJUSTES REDISEÑADO DE VERDAD:** «necesita un rediseño total… debes

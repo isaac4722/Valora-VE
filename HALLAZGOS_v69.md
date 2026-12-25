@@ -41,18 +41,24 @@ documentación registra el pendiente del gate local).
   bloque con basura/lápiz visibles + tap en basura vacía el carrito.
 
 - **D3 · «títulos o headers todos del mismo tamaño y lugar
-  originalmente».** El v60 (encabezado prominente del módulo «Más»)
-  puso Productos/Historial/Ajustes en `VeModuleHeader` con eyebrow
-  MÁS ▸ encima del título: mismo tamaño (30 px) pero ~19 px más ABAJO
-  que Lista/Conversor/Inicio/Más — al cambiar de pestaña los headers
-  saltaban. **APLICADO:** las tres pantallas vuelven a `VeTitle` (30 px
-  al ras del tope, acciones right/leading conservadas) y el widget
-  `VeModuleHeader` se RETIRA del kit (muerto, sin referencias). El
-  camino del módulo lo sigue diciendo el hub «Más» y PushScreen en las
-  pantallas empujadas. **Guardián:** v69_test mide el tope del título
-  en las 4 ramas del shell (Lista · Productos · Historial · Ajustes) —
-  idéntico a ±0,5 px; widgets_test exige título ÚNICO en Ajustes y
-  `find.text('MÁS')` en nada.
+  originalmente».** DOS causas del salto, ambas cerradas. (a) El v60
+  (encabezado prominente del módulo «Más») puso Productos/Historial/
+  Ajustes en `VeModuleHeader` con eyebrow MÁS ▸ encima del título:
+  mismo tamaño (30 px) pero ~19 px más ABAJO que Lista/Conversor/
+  Inicio/Más. (b) La alineación `CrossAxisAlignment.end` del propio
+  `VeTitle` bajaba el TEXTO hasta el fondo de las acciones de la fila
+  (leading/right): con acciones presentes el título nacía ~14 px más
+  abajo que en pantallas sin ellas — pescado por el CI al medir el
+  guardián v69 (8,0 en Lista vs 22,07 en Productos con la fuente de
+  test). **APLICADO:** las tres pantallas vuelven a `VeTitle`, el widget
+  `VeModuleHeader` se RETIRA del kit (muerto, sin referencias) y el
+  `VeTitle` pasa a `.start`: el título se ANCLA AL TOPE de la fila y
+  nace al ras SIEMPRE, con o sin acciones (las acciones cuelgan
+  alineadas arriba, mismas alturas del kit). El camino del módulo lo
+  sigue diciendo el hub «Más» y PushScreen en las pantallas empujadas.
+  **Guardián:** v69_test mide el tope del título en las 4 ramas del
+  shell — idéntico a ±0,5 px; widgets_test exige título ÚNICO en
+  Ajustes y `find.text('MÁS')` en nada.
 
 - **D4 · «Ajuste necesita un rediseño total: investiga qué puede estar
   en él o qué se mueve a independiente a Más».** Investigación de las
