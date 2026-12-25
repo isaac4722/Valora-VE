@@ -77,6 +77,10 @@ class RoomController extends ChangeNotifier {
   /// Invitado: handshake hello→welcome en curso (null cuando no aplica).
   Completer<String?>? _welcome;
 
+  /// v70: el «Reintentar» de Sala Viva repite el ÚLTIMO intento de unión
+  /// con sus mismos argumentos — sin re-tipear nombre/código/PIN.
+  Map<String, Object?>? _lastJoin;
+
   // Presencia (anfitrión): ping 8 s · barrido 5 s · silencio mata a los 30 s.
   static const int _staleMs = 30000;
   static const int _typingMs = 3000;
@@ -425,6 +429,19 @@ class RoomController extends ChangeNotifier {
       return 'Pega la URL de tu servidor (host:puerto)';
     }
     await stopScan();
+
+    // v70: el intento queda grabado (con todos sus argumentos) para el
+    // «Reintentar conexión» de Sala Viva tras un error honesto.
+    _lastJoin = {
+      'name': name,
+      'code': code,
+      'mode': mode,
+      'ad': ad,
+      'roomId': roomId,
+      'pin': pin,
+      'host': host,
+      'port': port,
+    };
 
     _myName = RoomProtocol.cleanName(name);
     _mode = ad?.mode ?? mode ?? _mode;
@@ -1026,7 +1043,11 @@ class RoomController extends ChangeNotifier {
     // cancelado: la ventana entre `complete(err)` y `_welcome = null`) no
     // re-aplica `list_replace` sobre el store.
     if (_isHost || _welcome == null || _welcome!.isCompleted) return;
-    _code = '${p['code'] ?? _code}';
+    // v70: un code vacío ('' presente, no null) NUNCA sobrescribe la
+    // credencial que el invitado escribió — el welcome del anfitrión no
+    // reenvía el código y un '' borraba el pill de Sala Viva.
+    final wc = '${p['code'] ?? ''}'.trim().toUpperCase();
+    if (wc.isNotEmpty) _code = wc;
     _roomName = '${p['roomName'] ?? ''}';
     // v42 (Goldfish M-6): la identidad pública viaja en el welcome.
     final rid = '${p['roomId'] ?? ''}'.trim();
@@ -1629,6 +1650,28 @@ class RoomController extends ChangeNotifier {
     } else {
       await _link!.send(type, payload);
     }
+  }
+
+  /// v70: ¿hay un intento de unión que repetir? (para el «Reintentar
+  /// conexión» de Sala Viva tras un error honesto).
+  bool get canRetryLastJoin => _lastJoin != null;
+
+  /// v70: repite el ÚLTIMO intento de unión con sus mismos argumentos
+  /// (nombre · código · vía · anuncio · PIN · host) — el «Reintentar
+  /// conexión» de Sala Viva no pide re-tipear nada.
+  Future<String?> retryLastJoin() {
+    final j = _lastJoin;
+    if (j == null) return Future.value('No hay un intento que repetir');
+    return join(
+      name: j['name'] as String,
+      code: j['code'] as String,
+      mode: j['mode'] as RoomMode?,
+      ad: j['ad'] as RoomAd?,
+      roomId: j['roomId'] as String?,
+      pin: (j['pin'] as String?) ?? '',
+      host: j['host'] as String?,
+      port: j['port'] as int?,
+    );
   }
 
   /// Sale de la sala. v39: si el ANFITRIÓN sale con [handoff] y hay

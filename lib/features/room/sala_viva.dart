@@ -48,8 +48,12 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
     if (!mounted) return;
     final room = _watched;
     if (room == null) return;
-    if (!room.connected && room.status != RoomStatus.connecting) {
-      // La conexión cayó: vuelve a la Lista — nunca un limbo.
+    // v70: solo el DESCONECTO real devuelve a la Lista. El ERROR ya no
+    // rebota — se queda en la sala con el mensaje honesto y el
+    // «Reintentar conexión» (nunca un limbo: siempre hay algo que leer
+    // y qué hacer).
+    if (room.status == RoomStatus.disconnected) {
+      // La sala se cerró de verdad: vuelve a la Lista.
       context.go('/lista');
     }
   }
@@ -58,7 +62,9 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
   void initState() {
     super.initState();
     final room = ref.read(roomControllerProvider);
-    if (!room.connected && room.status != RoomStatus.connecting) {
+    // v70: sin sala SOLO si está desconectado — con un intento fallido
+    // (error) la pantalla se abre y muestra el fallo + Reintentar.
+    if (room.status == RoomStatus.disconnected) {
       // Sin sala: nada que ver aquí.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go('/lista');
@@ -200,10 +206,16 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
 
     return PushScreen(
       title: title,
-      subtitle: room.connected
-          ? 'En vivo · ${room.modeLabel} · ${members.length} '
-                '${members.length == 1 ? 'persona' : 'personas'}'
-          : 'Conectando…',
+      // v70: el subtítulo dice la VERDAD por estado — `!connected`
+      // pintaba «Conectando…» también en error/desconectado.
+      subtitle: switch (room.status) {
+        RoomStatus.connected =>
+          'En vivo · ${room.modeLabel} · ${members.length} '
+              '${members.length == 1 ? 'persona' : 'personas'}',
+        RoomStatus.connecting => 'Conectando por ${room.modeLabel}…',
+        RoomStatus.error => room.lastError ?? 'No se pudo conectar',
+        RoomStatus.disconnected => 'Desconectado',
+      },
       action: Padding(
         padding: const EdgeInsets.only(right: 4),
         child: VeIconBtn(
@@ -219,8 +231,29 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (room.lastError != null) _AvisoPlano(msg: room.lastError!),
-            if (!room.connected) ...[
+            // v70: el carrusel «Conectando…» SOLO durante la conexión REAL —
+            // `!connected` lo mantenía pintado en error/desconectado y la
+            // pantalla mentía sobre el estado de la sala.
+            if (room.status == RoomStatus.connecting) ...[
               const _Conectando(),
+              const SizedBox(height: 12),
+            ],
+            // v70: el error es honesto y ACCIONABLE — mensaje + reintentar
+            // sin re-tipear nada (el hub ya no cuelga, pero si algo falla
+            // se ve y se repite).
+            if (room.status == RoomStatus.error) ...[
+              if (room.lastError == null)
+                const _AvisoPlano(msg: 'No se pudo conectar'),
+              if (room.canRetryLastJoin) ...[
+                const SizedBox(height: 4),
+                VeBtn(
+                  variant: VeBtnVariant.secondary,
+                  icon: LucideIcons.refreshCw,
+                  onPressed: () =>
+                      ref.read(roomControllerProvider).retryLastJoin(),
+                  child: const Text('Reintentar conexión'),
+                ),
+              ],
               const SizedBox(height: 12),
             ],
             if (room.isViewer) const _AvisoVisualizador(),
@@ -712,33 +745,38 @@ class _GuestHero extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               // El código en mono, para tenerlo a mano.
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.muted,
-                  border: Border.all(color: scheme.border),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  room.code,
-                  style: TextStyle(
-                    fontFamily: 'JetBrainsMono',
-                    fontSize: 11,
-                    letterSpacing: 0.6,
-                    color: scheme.foreground,
+              // v70: el pill SOLO con código — vacío dibujaba una pastilla
+              // hueca junto a «Anfitrión» (bug Cerca: welcome sin código).
+              if (room.code.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.muted,
+                    border: Border.all(color: scheme.border),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    room.code,
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      letterSpacing: 0.6,
+                      color: scheme.foreground,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: _CopyBtn(get: () => room.code),
-          ),
+          if (room.code.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _CopyBtn(get: () => room.code),
+            ),
+          ],
         ],
       ),
     );
@@ -1171,7 +1209,14 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     // está conectado; verde solo cuando todo fluye (antes pintaba
     // «Sincronizado» fijo con el enlace caído). v55: sin outbox — la cola
     // offline se retiró; el sello solo mira el enlace.
-    final syncing = !room.connected;
+    // v70: el sello también dice la verdad por estado — «Sincronizando…»
+    // SOLO mientras conecta; con el enlace caído (error/desconectado)
+    // dice «Enlace caído» en neg. Antes `!connected` mantenía el ámbar
+    // eterno aunque la conexión ya hubiese muerto.
+    final syncing = room.status == RoomStatus.connecting;
+    final linkDown =
+        room.status == RoomStatus.error ||
+        room.status == RoomStatus.disconnected;
 
     return Container(
       key: const Key('sala-lista'),
@@ -1191,28 +1236,46 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
               // Sello de sincronía: verde con check cuando fluye · ámbar
               // «Sincronizando…» mientras el enlace está caído.
               Semantics(
-                label: syncing
-                    ? 'Sincronizando la lista'
-                    : 'Lista sincronizada',
+                label: linkDown
+                    ? 'Enlace caído'
+                    : syncing
+                        ? 'Sincronizando la lista'
+                        : 'Lista sincronizada',
                 // v62 (G5): el sello cambia (Sincronizado ↔ Sincronizando…)
                 // — TalkBack lo anuncia (patrón B5 de v61).
                 liveRegion: true,
                 child: Row(
                   children: [
                     Icon(
-                      syncing ? LucideIcons.cloudUpload : LucideIcons.check,
+                      linkDown
+                          ? LucideIcons.triangleAlert
+                          : syncing
+                              ? LucideIcons.cloudUpload
+                              : LucideIcons.check,
                       size: 13,
-                      color: syncing ? ink.warn : ink.pos,
+                      color: linkDown
+                          ? ink.neg
+                          : syncing
+                              ? ink.warn
+                              : ink.pos,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      syncing ? 'Sincronizando…' : 'Sincronizado',
+                      linkDown
+                          ? 'Enlace caído'
+                          : syncing
+                              ? 'Sincronizando…'
+                              : 'Sincronizado',
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
-                        color: syncing ? ink.warn : ink.pos,
+                        color: linkDown
+                            ? ink.neg
+                            : syncing
+                                ? ink.warn
+                                : ink.pos,
                       ),
                     ),
                   ],
@@ -1406,17 +1469,21 @@ class _MoreSheet extends StatelessWidget {
           ),
           const SizedBox(height: 9),
         ],
-        VeBtn(
-          variant: VeBtnVariant.secondary,
-          icon: LucideIcons.copy,
-          onPressed: () {
-            Clipboard.setData(ClipboardData(text: room.code));
-            showToast(context, 'Código copiado', kind: ToastKind.ok);
-            Navigator.of(context).pop();
-          },
-          child: const Text('Copiar código'),
-        ),
-        const SizedBox(height: 9),
+        // v70: «Copiar código» SOLO si hay código — vacío copiaba nada y
+        // el botón mentía igual que el pill del héroe.
+        if (room.code.isNotEmpty) ...[
+          VeBtn(
+            variant: VeBtnVariant.secondary,
+            icon: LucideIcons.copy,
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: room.code));
+              showToast(context, 'Código copiado', kind: ToastKind.ok);
+              Navigator.of(context).pop();
+            },
+            child: const Text('Copiar código'),
+          ),
+          const SizedBox(height: 9),
+        ],
         VeBtn(
           variant: VeBtnVariant.danger,
           icon: LucideIcons.doorOpen,

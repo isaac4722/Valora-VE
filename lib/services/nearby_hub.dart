@@ -51,6 +51,20 @@ class NearbyHubImpl {
   bool _roomPublic = true;
   String? _targetEndpointId;
 
+  /// v70: corta los dial dobles mientras `requestConnection` está en el
+  /// aire — el discovery puede reportar OTRO endpoint antes de que la
+  /// solicitud al primero termine.
+  bool _dialing = false;
+
+  /// v70: pares cuyo intento de conexión YA falló en ESTE dial — la unión
+  /// manual no se bloquea en el primero: los fallados no se repiten.
+  final Set<String> _triedIds = {};
+
+  /// v70: nombres de pares vistos en `initiated` que TODAVÍA no cuajaron
+  /// — el registro real en [_endpoints] ocurre al CONNECTED (nada de
+  /// endpoints fantasma en la difusión).
+  final Map<String, String> _pendingNames = {};
+
   RoomStatus get status => _status;
   Stream<RoomEvent> get events => _events.stream;
   Stream<RoomStatus> get statusStream => _statuses.stream;
@@ -185,12 +199,18 @@ class NearbyHubImpl {
       serviceId: kServiceId,
       onConnectionInitiated: _onConnInitiated,
       onConnectionResult: (id, result) {
-        if (result != Status.CONNECTED) {
+        // v70: el miembro se registra al CONNECTED (con el nombre que dejó
+        // _onConnInitiated en pendientes) — en fallo se limpia el pendiente.
+        if (result == Status.CONNECTED) {
+          _endpoints[id] = _pendingNames.remove(id) ?? id;
+        } else {
+          _pendingNames.remove(id);
           _endpoints.remove(id);
         }
       },
       onDisconnected: (id) {
         _endpoints.remove(id);
+        _pendingNames.remove(id);
         _events.add(RoomEvent('member_left', {'id': id}));
       },
     );
@@ -225,7 +245,10 @@ class NearbyHubImpl {
     _roomId = roomId;
     _isHost = false;
     _joined = false;
+    _dialing = false;
     _targetEndpointId = targetEndpointId;
+    _triedIds.clear();
+    _pendingNames.clear();
     _setStatus(RoomStatus.connecting);
     final strategy = Strategy.P2P_STAR;
     // v52: unión manual por código — sin identidad conocida.
@@ -250,7 +273,11 @@ class NearbyHubImpl {
           });
           return;
         }
-        if (_joined) return;
+        // v70: ni unido, ni con una solicitud en el aire.
+        if (_joined || _dialing) return;
+        // v70: el par que ya falló en este dial no se repite — la unión
+        // manual sigue con el SIGUIENTE cercano, no se bloquea en el 1º.
+        if (_triedIds.contains(id)) return;
         // v52: la decisión de candidatura vive en dialMatches (pura y
         // testeable) — manual por código acepta cualquier sala de la app.
         if (!dialMatches(
@@ -262,36 +289,65 @@ class NearbyHubImpl {
         )) {
           return;
         }
-        _joined = true;
-        await Nearby().requestConnection(
-          _myName,
-          id,
-          onConnectionInitiated: _onConnInitiated,
-          onConnectionResult: (rid, result) async {
-            if (result == Status.CONNECTED) {
-              _setStatus(RoomStatus.connected);
-              // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
-              // descubrir al conectar — gemelo del GF-A4 v67 en el invitado
-              // WiFi (radio/batería toda la sesión). stopScan() no sirve
-              // aquí: en la vía dial() _scanning es false y el guard lo
-              // bloquea — se detiene el discovery directo.
-              try {
-                await Nearby().stopDiscovery();
-              } catch (_) {}
-            } else {
+        // v70: `requestConnection` puede fallar de verdad (permiso tardío,
+        // radio a medias, par que ya se fue) — antes `_joined = true` se
+        // fijaba ANTES de la solicitud y sin try/catch: el fallo dejaba el
+        // intento colgado hasta el guardián (25 s) SIN estado de error y la
+        // UI mintiendo. Ahora: `_joined` solo tras una solicitud aceptada;
+        // si falla, [_failedDial] limpia y canta el error real (o libera
+        // al candidato para el siguiente cercano en unión manual).
+        _dialing = true;
+        try {
+          final started = await Nearby().requestConnection(
+            _myName,
+            id,
+            onConnectionInitiated: _onConnInitiated,
+            onConnectionResult: (rid, result) async {
+              if (result == Status.CONNECTED) {
+                // v70: el par entra al mapa de envío SOLO al cuajar la
+                // conexión (con el nombre guardado en initiated) — antes se
+                // registraba al inicio y quedaban endpoints fantasma.
+                _endpoints[rid] = _pendingNames.remove(rid) ?? rid;
+                _joined = true;
+                _setStatus(RoomStatus.connected);
+                // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
+                // descubrir al conectar — gemelo del GF-A4 v67 en el
+                // invitado WiFi (radio/batería toda la sesión).
+                // stopScan() no sirve aquí: en la vía dial() _scanning es
+                // false y el guard lo bloquea — se detiene el discovery
+                // directo.
+                try {
+                  await Nearby().stopDiscovery();
+                } catch (_) {}
+              } else {
+                _failedDial(rid, manual);
+              }
+            },
+            onDisconnected: (rid) {
+              _endpoints.remove(rid);
+              _pendingNames.remove(rid);
               _joined = false;
               _setStatus(RoomStatus.error);
-            }
-          },
-          onDisconnected: (rid) {
-            _joined = false;
-            _setStatus(RoomStatus.error);
-            _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
-          },
-        );
+              _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
+            },
+          );
+          if (!started) _failedDial(id, manual);
+        } catch (_) {
+          _failedDial(id, manual);
+        } finally {
+          _dialing = false;
+        }
       },
       onEndpointLost: (id) {
-        if (id != null && _joined && id == _targetEndpointId) {
+        // v70: la pérdida del descubrimiento SOLO tumba el intento si aún
+        // NO hay conexión — con la sala ya cuajada, la caída real llega
+        // por onDisconnected; matarla aquí dejaba el «En sala» de la Lista
+        // mintiendo frente a un «Conectando…» eterno en Sala Viva.
+        if (id != null &&
+            _joined &&
+            id == _targetEndpointId &&
+            _status != RoomStatus.connected) {
+          _joined = false;
           _setStatus(RoomStatus.error);
           _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
         }
@@ -302,8 +358,26 @@ class NearbyHubImpl {
     }
   }
 
+  /// v70: fallo del intento de conexión con un par. Limpia el bloqueo y, en
+  /// unión MANUAL, NO canta el error de inmediato — puede haber más
+  /// anfitriones cerca que sean la sala buscada (el guardián del
+  /// «conectando» pone el plazo); el par fallado queda en [_triedIds] para
+  /// no repetirlo. En unión dirigida (escaneo/QR) el error sale ya.
+  void _failedDial(String id, bool manual) {
+    _triedIds.add(id);
+    _joined = false;
+    _pendingNames.remove(id);
+    if (!manual) {
+      _setStatus(RoomStatus.error);
+      _events.add(const RoomEvent('room_error', {'reason': 'link_lost'}));
+    }
+  }
+
   Future<void> _onConnInitiated(String id, ConnectionInfo info) async {
-    _endpoints[id] = info.endpointName;
+    // v70: el nombre se guarda en PENDIENTES — el registro en [_endpoints]
+    // (por donde viajan los bytes) ocurre al CONNECTED; registrar aquí
+    // dejaba endpoints fantasma si la conexión no cuajaba.
+    _pendingNames[id] = info.endpointName;
     await Nearby().acceptConnection(
       id,
       onPayLoadRecieved: (endid, payload) async {
@@ -329,30 +403,40 @@ class NearbyHubImpl {
   Future<bool> startScan() async {
     if (_scanning) return true;
     if (_status != RoomStatus.disconnected) return false;
+    // v70: el escaneo TAMBIÉN pide permisos — antes lanzaba el discovery
+    // directo y, sin BLUETOOTH_SCAN/NEARBY_WIFI_DEVICES concedidos, moría
+    // en silencio («salas cercanas» eternamente vacías).
+    if (!await _granted()) return false;
     _scanning = true;
-    final ok = await Nearby().startDiscovery(
-      'VALORAVE',
-      Strategy.P2P_STAR,
-      serviceId: kServiceId,
-      onEndpointFound: (id, name, serviceId2) {
-        if (serviceId2 != kServiceId) return;
-        final meta = parseAdName(name);
-        if (meta == null) return; // solo endpoints que responden a la app
-        _ads.add({
-          'via': 'nearby',
-          'endpointId': id,
-          // v41 (ZOO-2/COD-6): la identidad pública (r) es lo que el
-          // controlador necesita para armar el avistamiento — sin ella,
-          // «Salas cercanas» quedaba SIEMPRE vacío en Cerca. Las claves
-          // muertas `code`/`emoji` (vacías desde F12) se retiraron.
-          'r': meta['r'],
-          'name': '${meta['n'] ?? ''}',
-          'host': '${meta['h'] ?? 'Anfitrión'}',
-          'pub': meta['p'] == 1,
-        });
-      },
-      onEndpointLost: (_) {},
-    );
+    bool ok;
+    try {
+      ok = await Nearby().startDiscovery(
+        'VALORAVE',
+        Strategy.P2P_STAR,
+        serviceId: kServiceId,
+        onEndpointFound: (id, name, serviceId2) {
+          if (serviceId2 != kServiceId) return;
+          final meta = parseAdName(name);
+          if (meta == null) return; // solo endpoints que responden a la app
+          _ads.add({
+            'via': 'nearby',
+            'endpointId': id,
+            // v41 (ZOO-2/COD-6): la identidad pública (r) es lo que el
+            // controlador necesita para armar el avistamiento — sin ella,
+            // «Salas cercanas» quedaba SIEMPRE vacío en Cerca. Las claves
+            // muertas `code`/`emoji` (vacías desde F12) se retiraron.
+            'r': meta['r'],
+            'name': '${meta['n'] ?? ''}',
+            'host': '${meta['h'] ?? 'Anfitrión'}',
+            'pub': meta['p'] == 1,
+          });
+        },
+        onEndpointLost: (_) {},
+      );
+    } catch (_) {
+      // v70: radios apagadas / plugin a medias: fallo honesto, no crash.
+      ok = false;
+    }
     if (!ok) _scanning = false;
     return ok;
   }
@@ -414,8 +498,11 @@ class NearbyHubImpl {
       await Nearby().stopDiscovery();
     } catch (_) {}
     _endpoints.clear();
+    _pendingNames.clear();
+    _triedIds.clear();
     _scanning = false;
     _joined = false;
+    _dialing = false;
     _setStatus(RoomStatus.disconnected);
   }
 
