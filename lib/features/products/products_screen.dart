@@ -184,7 +184,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           // que sus hermanas: los headers de la app saltaban al cambiar de
           // pestaña. La jerarquía la sigue diciendo el hub «Más».
           VeTitle(
-            child: const Text('Productos'),
             right: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -202,6 +201,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ),
               ],
             ),
+            child: const Text('Productos'),
           ),
           // v36 (F8): hero del libro — cuántos productos, cuántos con meta,
           // sin stock y tiendas, antes del buscador y los filtros.

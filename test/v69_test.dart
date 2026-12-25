@@ -121,6 +121,10 @@ void main() {
       await tester.tap(find.text('Agregar a la lista'));
       await tester.pumpAndSettle();
       expect(store.cart, hasLength(1));
+      // El input se limpia: find.text('Café') queda inequívoco (el valor
+      // tecleado podría coincidir también con el propio EditableText).
+      await tester.enterText(find.byKey(const Key('lista-nombre')), '');
+      await tester.pump();
 
       // v69: el bloque del ítem — el nombre a la vista, sin recorte…
       expect(find.text('Café'), findsOneWidget);
@@ -139,6 +143,13 @@ void main() {
       await tester.tap(basura);
       await tester.pumpAndSettle();
       expect(store.cart, isEmpty, reason: 'la basura elimina el ítem directo');
+      // El estado vacío puede quedar bajo el pliegue del ListView perezoso:
+      // se baja hasta él antes de afirmarlo.
+      await tester.scrollUntilVisible(
+        find.text('Lista vacía'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Lista vacía'), findsOneWidget);
     });
   });
@@ -205,7 +216,7 @@ void main() {
         expect(f, findsOneWidget, reason: 'el título vive en $path');
         topes[path] = tester.getTopLeft(f).dy;
       }
-      final lista = topes['/lista'];
+      final lista = topes['/lista']!;
       expect(
         topes['/productos'],
         closeTo(lista, 0.5),

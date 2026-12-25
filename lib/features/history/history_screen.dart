@@ -149,7 +149,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 // Lista/Conversor y los headers saltaban al cambiar de
                 // pestaña. La jerarquía la sigue diciendo el hub «Más».
                 VeTitle(
-                  child: const Text('Historial'),
                   leading: VeIconBtn(
                     icon: LucideIcons.chevronLeft,
                     label: 'Volver',
@@ -182,6 +181,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       ),
                     ],
                   ),
+                  child: const Text('Historial'),
                 ),
                 // ── Chips de periodo (scroll horizontal como el prototipo).
                 SizedBox(
