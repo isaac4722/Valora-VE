@@ -128,4 +128,13 @@ library;
 /// liveRegion en ficha/Lista/vuelto/palette/bloques de Tasas; golpe 44 en
 /// dos filas de Ajustes; Historial con el Paginator del kit;
 /// MiniRateCard declara botón; docs sin drift — CHANGELOG v67).
-const String kAppVersionVisible = '68';
+/// Versión visible (ronda v68 · Goldfish diaria: los 5 gemelos del
+/// GF-A2b disponen sus controllers al desmontarse la ruta de verdad
+/// (VeDisposeOwner en kit) y el editor de tasa manual ya no fuga el
+/// suyo; el invitado «Cerca» deja de descubrir al conectar; metSince
+/// se reevalúa al editar/borrar récord; liveRegion en banner de salud,
+/// resultados de Actualizaciones, error del alta de precio, aviso de
+/// código duplicado y períodos de Historial/Constancia; sliders de
+/// umbrales con nombre accesible; docs sin drift (desglose de la suite
+/// armonizado) — CHANGELOG v68).
+const String kAppVersionVisible = '69';
