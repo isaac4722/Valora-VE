@@ -319,7 +319,7 @@ jobs:
 
       - name: Re-publicar la pre-release (una sola, siempre)
         env:
-          GH_TOKEN: ${{ secrets.ACTIONS_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Borra la anterior (Release + tag) — nunca se acumulan: siempre
@@ -373,4 +373,4 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
         env:
-          GITHUB_TOKEN: ${{ secrets.ACTIONS_TOKEN || github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
