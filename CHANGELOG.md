@@ -57,6 +57,17 @@ credencial; `retryLastJoin` repite el intento con sus mismos argumentos;
 `versionDev` lee el dev-version.json del adjunto (adaptador de dio sin
 red) y sin adjunto devuelve null sin tocar la red.
 
+Cierre de la ronda: CI run `51803459906` y Build run `51803459978` en
+success con el gate VERDE (analyze 0 · 647 tests = 642 + 5 v70 · lib/
+limpia · versión 1.19.0-beta+93). La pre-release rodante `dev-latest`
+queda publicada con los 4 APK de nombre fijo + `dev-version.json`
+(versión 1.19.0-beta+93 · build 308 · commit 1da103f). **Aviso al
+dueño:** el secret `ACTIONS_TOKEN` del repo responde 401 Bad
+credentials (caducado) — el job de Release de los tags usaba ese
+fallback; ahora tanto dev-latest como release usan el `github.token`
+del workflow (contents: write) y publican bien. Si quieres que las
+Release salgan con tu identidad de PAT, renueva el secret.
+
 ## v69 — Orden del dueño: el respiro leve, la sala al tope, los ítems en bloques, los títulos unificados, Ajustes rediseñado y el alta sin tienda
 
 Ronda 2026-12-25 sobre el hot v68 (`b2f759a`). Cinco pedidos de GUI del
