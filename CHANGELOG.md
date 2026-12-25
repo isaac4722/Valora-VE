@@ -1,5 +1,62 @@
 # Changelog
 
+## v70 — Sala en vivo honesta (el intento de Cerca ya no rompe la sala ni la UI miente) + actualizador con pre-release rodante «dev-latest»
+
+Ronda 2026-12-25 sobre el cierre v69 (`5603934`). El dueño probó Sala en
+vivo (Cerca) y el intento de conexión rompía la sala con la UI mintiendo:
+Lista decía «En sala · la lista se sincroniza» (0 ítems) mientras Sala en
+vivo quedaba pegada en «Conectando por Cerca…» / «Sincronizando…», el pill
+del código junto a «Anfitrión» salía VACÍO y en Opciones solo aparecía
+«Copiar código». Causas raíz cerradas de una a una.
+
+**(1) NEARBY HUB (`nearby_hub.dart`):** `startScan()` ahora pide permisos
+(`await _granted()`) y envuelve el discovery en try/catch — antes lanzaba
+`startDiscovery` directo y sin permisos concedidos moría en silencio. En
+`dial()`, `requestConnection` va en try/catch y `_joined` SOLO se fija si
+la solicitud arrancó sin error (antes se marcaba ANTES: un fallo dejaba
+el intento colgado hasta el guardián de 25 s SIN estado de error). La
+unión MANUAL por código ya no se bloquea en el primer endpoint: los
+fallados van a `_triedIds` y el siguiente cercano se intenta dentro del
+plazo. `onEndpointLost` ya NO tumba una conexión activa (solo la fase de
+descubrimiento). El registro de pares pasa a `onConnectionResult`
+CONNECTED vía `_pendingNames` — no más endpoints fantasma en la difusión.
+
+**(2) CONTROLADOR (`room_controller.dart`):** `_onWelcome` blindado — un
+`code` vacío presente ('', no null) NUNCA sobrescribe la credencial del
+invitado (el welcome del anfitrión no reenvía el código y el pill quedaba
+hueco). Y «Reintentar conexión»: el intento queda grabado
+(`_lastJoin`) y `retryLastJoin()` repite la unión con sus mismos
+argumentos — sin re-tipear nombre, código ni PIN.
+
+**(3) SALA VIVA (`sala_viva.dart`):** los TRES indicadores que evaluaban
+`!room.connected` ahora evalúan `room.status` explícito — subtítulo:
+connecting → «Conectando por {vía}…» · error → el mensaje real ·
+disconnected → «Desconectado»; el carrusel `_Conectando` SOLO durante la
+conexión real; el sello de sincronía con «Enlace caído» (neg) cuando el
+enlace murió en vez del ámbar eterno. El error es ACCIONABLE: mensaje +
+botón «Reintentar conexión» (la sala ya no rebota a la Lista con el error
+invisible — solo el descuento real devuelve). El pill del código se
+oculta cuando está vacío, igual que «Copiar código» en Opciones.
+
+**(4) ACTUALIZADOR SIN LLENAR EL REPO:** los artifacts directos de
+Actions exigen token personal — la app no puede bajarlos anónima. La
+solución (orden del dueño): PRE-RELEASE RODANTE «dev-latest» en
+`build.yml` — en cada push a la rama se re-publica UNA sola pre-release
+(borra la anterior: Release + tag) con nombres FIJOS
+`valorave-dev-latest-{abi}.apk` y un `dev-version.json` con la versión
+REAL del pubspec (la misma que reporta PackageInfo, para que el «hay
+novedad» no mienta). La app (`github_releases.dart` +
+`actualizaciones_screen.dart`) la encuentra en la propia lista de
+Releases, lee su versión del adjunto (best-effort: si el canal no
+responde, los tags «v*» siguen mandando) y baja el APK por la URL pública
+fija — sin terceros, sin .zip, sin paquetes nuevos (dio +
+instalador_apk.dart ya estaban).
+
+Guardianes: `test/v70_test.dart` — el welcome con `code: ''` no borra la
+credencial; `retryLastJoin` repite el intento con sus mismos argumentos;
+`versionDev` lee el dev-version.json del adjunto (adaptador de dio sin
+red) y sin adjunto devuelve null sin tocar la red.
+
 ## v69 — Orden del dueño: el respiro leve, la sala al tope, los ítems en bloques, los títulos unificados, Ajustes rediseñado y el alta sin tienda
 
 Ronda 2026-12-25 sobre el hot v68 (`b2f759a`). Cinco pedidos de GUI del
