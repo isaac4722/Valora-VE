@@ -5,9 +5,11 @@ read-only ×3 (código/lógica · GUI/accesibilidad · config/docs/estructura)
 sobre el hot v67, HEAD `1de6624` (1.19.0-beta+91 · 633 tests). Las rondas
 12-22/12-23/12-24 de este job quedaron cerradas por otras sesiones
 (v63-v67); la de hoy estaba abierta y se ejecutó completa. Cruce contra
-HALLAZGOS_v67 (y el historial v61-v66): **13 ítems → 12 aplicados + 1
-escalado al dueño por escrito** (GF-C12). Severidad de los 13: **0 ALTA ·
-6 MEDIA · 7 BAJA**. Gate: `flutter analyze` 0 · **637 tests** (633 + 4
+HALLAZGOS_v67 (y el historial v61-v66): **15 ítems → 14 aplicados + 1
+escalado al dueño por escrito** (GF-C12) — los 2 últimos los pescó el
+Goldfish FINAL del diff (GF-A6, misma familia del GF-A1) y se aplicaron
+al tiro, precedente v63. Severidad de los 15: **0 ALTA · 6 MEDIA ·
+9 BAJA**. Gate: `flutter analyze` 0 · **637 tests** (633 + 4
 nuevos de v68) · `quality_gate.sh` VERDE · gate visual VLM: los 17
 goldens — solo cambian `vg_movil_mas*` por el pie de versión 69 (VLM
 LIMPIO ×2; los otros 15 byte-idénticos al hot v67).
@@ -52,6 +54,15 @@ LIMPIO ×2; los otros 15 byte-idénticos al hot v67).
   comentario cuenta la verdad (seam de pruebas `documentsDir` + nota de
   la retirada v55). Restaurar la frontera global queda como decisión del
   dueño, no como fix silencioso.
+
+- **GF-A6 · [BAJA] Dos gemelos MÁS del patrón «dispose pos-pop», pescados
+  por el Goldfish FINAL del diff** (fuera del alcance de las 3 auditorías:
+  el diálogo «Servidor SSE en vivo» de Ajustes — `settings_screen.dart`
+  `_askSseUrl` disponía tras el await — y la hoja «Editar compra» del
+  Historial — `history_screen.dart` disponía en `whenComplete`, que
+  resuelve en el pop igual que el future). **APLICADO AL TIRO**
+  (precedente v63: los hallazgos del FINAL entran en la ronda):
+  `VeDisposeOwner` en ambos.
 
 ## B. Hallazgos de GUI/accesibilidad (Goldfish B)
 
@@ -134,14 +145,18 @@ LIMPIO ×2; los otros 15 byte-idénticos al hot v67).
 
 ## F. Revisión Goldfish final del diff (pre-push)
 
-Veredicto: **APTO PARA PUSH** (spot-check uno a uno de los 12 aplicados
-sobre el hot v67, incluidas las manos del Goldfish final sobre el diff:
-guards intactos en checkout/welcome, cifras armonizadas
-12 aplicados + 1 escalado = 13, cero secretos en el diff, ningún test
-debilitado — la suite crece 633→637 sin tocar los existentes — y versión
-sin drift 1.19.0-beta+92 · visible 69 = 92 − 23). Los 4 transportes de
-RoomLink intactos; la arquitectura de teclado/barra del MainShell sin
-cambios; `VeDisposeOwner` no altera píxeles (verificado con goldens).
+Veredicto: **APTO PARA PUSH** — primera pasada APTO con 2 observaciones
+BAJA de la misma familia del GF-A1 → aplicadas al tiro como GF-A6 →
+`quality_gate.sh` VERDE con el diff completo (analyze 0 · 637 tests ·
+versión sin drift). Spot-check uno a uno
+de los 14 aplicados sobre el hot v67 con evidencia file:line, cifras
+armonizadas (14 aplicados + 1 escalado = 15), cero secretos en el diff,
+ningún test debilitado — la suite crece 633→637 sin tocar los
+existentes — y versión sin drift 1.19.0-beta+92 · visible 69 = 92 − 23.
+Los 4 transportes de RoomLink intactos; los guards v67 (checkout
+_saving, welcome isCompleted) intactos; la arquitectura de
+teclado/barra del MainShell sin cambios; `VeDisposeOwner` no altera
+píxeles (verificado con goldens).
 
 ## G. Deuda y decisiones documentadas
 

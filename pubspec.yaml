@@ -3,11 +3,12 @@ description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, prom
 publish_to: 'none'
 
 # 1.19.0-beta+92 — RONDA GOLDFISH v68 (3 auditorías fresh-context sobre el
-# hot v67 · 13 hallazgos: 6 MEDIA + 7 BAJA, cero ALTA — 12 aplicados + 1
-# escalado al dueño). Los 5 gemelos del GF-A2b v67 disponen sus controllers
-# al desmontarse la ruta de VERDAD (VeDisposeOwner nuevo en kit: meta de
-# tasa, alta de tasa propia, renombrar sala y los dos «código a mano») y el
-# editor de la tasa manual del par deja de fugar el suyo; el invitado
+# hot v67 + Goldfish FINAL del diff · 15 hallazgos: 6 MEDIA + 9 BAJA, cero
+# ALTA — 14 aplicados + 1 escalado al dueño). Los 5 gemelos del GF-A2b v67
+# y 2 gemelos MÁS pescados por el FINAL (Servidor SSE de Ajustes y la hoja
+# «Editar compra» del Historial) disponen sus controllers al desmontarse
+# la ruta de VERDAD (VeDisposeOwner nuevo en kit — 7 puntos) y el editor
+# de la tasa manual del par deja de fugar el suyo; el invitado
 # «Cerca» deja de descubrir al conectar (gemelo del GF-A4 v67 en WiFi);
 # metSince se reevalúa al editar/borrar el récord (el estado «bajo meta»
 # ya no queda rancio); liveRegion en el banner de salud (vive sobre todas

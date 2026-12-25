@@ -462,20 +462,26 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ],
         ),
       ),
-      builder: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const VeEyebrow(child: Text('TIENDA')),
-          VeInput(controller: storeCtrl, placeholder: 'Nombre de la tienda'),
-          const VeEyebrow(child: Text('NOTAS')),
-          VeInput(controller: notesCtrl, placeholder: 'Una nota para ti'),
-        ],
+      builder: (ctx) => VeDisposeOwner(
+        // v68 (GF-A6 · Goldfish FINAL): los controllers de la hoja viven
+        // mientras la hoja existe y mueren al desmontarse la ruta — el
+        // whenComplete disponía en el pop, ANTES de la animación de salida
+        // (VeDisposeOwner en kit, molde _RecordEditDialog v67).
+        onDispose: () {
+          storeCtrl.dispose();
+          notesCtrl.dispose();
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const VeEyebrow(child: Text('TIENDA')),
+            VeInput(controller: storeCtrl, placeholder: 'Nombre de la tienda'),
+            const VeEyebrow(child: Text('NOTAS')),
+            VeInput(controller: notesCtrl, placeholder: 'Una nota para ti'),
+          ],
+        ),
       ),
-    ).whenComplete(() {
-      // Fix leak: los controllers del diálogo se disponen al cerrarlo.
-      storeCtrl.dispose();
-      notesCtrl.dispose();
-    });
+    );
   }
 
   Future<void> _exportPurchases(

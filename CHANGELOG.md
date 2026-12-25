@@ -3,15 +3,19 @@
 ## v68 — Ronda Goldfish diaria: el ciclo de vida de los diálogos, el radar que se apaga y la AA que ya oye resultados
 
 Ronda 2026-12-25 auditorizada sobre el hot v67 (`1de6624`) — las rondas
-12-22/12-23/12-24 las cerraron otras sesiones (v63-v67). 13 hallazgos
-(0 ALTA · 6 MEDIA · 7 BAJA): **12 aplicados + 1 escalado al dueño**
+12-22/12-23/12-24 las cerraron otras sesiones (v63-v67). 15 hallazgos
+(0 ALTA · 6 MEDIA · 9 BAJA): **14 aplicados + 1 escalado al dueño**
 (GF-C12: comprimir los hitos de PROGRESS_COLD exige su orden — Cold es
-append-only). **(1) CICLO DE VIDA DE DIÁLOGOS:** `VeDisposeOwner` nuevo
-en el kit — el dispose corre cuando la RUTA se desmonta de verdad (tras
-la animación de salida), no cuando el future resuelve en el pop; los 5
-gemelos del GF-A2b v67 quedan cubiertos (meta de tasa, alta de tasa
-propia, renombrar sala y los dos «Código a mano») y `showManualPairEditor`
-deja de fugar su controller en cada edición de «Tasa manual del par».
+append-only); los 2 últimos los pescó el Goldfish FINAL del diff
+(GF-A6) y entraron al tiro, precedente v63. **(1) CICLO DE VIDA DE
+DIÁLOGOS:** `VeDisposeOwner` nuevo en el kit — el dispose corre cuando
+la RUTA se desmonta de verdad (tras la animación de salida), no cuando
+el future resuelve en el pop; los 5 gemelos del GF-A2b v67 quedan
+cubiertos (meta de tasa, alta de tasa propia, renombrar sala y los dos
+«Código a mano»), `showManualPairEditor` deja de fugar su controller en
+cada edición de «Tasa manual del par» y el FINAL añadió el diálogo
+«Servidor SSE» de Ajustes y la hoja «Editar compra» del Historial
+(7 puntos en total).
 **(2) SALA/CERCA:** el invitado Nearby deja de descubrir endpoints al
 conectar (gemelo del GF-A4 v67 en WiFi — radio/batería; `stopDiscovery`
 directo porque el guard de `stopScan()` bloquea en la vía `dial()`).

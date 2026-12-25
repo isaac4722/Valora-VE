@@ -610,28 +610,35 @@ class _DatosConexion extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Servidor SSE en vivo'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                hintText: 'https://tu-despliegue.valorave.app',
-                labelText: 'URL base del despliegue web',
+        // v68 (GF-A6 · Goldfish FINAL): el dispose corre cuando la RUTA se
+        // desmonta de verdad (VeDisposeOwner), no en el pop — el TextField
+        // vivo durante la animación de salida se reconstruía con un
+        // controller ya muerto (molde _RecordEditDialog v67).
+        content: VeDisposeOwner(
+          onDispose: ctrl.dispose,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  hintText: 'https://tu-despliegue.valorave.app',
+                  labelText: 'URL base del despliegue web',
+                ),
+                // v65 (G-B5 · Goldfish): Enter confirma con la URL escrita —
+                // el botón «Guardar» no era alcanzable por teclado.
+                onSubmitted: (_) => Navigator.of(ctx).pop(ctrl.text.trim()),
               ),
-              // v65 (G-B5 · Goldfish): Enter confirma con la URL escrita —
-              // el botón «Guardar» no era alcanzable por teclado.
-              onSubmitted: (_) => Navigator.of(ctx).pop(ctrl.text.trim()),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'La app se suscribe a /api/rates/stream de ese servidor. Si falla '
-              'o lo dejas vacío, el ciclo de consulta normal sigue igual.',
-              style: TextStyle(fontSize: 11),
-            ),
-          ],
+              const SizedBox(height: 10),
+              const Text(
+                'La app se suscribe a /api/rates/stream de ese servidor. Si falla '
+                'o lo dejas vacío, el ciclo de consulta normal sigue igual.',
+                style: TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -646,8 +653,7 @@ class _DatosConexion extends ConsumerWidget {
       ),
     );
     if (url != null) store.setSseUrl(url);
-    // FIX 9P·Performance: el controller del diálogo se dispone al cerrar
-    // (cada apertura de «Servidor SSE» dejaba uno vivo). La URL ya se leyó.
-    ctrl.dispose();
+    // v68 (GF-A6): sin dispose aquí — el future resuelve en el pop y la
+    // ruta aún no se desmonta; el controller lo dispone VeDisposeOwner.
   }
 }
