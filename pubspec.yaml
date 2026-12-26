@@ -2,6 +2,34 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+94 — RONDA GOLDFISH v71 (3 auditorías fresh-context sobre el
+# hot v70 · 21 hallazgos: 12 MEDIA + 9 BAJA, cero ALTA — 20 aplicados + 1
+# escalado al dueño). El rechazo de VALIDACIÓN en sesión (bad_item ·
+# bad_update · list_full) ya NO tumba la sala del invitado (el sello «Enlace
+# caído» mentía con el enlace vivo y las mutaciones mudas — el aviso vive
+# en lastError); la descarga del canal dev es CANCELABLE (CancelToken —
+# salir de Actualizaciones corta la bajada en vez de colgar 25 MB en el
+# fondo); la unión manual por Cerca ENCOLA los candidatos descubiertos
+# durante un dial en el aire (el segundo anfitrión cercano ya no se
+# descarta para siempre) y el guard de onEndpointLost deja de ser condición
+# muerta; las hojas abiertas se cierran ANTES de volver a la Lista al
+# desconecto real; editar con el enlace caído SE AVISA (los cambios son
+# locales); _pickTicket del checkout avisa si la cámara falla; el relay
+# limpia la sala anterior en create_room y tiene guardia de inundación
+# por socket; AA: ± del VeStepper nombrados (button), liveRegion en el
+# tope de gasto (estado + aviso), golpe 44 en la fila del QR de la sala y
+# la línea «Vía» de Unirme, liveRegion en el aviso de día sin tasa del
+# Conversor y el snapshot de Ajustes, subtítulo de la sala CORTO en error
+# (GF-B20 — el lastError largo se leía a ~5 px), chip del modo del PIN
+# con su selected y linterna que anuncia ON/OFF; deuda v70 CERRADA: la
+# Sala Viva widget dice la verdad por estado (conectada · conectando ·
+# error + re-dial) con SDK local (test/v71_test.dart · 8 guardianes);
+# docs sin drift (MVP-CRUD §6/§9 · GUIA ronda+mapa+updater+§8 · README
+# Más/Ajustes · bitácora v69/v70 registradas) · dev-version.json separa
+# pubspecBuild del runNumber y el job dev-latest SOLO publica desde la
+# rama activa · Gate VERDE: analyze 0 · 655 tests (647 + 8 v71) · smoke del
+# relay VERDE · visible 71 = 94 − 23.
+
 # 1.19.0-beta+93 — RONDA v69 (orden del dueño, 5 pedidos de GUI). (1) El
 # pegado absoluto del v64 gana SU RESPIRO: 6 px leves de separación bajo los
 # botones de la barra pegadiza (guardián recalibrado 18 ≤ hueco ≤ 28 — ni
@@ -188,7 +216,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+93
+version: 1.19.0-beta+94
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

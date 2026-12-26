@@ -150,4 +150,15 @@ library;
 /// código duplicado y períodos de Historial/Constancia; sliders de
 /// umbrales con nombre accesible; docs sin drift (desglose de la suite
 /// armonizado) — CHANGELOG v68).
-const String kAppVersionVisible = '70';
+/// Versión visible (ronda v71 · Goldfish diaria: el rechazo de VALIDACIÓN
+/// en sesión ya no tumba la sala del invitado — el aviso vive en
+/// lastError con el enlace vivo; la descarga del canal dev es CANCELABLE;
+/// la unión manual por Cerca ENCOLA candidatos y su guard de pérdida
+/// deja de ser condición muerta; las hojas abiertas se cierran antes de
+/// volver a la Lista al desconecto real; liveRegion en tope de gasto,
+/// día sin tasa del Conversor y snapshot de Ajustes; ± del VeStepper
+/// nombrados; golpe 44 en el QR de la sala y la «Vía» de Unirme;
+/// subtítulo corto en error; chip del modo del PIN y linterna con su
+/// estado; Sala Viva widget por estado — deuda v70 cerrada; docs sin
+/// drift — CHANGELOG v71).
+const String kAppVersionVisible = '71';
