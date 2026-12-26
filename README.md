@@ -28,8 +28,8 @@ compartida en vivo y libro de precios por producto — todo
 | **Productos** | libro de precios con tiendas, sparklines, metas con aviso, CSV ⇄, escáner |
 | **Historial** | asientos por compra, filtros, CSV de compras y de movimientos, constancias |
 | **Tasas** | cotización completa por divisa, héroe «Cualquier par» (tasa directa, cruzada o manual de par), tus tasas con nombre y el estado de cada fuente |
-| **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Ajustes, Actualizaciones y Privacidad (la Sala vive en la Lista) |
-| **Ajustes** | una pantalla por secciones: Tasas y fuentes, Alertas, Diagnóstico, País y decimales, Datos y conexión, Apariencia (con la tarjeta principal del Inicio), Respaldo y Acerca de |
+| **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Respaldo (v69: módulo propio `/respaldo`), Ajustes, Actualizaciones y Privacidad (la Sala vive en la Lista) |
+| **Ajustes** | una pantalla por secciones (v69: 4 grupos): Básico (país y decimales · datos y conexión) · Tasas · Personalización · Avisos y eventos (el Respaldo y el «Acerca de» viven en «Más») |
 
 La sala en vivo tiene **cuatro transportes** con el mismo protocolo
 (`lista-sync`): un **servidor socket.io** que tú decides (viene en

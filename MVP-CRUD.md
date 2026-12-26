@@ -173,6 +173,17 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   llenan — jamás entran solos); el código NUNCA viaja en el QR.
 - **Offline (v55):** el outbox se retiró (orden del dueño — no hacía nada
   en la práctica); sin enlace el evento no sale, sin cola intermedia.
+- **v70/v71 — estados honestos del intento:** la UI evalúa `room.status`
+  explícito (connecting → «Conectando por vía…» · error → el mensaje real
+  + «Reintentar conexión» (`retryLastJoin` repite el ÚLTIMO intento con
+  SUS argumentos, sin re-tipear nada) · disconnected → «Desconectado» y
+  regreso a la Lista). El `room_error` de VALIDACIÓN en sesión
+  (`bad_item` · `bad_update` · `list_full`) NO tumba la sala del invitado:
+  el enlace sigue vivo y el aviso vive en `lastError` (v71); solo los
+  motivos de sala/enlace muerta (`not_found` · `room_full` · `link_lost` ·
+  `host_lost` · `permissions`…) pasan el estado a error. Un rechazo de
+  mutación con el enlace caído se AVISA («tus cambios son locales…») sin
+  bloquear la edición local (v71).
 - **v52 — lobby (prototipo del dueño):** el hub tiene la tarjeta MODO
   DE CONEXIÓN (4 modos segmentados + URL del servidor propio), dos
   PUERTAS con pantalla propia — Unirme (nombre · 8 celdas del código ·
@@ -215,8 +226,10 @@ evoluciona; no se reemplaza.**
 | Historial | `history_screen` | asientos por compra, filtros, pág. 20, 2 CSV |
 | Constancias | `statement_screen` | estado de cuenta exportable |
 | Sala | `room_*` + `sala_viva` + `join_screen` + `create_screen` + `connection_overlay` + `pin_emoji` | hub (modos + puertas + cercanas), unirse, crear, sala viva (código+QR+PIN+personas+lista compartida), PIN emojis, QR |
-| Ajustes | `settings_*` | UNA pantalla por secciones (v32: encabezados, cero subpantallas), respaldo replace/merge, tema, fuentes por módulo, Zona de peligro; v42: «Cuentas y cobro» (máx 4, alta por país VE · CO · MX · US · BR — v59: sin candado biométrico) vive en «Más» — ver fila Más; «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn); v56: el rechazo del alta de tasa propia SE DICE (toast warn, sin guardado silencioso) |
+| Ajustes | `settings_*` | UNA pantalla por secciones (v69: 4 GRUPOS — Básico (país y decimales · datos y conexión) · Tasas · Personalización · Avisos y eventos — con diagnóstico y apariencia; el Respaldo y el «Acerca de» viven en «Más»), tema, fuentes por módulo; v42: «Tus tasas con nombre» (máx 8) bajo Monedas y tasas; v23.3: altas con chrome+kit Ve (VeField/VeInput/VeSelect, pie VeBtn); v56: el rechazo del alta de tasa propia SE DICE (toast warn, sin guardado silencioso) |
 | Más · Cuentas | `more/cuentas_screen` + `cuentas_pago_movil` | v42: las cuentas de cobro viven en «Más» (ruta `/cuentas`; el deep link `/ajustes/cuentas` redirige). Alta por país (v53: VE · CO · MX · US · **BR**): catálogo de bancos propio con LOGO por banco (`BankBadge`, assets Wikimedia; BR con monogramas de color de marca), campos por país (CLABE 18 en MX, ROUTING ABA de 9 dígitos en transferencia US, sin cédula en US, CPF/CNPJ + Agência en BR), teléfono VE formateado en vivo («0414-123 4567») y el deep link del Conversor aterriza aquí |
+| Más · Respaldo | `more/respaldo_screen` | v69 (orden del dueño): módulo PROPIO (ruta `/respaldo`) — JSON replace/merge + automático semanal con retención 4, Zona de peligro (antes vivía dentro de Ajustes) |
+| Más · Actualizaciones | `actualizaciones_screen` | v70: la app se actualiza sola desde la pre-release rodante «dev-latest» (versión real leída del adjunto `dev-version.json`; los tags «v*» siguen mandando si el canal no responde) — descarga in-app cancelable (v71) e instalación nativa con el permiso de «Instalar apps desconocidas» concedido UNA vez |
 | Escáner | `scanner_screen` | continuo + linterna + fallback manual + debounce; Productos/Lista consumen |
 | Tickets | `tickets_screen` | foto de ticket 1024px ≤12MB, zoom 1–8× |
 

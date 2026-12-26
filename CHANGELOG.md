@@ -1,5 +1,69 @@
 # Changelog
 
+## v71 — El rechazo honesto, el canal cancelable y la Sala Viva que dice la verdad (deuda v70 cerrada)
+
+Ronda Goldfish diaria 2026-12-26 sobre el cierre v70 (`5d797f0`). Tres
+auditorías fresh-context y 21 hallazgos (12 MEDIA · 9 BAJA · 0 ALTA):
+20 aplicados + 1 escalado al dueño (GF-C13). Esta ronda SÍ tuvo SDK
+local: el gate completo corrió en la máquina y la deuda widget de
+sala_viva de la v70 quedó cerrada.
+
+**(1) SALA (GF-A1/A3/A4/A5):** un `room_error` de VALIDACIÓN en sesión
+(`bad_item` · `bad_update` · `list_full` — el ítem 121 con tope 120) ya
+NO tumba la sala del invitado: el sello «Enlace caído» mentía con el
+enlace CONNECTED y la lista viviendo, y las mutaciones quedaban mudas —
+el aviso vive en `lastError` (el banner lo pinta en cualquier estado) y
+solo los motivos de sala/enlace MUERTA pasan el estado a error. La
+unión manual por Cerca ENCOLA los candidatos descubiertos mientras un
+dial está en el aire (`_requestEndpoint` + `_candidates` — el segundo
+anfitrión cercano ya no se descarta para siempre) y el guard de
+`onEndpointLost` deja de ser condición muerta (el objetivo perdido EN
+FASE connecting; la sala cuajada intocable, v70 D4). El desconecto real
+cierra las hojas abiertas ANTES de volver a la Lista (no más hojas
+flotando sobre un controlador muerto) y editar con el enlace caído SE
+AVISA («tus cambios son locales…») sin bloquear. Subtítulo de la sala
+CORTO en error (GF-B20 — el lastError largo se leía a ~5 px en el
+FittedBox de la cabecera).
+
+**(2) ACTUALIZADOR (GF-A2):** la descarga del canal dev es CANCELABLE —
+`CancelToken` por asset, `dispose()` corta al salir de la pantalla y la
+cancelación queda en silencio (sin toast ni error mentiroso); el stub
+comparte firma. En el workflow, `dev-version.json` separa
+`pubspecBuild` (el z del pubspec) del `runNumber` de Actions (GF-C18) y
+el job dev-latest SOLO publica desde la rama activa (GF-C19 — un push a
+main ya no re-publica el canal dev).
+
+**(3) CHECKOUT + RELAY (GF-A6/A7):** `_pickTicket` avisa si la cámara
+falla (cámara negada o actividad cancelada ya no escapaban mudos); el
+relay limpia la sala anterior en `create_room` (sin salas huérfanas ni
+hash zombis) y tiene guardia de inundación por socket (>30 eventos/s se
+descarta; 3 s de abuso → desconexión) — el cliente legítimo jamás la
+dispara. Smoke del relay VERDE tras el cambio.
+
+**(4) AA (GF-B16-B19/B21/B22):** los ± del `VeStepper` son botones
+NOMBRADOS («Quitar una de X» / «Agregar una a X» — un punto del kit
+cubre Lista y editor); liveRegion en el estado del tope de gasto
+(«Te quedan/Excedido» + «Vas al N %»), en el aviso de día sin tasa del
+Conversor y en el snapshot de Ajustes · Diagnóstico; golpe 44 en la
+fila del QR de la Sala Viva y en la línea «Vía» de Unirme; el chip del
+modo del PIN refleja su `selected` y la linterna anuncia ON/OFF en sus
+dos pantallas.
+
+**(5) DOCS + BITÁCORA (GF-C14/15/16/17):** MVP-CRUD §6 registra los
+estados honestos v70/v71 y §9 gana las filas Más · Respaldo y Más ·
+Actualizaciones (con el Ajustes rediseñado v69); GUIA con ronda v71,
+mapa `/respaldo` + `/actualizaciones`, updater por «Más» y §8 con la
+cadena completa 587→…→655; README Más/Ajustes al día; las rondas v69 y
+v70 quedaron REGISTRADAS en la bitácora (ronda+cierre cada una).
+Deuda v70 CERRADA: la Sala Viva widget dice la verdad por estado
+(conectada · conectando · error + re-dial del mismo código) con 8
+guardianes nuevos en `test/v71_test.dart`.
+
+Escalado nuevo al dueño (GF-C13): la Release/tag `v1.20.0-beta+86` de la
+rama kotlin es el único tag del canal de RESPALDO del updater con
+versión legible — borrarla (o renumerarla) cierra la escalada v63 y
+evita un «hay novedad» FALSO si `dev-latest` llegara a faltar.
+
 ## v70 — Sala en vivo honesta (el intento de Cerca ya no rompe la sala ni la UI miente) + actualizador con pre-release rodante «dev-latest»
 
 Ronda 2026-12-25 sobre el cierre v69 (`5603934`). El dueño probó Sala en

@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.19.0-beta (ronda v68)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.19.0-beta (ronda v71)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -40,7 +40,9 @@ permanece en el teléfono: **offline primero, sin cuentas, sin nube**.
 | `/sala`, `/sala/unirse`, `/sala/crear` | Hub de la sala (v52 · prototipo del dueño): tarjeta MODO DE CONEXIÓN (Cerca/WiFi/BT/Servidor + URL del servidor propio), dos puertas — **Unirme** (nombre, 8 celdas del código, «Vía [modo]» con hoja de modos, QR/deep link que SOLO LLENA el contexto, PIN de emojis si aplica, overlay de conexión con pasos y reintentar) y **Crear** (anfitrión, sala, pública, PIN 3-4 aleatorio/manual en vista previa) — y SALAS CERCANAS con escucha explícita (radar, orden y búsqueda). La unión manual por código conecta a cualquier sala pública del modo (v52) y el «conectando» jamás es eterno (guardián con corte honesto). |
 | `/productos`, `/tickets`, `/historial` | Libro de precios, fotos de recibos, compras cerradas con constancia. |
 | `/cuentas` | Cuentas de cobro (v42: en «Más», fuera de Ajustes): pago móvil, transferencia y Zelle por país — VE · CO · MX · US · BR (v53) con su catálogo de bancos y campos. |
-| `/ajustes` | Una pantalla por secciones (v32: encabezado único + filas planas del kit): tasas, alertas, diagnóstico, país y decimales, datos y conexión, apariencia (tema + tarjeta principal del Inicio), respaldo, acerca de. |
+| `/ajustes` | Una pantalla por secciones (v69: 4 grupos — Básico (país y decimales · datos y conexión) · Tasas · Personalización · Avisos y eventos — con diagnóstico, apariencia y la tarjeta principal del Inicio; el Respaldo y el «Acerca de» viven en «Más»). |
+| `/respaldo` | Respaldo completo (v69, orden del dueño: módulo propio en «Más»): JSON replace/merge + automático semanal, con la Zona de peligro. |
+| `/actualizaciones` | Actualizaciones (v70): canal dev rodante — la pre-release «dev-latest» del propio repo (versión REAL leída del `dev-version.json` adjunto, best-effort; los tags «v*» siguen mandando si el canal no responde), descarga in-app cancelable (v71) e instalación por el canal nativo. |
 
 ## 4. Cuentas y cobro por tipo (H-43)
 
@@ -81,8 +83,12 @@ El paquete de cada ciclo lleva **exactamente 4 APK** + LEEME + checksums
 | `armeabi-v7a` | teléfonos antiguos |
 | `x86_64` | emuladores/tablets Intel |
 
-La app avisa de versiones nuevas: Ajustes → Acerca de → Buscar
-actualizaciones (GitHub Releases).
+La app avisa de versiones nuevas: **Más → Actualizaciones** (v70: el canal
+dev rodante es la pre-release «dev-latest» que el Build re-publica en cada
+push a la rama — su versión real viaja en el `dev-version.json` adjunto;
+los tags «v*» siguen siendo el respaldo si el canal no responde).
+La descarga in-app es cancelable (v71): salir de la pantalla corta la
+bajada sin colgar radio ni dejar archivos a medias.
 
 ## 7. Datos y privacidad
 
@@ -95,8 +101,9 @@ la app, respaldos viejos con esas claves cargan igual.)
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (SDK pineado 3.47.5, §4.16 del MVP-CRUD).
-- Suite completa verde (637 tests: 587 + 9 v62 + 15 v63 + 1 v64 + 11 v65 +
-  7 v66 + 3 v67 + 4 v68 · desglose armonizado en v68, GF-C10).
+- Suite completa verde (655 tests: 587 + 9 v62 + 15 v63 + 1 v64 + 11 v65 +
+  7 v66 + 3 v67 + 4 v68 + 5 v69 + 5 v70 + 8 v71 · desglose armonizado en
+  v68, GF-C10 · v71 completa la cadena).
 - Gate visual: goldens 390×844 regenerados y auditados con VLM
   (`scripts/visual_gate`).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
