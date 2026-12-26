@@ -1,6 +1,107 @@
 # Changelog
 
 
+## v68 — Ronda Goldfish diaria: el ciclo de vida de los diálogos, el radar que se apaga y la AA que ya oye resultados
+
+Ronda 2026-12-25 auditorizada sobre el hot v67 (`1de6624`) — las rondas
+12-22/12-23/12-24 las cerraron otras sesiones (v63-v67). 15 hallazgos
+(0 ALTA · 6 MEDIA · 9 BAJA): **14 aplicados + 1 escalado al dueño**
+(GF-C12: comprimir los hitos de PROGRESS_COLD exige su orden — Cold es
+append-only); los 2 últimos los pescó el Goldfish FINAL del diff
+(GF-A6) y entraron al tiro, precedente v63. **(1) CICLO DE VIDA DE
+DIÁLOGOS:** `VeDisposeOwner` nuevo en el kit — el dispose corre cuando
+la RUTA se desmonta de verdad (tras la animación de salida), no cuando
+el future resuelve en el pop; los 5 gemelos del GF-A2b v67 quedan
+cubiertos (meta de tasa, alta de tasa propia, renombrar sala y los dos
+«Código a mano»), `showManualPairEditor` deja de fugar su controller en
+cada edición de «Tasa manual del par» y el FINAL añadió el diálogo
+«Servidor SSE» de Ajustes y la hoja «Editar compra» del Historial
+(7 puntos en total).
+**(2) SALA/CERCA:** el invitado Nearby deja de descubrir endpoints al
+conectar (gemelo del GF-A4 v67 en WiFi — radio/batería; `stopDiscovery`
+directo porque el guard de `stopScan()` bloquea en la vía `dial()`).
+**(3) METAS HONESTAS:** editar o borrar el récord vigente reevalúa
+`metSince` vía `checkProductTargets` (mismo camino del 2º plano) — el
+estado «bajo meta» ya no queda rancio toda la sesión tras una edición
+hacia arriba o un borrado. **(4) AA:** liveRegion en el banner de salud
+(vive sobre todas las tabs), los 4 resultados de Actualizaciones y el
+subtítulo de descarga, el error del alta de precio y el aviso de código
+duplicado de la ficha, el mes del calendario histórico y el período de
+Constancias; los 3 sliders de umbrales anuncian QUÉ ajustan
+(`Semantics(label:)`). **(5) DOCS/REPO sin drift:** el desglose de la
+suite en GUIA §8 se ARMONIZA (GF-C10: el congelado por la v67 atribuía
+mal las rondas — cadena real 587→596→611→612→623→630→633, con nota de
+corrección en HALLAZGOS_v67); NOMENCLATURA §5bis con ejemplo real de
+puente (`BRL → MXN`) y la directa `EUR → USD` («Euro BCE», v58); el
+comentario de bootstrap cuenta la verdad (sin zone-guarded desde v55).
+Gate visual: solo cambian los 2 goldens de «Más» por el pie de versión
+(«ValoraVE 69») — VLM LIMPIO ×2, los otros 15 byte-idénticos. Gate:
+analyze 0 · 637 tests (633 + 4 v68: dispose-owner, metSince, banner y
+error de precio en vivo) · quality_gate VERDE · bump 1.19.0-beta+92
+(visible 69).
+
+## v67 — Ronda Goldfish diaria rebasada: el guard que frena el doble toque, el libro que no se pisa y la AA que cierra los huecos
+
+Ronda 2026-12-24 auditorizada sobre la v62 y **rebasada a la v66** (otra
+sesión cerró v63-v66 mientras esta corría; el cruce de hallazgos deja 20
+vigentes de los 24 — 4 ya aplicados por esas rondas). **(1) CHECKOUT A
+PRUEBA DE DOBLE TOQUE:** «Guardar compra» estrena guard de reentrada —
+dos toques rápidos (o el retap durante el cierre de sala) ejecutaban
+`_save()` dos veces con el snapshot del carrito aún lleno: compra
+duplicada en «Tu mes»/Tiendas y producto duplicado por cada ítem del
+libro. **(2) LIBRO DE PRECIOS:** «Editar registro» ya no pisa el USD
+normalizado con el crudo de la divisa del récord (un VES 100 editado a
+«150» dejaba priceUSD=150 y el sparkline, la meta y el Bs saltaban a
+cifras absurdas) — normaliza como el alta y sin tasa avisa en vez de
+corromper; de paso el diálogo posee sus controllers (los tests destaparon
+el «used after being disposed» en cada frame de la animación de salida).
+**(3) SALA/WIFI:** el guard del welcome de la v65 se endurece con
+`isCompleted` (la ventana entre `complete(err)` y `_welcome = null`) y el
+invitado WiFi conectado deja de sondear WHO cada 3 s (probes y sockets
+UDP mueren en `stopScan`; la sesión es TCP-only). **(4) AA:** liveRegion
+en el error de detalles de la ficha, los avisos sin tasa de la Lista y
+del vuelto, el estado vacío y el contador del palette ⌘K y los bloques de
+estado del tablero de Tasas; filas «Agregar un widget de Android» y
+«Tasa manual» al golpe 44 (§9, molde G9 v62); el Historial usa el
+`Paginator` del kit (el contador anuncia la página, igual que Productos);
+`MiniRateCard` declara su rol botón. **(5) DOCS/REPO sin drift:** MVP §3
+reescrito con la cascada por capas v58 (el doc llevaba la cadena de
+respaldos de v23.2 invertida); NOMENCLATURA §2-§3 al día con la frescura
+v62 y los shortLabels completos (Euro BCE, USDT, Global);
+NEARBY_WIFI_DEVICES atribuido a «Cerca (Nearby)» en el README (el
+manifest ya lo decía la v63); HALLAZGOS_v62 §E «· 9»; GUIA al día (ronda
+v67 · 633 tests); JetBrainsMono sin asset duplicado (mismo .ttf en dos
+pesos). Gate visual: 17/17 goldens con VLM — LIMPIO (solo cambian los de
+«Más» por el pie de versión). Gate: analyze 0 · 633 tests (630 + 3 v67) ·
+quality_gate VERDE · bump 1.19.0-beta+91 (visible 68).
+
+## v66 — Orden del dueño: «el módulo de Lista no carga» — el motor Decimal jamás lanza
+
+Reporte del dueño tras instalar la v65: el módulo de Lista muere al
+cargar. **Reproducido con causa raíz (SDK 3.47.5 local + insets reales de
+teléfono):** el `cartTotals` del v65 (GF-A6 «una sola verdad de totales»)
+normaliza el carrito con el motor Decimal exacto — `Decimal.parse(…)`
+**lanza `FormatException` con un double NO FINITO** (inf/NaN). Un
+precio corrupto (dato viejo de Hive/relay) o una tasa infinita — la
+derivada `q / e.rate` que el tablero fabricaba cuando la fuente EUR
+llegaba muerta y su par seguía vivo — mataban el build ENTERO de la
+pantalla: «no carga». Invisible para CI: los tests corren con carritos
+sanos, tableros finitos e insets 0. **El parche es GENERAL** — la
+filosofía de la app es «nunca lanza» (parseLocaleNum, CurrencyX.from y
+fmtNum ya degradan): **(1)** `core/analytics.dart` gana `_decOf` — no
+finito → 0 (la línea corrupta queda sin medir, el RESTO del carrito
+sigue sumando), la tasa no finita queda sin medición en USD (mismo
+bacheo que `u <= 0`) y `computeChange` aplica el mismo blindaje; la
+capa de pintura ya degradaba (`fmtNum` pinta «—»). **(2)**
+`data/board.dart` ya no fabrica derivadas infinitas: `usdDerivedRate`
+solo nace con las DOS patas vivas y finitas (la pata muerta limpia la
+derivada — v63 GF-A5 extendida a la propia fuente `e.rate`; antes
+`q / e.rate` con `e.rate` 0/inf producía inf que llegaba viva al
+motor). **(3)** Guardián `test/v66_test.dart`: 7 tests en tres niveles
+(motor · tablero · GUI con insets reales — la Lista CARGA con precio
+inf/NaN y con tasa viva infinita). Gate: analyze 0 · 630 tests (623 +
+7 v66) · bump 1.19.0-beta+90 (visible 67).
+
 ## v65 — Ronda Goldfish diaria: el libro que no siembra ceros y la sala que guarda secretos
 
 Auditoría fresh-context (3 Goldfish read-only: código/lógica · GUI/AA ·
@@ -271,141 +372,4 @@ LATERAL:** la fila de tasa activa pierde la barra de acento izquierda —
 el degradado basta. Gate visual VLM: teclado y filas limpios, sin
 superposiciones; el microcopy redundante del tope («Fija tu tope
 aquí…») también salió. Bump 1.18.0-beta+83 / visible 60 (build − 23).
-
-## v58 — Sistema de tasas v2.0: la cascada por capas, la verificación y la palabra honesta
-
-Implementación del spec «Especificación Técnica del Sistema de Tasas
-Reformado (v2.0)» adaptado al estado actual del catálogo (v50: sin
-«Paralelo» — la referencia de mercado del bolívar es la P2P USDT, y así
-se nombra; pydolarve.org sigue caducado y queda deshabilitado como
-registro histórico de las reglas). **(1) LA CASCADA POR CAPAS (§2):** cada
-fuente oficial recorre Capa 1 (BCV con HTML `#dolar`/`#euro` —
-verificado en vivo 18/12/2026; Superfinanciera por datos.gov.co; PTAX
-Olinda de Brasil con ventana de 7 días; Banxico SIE con `Bmx-Token`
-opcional por `--dart-define` que salta sin error; BCE vía Frankfurter
-combinado en UNA consulta que alimenta `eur-usd` y respalda BRL/MXN) →
-Capa 2 (Binance P2P con MEDIANA robusta de anuncios · CriptoYa ·
-AwesomeAPI · open.er-api.com · DolarVZLA · Worker de CalculaYa ·
-CoinGecko) → Capa 3 (DolarAPI, último recurso que JAMÁS pisa lo
-obtenido en Capa 1) → último valor guardado. Lo obtenido en una capa
-superior no se sobrescribe (§2.1), los oficiales de publicación diaria
-van memoizados (10 min) para respetar cuotas, y los 4xx (rate limit
-incluido) no se reintentan (§5.3). **(2) VERIFICACIÓN ANTES DE ENTRAR
-(§5.2):** rango plausible por fuente (VES 10–5.000 · COP 1.500–10.000 ·
-BRL 2–15 · MXN 10–40 · EUR 0,4–5.000 · tether 0,5–2), salto máximo
-contra la base reciente (<24 h: un snapshot viejo no juzga el salto
-acumulado de un fin de semana) y frescura ≤96 h que degrada sin
-rechazar — un dato absurdo jamás contamina el tablero ni los snapshots.
-**(3) ESTATUS Y TRAZABILIDAD (§5.1/§6):** cada tasa viaja con su capa
-(`tierUsed`), proveedor EFECTIVO, origen, verificación y estado
-(`ok` en su capa nativa · `degraded` desde respaldo · `stale_snapshot`
-sirviendo el último valor guardado · `unavailable` sin datos); el
-tablero resume `currencyStatus` por divisa, `overallStatus` (peor
-entre divisas CON datos — la identidad USD no enmascara un tablero
-vacío), `allFromSnapshot` y `tierSummary`; el conversor aclara los
-cambios con la línea «Oficial referencial · puente USD» (Regla 2: solo
-fuentes bancarias, nunca «Oficial» a secas, hereda el PEOR estado de
-sus operandos), las filas de cotización muestran «Respaldo: proveedor»
-o «Snapshot del …» cuando toca, y el banner de salud dice «Sin
-respuesta de API · usando el último snapshot del [fecha]» cuando todo
-vino del libro. **(4) REGLAS DE NEGOCIO (§3/§4):** `usdDerivedRate`
-para toda tasa (USD→X directa, USDT/VES directa P2P, familia EUR
-emparejada con su gemela oficial — nunca se mezcla un euro oficial con
-un mercado no-USD), `cop-avg = (TRM + Mercado)/2` derivado LOCALMENTE
-(jamás de red, §12.1 reforzada; con un solo operando devuelve ese
-valor), `eur-usd` del BCE como arista oficial directa que también
-resuelve `resolveEur` sin pareja, y el histórico de BRL/MXN/EUR ahora
-consulta el BCE primero y AwesomeAPI respalda (§7). **(5) ALERTAS
-HONESTAS (§9):** picos, metas, brecha y cambio del día solo evalúan
-tasas VIVAS y verificadas — un snapshot reutilizado o un dato que
-falló la verificación jamás dispara falsas alarmas. **(6) DIAGNÓSTICO
-(§9):** Ajustes muestra por región el proveedor efectivo y la capa
-usada («Capa 1 · oficial» …), y una sección nueva de estatus por
-divisa directo del tablero vigente. **(7) HALLAZGO DEL DESARROLLO:**
-el patrón `whenComplete(() => mapa.remove(key))` con cuerpo de flecha
-DEVUELVE el future removido y `whenComplete` ESPERA el future que
-devuelve el callback — el future removido era el propio wrapper:
-auto-interbloqueo total de la cascada (con cuerpo de bloque, jamás).
-Tests nuevos del sistema completo (parsers con las formas reales,
-verificación, sello de capa, fusión con snapshot, Reglas 1/2/4,
-resumen §6 y `resolveEur` con BCE) — suite completa en verde.
-
-## v57 — Ronda diaria EGM: el respaldo blindado, el golpe de 44 universal y el reposo que ya no se apaga
-
-Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
-lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
-sobre el cierre v56 — 21 hallazgos, 21 aplicados, 0 escalados nuevos.
-**(1) RESPALDO BLINDADO:** el borde de las fotos-ticket confiaba ciegamente
-en rutas de datos externos — un respaldo hostil con
-`tickets/../valorave.data.hive` podía SOBRESCRIBIR la caja de datos al
-rehidratar o incrustar un archivo ajeno (base64) en el respaldo que el
-usuario comparte; hoy solo vale el patrón que la app produce de verdad
-(punto de choke en `ticketFile`). Y el import de Ajustes corre UNA sola
-verdad: el merge ya no corre dos veces y el replace se construye donde
-vive (familia COD-1 apagada estructuralmente). **(2) EL GOLPE DE 44
-UNIVERSAL:** el botón pequeño del kit (36 visual, 48 sitios: «Vaciar»,
-pads de PIN, filtros, centro de avisos) y la píldora de fuente de
-Ajustes (~30 px) eran los ÚNICOS controles sin caja de golpe del piso
-del producto (§9) — hoy todos tocan en 44 sin cambiar el visual.
-**(3) EL REPOSO QUE YA NO SE APAGA (AA 1.4.11):** la línea de reposo del
-selector (VeSelect — la única frontera del control, selector de banco
-del alta de cuentas) y el reposo de las celdas VACÍAS del código de
-sala (1.21:1 sobre su propio fill) pasan al line-strong (≥3:1 sobre
-papel y sobre `muted`, claro y oscuro) — el mismo apuntado que v56 dio
-a los inputs y al buscador. **(4) HONESTIDAD Y ROBUSTEZ:** el
-recordatorio con la app CERRADA llega ahora al centro de notificaciones
-(anillo §7 completo, gemelo de metas); el par IGUAL de un respaldo
-viejo se repara al revés (jamás X→X también en el parse); un id de
-fuente muerta en settings de respaldo ya no clava Dólar BCV — el módulo
-cae a la fuente GLOBAL (la convención del setter, ahora también en la
-lectura); el cliente SSE normaliza CRLF (un servidor spec-conforme ya
-no queda mudo); `addRecord` con tienda nueva persiste y notifica UNA
-vez (sin estado intermedio); la cola de avisos in-app se autolimpia;
-`RoomMode.from` reconoce `servidor`. **(5) GATE Y ESTANDARIZACIÓN:**
-`/tasas` (Cotización) entra al gate visual → 17 goldens auditados con
-VLM (LIMPIO); bits de ejecución al día (4 scripts +x, 158 archivos
--x); `ci.yml` con `permissions: contents: read` (mínimo privilegio,
-era el único workflow sin bloque); comentarios «13→16 claves» al día;
-test con nombre de la era v20 renombrado; nota de serie sobre el hueco
-v55 (ronda del dueño, patrón v50). Suite 510/510 · analyze 0 · bump
-1.18.0-beta+81 (visible 58).
-## v56 — Ronda diaria EGM: la Lista honesta hasta el héroe, el alta de tasas que habla y el «Más» que vuelve a iluminarse
-
-Ronda Goldfish de contexto fresco (tres auditorías en paralelo: código y
-lógica · GUI y accesibilidad · drift documental, dependencias y permisos)
-sobre el cierre v55 — 18 hallazgos, 18 aplicados. **(1) LISTA HONESTA
-HASTA EL HÉROE:** con la divisa de cálculo muerta el héroe decía «0,00»
-con el carrito lleno (el patrón GF-A3 de v54 llegó al checkout pero se
-quedó a las puertas del héroe) — ahora dice «sin tasa»; y los ítems cuya
-divisa no tiene tasa viva dejaron de sumar en silencio: la Lista avisa
-«Sin tasa viva para COP: N ítems no suman al total» (con el conteo), el
-mismo lenguaje del checkout. **(2) EL ALTA DE TASAS PROPIAS HABLA:**
-Guardar con nombre repetido, valor inválido o tope de 8 cerraba la hoja
-y la tasa simplemente no aparecía — ahora la validación se traduce a un
-aviso (toast warn) y el guardado solo procede si procede; el merge de
-respaldos, en el borde del tope (8 tasas / 4 cuentas), ya no cuenta como
-«entradas» las que el tope descarta. **(3) LA BARRA MÓVIL VUELVE A
-ILUMINARSE:** el clamp de la era de 5 pestañas dejaba Productos,
-Historial y Ajustes SIN pestaña activa tras quedarnos en 4 (v55) — «Más»
-vuelve a marcarse como puerta. **(4) AA 1.4.11 — EL REPOSO DE LOS
-INPUTS:** la línea de reposo (la ÚNICA frontera del campo en el lenguaje
-subrayado «HOJA») estaba ~1.4:1 — el token `line-strong` evoluciona a
-#758AA1/#5E7188 (≥3:1 sobre blanco, papel y el fill `muted` del buscador
-de salas, claro y oscuro) y VeInput, la decoración global de inputs y el
-buscador la usan de verdad; los goldens se regeneraron y el gate visual
-con VLM salió LIMPIO (16 capturas: entra «Más» por ambos temas). **(5)
-PULIDO:** el nombre de la fuente del cálculo vuelve al canon (17) y su
-línea de tasa/frescura a 11 (un 15 y un 12 que la fila plana introdujo);
-la fila «Tasa de cálculo» ya no se anuncia como botón muerto en USD;
-tres SnackBars crudos (cuentas ×2, pin del widget) migran al toast
-unificado; la tarjeta Historia 9:16 vuelve a la tipografía del papel
-(11/17/30); el preview web deja de apuntar a un checkout inexistente.
-**(6) DOCS SIN DRIFT:** MVP-CRUD al día (3 cajas de Hive — la v55 dejó
-el «4» en §2/§10 —, 7 rutas, fila Inicio a la realidad v34/v42 y fila
-Ajustes con BR) y GUIA al estándar v56 (fuera /analisis y «registros
-técnicos», Lista fila plana, suite 500, gate por goldens); comentarios
-de lib/ y pubspec dejan de citar Análisis, outbox y tips como vivos; el
-fixture del gate usa el id real del Promedio y la auditoría de rutas del
-test ya no pinta la página de error de /analisis. Gate visual VLM:
-LIMPIO. analyze 0 · 500/500.
 
