@@ -15,6 +15,7 @@
 /// la vía navegador de v22.3 como respaldo honesto.
 library;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -103,6 +104,13 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
   /// Descarga in-app por asset (clave: su URL de descarga).
   final Map<String, _Descarga> _descargas = {};
 
+  /// v71 (GF-A2): tokens de cancelación de las descargas en vuelo (clave:
+  /// la URL del asset). dispose() los cancela — salir de la pantalla NO
+  /// deja la descarga de 25 MB corriendo en el fondo para un State que ya
+  /// murió (antes el APK bajaba completo a un cache huérfano sin instalar
+  /// y al volver se re-bajaba desde cero).
+  final Map<String, CancelToken> _enVuelo = {};
+
   _Fase _fase = _Fase.cargando;
   List<ReleaseInfo> _releases = const [];
   String _error = '';
@@ -119,6 +127,19 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
   void initState() {
     super.initState();
     _comprobar();
+  }
+
+  @override
+  void dispose() {
+    // v71 (GF-A2): las descargas en vuelo se cortan al desmontar la ruta
+    // (dio borra el archivo a medias con deleteOnError). La cancelación
+    // llega al catch de _instalarApk como DioExceptionType.cancel y queda
+    // en silencio — sin toast ni error mentiroso.
+    for (final t in _enVuelo.values) {
+      t.cancel();
+    }
+    _enVuelo.clear();
+    super.dispose();
   }
 
   /// Versión del build instalado: del seam en tests, de PackageInfo en la
@@ -235,6 +256,10 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
       d.pct = 0;
       d.error = '';
     });
+    // v71 (GF-A2): la descarga es CANCELABLE — dispose() corta el token y
+    // dio borra el archivo a medias (deleteOnError).
+    final token = CancelToken();
+    _enVuelo[asset.url] = token;
     try {
       final ruta = await _instalador.descargar(
         url: asset.url,
@@ -248,6 +273,7 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
           d.pct = nuevo.clamp(0, 100);
           if (mounted) setState(() {});
         },
+        cancelToken: token,
       );
       if (!mounted) return;
       setState(() {
@@ -259,16 +285,33 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
       if (!ok && mounted) {
         setState(() {
           d.estado = _EstadoDescarga.fallo;
-          d.error = 'No se pudo abrir el instalador de Android. '
+          d.error =
+              'No se pudo abrir el instalador de Android. '
               'Toca para reintentar.';
         });
       }
+    } on DioException catch (e) {
+      // v71 (GF-A2): cancelada por dispose (salir de la pantalla) — queda
+      // «pendiente» en silencio, sin toast ni error mentiroso.
+      if (e.type == DioExceptionType.cancel) {
+        if (mounted) {
+          setState(() => d.estado = _EstadoDescarga.pendiente);
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        d.estado = _EstadoDescarga.fallo;
+        d.error = 'La descarga se interrumpió. Toca para reintentar.';
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         d.estado = _EstadoDescarga.fallo;
         d.error = 'La descarga se interrumpió. Toca para reintentar.';
       });
+    } finally {
+      _enVuelo.remove(asset.url);
     }
   }
 
@@ -342,12 +385,12 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
             child: Text(
               _instalador.disponible
                   ? 'La consulta es anónima (api.github.com permite 60 por '
-                      'hora desde tu conexión); la descarga ocurre dentro de '
-                      'la app y la instalación la lanza Android. Nada sale '
-                      'de tu teléfono.'
+                        'hora desde tu conexión); la descarga ocurre dentro de '
+                        'la app y la instalación la lanza Android. Nada sale '
+                        'de tu teléfono.'
                   : 'La consulta es anónima (api.github.com permite 60 por '
-                      'hora desde tu conexión) y la descarga pasa por tu '
-                      'navegador. La app no envía nada que te identifique.',
+                        'hora desde tu conexión) y la descarga pasa por tu '
+                        'navegador. La app no envía nada que te identifique.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,
@@ -431,12 +474,12 @@ class _ActualizacionesScreenState extends State<ActualizacionesScreen> {
           Text(
             _instalador.disponible
                 ? 'El APK baja DENTRO de la app a una carpeta temporal y al '
-                    'terminar Android abre su ventana de instalación sobre '
-                    'él. Se instala ENCIMA de la app que ya tienes: la '
-                    'firma es la misma de siempre.'
+                      'terminar Android abre su ventana de instalación sobre '
+                      'él. Se instala ENCIMA de la app que ya tienes: la '
+                      'firma es la misma de siempre.'
                 : 'El APK baja en tu navegador; ábrelo desde la barra de '
-                    'notificaciones para instalarlo. Se instala ENCIMA de '
-                    'la app que ya tienes: la firma es la misma de siempre.',
+                      'notificaciones para instalarlo. Se instala ENCIMA de '
+                      'la app que ya tienes: la firma es la misma de siempre.',
             style: TextStyle(
               fontSize: 11,
               height: 1.45,
@@ -640,9 +683,8 @@ class _TarjetaSinReleases extends StatelessWidget {
                 'Ver Releases en GitHub',
                 style: TextStyle(fontSize: 13.5),
               ),
-              onPressed: () => alAbrir(
-                'https://github.com/isaac4722/Valora-VE/releases',
-              ),
+              onPressed: () =>
+                  alAbrir('https://github.com/isaac4722/Valora-VE/releases'),
             ),
           ),
         ],
@@ -856,9 +898,7 @@ class _FilaApk extends StatelessWidget {
           size: 20,
           color: VeColors.of(context).warn,
         ),
-        error.isEmpty
-            ? 'No se pudo descargar — toca para reintentar.'
-            : error,
+        error.isEmpty ? 'No se pudo descargar — toca para reintentar.' : error,
       ),
       _EstadoDescarga.pendiente => (
         Icon(
@@ -888,17 +928,21 @@ class _FilaApk extends StatelessWidget {
             _rotulo(asset.abi),
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
-          subtitle: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Semantics(
-            // v68 (GF-B11 · Goldfish): el cambio de estado de la descarga
-            // («se interrumpió», «Descargado») se anuncia en vivo — el
-            // porcentaje ya lo llevaba (v62 G5).
-            liveRegion: true,
-            child: Text(
-              subtitulo,
-              maxLines: 1,
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          subtitle: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              // v68 (GF-B11 · Goldfish): el cambio de estado de la descarga
+              // («se interrumpió», «Descargado») se anuncia en vivo — el
+              // porcentaje ya lo llevaba (v62 G5).
+              liveRegion: true,
+              child: Text(
+                subtitulo,
+                maxLines: 1,
+                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+              ),
             ),
-          )),
+          ),
           trailing: trailing,
           onTap: enApp ? alInstalar : alAbrir,
         ),

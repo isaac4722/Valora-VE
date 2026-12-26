@@ -71,6 +71,7 @@ class InstaladorApk {
     required String nombre,
     String? carpetaBase,
     void Function(int recibidos, int total)? progreso,
+    CancelToken? cancelToken, // v71 (GF-A2): salir de la pantalla corta
   }) async {
     final base = carpetaBase != null
         ? Directory(carpetaBase)
@@ -85,6 +86,7 @@ class InstaladorApk {
       destino,
       deleteOnError: true, // un APK a medias nunca queda tirado en el cache
       onReceiveProgress: progreso,
+      cancelToken: cancelToken,
     );
     return destino;
   }

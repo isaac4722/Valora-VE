@@ -36,12 +36,15 @@ void main() {
       expect(v.bonito, '1.0.2-beta');
     });
 
-    test('1.14.3-beta+46: como lo arma PackageInfo (versión + buildNumber)', () {
-      final v = VersionTriple.tryParse('1.14.3-beta+46');
-      expect(v, isNotNull);
-      expect(v!.build, 46);
-      expect(v.bonito, '1.14.3-beta+46');
-    });
+    test(
+      '1.14.3-beta+46: como lo arma PackageInfo (versión + buildNumber)',
+      () {
+        final v = VersionTriple.tryParse('1.14.3-beta+46');
+        expect(v, isNotNull);
+        expect(v!.build, 46);
+        expect(v.bonito, '1.14.3-beta+46');
+      },
+    );
 
     test('prefijos y sufijos raros: mayúscula, rc con punto y build', () {
       final v = VersionTriple.tryParse('V2.1.0-rc.1+7');
@@ -70,9 +73,8 @@ void main() {
       expect(a.esPosteriorA(vieja), isTrue);
       // Mayor y menor dominan primero.
       expect(
-        VersionTriple.tryParse('2.0.0')!.esPosteriorA(
-              VersionTriple.tryParse('1.99.99')!,
-            ),
+        VersionTriple.tryParse('2.0.0')!
+            .esPosteriorA(VersionTriple.tryParse('1.99.99')!),
         isTrue,
       );
     });
@@ -111,7 +113,14 @@ void main() {
       expect(antigua.abi, 'universal');
       expect(antigua.tamano, '812 KB');
       expect(aab.esApk, isFalse);
-      expect(ReleaseAsset.fromJson({'name': 'x.apk', 'size': 0, 'browser_download_url': ''}).tamano, '—');
+      expect(
+        ReleaseAsset.fromJson({
+          'name': 'x.apk',
+          'size': 0,
+          'browser_download_url': '',
+        }).tamano,
+        '—',
+      );
     });
 
     test('ReleaseInfo: de los 6 adjuntos de CI, apks son los 4 APK', () {
@@ -130,7 +139,12 @@ void main() {
 
   group('traducirFalloReleases (v22.3): fallos en cristiano', () {
     test('403 con rate-limit agotado explica el techo de 60 por hora', () {
-      final e = _dioError(403, extra: {'x-ratelimit-remaining': ['0']});
+      final e = _dioError(
+        403,
+        extra: {
+          'x-ratelimit-remaining': ['0'],
+        },
+      );
       expect(traducirFalloReleases(e), contains('60 por hora'));
     });
 
@@ -151,10 +165,11 @@ void main() {
 
   group('GithubReleasesClient.listar (v22.3): parse real vía dio', () {
     test('parsea el cuerpo crudo de la API y respeta el orden', () async {
-      final dio = Dio()..httpClientAdapter = _AdaptadorFijo(200, [
-        _mapaNovedad(),
-        _mapaVieja(),
-      ]);
+      final dio = Dio()
+        ..httpClientAdapter = _AdaptadorFijo(200, [
+          _mapaNovedad(),
+          _mapaVieja(),
+        ]);
       final releases = await GithubReleasesClient(dio: dio).listar();
       expect(releases.length, 2);
       expect(releases.first.tag, 'v1.14.3-beta+46');
@@ -163,8 +178,13 @@ void main() {
 
     test('403 de rate-limit llega como ReleasesException traducida', () async {
       final dio = Dio()
-        ..httpClientAdapter = _AdaptadorFijo(403, {'message': 'rate'},
-            extra: {'x-ratelimit-remaining': ['0']});
+        ..httpClientAdapter = _AdaptadorFijo(
+          403,
+          {'message': 'rate'},
+          extra: {
+            'x-ratelimit-remaining': ['0'],
+          },
+        );
       try {
         await GithubReleasesClient(dio: dio).listar();
         fail('debía lanzar');
@@ -195,7 +215,8 @@ void main() {
     testWidgets('con Release más nueva: anuncia, lista APK y muestra notas', (
       tester,
     ) async {
-      final falso = _ClienteFalso()..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
+      final falso = _ClienteFalso()
+        ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
       await _pump(tester, cliente: falso);
       expect(find.text('Hay una actualización'), findsOneWidget);
       expect(find.textContaining('v1.14.3-beta+46'), findsOneWidget);
@@ -268,7 +289,8 @@ void main() {
             const MethodChannel('plugins.flutter.io/url_launcher'),
             (call) async => false,
           );
-      final falso = _ClienteFalso()..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
+      final falso = _ClienteFalso()
+        ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
       await _pump(tester, cliente: falso);
       await _arrastrarHasta(
         tester,
@@ -316,36 +338,35 @@ void main() {
   });
 
   group('Instalación in-app en la pantalla (v22.4)', () {
-    testWidgets(
-      'Android: tocar el APK descarga in-app y lanza el instalador',
-      (tester) async {
-        final falso = _InstaladorFalso();
-        final cliente = _ClienteFalso()
-          ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
-        await _pump(tester, cliente: cliente, instalador: falso);
-        // La pantalla sabe que está en Android: cambia la etiqueta y el
-        // hint cuenta la verdad del ciclo in-app (case-insensitive: el
-        // hint usa «DENTRO», el pie del ListView usa «dentro» y queda
-        // fuera del viewport perezoso).
-        expect(find.text('DESCARGAR E INSTALAR'), findsOneWidget);
-        expect(
-          find.textContaining(RegExp('dentro de la app', caseSensitive: false)),
-          findsWidgets,
-        );
-        await _arrastrarHasta(
-          tester,
-          find.text('Teléfonos modernos · arm64-v8a'),
-        );
-        await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
-        await tester.pumpAndSettle(const Duration(milliseconds: 200));
-        expect(falso.descargas, 1);
-        expect(falso.instalaciones, 1);
-        expect(
-          find.text('Descargado · instalador de Android en camino'),
-          findsOneWidget,
-        );
-      },
-    );
+    testWidgets('Android: tocar el APK descarga in-app y lanza el instalador', (
+      tester,
+    ) async {
+      final falso = _InstaladorFalso();
+      final cliente = _ClienteFalso()
+        ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
+      await _pump(tester, cliente: cliente, instalador: falso);
+      // La pantalla sabe que está en Android: cambia la etiqueta y el
+      // hint cuenta la verdad del ciclo in-app (case-insensitive: el
+      // hint usa «DENTRO», el pie del ListView usa «dentro» y queda
+      // fuera del viewport perezoso).
+      expect(find.text('DESCARGAR E INSTALAR'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp('dentro de la app', caseSensitive: false)),
+        findsWidgets,
+      );
+      await _arrastrarHasta(
+        tester,
+        find.text('Teléfonos modernos · arm64-v8a'),
+      );
+      await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      expect(falso.descargas, 1);
+      expect(falso.instalaciones, 1);
+      expect(
+        find.text('Descargado · instalador de Android en camino'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'sin permiso de orígenes desconocidos: diálogo con Abrir ajustes',
@@ -369,31 +390,30 @@ void main() {
       },
     );
 
-    testWidgets(
-      'descarga interrumpida: estado de fallo y reintento limpio',
-      (tester) async {
-        final falso = _InstaladorFalso()..errorDescarga = true;
-        final cliente = _ClienteFalso()
-          ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
-        await _pump(tester, cliente: cliente, instalador: falso);
-        await _arrastrarHasta(
-          tester,
-          find.text('Teléfonos modernos · arm64-v8a'),
-        );
-        await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
-        await tester.pumpAndSettle(const Duration(milliseconds: 200));
-        expect(
-          find.text('La descarga se interrumpió. Toca para reintentar.'),
-          findsOneWidget,
-        );
-        expect(falso.instalaciones, 0);
-        falso.errorDescarga = false;
-        await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
-        await tester.pumpAndSettle(const Duration(milliseconds: 200));
-        expect(falso.descargas, 2);
-        expect(falso.instalaciones, 1);
-      },
-    );
+    testWidgets('descarga interrumpida: estado de fallo y reintento limpio', (
+      tester,
+    ) async {
+      final falso = _InstaladorFalso()..errorDescarga = true;
+      final cliente = _ClienteFalso()
+        ..respuesta = [ReleaseInfo.fromJson(_mapaNovedad())];
+      await _pump(tester, cliente: cliente, instalador: falso);
+      await _arrastrarHasta(
+        tester,
+        find.text('Teléfonos modernos · arm64-v8a'),
+      );
+      await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      expect(
+        find.text('La descarga se interrumpió. Toca para reintentar.'),
+        findsOneWidget,
+      );
+      expect(falso.instalaciones, 0);
+      falso.errorDescarga = false;
+      await tester.tap(find.text('Teléfonos modernos · arm64-v8a'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      expect(falso.descargas, 2);
+      expect(falso.instalaciones, 1);
+    });
   });
 }
 
@@ -407,7 +427,8 @@ Map<String, dynamic> _mapaNovedad() => {
       '- **Actualizaciones**: revisa [GitHub Releases](https://github.com/isaac4722/Valora-VE/releases)\n'
       '\n---\n'
       '**Full Changelog**: v1...v2\n',
-  'html_url': 'https://github.com/isaac4722/Valora-VE/releases/tag/v1.14.3-beta%2B46',
+  'html_url':
+      'https://github.com/isaac4722/Valora-VE/releases/tag/v1.14.3-beta%2B46',
   'published_at': '2026-10-24T02:30:00Z',
   'prerelease': false,
   'assets': [
@@ -475,9 +496,7 @@ DioException _dioError(int codigo, {Map<String, List<String>>? extra}) {
       requestOptions: opts,
       statusCode: codigo,
       data: {},
-      headers: Headers.fromMap({
-        ...(extra ?? const {}),
-      }),
+      headers: Headers.fromMap({...(extra ?? const {})}),
     ),
   );
 }
@@ -535,13 +554,13 @@ Future<void> _pump(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-        theme: AppTheme.light(),
-        home: ActualizacionesScreen(
-          cliente: cliente,
-          instalador: instalador,
-          versionInstalada: instalada,
-        ),
+      theme: AppTheme.light(),
+      home: ActualizacionesScreen(
+        cliente: cliente,
+        instalador: instalador,
+        versionInstalada: instalada,
       ),
+    ),
   );
   await tester.pumpAndSettle(const Duration(milliseconds: 120));
 }
@@ -608,6 +627,7 @@ class _InstaladorFalso implements InstaladorApk {
     required String nombre,
     String? carpetaBase,
     void Function(int recibidos, int total)? progreso,
+    CancelToken? cancelToken, // v71 (GF-A2): firma del impl real
   }) async {
     descargas++;
     if (errorDescarga) throw const SocketException('red rota');

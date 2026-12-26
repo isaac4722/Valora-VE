@@ -25,10 +25,10 @@ class InstaladorApk {
     required String nombre,
     String? carpetaBase,
     void Function(int recibidos, int total)? progreso,
-  }) async =>
-      throw UnsupportedError(
-        'instalador: la descarga in-app no existe en web — usar el navegador',
-      );
+    CancelToken? cancelToken, // v71 (GF-A2): misma firma que el impl nativo
+  }) async => throw UnsupportedError(
+    'instalador: la descarga in-app no existe en web — usar el navegador',
+  );
 
   Future<bool> instalar(String ruta) async => false;
 
