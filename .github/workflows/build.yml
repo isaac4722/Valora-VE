@@ -275,7 +275,10 @@ jobs:
   # lee la versión real del dev-version.json.
   dev-latest:
     name: Pre-release rodante dev-latest
-    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
+    # v71 (GF-C19): SOLO la rama activa alimenta el canal dev — el
+    # workflow también dispara en main, y un push/merge ahí re-publicaba
+    # el canal con el build de main (no de la rama que el dueño prueba).
+    if: github.event_name == 'push' && github.ref_name == 'v1.1.0-dp4-paridad'
     needs: paquete
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -305,10 +308,16 @@ jobs:
           done
           VERSION=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
           test -n "$VERSION" || { echo "ERROR: pubspec sin versión"; exit 1; }
+          # v71 (GF-C18): dos números distintos en el mismo JSON confundían
+          # — buildNumber llevaba el run number de Actions (308), no el
+          # build del pubspec (93). Cada uno con su clave: runNumber +
+          # pubspecBuild (el z de 1.x.y-beta+z). La app solo lee `version`.
+          PUBSPEC_BUILD=$(echo "$VERSION" | sed 's/.*+//')
           cat > dev/dev-version.json <<EOF
           {
             "version": "$VERSION",
-            "buildNumber": ${{ github.run_number }},
+            "pubspecBuild": $PUBSPEC_BUILD,
+            "runNumber": ${{ github.run_number }},
             "commit": "${{ github.sha }}",
             "rama": "${{ github.ref_name }}",
             "fecha": "$(TZ=America/Caracas date +%Y-%m-%d)"
