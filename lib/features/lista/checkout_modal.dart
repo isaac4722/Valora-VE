@@ -23,6 +23,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -314,6 +315,26 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
       final path = await saveTicketFile(Uint8List.fromList(bytes));
       if (!mounted) return;
       setState(() => _ticketRef = path ?? photoToDataUrl(bytes));
+    } on PlatformException catch (_) {
+      // v71 (GF-A6): la cámara negada o una actividad cancelada por el SO
+      // lanzaban sin aviso — el usuario no oía ni veía nada (la frontera
+      // global de errores se retiró en v55, decisión del dueño). El patrón
+      // de las piezas vecinas (_instalarApk, product_sheet) sí avisa.
+      if (mounted) {
+        showToast(
+          context,
+          'No se pudo abrir la cámara o guardar la foto del ticket',
+          kind: ToastKind.warn,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          context,
+          'No se pudo abrir la cámara o guardar la foto del ticket',
+          kind: ToastKind.warn,
+        );
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -959,130 +980,133 @@ class _VueltoState extends ConsumerState<_Vuelto> {
           )
         else
           VeCard(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Total a cubrir: ${fmtCurrency(widget.totalInCalc, calcCur)}'
-                '${calcCur != Currency.usd ? ' (${fmtUSD(widget.totals.usd)})' : ''}',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 8),
-              // Filas «moneda + monto» (varios pagos en distintas divisas).
-              for (var i = 0; i < _ctrls.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: VeInput(
-                          controller: _ctrls[i],
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                          placeholder: i == 0
-                              ? '¿Con cuánto pagas?'
-                              : 'Otro pago',
-                          semantic: 'Monto entregado',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      CurrencySelect(
-                        value: _currencies[i],
-                        onChanged: (c) => setState(() => _currencies[i] = c),
-                      ),
-                      if (_ctrls.length > 1) ...[
-                        const SizedBox(width: 4),
-                        VeIconBtn(
-                          icon: LucideIcons.x,
-                          onTap: () => _removeRow(i),
-                          label: 'Quitar pago',
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              VeBtn(
-                variant: VeBtnVariant.ghost,
-                size: VeBtnSize.sm,
-                icon: LucideIcons.plus,
-                onPressed: _addRow,
-                child: const Text('Pagar en otra divisa'),
-              ),
-              // Resultado: vuelto o falta, en la moneda del cálculo.
-              if (hasInput) ...[
-                const SizedBox(height: 6),
-                if (missing.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    // v67 (GF-B9): el aviso de pago no convertible entra con
-                    // la escritura — liveRegion (patrón G5/v62; el aviso mayor
-                    // de la calculadora y el resultado ya lo llevan).
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
-                        'no puedo convertir ese pago — revisa su fuente en Ajustes.',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: sem.warn,
-                        ),
-                      ),
-                    ),
-                  ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    // v62 (G5): el vuelto cambia con cada tecla — TalkBack
-                    // lo anuncia sin robar el foco del campo.
-                    liveRegion: true,
-                    child: Text(
-                      change >= 0
-                          ? 'Vuelto: ${fmtCurrency(change, calcCur)}'
-                          : 'Faltan: ${fmtCurrency(-change, calcCur)}',
-                      style: VeText.displayNum(
-                        30,
-                        color: change >= 0 ? sem.pos : sem.neg,
-                      ),
-                    ),
-                  ),
-                ),
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  'Entregado: ${fmtCurrency(delivered, calcCur)}',
+                  'Total a cubrir: ${fmtCurrency(widget.totalInCalc, calcCur)}'
+                  '${calcCur != Currency.usd ? ' (${fmtUSD(widget.totals.usd)})' : ''}',
                   style: TextStyle(
                     fontSize: 11,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 8),
+                // Filas «moneda + monto» (varios pagos en distintas divisas).
+                for (var i = 0; i < _ctrls.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: VeInput(
+                            controller: _ctrls[i],
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
+                            placeholder: i == 0
+                                ? '¿Con cuánto pagas?'
+                                : 'Otro pago',
+                            semantic: 'Monto entregado',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        CurrencySelect(
+                          value: _currencies[i],
+                          onChanged: (c) => setState(() => _currencies[i] = c),
+                        ),
+                        if (_ctrls.length > 1) ...[
+                          const SizedBox(width: 4),
+                          VeIconBtn(
+                            icon: LucideIcons.x,
+                            onTap: () => _removeRow(i),
+                            label: 'Quitar pago',
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 VeBtn(
                   variant: VeBtnVariant.ghost,
                   size: VeBtnSize.sm,
-                  onPressed: () => setState(() => _breakdown = !_breakdown),
-                  child: Text(
-                    _breakdown ? 'Ocultar desglose' : 'Desglosar por divisa',
-                  ),
+                  icon: LucideIcons.plus,
+                  onPressed: _addRow,
+                  child: const Text('Pagar en otra divisa'),
                 ),
-                if (_breakdown)
-                  for (final r in rows)
+                // Resultado: vuelto o falta, en la moneda del cálculo.
+                if (hasInput) ...[
+                  const SizedBox(height: 6),
+                  if (missing.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: LedgerRow(
-                        leading: Flag(r.cur, size: 14),
-                        label: '${fmtMoney(r.amount, r.cur)} ${r.cur.code}',
-                        value: r.missing
-                            ? 'Sin tasa'
-                            : '${fmtMoney(r.converted, calcCur)} ${calcCur.code}',
-                        valueColor: r.missing ? sem.warn : null,
+                      padding: const EdgeInsets.only(bottom: 6),
+                      // v67 (GF-B9): el aviso de pago no convertible entra con
+                      // la escritura — liveRegion (patrón G5/v62; el aviso mayor
+                      // de la calculadora y el resultado ya lo llevan).
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
+                          'no puedo convertir ese pago — revisa su fuente en Ajustes.',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: sem.warn,
+                          ),
+                        ),
                       ),
                     ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      // v62 (G5): el vuelto cambia con cada tecla — TalkBack
+                      // lo anuncia sin robar el foco del campo.
+                      liveRegion: true,
+                      child: Text(
+                        change >= 0
+                            ? 'Vuelto: ${fmtCurrency(change, calcCur)}'
+                            : 'Faltan: ${fmtCurrency(-change, calcCur)}',
+                        style: VeText.displayNum(
+                          30,
+                          color: change >= 0 ? sem.pos : sem.neg,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Entregado: ${fmtCurrency(delivered, calcCur)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  VeBtn(
+                    variant: VeBtnVariant.ghost,
+                    size: VeBtnSize.sm,
+                    onPressed: () => setState(() => _breakdown = !_breakdown),
+                    child: Text(
+                      _breakdown ? 'Ocultar desglose' : 'Desglosar por divisa',
+                    ),
+                  ),
+                  if (_breakdown)
+                    for (final r in rows)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: LedgerRow(
+                          leading: Flag(r.cur, size: 14),
+                          label: '${fmtMoney(r.amount, r.cur)} ${r.cur.code}',
+                          value: r.missing
+                              ? 'Sin tasa'
+                              : '${fmtMoney(r.converted, calcCur)} ${calcCur.code}',
+                          valueColor: r.missing ? sem.warn : null,
+                        ),
+                      ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }

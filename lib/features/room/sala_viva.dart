@@ -54,6 +54,16 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
     // y qué hacer).
     if (room.status == RoomStatus.disconnected) {
       // La sala se cerró de verdad: vuelve a la Lista.
+      // v71 (GF-A4): las hojas/diálogos abiertos (gobierno de persona,
+      // Opciones, «¿Cerrar tu sala?», renombrar) montan en el root
+      // navigator y `go()` no las toca — quedaban flotando sobre la Lista
+      // con botones que actuaban sobre un controlador muerto (no-ops
+      // silenciosos de kickMember/renameRoom). Se cierran ANTES de
+      // navegar: en un desconecto real no hay nada que salvar.
+      final nav = Navigator.of(context, rootNavigator: true);
+      while (nav.canPop()) {
+        nav.pop();
+      }
       context.go('/lista');
     }
   }
@@ -213,7 +223,12 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
           'En vivo · ${room.modeLabel} · ${members.length} '
               '${members.length == 1 ? 'persona' : 'personas'}',
         RoomStatus.connecting => 'Conectando por ${room.modeLabel}…',
-        RoomStatus.error => room.lastError ?? 'No se pudo conectar',
+        // v71 (GF-B20): el subtítulo vive en el FittedBox(maxLines: 1) de
+        // la cabecera — un lastError largo («El código no corresponde…»)
+        // se escalaba a ~5 px ilegible para caber en una línea. El mensaje
+        // completo ya vive en el _AvisoPlano del cuerpo (liveRegion); el
+        // subtítulo nombra el ESTADO y el detalle queda a la vista.
+        RoomStatus.error => 'Error de conexión',
         RoomStatus.disconnected => 'Desconectado',
       },
       action: Padding(
@@ -544,41 +559,49 @@ class _QrSectionState extends State<_QrSection> {
             child: InkWell(
               onTap: () => setState(() => _open = !_open),
               borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 11,
-                  horizontal: 4,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.qrCode,
-                      size: 17,
-                      color: scheme.mutedForeground,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _open ? 'Ocultar el QR' : 'Mostrar el QR para unirse',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.foreground,
-                        ),
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: _open ? .5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      curve: kEaseVe,
-                      child: Icon(
-                        LucideIcons.chevronDown,
-                        size: 16,
+              // v71 (GF-B18): la fila entera es el golpe y medía ~39 px
+              // (padding 11 + contenido 17-19) — bajo el piso 44 del
+              // producto (§9). Molde G9/v62 (GF-B4/B5 v67): minHeight 44
+              // + centro — el visual no cambia, el golpe sube.
+              child: Container(
+                alignment: Alignment.centerLeft,
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 11,
+                    horizontal: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.qrCode,
+                        size: 17,
                         color: scheme.mutedForeground,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _open ? 'Ocultar el QR' : 'Mostrar el QR para unirse',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.foreground,
+                          ),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _open ? .5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        curve: kEaseVe,
+                        child: Icon(
+                          LucideIcons.chevronDown,
+                          size: 16,
+                          color: scheme.mutedForeground,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1175,12 +1198,38 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     kind: ToastKind.warn,
   );
 
-  void _quickAdd() {
-    final room = ref.read(roomControllerProvider);
+  /// v71 (GF-A5): el enlace está caído (error o guardián) pero la sala no
+  /// llegó a desconectarse — las mutaciones son LOCALES. Para el invitado,
+  /// al reconectar la sala vuelve a la lista del anfitrión (§6: el que se
+  /// une pierde su lista previa); para el ANFITRIÓN no hay pérdida (su
+  /// lista es la autoridad al reconectar — matiz del Goldfish FINAL).
+  /// No se bloquea: se AVISA — honesto y accionable.
+  void _warnEnlace(RoomController room) => showToast(
+    context,
+    room.isHost
+        ? 'El enlace está caído: tus cambios son locales'
+        : 'El enlace está caído: tus cambios son locales y al reconectar '
+              'la sala vuelve a la lista del anfitrión',
+    kind: ToastKind.warn,
+  );
+
+  /// v71 (GF-A5): la puerta ÚNICA de mutación de la lista compartida —
+  /// el visualizador no muta; con el enlace caído avisa y deja el cambio
+  /// local. Devuelve true cuando la mutación NO debe ejecutarse.
+  bool _puertaMutacion(RoomController room) {
     if (room.connected && room.isViewer) {
       _warnViewer();
-      return;
+      return true;
     }
+    if (!room.connected && room.status != RoomStatus.disconnected) {
+      _warnEnlace(room);
+    }
+    return false;
+  }
+
+  void _quickAdd() {
+    final room = ref.read(roomControllerProvider);
+    if (_puertaMutacion(room)) return;
     final name = _addCtrl.text.trim();
     if (name.isEmpty) return;
     HapticFeedback.lightImpact();
@@ -1239,8 +1288,8 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
                 label: linkDown
                     ? 'Enlace caído'
                     : syncing
-                        ? 'Sincronizando la lista'
-                        : 'Lista sincronizada',
+                    ? 'Sincronizando la lista'
+                    : 'Lista sincronizada',
                 // v62 (G5): el sello cambia (Sincronizado ↔ Sincronizando…)
                 // — TalkBack lo anuncia (patrón B5 de v61).
                 liveRegion: true,
@@ -1250,22 +1299,22 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
                       linkDown
                           ? LucideIcons.triangleAlert
                           : syncing
-                              ? LucideIcons.cloudUpload
-                              : LucideIcons.check,
+                          ? LucideIcons.cloudUpload
+                          : LucideIcons.check,
                       size: 13,
                       color: linkDown
                           ? ink.neg
                           : syncing
-                              ? ink.warn
-                              : ink.pos,
+                          ? ink.warn
+                          : ink.pos,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       linkDown
                           ? 'Enlace caído'
                           : syncing
-                              ? 'Sincronizando…'
-                              : 'Sincronizado',
+                          ? 'Sincronizando…'
+                          : 'Sincronizado',
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11,
@@ -1274,8 +1323,8 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
                         color: linkDown
                             ? ink.neg
                             : syncing
-                                ? ink.warn
-                                : ink.pos,
+                            ? ink.warn
+                            : ink.pos,
                       ),
                     ),
                   ],
@@ -1315,21 +1364,26 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
             _SalaItemRow(
               item: item,
               viewOnly: room.connected && room.isViewer,
-              onChecked: (v) => room.connected && room.isViewer
-                  ? _warnViewer()
-                  : ref
-                        .read(appStoreProvider)
-                        .updateCartItem(
-                          item.id,
-                          item.copyWith(
-                            checked: v,
-                            checkedBy: v ? (room.myName) : null,
-                            clearCheckedBy: !v,
-                          ),
-                        ),
-              onRemove: () => room.connected && room.isViewer
-                  ? _warnViewer()
-                  : ref.read(appStoreProvider).removeFromCart(item.id),
+              // v71 (GF-A5): la puerta única — visualizador no muta; con
+              // el enlace caído avisa (los cambios son locales y la sala
+              // vuelve a la lista del anfitrión al reconectar).
+              onChecked: (v) {
+                if (_puertaMutacion(room)) return;
+                ref
+                    .read(appStoreProvider)
+                    .updateCartItem(
+                      item.id,
+                      item.copyWith(
+                        checked: v,
+                        checkedBy: v ? (room.myName) : null,
+                        clearCheckedBy: !v,
+                      ),
+                    );
+              },
+              onRemove: () {
+                if (_puertaMutacion(room)) return;
+                ref.read(appStoreProvider).removeFromCart(item.id);
+              },
             ),
           const SizedBox(height: 6),
           // Alta rápida compartida: nombre → la lista de TODOS.

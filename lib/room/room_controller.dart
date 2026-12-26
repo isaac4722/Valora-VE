@@ -908,8 +908,20 @@ class RoomController extends ChangeNotifier {
           _welcome!.complete(RoomProtocol.errorMessage(reason));
           return;
         }
-        _status = RoomStatus.error;
         _lastError = RoomProtocol.errorMessage(reason);
+        // v71 (GF-A1): solo un motivo de sala/enlace MUERTO tumba el
+        // estado. Un rechazo de VALIDACIÓN en sesión (bad_item ·
+        // bad_update · list_full — p. ej. el ítem 121 con
+        // kRoomListCap = 120) llega con el enlace CONNECTED y la lista
+        // siguiendo sincronizada: antes pasaba el estado a error con el
+        // sello «Enlace caído» mintiendo y las mutaciones del invitado
+        // mudas, y el único remedio ofrecido era el re-join completo.
+        // El aviso vive en [_lastError] — el banner de la Sala Viva lo
+        // pinta en cualquier estado.
+        const validacion = {'bad_item', 'bad_update', 'list_full'};
+        if (!validacion.contains(reason) || _status != RoomStatus.connected) {
+          _status = RoomStatus.error;
+        }
     }
     if (!_disposed) notifyListeners();
   }

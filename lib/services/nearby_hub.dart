@@ -60,6 +60,11 @@ class NearbyHubImpl {
   /// manual no se bloquea en el primero: los fallados no se repiten.
   final Set<String> _triedIds = {};
 
+  /// v71 (GF-A3): candidatos descubiertos mientras un dial está en el
+  /// aire — NO se descartan: se encolan y el siguiente entra al soltar
+  /// [_dialing] si la sala sigue conectando (el fallado no se repite).
+  final List<String> _candidates = <String>[];
+
   /// v70: nombres de pares vistos en `initiated` que TODAVÍA no cuajaron
   /// — el registro real en [_endpoints] ocurre al CONNECTED (nada de
   /// endpoints fantasma en la difusión).
@@ -248,6 +253,7 @@ class NearbyHubImpl {
     _dialing = false;
     _targetEndpointId = targetEndpointId;
     _triedIds.clear();
+    _candidates.clear();
     _pendingNames.clear();
     _setStatus(RoomStatus.connecting);
     final strategy = Strategy.P2P_STAR;
@@ -273,10 +279,9 @@ class NearbyHubImpl {
           });
           return;
         }
-        // v70: ni unido, ni con una solicitud en el aire.
-        if (_joined || _dialing) return;
-        // v70: el par que ya falló en este dial no se repite — la unión
-        // manual sigue con el SIGUIENTE cercano, no se bloquea en el 1º.
+        // v71 (GF-A3): ni unido, ni repetir un par que ya falló en este
+        // dial (la unión manual sigue con el SIGUIENTE cercano).
+        if (_joined) return;
         if (_triedIds.contains(id)) return;
         // v52: la decisión de candidatura vive en dialMatches (pura y
         // testeable) — manual por código acepta cualquier sala de la app.
@@ -289,64 +294,33 @@ class NearbyHubImpl {
         )) {
           return;
         }
-        // v70: `requestConnection` puede fallar de verdad (permiso tardío,
-        // radio a medias, par que ya se fue) — antes `_joined = true` se
-        // fijaba ANTES de la solicitud y sin try/catch: el fallo dejaba el
-        // intento colgado hasta el guardián (25 s) SIN estado de error y la
-        // UI mintiendo. Ahora: `_joined` solo tras una solicitud aceptada;
-        // si falla, [_failedDial] limpia y canta el error real (o libera
-        // al candidato para el siguiente cercano en unión manual).
-        _dialing = true;
-        try {
-          final started = await Nearby().requestConnection(
-            _myName,
-            id,
-            onConnectionInitiated: _onConnInitiated,
-            onConnectionResult: (rid, result) async {
-              if (result == Status.CONNECTED) {
-                // v70: el par entra al mapa de envío SOLO al cuajar la
-                // conexión (con el nombre guardado en initiated) — antes se
-                // registraba al inicio y quedaban endpoints fantasma.
-                _endpoints[rid] = _pendingNames.remove(rid) ?? rid;
-                _joined = true;
-                _setStatus(RoomStatus.connected);
-                // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
-                // descubrir al conectar — gemelo del GF-A4 v67 en el
-                // invitado WiFi (radio/batería toda la sesión).
-                // stopScan() no sirve aquí: en la vía dial() _scanning es
-                // false y el guard lo bloquea — se detiene el discovery
-                // directo.
-                try {
-                  await Nearby().stopDiscovery();
-                } catch (_) {}
-              } else {
-                _failedDial(rid, manual);
-              }
-            },
-            onDisconnected: (rid) {
-              _endpoints.remove(rid);
-              _pendingNames.remove(rid);
-              _joined = false;
-              _setStatus(RoomStatus.error);
-              _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
-            },
-          );
-          if (!started) _failedDial(id, manual);
-        } catch (_) {
-          _failedDial(id, manual);
-        } finally {
-          _dialing = false;
+        // v71 (GF-A3): con una solicitud en el aire el endpoint NO se
+        // descarta — se ENCOLA. Antes los candidatos descubiertos durante
+        // el dial se perdían para siempre: con ≥2 anfitriones en la misma
+        // ventana, el fallo del 1º dejaba el dial sin candidatos y el
+        // guardián mandaba a los 25 s aunque hubiera una sala válida al
+        // lado (el «el siguiente cercano se intenta» de v70 D3 no
+        // cumplía con varios hallados juntos).
+        if (_dialing) {
+          if (!_candidates.contains(id)) _candidates.add(id);
+          return;
         }
+        await _requestEndpoint(id, manual);
       },
       onEndpointLost: (id) {
         // v70: la pérdida del descubrimiento SOLO tumba el intento si aún
         // NO hay conexión — con la sala ya cuajada, la caída real llega
         // por onDisconnected; matarla aquí dejaba el «En sala» de la Lista
         // mintiendo frente a un «Conectando…» eterno en Sala Viva.
+        // v71 (GF-A3): el guard `_joined && _status != connected` era
+        // condición MUERTA (_joined solo se fija junto con connected) —
+        // el intento real es el objetivo perdido EN FASE connecting.
+        // La sala cuajada sigue intocable (v70 D4).
         if (id != null &&
-            _joined &&
+            !_joined &&
             id == _targetEndpointId &&
-            _status != RoomStatus.connected) {
+            _status == RoomStatus.connecting) {
+          _candidates.remove(id);
           _joined = false;
           _setStatus(RoomStatus.error);
           _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
@@ -355,6 +329,74 @@ class NearbyHubImpl {
     );
     if (!ok) {
       _setStatus(RoomStatus.error);
+    }
+  }
+
+  /// v71 (GF-A3): el intento de conexión a UN endpoint — extraído del
+  /// discovery para poder ENCOLAR candidatos (onEndpointFound durante un
+  /// dial en el aire) y encadenar el siguiente al fallar, dentro del
+  /// mismo plazo del guardián. El par fallado queda en [_triedIds] y no
+  /// se repite (v70 D3). En unión dirigida (escaneo/QR) el error sale ya
+  /// ([_failedDial]; en manual espera a que se acaben los candidatos).
+  Future<void> _requestEndpoint(String id, bool manual) async {
+    // v70: `requestConnection` puede fallar de verdad (permiso tardío,
+    // radio a medias, par que ya se fue) — antes `_joined = true` se
+    // fijaba ANTES de la solicitud y sin try/catch: el fallo dejaba el
+    // intento colgado hasta el guardián (25 s) SIN estado de error y la
+    // UI mintiendo. Ahora: `_joined` solo tras una solicitud aceptada;
+    // si falla, [_failedDial] limpia y canta el error real (o libera
+    // al candidato para el siguiente cercano en unión manual).
+    _dialing = true;
+    try {
+      final started = await Nearby().requestConnection(
+        _myName,
+        id,
+        onConnectionInitiated: _onConnInitiated,
+        onConnectionResult: (rid, result) async {
+          if (result == Status.CONNECTED) {
+            // v70: el par entra al mapa de envío SOLO al cuajar la
+            // conexión (con el nombre guardado en initiated) — antes se
+            // registraba al inicio y quedaban endpoints fantasma.
+            _endpoints[rid] = _pendingNames.remove(rid) ?? rid;
+            _joined = true;
+            _setStatus(RoomStatus.connected);
+            // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
+            // descubrir al conectar — gemelo del GF-A4 v67 en el
+            // invitado WiFi (radio/batería toda la sesión).
+            // stopScan() no sirve aquí: en la vía dial() _scanning es
+            // false y el guard lo bloquea — se detiene el discovery
+            // directo.
+            try {
+              await Nearby().stopDiscovery();
+            } catch (_) {}
+          } else {
+            _failedDial(rid, manual);
+          }
+        },
+        onDisconnected: (rid) {
+          _endpoints.remove(rid);
+          _pendingNames.remove(rid);
+          _joined = false;
+          _setStatus(RoomStatus.error);
+          _events.add(const RoomEvent('room_error', {'reason': 'host_lost'}));
+        },
+      );
+      if (!started) _failedDial(id, manual);
+    } catch (_) {
+      _failedDial(id, manual);
+    } finally {
+      _dialing = false;
+    }
+    // v71 (GF-A3): el dial cayó y la sala sigue queriendo conectar — el
+    // siguiente candidato ENCOLADO entra al tiro (el fallado no se
+    // repite; en unión dirigida el error ya salió por [_failedDial]).
+    if (!_joined &&
+        _status == RoomStatus.connecting &&
+        _candidates.isNotEmpty) {
+      final next = _candidates.removeAt(0);
+      if (!_triedIds.contains(next)) {
+        await _requestEndpoint(next, manual);
+      }
     }
   }
 
