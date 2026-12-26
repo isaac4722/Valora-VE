@@ -170,6 +170,37 @@ function ackError(ack: unknown, reason: string): void {
 io.on('connection', (socket) => {
   log(`connect ${socket.id}`)
 
+  // v71 (GF-A7): red de seguridad contra inundación por socket — el
+  // cliente legítimo jamás la dispara (su ritmo es órdenes humanas); el
+  // abuso (16 KB × miles/s) ya no llega al anfitrión ni al log. Contador
+  // simple por ventana de 1 s: encima de 30 eventos el resto de la
+  // ventana se descarta y al 4º evento EXCEDENTE se desconecta el socket
+  // (revisión del Goldfish FINAL: `segundosAbuso` cuenta EVENTOS
+  // excedentes, no segundos — más conservador que «3 s de abuso» y
+  // suficiente: la mitigación primaria es el descarte >30/s).
+  let eventosVentana = 0
+  let inicioVentana = Date.now()
+  let segundosAbuso = 0
+  const abuso = (): boolean => {
+    const ahora = Date.now()
+    if (ahora - inicioVentana > 1000) {
+      inicioVentana = ahora
+      eventosVentana = 0
+      segundosAbuso = 0
+    }
+    eventosVentana += 1
+    if (eventosVentana > 30) {
+      segundosAbuso += 1
+      if (segundosAbuso > 3) {
+        log(`flood de ${socket.id} — desconectado`)
+        socket.disconnect(true)
+        return true
+      }
+      return true
+    }
+    return false
+  }
+
   // ── Anfitrión: crea la sala (identidad pública + huella del código) ──
   socket.on('create_room', (data, ack) => {
     if (tooLarge(data)) return ackError(ack, 'too_large')
@@ -185,6 +216,11 @@ io.on('connection', (socket) => {
     rooms.set(roomId, new Set([socket.id]))
     creators.set(roomId, socket.id)
     if (codeHash) byCodeHash.set(codeHash, roomId)
+    // v71 (GF-A7): el socket que venía de OTRA sala sale BIEN — antes no
+    // había leaveRoom en create_room (solo join_room lo tiene): quedaba
+    // miembro de ambas y al desconectar el cleanup solo veía la ÚLTIMA
+    // (sala huérfana + índice de hash zombi hasta reinicio del proceso).
+    leaveRoom(socket)
     socket.data.room = roomId
     socket.join(roomId)
     if (typeof ack === 'function') ack({ ok: true, id: socket.id, room: roomId })
@@ -220,6 +256,7 @@ io.on('connection', (socket) => {
   // `room_event` fraguado (`kicked`/`host_transfer`/`role_change`…)
   // vaciaba o secuestraba la sala sin conocer el código ni el PIN.
   socket.on('room_event', (data) => {
+    if (abuso()) return // v71 (GF-A7): guardia de inundación
     const roomId = roomOf(socket)
     if (!roomId || tooLarge(data)) return
     const creator = creatorOf(roomId)
@@ -246,6 +283,7 @@ io.on('connection', (socket) => {
   // `host_transfer` se entrega — queda como reclamo en espera (arriba):
   // sin ventana para destronar a un anfitrión vivo.
   socket.on('room_event_to', (data) => {
+    if (abuso()) return // v71 (GF-A7): guardia de inundación
     const roomId = roomOf(socket)
     if (!roomId || tooLarge(data)) return
     const d = (data ?? {}) as { to?: unknown; type?: unknown; newHost?: unknown }
