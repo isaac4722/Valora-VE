@@ -1059,18 +1059,31 @@ class VeStepper extends StatelessWidget {
     Widget side(IconData i, VoidCallback? onTap) => GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: SizedBox(
-        // v23.3 (pez 2-a P1-1): pista de 36 — el stepper vive en filas
-        // densas (carrito 2 líneas) donde 44 engordaría la fila; 36 es
-        // AA holgado (24) manteniendo la densidad de la Lista.
-        width: 36,
-        height: double.infinity,
-        child: Icon(
-          i,
-          size: 14,
-          color: onTap == null
-              ? scheme.mutedForeground.withValues(alpha: 0.4)
-              : scheme.foreground,
+      // v71 (GF-B16): los ± eran ANÓNIMOS para TalkBack — las acciones de
+      // tap se fusionaban en el nodo (doble toque ejecutaba el último y el
+      // − quedaba inalcanzable) y sin rol ni nombre (WCAG 4.1.2). Botones
+      // nombrados: mismo molde que VeSegmented (Semantics(button) fusionada
+      // con el tap). Un punto del kit cubre Lista, editor de ítems y usos
+      // futuros. Cero píxeles.
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: i == LucideIcons.minus
+            ? (semantic == null ? 'Quitar una' : 'Quitar una de $semantic')
+            : (semantic == null ? 'Agregar una' : 'Agregar una a $semantic'),
+        child: SizedBox(
+          // v23.3 (pez 2-a P1-1): pista de 36 — el stepper vive en filas
+          // densas (carrito 2 líneas) donde 44 engordaría la fila; 36 es
+          // AA holgado (24) manteniendo la densidad de la Lista.
+          width: 36,
+          height: double.infinity,
+          child: Icon(
+            i,
+            size: 14,
+            color: onTap == null
+                ? scheme.mutedForeground.withValues(alpha: 0.4)
+                : scheme.foreground,
+          ),
         ),
       ),
     );
@@ -1219,7 +1232,8 @@ class VeInput extends StatelessWidget {
         // v53 (a11y · WCAG 1.4.4): con etiqueta, la caja CRECE con el
         // escalado de texto del sistema — antes los 56 fijos recortaban el
         // rótulo flotado con escala ≥1,5 (texto 200 % imposible).
-        height: (label == null ? 36.0 : 56.0) *
+        height:
+            (label == null ? 36.0 : 56.0) *
             math.max(1, MediaQuery.textScalerOf(context).scale(13.5) / 13.5),
         // v52: con etiqueta el campo se pega al FONDO de su caja de 56 —
         // el subrayado queda al ras del borde y alinea con los controles

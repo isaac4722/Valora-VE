@@ -291,8 +291,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           currency: last.currency,
           barcode: p.barcode,
         );
-        final decide =
-            await _preguntarSobreTope(context, store: store, item: candidato);
+        final decide = await _preguntarSobreTope(
+          context,
+          store: store,
+          item: candidato,
+        );
         if (decide == 'cancel') return;
         if (decide == 'edit') {
           await _openEditorForCode(store, p.barcode ?? '', presetName: p.name);
@@ -440,7 +443,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     );
     // v59 (presupuesto como guía): si sobrepasa el tope, decide el dueño
     // — «Editar»/«Cancelar» dejan los campos como están para ajustar.
-    final decide = await _preguntarSobreTope(context, store: store, item: candidato);
+    final decide = await _preguntarSobreTope(
+      context,
+      store: store,
+      item: candidato,
+    );
     if (decide != 'add') return;
     // v21.2: toque de luz al comprometer el ítem — feedback físico del
     // «ya quedó», complementa el toast (no-op en web).
@@ -706,37 +713,41 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                   ),
                                 )
                               : Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              AnimatedNumber(
-                                totalInCalc,
-                                // Héroe: cifra 30 tabular (v23.2: escala única
-                                // con el Conversor).
-                                style: VeText.displayNum(
-                                  30,
-                                  color: scheme.onSurface,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    AnimatedNumber(
+                                      totalInCalc,
+                                      // Héroe: cifra 30 tabular (v23.2: escala única
+                                      // con el Conversor).
+                                      style: VeText.displayNum(
+                                        30,
+                                        color: scheme.onSurface,
+                                      ),
+                                      decimals: smartDecimals(
+                                        totalInCalc,
+                                        calcCur,
+                                      ),
+                                    ),
+                                    // v52 (rebranding, orden del dueño): la
+                                    // denominación VIAJA con la cifra — 17 w800
+                                    // (talla título del sistema) al lado del
+                                    // número: imposible no ver en qué moneda está
+                                    // la suma. El rótulo de arriba ya no repite
+                                    // la divisa (una sola ancla, la que importa).
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      calcCur.symbol,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                decimals: smartDecimals(totalInCalc, calcCur),
-                              ),
-                              // v52 (rebranding, orden del dueño): la
-                              // denominación VIAJA con la cifra — 17 w800
-                              // (talla título del sistema) al lado del
-                              // número: imposible no ver en qué moneda está
-                              // la suma. El rótulo de arriba ya no repite
-                              // la divisa (una sola ancla, la que importa).
-                              const SizedBox(width: 6),
-                              Text(
-                                calcCur.symbol,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                       // Extra USD al lado (si la moneda de cálculo NO es
@@ -1273,7 +1284,8 @@ class _FuenteCalculo extends ConsumerWidget {
         );
       },
       onClearOverride: hayOverride
-          ? () => store.setModuleRateSource(RateModule.calculator, currency, null)
+          ? () =>
+                store.setModuleRateSource(RateModule.calculator, currency, null)
           : null,
     );
   }
@@ -1462,8 +1474,10 @@ class _CartRow extends ConsumerWidget {
             children: [
               VeCheckbox(
                 value: item.checked,
-                onChanged: () =>
-                    onChecked(!item.checked, room.connected ? room.myName : 'Yo'),
+                onChanged: () => onChecked(
+                  !item.checked,
+                  room.connected ? room.myName : 'Yo',
+                ),
                 label: 'Marcar ${item.name}',
               ),
               const SizedBox(width: 12),
@@ -1809,39 +1823,46 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
             Row(
               children: [
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(
-                        text: over ? 'Excedido ' : 'Te quedan ',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13.5,
-                          color: scheme.mutedForeground,
+                  // v71 (GF-B17): el estado frente al límite conmuta al
+                  // capturar o al llegar ítems remotos en sala — mudo para
+                  // TalkBack. liveRegion solo el texto (patrón GF-B3 v67:
+                  // sin el ícono para no duplicar la lectura).
+                  child: Semantics(
+                    liveRegion: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(
+                        TextSpan(
+                          text: over ? 'Excedido ' : 'Te quedan ',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                            color: scheme.mutedForeground,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: u > 0 ? fmtMoney(diffB.abs(), _cur) : '—',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: over ? ink.neg : scheme.foreground,
+                              ),
+                            ),
+                            TextSpan(
+                              text:
+                                  ' de ${u > 0 ? fmtMoney(budget.amount, _cur) : '—'}',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                color: scheme.mutedForeground,
+                              ),
+                            ),
+                          ],
                         ),
-                        children: [
-                          TextSpan(
-                            text: u > 0 ? fmtMoney(diffB.abs(), _cur) : '—',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: over ? ink.neg : scheme.foreground,
-                            ),
-                          ),
-                          TextSpan(
-                            text:
-                                ' de ${u > 0 ? fmtMoney(budget.amount, _cur) : '—'}',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13.5,
-                              color: scheme.mutedForeground,
-                            ),
-                          ),
-                        ],
+                        maxLines: 1,
                       ),
-                      maxLines: 1,
                     ),
                   ),
                 ),
@@ -1890,21 +1911,23 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(
-                    LucideIcons.triangleAlert,
-                    size: 13,
-                    color: ink.warn,
-                  ),
+                  Icon(LucideIcons.triangleAlert, size: 13, color: ink.warn),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      'Vas al ${fmtNum(pct, decimals: 0)} % de tu tope '
-                      '— te acercas al límite.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                        color: ink.warn,
+                    // v71 (GF-B17): el aviso entra/sale al cruzar el umbral
+                    // configurado — liveRegion solo el texto (gemelo del
+                    // estado «Te quedan/Excedido» de arriba).
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Vas al ${fmtNum(pct, decimals: 0)} % de tu tope '
+                        '— te acercas al límite.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: ink.warn,
+                        ),
                       ),
                     ),
                   ),

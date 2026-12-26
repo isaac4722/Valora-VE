@@ -874,6 +874,11 @@ class _ModeLine extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: Container(
             key: const Key('join-mode-line'),
+            // v71 (GF-B18): la fila entera es el golpe y medía ~38-41 px
+            // (padding 11 + contenido 17-19) — bajo el piso 44 (§9). Molde
+            // G9/v62: minHeight 44 + centroLeft — el visual no cambia.
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             decoration: BoxDecoration(
               color: scheme.muted,

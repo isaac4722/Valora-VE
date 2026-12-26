@@ -83,13 +83,19 @@ class _RoiScannerScreenState extends State<RoiScannerScreen> {
         foregroundColor: Colors.white,
         title: const Text('Escanear código'),
         actions: [
-          IconButton(
-            icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
-            tooltip: 'Linterna',
-            onPressed: () {
-              _controller.toggleTorch();
-              setState(() => _torch = !_torch);
-            },
+          // v71 (GF-B22): label dinámico de la linterna (gemelo del
+          // scanner_screen — el estado ON/OFF no era anunciado).
+          Semantics(
+            label: _torch ? 'Apagar linterna' : 'Encender linterna',
+            button: true,
+            child: IconButton(
+              icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
+              tooltip: 'Linterna',
+              onPressed: () {
+                _controller.toggleTorch();
+                setState(() => _torch = !_torch);
+              },
+            ),
           ),
         ],
       ),
@@ -170,7 +176,10 @@ class _RoiScannerScreenState extends State<RoiScannerScreen> {
                         const Text(
                           'Apunta al código de barras — solo se lee el recuadro',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70, fontSize: 13.5),
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13.5,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         TextButton(

@@ -28,9 +28,8 @@ class ScannerScreen extends StatefulWidget {
   /// Abre el escáner y devuelve el código leído (null si se cerró sin leer).
   /// El valor especial `__manual__` = el usuario eligió escribirlo a mano.
   static Future<String?> scan(BuildContext context, {bool qr = false}) async {
-    return Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => ScannerScreen(qr: qr)),
-    );
+    return Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => ScannerScreen(qr: qr)));
   }
 
   @override
@@ -91,13 +90,21 @@ class _ScannerScreenState extends State<ScannerScreen> {
         foregroundColor: Colors.white,
         title: Text(widget.qr ? 'Escanear QR' : 'Escanear código'),
         actions: [
-          IconButton(
-            icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
-            tooltip: 'Linterna',
-            onPressed: () {
-              _controller.toggleTorch();
-              setState(() => _torch = !_torch);
-            },
+          // v71 (GF-B22): la linterna no anunciaba su ESTADO — TalkBack
+          // oía «Linterna» igual apagada que encendida (mismo defecto que
+          // GF-B13 corrigió en el banner de salud: cambio de estado sin
+          // anuncio). Label dinámico.
+          Semantics(
+            label: _torch ? 'Apagar linterna' : 'Encender linterna',
+            button: true,
+            child: IconButton(
+              icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
+              tooltip: 'Linterna',
+              onPressed: () {
+                _controller.toggleTorch();
+                setState(() => _torch = !_torch);
+              },
+            ),
           ),
         ],
       ),
@@ -180,7 +187,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
                               ? 'Apunta al QR de la sala — solo se lee el recuadro'
                               : 'Apunta al código de barras — solo se lee el recuadro',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13.5,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         // Wrap centrado: a textScale >=1.3 los 2 botones

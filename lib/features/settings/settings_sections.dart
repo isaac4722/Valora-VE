@@ -477,54 +477,54 @@ class _CustomRates extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          Text(
-            'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al '
-            'Dólar BCV.',
-            style: TextStyle(
-              fontSize: 13.5,
-              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+            Text(
+              'Zelle, Efectivo, Binance… Aparecen en Tasas con sus brechas frente al '
+              'Dólar BCV.',
+              style: TextStyle(
+                fontSize: 13.5,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          VeField(
-            label: 'Nombre',
-            child: VeInput(
-              controller: nameCtrl,
-              placeholder: 'Zelle',
-              maxLength: 18,
-              semantic: 'Nombre de la tasa',
-              onChanged: (_) => error.value = null,
+            const SizedBox(height: 12),
+            VeField(
+              label: 'Nombre',
+              child: VeInput(
+                controller: nameCtrl,
+                placeholder: 'Zelle',
+                maxLength: 18,
+                semantic: 'Nombre de la tasa',
+                onChanged: (_) => error.value = null,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          VeField(
-            label: 'Bs por USD',
-            child: MoneyField(
-              controller: rateCtrl,
-              maxDecimals: 4,
-              hintText: '0,00',
+            const SizedBox(height: 10),
+            VeField(
+              label: 'Bs por USD',
+              child: MoneyField(
+                controller: rateCtrl,
+                maxDecimals: 4,
+                hintText: '0,00',
+              ),
             ),
-          ),
-          ValueListenableBuilder<String?>(
-            valueListenable: error,
-            builder: (ctx, err, _) => err == null
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        err,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: VeColors.of(ctx).warn,
+            ValueListenableBuilder<String?>(
+              valueListenable: error,
+              builder: (ctx, err, _) => err == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          err,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: VeColors.of(ctx).warn,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
         ),
       ),
       footer: Builder(
@@ -957,13 +957,20 @@ class _DiagnosticoState extends ConsumerState<_Diagnostico> {
       children: [
         const SizedBox(height: 10),
         if (board.allFromSnapshot && !board.isEmpty) ...[
-          Text(
-            'Sin respuesta de API en el último ciclo · mostrando el último '
-            'snapshot${board.fetchedAt != null ? ' del ${fmtDate(board.fetchedAt!)}' : ''}.',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: ink.warn,
+          // v71 (GF-B19): el warn entra/cambia con el tablero sin anuncio
+          // — el gemelo del bloque de estados del tablero de Tasas
+          // (GF-B10 v67) que cubrió Tasas pero NO este punto de Ajustes.
+          // liveRegion solo el texto.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Sin respuesta de API en el último ciclo · mostrando el último '
+              'snapshot${board.fetchedAt != null ? ' del ${fmtDate(board.fetchedAt!)}' : ''}.',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: ink.warn,
+              ),
             ),
           ),
           const SizedBox(height: 10),

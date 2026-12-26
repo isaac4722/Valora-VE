@@ -241,8 +241,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // ELEGIDA es local-ÚNICO (rateOn no dispara la serie remota); sin red
     // queda el local-primero de v19.
     final elegidoOffline = store.settings.offlineMode;
-    final offline =
-        elegidoOffline || ref.read(ratesPollerProvider).offlineNet;
+    final offline = elegidoOffline || ref.read(ratesPollerProvider).offlineNet;
     final base = store.contextOf(module: RateModule.converter);
     final from = CurrencyX.from(store.data.converter.from);
     final to = CurrencyX.from(store.data.converter.to);
@@ -294,8 +293,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
                   store.snapshots
                       .where(
                         (p) =>
-                            p.sourceId == sourceId &&
-                            p.day.compareTo(d) <= 0,
+                            p.sourceId == sourceId && p.day.compareTo(d) <= 0,
                       )
                       .toList()
                     ..sort((a, b) => a.day.compareTo(b.day));
@@ -337,9 +335,9 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     DateTime? dataDay;
     for (final pid in primaryProbe) {
       final hit = fetchedPoints.whereType<SnapshotPoint?>().firstWhere(
-            (p) => p!.sourceId == pid,
-            orElse: () => null,
-          );
+        (p) => p!.sourceId == pid,
+        orElse: () => null,
+      );
       if (hit != null) {
         dataDay = DateTime.tryParse(hit.day);
         break;
@@ -367,8 +365,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
       if ((rates['cop-market'] ?? 0) > 0) rates['cop-market']!,
     ];
     if (copVivos.isNotEmpty) {
-      rates['cop-avg'] =
-          copVivos.reduce((a, b) => a + b) / copVivos.length;
+      rates['cop-avg'] = copVivos.reduce((a, b) => a + b) / copVivos.length;
     }
     if (mounted && gen == _historicGen) {
       setState(() {
@@ -733,8 +730,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           VeTitle(
             right: _PrecisionPill(
               rounded: precision == 2,
-              onTap: () =>
-                  store.setConverterPrecision(precision == 2 ? 6 : 2),
+              onTap: () => store.setConverterPrecision(precision == 2 ? 6 : 2),
             ),
             child: const Text('Conversor'),
           ),
@@ -844,11 +840,8 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
               variant: VeBtnVariant.secondary,
               icon: LucideIcons.smartphone,
               enabled: montoPago > 0,
-              onPressed: () => showPagoMovilSheet(
-                context,
-                ref: ref,
-                montoBs: montoPago,
-              ),
+              onPressed: () =>
+                  showPagoMovilSheet(context, ref: ref, montoBs: montoPago),
               child: const Text('Pago Móvil'),
             ),
           )
@@ -1088,15 +1081,22 @@ class _FechaTasas extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    'Ese día no publicó tasa: usa la del '
-                    '${fmtDate(dataDay!)} (última disponible).',
-                    maxLines: 2,
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant,
+                  // v71 (GF-B19): el aviso aparece/cambia al navegar el
+                  // calendario — mudo para TalkBack. liveRegion solo el
+                  // texto (gemelo de «Buscando tasas…»/«Sin datos ese día»
+                  // de la misma fila, v62 G5).
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Ese día no publicó tasa: usa la del '
+                      '${fmtDate(dataDay!)} (última disponible).',
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -1259,8 +1259,8 @@ class _DualInput extends ConsumerWidget {
       // ambas patas del par (si lo hay).
       final bool hayOverride = <Currency>[from, to].any(
         (c) => store.data.settings.rateSourcesByModule.containsKey(
-              moduleRateKey(RateModule.converter.code, c.code),
-            ),
+          moduleRateKey(RateModule.converter.code, c.code),
+        ),
       );
       await showPairReferentialSheet(
         context,
@@ -1586,11 +1586,7 @@ class _DualInput extends ConsumerWidget {
                   padding: const EdgeInsets.only(left: 4),
                   child: Row(
                     children: [
-                      Icon(
-                        LucideIcons.arrowLeftRight,
-                        size: 12,
-                        color: ink,
-                      ),
+                      Icon(LucideIcons.arrowLeftRight, size: 12, color: ink),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(

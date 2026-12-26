@@ -631,7 +631,13 @@ class _SwitchesCard extends StatelessWidget {
                         ),
                       _LenChip(
                         label: pinManual ? 'Manual' : 'Aleatorio',
-                        selected: false,
+                        // v71 (GF-B21): el chip del modo nacía con
+                        // selected: false FIJO — TalkBack oía «Manual,
+                        // botón» sin saber que el modo manual ESTÁ activo
+                        // (los chips de longitud 3/4 sí anuncian su
+                        // selected). El chip refleja el modo vigente
+                        // (molde VeChip selected, v45).
+                        selected: true,
                         onTap: () => onPinMode(!pinManual),
                       ),
                       if (!pinManual)
