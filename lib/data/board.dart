@@ -93,14 +93,23 @@ Future<dynamic> _fetchJson(
 Future<Response<dynamic>> _fetchJsonResponse(
   Uri uri, {
   Duration timeout = const Duration(seconds: 7),
+  Map<String, String>? headers,
 }) async {
   // v23.3 (pez 2-b P2-1): al vencer el timeout se CANCELA la petición
   // subyacente (CancelToken) — antes seguía viva en segundo plano y el
   // reintento podía apilar una consulta fantasma sobre la misma URL.
+  // v72 (GF-A13): cabeceras opcionales — Banxico (Bmx-Token) quedó fuera
+  // de este patrón con su `.timeout` pelado: un SIE colgado seguía vivo
+  // en el fondo tras el timeout, la única consulta del tablero sin
+  // cancelación.
   final ct = CancelToken();
   try {
     final res = await _dio
-        .getUri<dynamic>(uri, cancelToken: ct)
+        .getUri<dynamic>(
+          uri,
+          options: headers == null ? null : Options(headers: headers),
+          cancelToken: ct,
+        )
         .timeout(
           timeout,
           onTimeout: () {
@@ -944,16 +953,16 @@ Future<RegionBlock> _mxBlock() async {
   //    salta a Capa 2/3 SIN error fatal, §2.1 fila México) ──
   if (banxicoEnabled) {
     try {
-      final res = await _dio
-          .getUri<dynamic>(
-            Uri.parse(
-              'https://www.banxico.org.mx/SieAPIRest/service/v1/series/'
-              'SF43718/datos/oportuno',
-            ),
-            options: Options(headers: {'Bmx-Token': kBanxicoToken}),
-          )
-          .timeout(kProviderRules['banxico.org.mx']!.timeout);
-      if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+      // v72 (GF-A13): por [_fetchJsonResponse] — CancelToken al vencer el
+      // timeout, como el resto del motor (P2-1).
+      final res = await _fetchJsonResponse(
+        Uri.parse(
+          'https://www.banxico.org.mx/SieAPIRest/service/v1/series/'
+          'SF43718/datos/oportuno',
+        ),
+        timeout: kProviderRules['banxico.org.mx']!.timeout,
+        headers: {'Bmx-Token': kBanxicoToken},
+      );
       final e = parseBanxicoSie(res.data);
       if (e == null) errors.add('banxico.org.mx: sin respuesta');
       place('mxn-banxico', e, 'banxico.org.mx');
