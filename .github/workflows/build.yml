@@ -331,16 +331,53 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Borra la anterior (Release + tag) — nunca se acumulan: siempre
-          # hay exactamente UNA dev-latest. --cleanup-tag mueve el tag al
-          # SHA de este build.
-          gh release delete dev-latest --yes --cleanup-tag || true
-          gh release create dev-latest \
-            --target "$GITHUB_SHA" \
-            --prerelease \
-            --title 'ValoraVE dev-latest' \
-            --notes 'Canal dev rodante: APK del último push a la rama. Se re-publica en cada build — no es una versión para producción. La versión exacta está en dev-version.json.' \
-            dev/valorave-dev-latest-*.apk dev/dev-version.json
+          # v72 (F5, deuda v71): la secuencia delete→create dejaba el canal
+          # VACÍO durante la propia ventana y, si create fallaba, el canal
+          # quedaba muerto hasta el próximo push — el updater habría caído
+          # al canal de tags (donde vive el escalado GF-C13). Ahora la
+          # release NUNCA desaparece: si existe, los assets de nombre FIJO
+          # se REEMPLAZAN en sitio (--clobber) y dev-version.json va DE
+          # ÚLTIMO — el canal solo anuncia la versión nueva con los 4 APK
+          # ya en sitio (mientras tanto la app sigue viendo la versión
+          # anterior y no descarga). El tag dev-latest se queda en el SHA
+          # anterior (no lo lee nadie: el commit real viaja en el JSON).
+          # Si NO existe (primer arranque o borrado manual) se crea con
+          # TODO el paquete de una vez, con 3 reintentos.
+          NOTAS='Canal dev rodante: APK del último push a la rama. Se re-publica en cada build — no es una versión para producción. La versión exacta está en dev-version.json.'
+          if gh release view dev-latest > /dev/null 2>&1; then
+            gh release edit dev-latest --prerelease \
+              --title 'ValoraVE dev-latest' --notes "$NOTAS"
+            gh release upload --clobber dev-latest \
+              dev/valorave-dev-latest-arm64-v8a.apk \
+              dev/valorave-dev-latest-armeabi-v7a.apk \
+              dev/valorave-dev-latest-x86_64.apk \
+              dev/valorave-dev-latest-universal.apk
+            gh release upload --clobber dev-latest dev/dev-version.json
+          else
+            publicada=0
+            for i in 1 2 3; do
+              if gh release create dev-latest \
+                --target "$GITHUB_SHA" \
+                --prerelease \
+                --title 'ValoraVE dev-latest' \
+                --notes "$NOTAS" \
+                dev/valorave-dev-latest-*.apk dev/dev-version.json; then
+                publicada=1
+                break
+              fi
+              echo "create falló (intento $i): limpio y reintento en 10 s"
+              gh release delete dev-latest --yes --cleanup-tag || true
+              sleep 10
+            done
+            [ "$publicada" = 1 ] || { echo 'ERROR: dev-latest no se pudo publicar'; exit 1; }
+          fi
+          # Verificación: los 5 assets publicados EXACTAMENTE los esperados.
+          gh release view dev-latest --json assets --jq '.assets[].name' \
+            | sort > /tmp/assets_publicados
+          ls dev/valorave-dev-latest-*.apk dev/dev-version.json \
+            | xargs -n1 basename | sort > /tmp/assets_esperados
+          diff /tmp/assets_esperados /tmp/assets_publicados \
+            || { echo 'ERROR: assets de dev-latest incompletos'; exit 1; }
 
   # Release (SOLO tags): ya no compila nada — descarga el ZIP del job
   # `paquete` de este MISMO run y adjunta los 5 archivos (4 APK + el ZIP
