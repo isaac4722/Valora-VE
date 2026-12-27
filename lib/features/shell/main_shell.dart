@@ -678,7 +678,7 @@ class _SideNavButton extends ConsumerWidget {
     // v46 (COD-B2): el gemelo móvil (_BottomTab) declara Semantics
     // button+selected — el sidebar lo imita (aparece en tablets y
     // plegables ABIERTOS con dedo, no solo escritorio); la fila visual
-    // sigue en 36 pero el GOLPE llega a 44 (MVP-CRUD §9).
+    // sigue en 36 pero el GOLPE llega a 44 (DOCUMENTACION §9).
     return Semantics(
       button: true,
       selected: active,

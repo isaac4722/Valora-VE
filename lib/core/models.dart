@@ -1,4 +1,4 @@
-/// ─── ValoraVE · Modelo de datos (verdad = MVP-CRUD.md §1 + §12.1) ──────────
+/// ─── ValoraVE · Modelo de datos (verdad = docs/DOCUMENTACION.md §1 + §12.1) ─
 /// Modelos tolerantes: `fromJson` NUNCA lanza — datos corruptos o viejos se
 /// reparaman con defaults sensatos. `toJson` produce JSON canónico compatible
 /// con el backup del web (version: 12).

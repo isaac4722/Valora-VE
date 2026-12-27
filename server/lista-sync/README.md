@@ -1,7 +1,7 @@
 # lista-sync · relay de la Sala en vivo (ValoraVE)
 
 Mini servicio **Socket.io** del transporte «Servidor» de la Sala en vivo
-(MVP-CRUD.md §4.10/§6). **v40: RELAY PURO sin estado** — el protocolo
+(docs/DOCUMENTACION.md §4.10/§6). **v40: RELAY PURO sin estado** — el protocolo
 (lista, roles, presencia, continuidad) lo corre el ANFITRIÓN en su
 teléfono, igual que en los otros tres transportes; este proceso solo
 agrupa sockets por sala y reenvía eventos. Sin persistencia, sin

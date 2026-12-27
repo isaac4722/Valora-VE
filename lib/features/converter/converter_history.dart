@@ -283,7 +283,7 @@ class _CalendarioHistoricoState extends ConsumerState<_CalendarioHistorico> {
         // (3.02 oscuro): el número del día es información OPERATIVA (dónde
         // hay datos). onSurfaceVariant pleno = 5.15 / 7.48 (piso del sistema).
         : scheme.onSurfaceVariant;
-    // v46 (COD-B5): el golpe del día pasa de 38 a 44 (MVP-CRUD §9) — el
+    // v46 (COD-B5): el golpe del día pasa de 38 a 44 (DOCUMENTACION §9) — el
     // Material pinta la celda completa y el padding respira DENTRO
     // (precedente B-6 v44: el visual crece ~6 px, el toque cumple AA).
     // v47 (B-6): rol y estado anunciados — disponible es botón, el día

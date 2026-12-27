@@ -10,8 +10,11 @@
 > 📦 **Descarga actual:** [Última release](https://github.com/isaac4722/Valora-VE/releases/latest) — **4 APK firmados** (armeabi-v7a · arm64-v8a · x86_64 · universal), ofuscados (`--obfuscate --split-debug-info`), más un ZIP con LEEME y checksums. Desde v31 las releases son **solo APK** (el AAB se retiró): androids viejos (v7a), nuevos (arm64-v8a), **emuladores (x86_64)** y un **APK universal todo-en-uno** que instala sin saber la arquitectura.
 >
 > El historial completo de rondas vive en [CHANGELOG.md](CHANGELOG.md).
-> El proceso de desarrollo queda en AGENT.md, MVP-CRUD.md, PROGRESS*.md y
-> HALLAZGOS_*.md; este README describe solo la app.
+> El proceso de desarrollo queda en [AGENTS.md](AGENTS.md) (contrato y
+> gobernanza) y [docs/DOCUMENTACION.md](docs/DOCUMENTACION.md) (guía y verdad
+> funcional); la bitácora es [PROGRESS.md](PROGRESS.md) y los pendientes
+> abiertos viven en [docs/archivo_hallazgos.md](docs/archivo_hallazgos.md).
+> Este README describe solo la app.
 
 **ValoraVE** es una app Android nativa (Flutter/Dart puro) para saber
 cuánto vale tu dinero en Venezuela: Dólar BCV y referencia USDT, conversor
