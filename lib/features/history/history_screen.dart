@@ -26,6 +26,7 @@ import '../../services/ticket_files.dart';
 import '../../widgets/export_sheet.dart';
 import '../../widgets/ui.dart';
 import '../statement/statement_screen.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -212,6 +213,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 const SizedBox(height: 10),
                 VeInput(
                   placeholder: 'Buscar por producto, tienda o nota',
+                  // v72 (GF-B25): nombre fijo para TalkBack — el placeholder
+                  // desaparece al teclear y el campo quedaba mudo (la clase
+                  // «mudo al teclear» que v52 corrigió en el kit y dejó este
+                  // buscador fuera).
+                  semantic: 'Buscar en el historial',
                   onChanged: (v) => setState(() {
                     _search = v;
                     _page = 0;
@@ -251,8 +257,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   VeEmpty(
                     icon: LucideIcons.receiptText,
                     title: 'Sin compras',
-                    sub:
-                        'No hay compras con este filtro. Cierra una compra desde Lista.',
+                    sub: 'No hay compras con este filtro. Cierra una compra desde Lista.',
                     action: VeBtn(
                       size: VeBtnSize.sm,
                       onPressed: () => context.go('/lista'),
@@ -306,9 +311,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               else if (p.rateSourceId != null)
                                 VeBadge(
                                   tone:
-                                      RateSource.of(
-                                        p.rateSourceId!,
-                                      )?.category.tone ??
+                                      RateSource.of(p.rateSourceId!)
+                                          ?.category
+                                          .tone ??
                                       VeTone.neutral,
                                   child: Text(
                                     RateSource.of(p.rateSourceId!)?.label ??

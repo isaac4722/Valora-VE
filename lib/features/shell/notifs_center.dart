@@ -15,6 +15,7 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../core/fmt.dart';
 import '../../widgets/ve/ve.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -148,9 +149,13 @@ class _NotifRow extends ConsumerWidget {
 
     // v46 (COD-B7): tocar MARCA COMO LEÍDA — botón para el lector de
     // pantallas, no texto plano.
+    // v72 (GF-B26): el estado leído/no leído viaja en el NOMBRE — la única
+    // señal era el peso de la letra (w500/w600) y el punto de 6 px, ambos
+    // mudos para TalkBack (WCAG 4.1.2); al tocar la fila y re-enfocar se
+    // oye el nuevo estado.
     return Semantics(
       button: true,
-      label: n.title,
+      label: n.read ? n.title : 'Sin leer · ${n.title}',
       child: InkWell(
         onTap: () => store.markRead(n.id),
         child: Padding(

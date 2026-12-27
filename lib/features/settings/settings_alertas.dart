@@ -69,7 +69,8 @@ class _AlertasState extends ConsumerState<_Alertas> {
         ),
         _FilaSwitch(
           titulo: 'Picos de tasa',
-          sub: 'Avisa cuando una tasa vigilada se mueva fuerte. 30 min entre '
+          sub:
+              'Avisa cuando una tasa vigilada se mueva fuerte. 30 min entre '
               'avisos.',
           value: store.settings.spikeAlerts,
           onChanged: (v) => store.setSetting('spikeAlerts', v),
@@ -84,8 +85,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
                   VeChip(
                     // v41 (VIS-22): del kit (golpe 44 + Semantics).
                     active: store.settings.spikeThreshold == e.value,
-                    onTap: () =>
-                        store.setSetting('spikeThreshold', e.value),
+                    onTap: () => store.setSetting('spikeThreshold', e.value),
                     child: Text('${e.key} (${e.value} %)'),
                   ),
               ],
@@ -257,10 +257,7 @@ class _AlertasState extends ConsumerState<_Alertas> {
         const SizedBox(height: 6),
         Text(
           'El permiso de notificaciones se gestiona aquí.',
-          style: TextStyle(
-            fontSize: 11,
-            color: scheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
         ),
       ],
     );
@@ -285,6 +282,14 @@ class _AlertasState extends ConsumerState<_Alertas> {
           child: TextField(
             controller: ctrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // v72 (GF-B24): nombre para TalkBack — era la única entrada por
+            // diálogo de Ajustes sin decoración: el foco caía en un «campo
+            // de texto» anónimo (WCAG 4.1.2/3.3.2); su gemelo SSE lleva
+            // labelText + hintText desde siempre. Cero píxeles.
+            decoration: const InputDecoration(
+              labelText: 'Bs por USD',
+              hintText: '0,00',
+            ),
             // v65 (G-B5 · Goldfish): Enter confirma («Fijar») — el IME no se
             // quedaba sin salida.
             onSubmitted: (_) => Navigator.pop(ctx, true),

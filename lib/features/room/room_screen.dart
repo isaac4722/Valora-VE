@@ -595,44 +595,53 @@ class _SalasCercanasState extends ConsumerState<_SalasCercanas> {
               ],
             ),
             const SizedBox(height: 6),
-            TextField(
-              key: const Key('lobby-cercanas-buscar'),
-              controller: _queryCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 10,
+            // v72 (GF-B25): nombre fijo para TalkBack — el hint desaparece
+            // al teclear y el campo quedaba mudo (misma clase corregida en
+            // v52 con la etiqueta flotante del kit; este TextField crudo del
+            // hub quedó fuera de esa pasada). Envoltorio semántico, cero
+            // píxeles.
+            Semantics(
+              label: 'Buscar sala por nombre o anfitrión',
+              textField: true,
+              child: TextField(
+                key: const Key('lobby-cercanas-buscar'),
+                controller: _queryCtrl,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 10,
+                  ),
+                  hintText: 'Buscar sala por nombre o anfitrión',
+                  hintStyle: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    color: scheme.mutedForeground,
+                  ),
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 15,
+                    color: scheme.mutedForeground,
+                  ),
+                  filled: true,
+                  fillColor: scheme.muted,
+                  enabledBorder: OutlineInputBorder(
+                    // v56 (Goldfish 1.4.11): `border` no llegaba al 3:1 sobre
+                    // el fill `muted` — el token `input` (line-strong) sí.
+                    borderSide: BorderSide(color: scheme.input),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: scheme.primary, width: 2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                hintText: 'Buscar sala por nombre o anfitrión',
-                hintStyle: TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13.5,
-                  color: scheme.mutedForeground,
+                  color: scheme.foreground,
                 ),
-                prefixIcon: Icon(
-                  LucideIcons.search,
-                  size: 15,
-                  color: scheme.mutedForeground,
-                ),
-                filled: true,
-                fillColor: scheme.muted,
-                enabledBorder: OutlineInputBorder(
-                  // v56 (Goldfish 1.4.11): `border` no llegaba al 3:1 sobre
-                  // el fill `muted` — el token `input` (line-strong) sí.
-                  borderSide: BorderSide(color: scheme.input),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: scheme.primary, width: 2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                color: scheme.foreground,
               ),
             ),
             const SizedBox(height: 8),

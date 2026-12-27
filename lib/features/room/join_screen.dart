@@ -1008,8 +1008,12 @@ class _BtNote extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              'Empareja primero los teléfonos en Ajustes → Bluetooth. '
-              'Luego únete aquí.',
+              // v72 (GF-C20): «Ajustes del sistema» — la tarjeta decía
+              // «Ajustes» a secas y apuntaba al tab de la APP, donde no hay
+              // ninguna sección Bluetooth: el emparejamiento SPP es del
+              // sistema Android y se sigue FUERA de la app.
+              'Empareja primero los teléfonos en Ajustes del sistema → '
+              'Bluetooth. Luego únete aquí.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,

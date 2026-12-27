@@ -529,8 +529,11 @@ class _BtNoteCreate extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              'Empareja los teléfonos en Ajustes → Bluetooth antes de crear '
-              'la sala.',
+              // v72 (GF-C20): «Ajustes del sistema» — gemelo del fix en
+              // Unirme: «Ajustes» a secas apuntaba al tab de la APP, donde
+              // no hay sección Bluetooth; el emparejamiento es del sistema.
+              'Empareja los teléfonos en Ajustes del sistema → Bluetooth '
+              'antes de crear la sala.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
