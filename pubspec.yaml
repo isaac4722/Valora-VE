@@ -2,6 +2,29 @@ name: valorave
 description: "ValoraVE — cuánto vale tu dinero en Venezuela. Dólar BCV, promedio propio y referencia USDT, conversor, lista en vivo, libro de precios y salas con su propia tecnología. Offline-first."
 publish_to: 'none'
 
+# 1.19.0-beta+95 — RONDA GOLDFISH v72 (3 auditorías fresh-context sobre el
+# hot v71 · 13 hallazgos: 4 MEDIA + 9 BAJA, cero ALTA — 13 aplicados +
+# propuesta escrita al dueño por el GF-C22 · deuda F5 de v71 TOMADA). El
+# dial de Cerca suelta el candado _dialing con el RESULTADO real
+# (onConnectionResult) — dos requestConnection en paralelo ya no cruzan el
+# hello con el código y el PIN en claro ante un anfitrión ajeno
+# (_encadenarSiguiente solo avanza con un resultado real); los otros dos
+# rechazos de VALIDACIÓN (bad_remove · bad_items) no tumban la sala del
+# invitado; el LWW también decide en el SALTO INVITADO (el parche
+# retransmitido más viejo que la escritura propia se descarta); cambiar de
+# modo corta el radar del modo viejo; la puerta de mutación habla POR
+# ESTADO y su cláusula viaja FUSIONADA con la confirmación en UN solo
+# toast (el de éxito reemplazaba al aviso desde v71); Banxico entra al
+# patrón P2-1 (CancelToken por timeout); AA: meta BCV con labelText,
+# buscadores de Historial y del hub con nombre fijo, «Sin leer ·» en el
+# centro de avisos; /respaldo y /actualizaciones ENTRAN al gate visual
+# (19 goldens, VLM LIMPIOS); textos BT a «Ajustes del sistema» y familia
+# de rutas muertas «Ajustes → …» corregida en README/version/manifest/XML/
+# Pago Móvil/relay; límite del WiFi local documentado en el manifest;
+# dev-latest SIN ventana delete→create (clobber en sitio, JSON de último,
+# create con reintentos y verificación de los 5 assets) · Gate VERDE:
+# analyze 0 · 661 tests (655 + 6 v72) · visible 72 = 95 − 23.
+
 # 1.19.0-beta+94 — RONDA GOLDFISH v71 (3 auditorías fresh-context sobre el
 # hot v70 · 21 hallazgos: 12 MEDIA + 9 BAJA, cero ALTA — 20 aplicados + 1
 # escalado al dueño). El rechazo de VALIDACIÓN en sesión (bad_item ·
@@ -216,7 +239,7 @@ publish_to: 'none'
 # Privacidad, CSV ×2, sin RELEASE.md fantasma, smoke sin cifra vieja,
 # alfabeto de sala en su sitio) y el wrapper de Gradle 8.14 vuelve a ser
 # real (gradlew · jar commiteados).
-version: 1.19.0-beta+94
+version: 1.19.0-beta+95
 
 environment:
   # v46 (C-11): el floor sincronizado con el lock real — pubspec.lock exige

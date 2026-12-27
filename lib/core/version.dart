@@ -1,6 +1,8 @@
 /// ─── Versión visible de la app (v19.0) ─────────────────────────────────────
 /// Fuente ÚNICA de la versión que el usuario ve: pie de constancias (PNG y
-/// PDF), totales compartidos y Ajustes → Acerca de. La versión de build
+/// PDF), totales compartidos y el pie de «Más» (v72 GF-C21: la ruta decía
+/// «Ajustes → Acerca de» — el «Acerca de» se retiró en v69 y el pie vive en
+/// Más y en Actualizaciones). La versión de build
 /// vive en pubspec.yaml; este archivo es el espejo humano que viaja a los
 /// documentos generados — antes estaba suelta en settings y los PDF ponían
 /// versiones viejas a mano. El gate (scripts/quality_gate.sh paso 4/4)
@@ -161,4 +163,16 @@ library;
 /// subtítulo corto en error; chip del modo del PIN y linterna con su
 /// estado; Sala Viva widget por estado — deuda v70 cerrada; docs sin
 /// drift — CHANGELOG v71).
-const String kAppVersionVisible = '71';
+/// Versión visible (ronda v72 · Goldfish diaria: el dial de Cerca solo
+/// suelta el candado con el RESULTADO real — dos requestConnection en
+/// paralelo no vuelven a cruzar el `hello` con credencial en claro; los
+/// otros dos rechazos de validación (bad_remove/bad_items) no tumban la
+/// sala del invitado; el LWW también decide en el salto invitado; el
+/// radar viejo se corta al voltear el modo; el aviso de mutación habla
+/// por estado y su cláusula se FUSIONA con la confirmación (un solo
+/// toast); Banxico ya cancela por timeout; campos mudos con nombre (meta
+/// BCV, buscadores) y estado leído/avisos con «Sin leer ·»; las dos
+/// pantallas nuevas (/respaldo · /actualizaciones) entran al gate visual;
+/// rutas muertas «Ajustes → …» corregidas en UI/docs/manifest; canal dev
+/// sin ventana delete→create — CHANGELOG v72).
+const String kAppVersionVisible = '72';
