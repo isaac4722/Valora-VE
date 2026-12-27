@@ -261,6 +261,15 @@ class RoomController extends ChangeNotifier {
     if (_status == RoomStatus.connecting || _status == RoomStatus.connected) {
       return;
     }
+    // v72 (GF-A10): voltear el segmento corta la escucha del modo VIEJO —
+    // la guardia v42 M-9 de startScan solo corría si se llamaba startScan
+    // DE NUEVO: con la escucha activa el radar seguía oyendo anuncios del
+    // modo anterior bajo la etiqueta del nuevo («Salas públicas por WiFi»
+    // con anuncios de Cerca) hasta que el usuario paraba a mano. Se PARA y
+    // la pizarra se vacía (stopScan); volver a escuchar es explícito.
+    if (_scanning && _scanMode != m) {
+      unawaited(stopScan());
+    }
     _mode = m;
     notifyListeners();
   }
@@ -887,7 +896,38 @@ class RoomController extends ChangeNotifier {
               _relay(ev.type, ev.payload, fromId);
           }
         } else {
-          _applyRemote(ev.type, ev.payload);
+          // v72 (GF-A12): LWW también en el salto invitado — el anfitrión
+          // retransmite el parche con su ts ORIGINAL (v61) «para que los
+          // invitados decidan igual», pero la rama invitada aplicaba TODO
+          // lo que llegaba sin el filtro: un parche ajeno MÁS VIEJO que la
+          // escritura propia en vuelo se aplicaba igual (el invitado veía
+          // su valor irse y volver hasta que el relevo propio regresaba y
+          // §6 «LWW por timestamp» solo se cumplía a un salto). Espejo
+          // exacto del filtro del anfitrión (arriba); para el resto de los
+          // tipos y parches sin ts el comportamiento no cambia.
+          var payload = ev.payload;
+          if (ev.type == 'item_update') {
+            final id = '${payload['id'] ?? ''}';
+            final patch = RoomProtocol.sanitizePatch(payload['patch']);
+            final ts = (payload['ts'] as num?)?.toInt() ?? 0;
+            if (id.isNotEmpty && patch != null && ts > 0) {
+              final live = RoomProtocol.filterPatchLww(
+                _itemFieldTs,
+                id,
+                patch,
+                ts,
+              );
+              if (live.isEmpty) {
+                return; // parche viejo: nada que aplicar (espejo del host)
+              }
+              payload = {
+                'id': id,
+                'patch': live,
+                'byId': '${payload['byId'] ?? ''}',
+              };
+            }
+          }
+          _applyRemote(ev.type, payload);
         }
 
       case 'member_left':
@@ -918,7 +958,18 @@ class RoomController extends ChangeNotifier {
         // mudas, y el único remedio ofrecido era el re-join completo.
         // El aviso vive en [_lastError] — el banner de la Sala Viva lo
         // pinta en cualquier estado.
-        const validacion = {'bad_item', 'bad_update', 'list_full'};
+        const validacion = {
+          'bad_item',
+          'bad_update',
+          'list_full',
+          // v72 (GF-A9): los otros dos rechazos de VALIDACIÓN que el propio
+          // anfitrión EMITE en sesión (item_remove sin id · list_replace
+          // insalible) — quedaron fuera del set v71 y tumbaban la sala del
+          // invitado con el enlace CONNECTED, el defecto GF-A1 por otra
+          // puerta.
+          'bad_remove',
+          'bad_items',
+        };
         if (!validacion.contains(reason) || _status != RoomStatus.connected) {
           _status = RoomStatus.error;
         }

@@ -1192,44 +1192,68 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
     super.dispose();
   }
 
-  void _warnViewer() => showToast(
-    context,
-    'Eres visualizador: puedes VER la lista, pero no modificarla',
-    kind: ToastKind.warn,
-  );
+  /// v71 (GF-A5): el enlace está caído (error o guardián) o la sala está
+  /// aún conectando — las mutaciones son LOCALES. Para el invitado, al
+  /// reconectar/cuajar la sala vuelve a la lista del anfitrión (§6: el que
+  /// se une pierde su lista previa); para el ANFITRIÓN no hay pérdida (su
+  /// lista es la autoridad — matiz del Goldfish FINAL). No se bloquea: se
+  /// AVISA — honesto y accionable.
+  /// v72 (GF-A11): la cláusula es POR ESTADO y POR ROL — durante
+  /// `connecting` el enlace NO está caído y el mensaje antiguo mentía justo
+  /// en el estado que la v70 hizo honesto de primera clase: para el
+  /// invitado el matiz cierto es que al cuajar la sala vuelve a la lista
+  /// del anfitrión; para el ANFITRIÓN en connecting no hay cláusula (su
+  /// lista es la autoridad y se difunde al conectar: no hay pérdida que
+  /// decir).
+  String? _clausulaEnlace(RoomController room) {
+    final invitado = !room.isHost;
+    if (room.status == RoomStatus.connecting) {
+      return invitado
+          ? 'Conectando…: tus cambios por ahora son locales — al conectar '
+                'la sala vuelve a la lista del anfitrión'
+          : null;
+    }
+    return invitado
+        ? 'El enlace está caído: tus cambios son locales y al reconectar '
+              'la sala vuelve a la lista del anfitrión'
+        : 'El enlace está caído: tus cambios son locales';
+  }
 
-  /// v71 (GF-A5): el enlace está caído (error o guardián) pero la sala no
-  /// llegó a desconectarse — las mutaciones son LOCALES. Para el invitado,
-  /// al reconectar la sala vuelve a la lista del anfitrión (§6: el que se
-  /// une pierde su lista previa); para el ANFITRIÓN no hay pérdida (su
-  /// lista es la autoridad al reconectar — matiz del Goldfish FINAL).
-  /// No se bloquea: se AVISA — honesto y accionable.
-  void _warnEnlace(RoomController room) => showToast(
-    context,
-    room.isHost
-        ? 'El enlace está caído: tus cambios son locales'
-        : 'El enlace está caído: tus cambios son locales y al reconectar '
-              'la sala vuelve a la lista del anfitrión',
-    kind: ToastKind.warn,
-  );
+  /// v72 (GF-A11): dice la cláusula de estado (toast warn) cuando existe —
+  /// el caller decide dónde; la alta rápida la FUSIONA con su confirmación.
+  void _decirClausula(String? clausula) {
+    if (clausula != null) {
+      showToast(context, clausula, kind: ToastKind.warn);
+    }
+  }
 
   /// v71 (GF-A5): la puerta ÚNICA de mutación de la lista compartida —
-  /// el visualizador no muta; con el enlace caído avisa y deja el cambio
-  /// local. Devuelve true cuando la mutación NO debe ejecutarse.
-  bool _puertaMutacion(RoomController room) {
+  /// el visualizador no muta; sin enlace conectado AVISA y deja el cambio
+  /// local. Devuelve (bloquea, cláusula): bloquea SOLO el visualizador
+  /// conectado; la cláusula (null = mutación limpia) es la advertencia de
+  /// estado que el caller DEBE decir. v72 (GF-A11): como recordatorio —
+  /// dos SnackBars seguidos NO funcionan (el hideCurrentSnackBar del
+  /// segundo borra el aviso antes de leerse).
+  (bool, String?) _puertaMutacion(RoomController room) {
     if (room.connected && room.isViewer) {
-      _warnViewer();
-      return true;
+      return (
+        true,
+        'Eres visualizador: puedes VER la lista, pero no modificarla',
+      );
     }
     if (!room.connected && room.status != RoomStatus.disconnected) {
-      _warnEnlace(room);
+      return (false, _clausulaEnlace(room));
     }
-    return false;
+    return (false, null);
   }
 
   void _quickAdd() {
     final room = ref.read(roomControllerProvider);
-    if (_puertaMutacion(room)) return;
+    final (bloquea, clausula) = _puertaMutacion(room);
+    if (bloquea) {
+      _decirClausula(clausula);
+      return;
+    }
     final name = _addCtrl.text.trim();
     if (name.isEmpty) return;
     HapticFeedback.lightImpact();
@@ -1239,10 +1263,16 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
           CartItem(id: '', name: name, quantity: 1, price: 0, currency: 'USD'),
         );
     _addCtrl.clear();
+    // v72 (GF-A11): con cláusula de estado, UN SOLO toast la fusiona con
+    // la confirmación — antes el toast de éxito reemplazaba al aviso
+    // (hideCurrentSnackBar) y la advertencia era invisible en el alta
+    // rápida. Sin cláusula, la confirmación de siempre.
     showToast(
       context,
-      '«$name» en la lista · ponle precio en la Lista',
-      kind: ToastKind.ok,
+      clausula == null
+          ? '«$name» en la lista · ponle precio en la Lista'
+          : '$clausula · «$name» en la lista',
+      kind: clausula == null ? ToastKind.ok : ToastKind.warn,
     );
   }
 
@@ -1365,10 +1395,15 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
               item: item,
               viewOnly: room.connected && room.isViewer,
               // v71 (GF-A5): la puerta única — visualizador no muta; con
-              // el enlace caído avisa (los cambios son locales y la sala
-              // vuelve a la lista del anfitrión al reconectar).
+              // el enlace caído/conectando avisa (los cambios son locales
+              // y la sala vuelve a la lista del anfitrión — v72 GF-A11).
               onChecked: (v) {
-                if (_puertaMutacion(room)) return;
+                final (bloquea, clausula) = _puertaMutacion(room);
+                if (bloquea) {
+                  _decirClausula(clausula);
+                  return;
+                }
+                _decirClausula(clausula);
                 ref
                     .read(appStoreProvider)
                     .updateCartItem(
@@ -1381,7 +1416,12 @@ class _ListaCompartidaState extends ConsumerState<_ListaCompartida> {
                     );
               },
               onRemove: () {
-                if (_puertaMutacion(room)) return;
+                final (bloquea, clausula) = _puertaMutacion(room);
+                if (bloquea) {
+                  _decirClausula(clausula);
+                  return;
+                }
+                _decirClausula(clausula);
                 ref.read(appStoreProvider).removeFromCart(item.id);
               },
             ),

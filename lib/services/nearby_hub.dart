@@ -53,7 +53,9 @@ class NearbyHubImpl {
 
   /// v70: corta los dial dobles mientras `requestConnection` está en el
   /// aire — el discovery puede reportar OTRO endpoint antes de que la
-  /// solicitud al primero termine.
+  /// solicitud al primero termine. v72 (GF-A8): «en el aire» dura hasta
+  /// el RESULTADO (onConnectionResult) — el acuse del Task NO suelta el
+  /// candado; disconnect() re-arma.
   bool _dialing = false;
 
   /// v70: pares cuyo intento de conexión YA falló en ESTE dial — la unión
@@ -346,6 +348,15 @@ class NearbyHubImpl {
     // UI mintiendo. Ahora: `_joined` solo tras una solicitud aceptada;
     // si falla, [_failedDial] limpia y canta el error real (o libera
     // al candidato para el siguiente cercano en unión manual).
+    // v72 (GF-A8): el acuse del Task NO es el resultado — el plugin
+    // resuelve `requestConnection` cuando la solicitud quedó en camino
+    // y el resultado REAL llega por `onConnectionResult` (CONNECTED o
+    // rechazo). [_dialing] se suelta con el RESULTADO: soltarlo en el
+    // acuse dejaba dos `requestConnection` en paralelo (el segundo
+    // candidato salía al aire mientras el primero aceptaba) y, si ambos
+    // cuajaban, el `hello` salía a los DOS — con el código y el PIN de
+    // la sala en claro para el anfitrión ajeno en unión manual. El
+    // guardián del connecting (25 s) cubre el resultado que nunca llega.
     _dialing = true;
     try {
       final started = await Nearby().requestConnection(
@@ -357,8 +368,11 @@ class NearbyHubImpl {
             // v70: el par entra al mapa de envío SOLO al cuajar la
             // conexión (con el nombre guardado en initiated) — antes se
             // registraba al inicio y quedaban endpoints fantasma.
+            // v72 (GF-A8): aquí se suelta [_dialing] — el dial quedó
+            // cerrado con un resultado real.
             _endpoints[rid] = _pendingNames.remove(rid) ?? rid;
             _joined = true;
+            _dialing = false;
             _setStatus(RoomStatus.connected);
             // v68 (GF-A2 · Goldfish): el invitado «Cerca» deja de
             // descubrir al conectar — gemelo del GF-A4 v67 en el
@@ -384,19 +398,6 @@ class NearbyHubImpl {
       if (!started) _failedDial(id, manual);
     } catch (_) {
       _failedDial(id, manual);
-    } finally {
-      _dialing = false;
-    }
-    // v71 (GF-A3): el dial cayó y la sala sigue queriendo conectar — el
-    // siguiente candidato ENCOLADO entra al tiro (el fallado no se
-    // repite; en unión dirigida el error ya salió por [_failedDial]).
-    if (!_joined &&
-        _status == RoomStatus.connecting &&
-        _candidates.isNotEmpty) {
-      final next = _candidates.removeAt(0);
-      if (!_triedIds.contains(next)) {
-        await _requestEndpoint(next, manual);
-      }
     }
   }
 
@@ -405,13 +406,32 @@ class NearbyHubImpl {
   /// anfitriones cerca que sean la sala buscada (el guardián del
   /// «conectando» pone el plazo); el par fallado queda en [_triedIds] para
   /// no repetirlo. En unión dirigida (escaneo/QR) el error sale ya.
+  /// v72 (GF-A8): aquí vive también el encadenado del siguiente candidato
+  /// (antes corría al soltar el `finally` del acuse) — la cola solo avanza
+  /// con un RESULTADO real: rechazo por `onConnectionResult`, `started ==
+  /// false` o excepción de la solicitud.
   void _failedDial(String id, bool manual) {
     _triedIds.add(id);
     _joined = false;
+    _dialing = false;
     _pendingNames.remove(id);
     if (!manual) {
       _setStatus(RoomStatus.error);
       _events.add(const RoomEvent('room_error', {'reason': 'link_lost'}));
+    }
+    unawaited(_encadenarSiguiente(manual));
+  }
+
+  /// v71 (GF-A3): el dial cayó con RESULTADO y la sala sigue queriendo
+  /// conectar — el siguiente candidato ENCOLADO entra al tiro (el fallado
+  /// no se repite; en unión dirigida el error ya salió por [_failedDial]).
+  Future<void> _encadenarSiguiente(bool manual) async {
+    if (_joined || _status != RoomStatus.connecting || _candidates.isEmpty) {
+      return;
+    }
+    final next = _candidates.removeAt(0);
+    if (!_triedIds.contains(next)) {
+      await _requestEndpoint(next, manual);
     }
   }
 
