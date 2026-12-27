@@ -53,3 +53,9 @@ secrets/
 # corre npm install localmente; solo el lockfile se commitea).
 node_modules/
 scripts/visual_gate/failures/
+
+# Limpieza dp4 (contrato AGENTS.md §5): los hallazgos, auditorías y resúmenes
+# se reportan en el chat y viven en la bitácora — jamás como archivos sueltos.
+HALLAZGOS_*.md
+AUDIT_*.md
+docs/tmp/
