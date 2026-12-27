@@ -6,7 +6,7 @@
 # v65 (D-C7 · Goldfish): pub y el npm del relay entran al aviso semanal —
 # el socket.io del relay y las dependencias Dart quedaban FUERA del ojo
 # semanal. Son SOLO avisos (PRs de dependabot): ninguna dependencia se
-# toca sin pasar por el «preguntar primero» del AGENT.md.
+# toca sin pasar por el «preguntar primero» del AGENTS.md.
 version: 2
 updates:
   - package-ecosystem: github-actions

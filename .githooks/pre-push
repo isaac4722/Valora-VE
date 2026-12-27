@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# ─── pre-push · compuerta (contrato AGENTS.md §1) ───────────────────────────
+# Ejecuta el gate de calidad local completo antes de exponer la rama al CI:
+# pub get + analyze 0 + suite completa (incluye los tests de los módulos
+# impactados) + auditoría de prohibiciones + drift de versión.
+# Si el gate falla, el push no sale (evidencia exit 0 — contrato §2).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "== pre-push: gate de calidad local (contrato AGENTS.md) =="
+bash scripts/quality_gate.sh
+echo "pre-push: OK (gate VERDE — la rama puede salir)"

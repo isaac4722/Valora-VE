@@ -1,6 +1,6 @@
 # CI · gates en cada push/PR: quality_gate.sh (pub get + analyze 0 + suite
 # verde + auditoría del contrato). El gate vive en scripts/quality_gate.sh
-# (AGENT.md); el pub get explícito se retiró (el gate ya lo corre).
+# (AGENTS.md); el pub get explícito se retiró (el gate ya lo corre).
 # Flutter PINNADO (v41/CONF-1): la stable del runner (3.50+) deprecó
 # material.dart y rompía el gate; se fija la última 3.47.x que lo pasa
 # (§4.16 evolucionada en el mismo commit). v41/CONF-5: la rama 'safe/…'

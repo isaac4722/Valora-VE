@@ -5,7 +5,8 @@
 ///
 /// v61 (Goldfish): estos goldens son assets de REGRESIÓN PERMANENTES del
 /// repo (no «temp»): se REGENERAN (--update-goldens) cada vez que una ronda
-/// toca UI y se versionan; el AGENT.md 3.5 quedó alineado con esta práctica.
+/// toca UI y se versionan; el estado 3.5 del contrato de entonces (AGENT.md)
+/// quedó alineado con esta práctica.
 /// Es un harness MANUAL: ni el CI ni quality_gate lo ejecutan — corre a mano
 /// al cerrar cada ronda con GUI.
 ///

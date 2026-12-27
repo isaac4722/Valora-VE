@@ -8,7 +8,7 @@
 ///
 /// `url_launcher` es first-party (flutter.dev) y su familia linux/web/windows
 /// ya viajaba en el lock como transitiva; aquí pasa a dependencia directa
-/// y explícita (AGENT.md pide consultarlo antes — orden del dueño v22.3).
+/// y explícita (AGENTS.md pide consultarlo antes — orden del dueño v22.3).
 library;
 
 import 'package:url_launcher/url_launcher.dart';

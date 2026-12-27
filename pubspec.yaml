@@ -312,7 +312,7 @@ dependencies:
                                     # (constraint vigente del repo desde v33; 7/8
                                     # exigen Dart 3.10.1 — hoy instalable con el
                                     # floor 3.13, subir es decisión del dueño,
-                                    # AGENT.md «preguntar primero»)
+                                    # AGENTS.md «preguntar primero»)
   dynamic_color: ^1.7.0             # Material You opcional
   qr_flutter: ^4.1.0                # QR de sala
   pdf: ^3.11.1                      # constancias PDF

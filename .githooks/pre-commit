@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# ─── pre-commit · compuerta (contrato AGENTS.md §1) ─────────────────────────
+# Bloquea: secretos en el diff staged, archivos de reporte no permitidos y
+# JSON inválido. Es rápido (no requiere Flutter); el gate completo vive en
+# pre-push y en el CI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR || true)"
+[ -z "$STAGED" ] && exit 0
+
+fallo() { echo "PRE-COMMIT BLOQUEA: $1" >&2; exit 1; }
+
+# 1) Archivos de reporte prohibidos (contrato §5: los hallazgos van al chat,
+#    no a archivos sueltos; .gitignore los cubre — esto blinda el add -f).
+while IFS= read -r f; do
+  case "$(basename "$f")" in
+    HALLAZGOS_*.md|AUDIT_*.md) fallo "reporte de agente no permitido: $f (usa el chat y la bitácora)" ;;
+  esac
+  case "$f" in
+    docs/tmp/*) fallo "directorio temporal no permitido: $f" ;;
+  esac
+done <<< "$STAGED"
+
+# 2) Secretos en las líneas añadidas (jamás commitear tokens — contrato §0/§5).
+#    Los patrones se escriben con metacaracteres para no auto-detectarse.
+DIFERENCIA="$(git diff --cached -U0 --diff-filter=ACMR -- $STAGED 2>/dev/null | grep '^+' || true)"
+if printf '%s' "$DIFERENCIA" | grep -Enq 'github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|Bearer [A-Za-z0-9._-]{25,}'; then
+  fallo "posible secreto/token en el diff staged (patrones duros de credencial)"
+fi
+
+# 3) JSON válido para los .json staged (incluye skills-lock.json).
+while IFS= read -r f; do
+  case "$f" in
+    *.json) python3 -c "import json,sys; json.load(open('$f'))" || fallo "JSON inválido: $f" ;;
+  esac
+done <<< "$STAGED"
+
+echo "pre-commit: OK (sin secretos, sin reportes sueltos, JSON válido)"

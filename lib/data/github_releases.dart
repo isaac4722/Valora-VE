@@ -17,7 +17,7 @@
 ///   (FileProvider escrito por el propio repo). El navegador queda como
 ///   vía de respaldo en web.
 /// - Sin tokens dentro del APK: el repo es público y la lectura de Releases
-///   no lleva credenciales (AGENT.md: jamás commitear secretos).
+///   no lleva credenciales (AGENTS.md: jamás commitear secretos).
 library;
 
 import 'package:dio/dio.dart';

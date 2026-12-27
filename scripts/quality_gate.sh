@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─── Gate de calidad local (espejo del CI) ──────────────────────────────────
-# Contrato AGENT.md: pub get + analyze + test + auditoría de prohibiciones +
+# Contrato AGENTS.md: pub get + analyze + test + auditoría de prohibiciones +
 # drift de versión, TODO verde antes de persistir (7_PERSIST). El CI
 # (.github/workflows/ci.yml) re-verifica estos pasos en ubuntu-latest +
 # Flutter 3.47.5 + Temurin 17.
@@ -19,7 +19,7 @@ paso "3/4 · flutter test (suite completa)"
 flutter test
 
 paso "Auditoría de prohibiciones del contrato en lib/"
-# Contrato AGENT.md (Límites de Tres Niveles): nada de AppStateScope,
+# Contrato AGENTS.md (Límites de Tres Niveles): nada de AppStateScope,
 # patrones web prohibidos ni mocks en lib/ (los fakes viven en test/,
 # detrás de seams).
 if grep -rnE 'AppStateScope|ServiceWorker|localStorage' lib/; then
@@ -29,7 +29,7 @@ if grep -rnE 'class +[A-Za-z_]*Mock[A-Za-z_]*' lib/; then
   echo "VIOLACIÓN: mocks en lib/ (los dobles van en test/)"; exit 1
 fi
 # v61 (Goldfish C-6): la auditoría cubría patrones web y mocks pero NO el
-# «jamás commitear tokens/secretos» del contrato (AGENT.md). \bsecret\b no
+# «jamás commitear tokens/secretos» del contrato (AGENTS.md). \bsecret\b no
 # pega con «secreto» de la prosa es-VE; api[_-]?key con Bearer/sk- cubren el
 # resto de los patrones de credencial típicos.
 if grep -rnE '\bsecret\b|api[_-]?key|Bearer +[A-Za-z0-9]|sk-[A-Za-z0-9]{16,}' lib/; then
