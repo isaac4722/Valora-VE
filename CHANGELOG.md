@@ -1,5 +1,66 @@
 # Changelog
 
+## v72 — La credencial de un solo anfitrión, el LWW invitado y las dos pantallas nuevas en el gate
+
+Ronda Goldfish diaria 2026-12-27 sobre el cierre v71 (`47d642a`). Tres
+auditorías fresh-context y 13 hallazgos (4 MEDIA · 9 BAJA · 0 ALTA):
+**13 aplicados, 0 escalados nuevos** (la vía nativa del GF-C22 queda
+como propuesta escrita al dueño) y la deuda F5 de v71 TOMADA. SDK local
+(Flutter 3.47.5): gate completo en la máquina.
+
+**(1) SALA (GF-A8/A9/A10/A11/A12):** el dial de Cerca suelta el candado
+`_dialing` con el RESULTADO real (`onConnectionResult`), no con el
+acuse del Task — dos `requestConnection` en paralelo ya no cruzan el
+`hello` con el código y el PIN en claro ante un anfitrión ajeno (la
+cura v71 GF-A3 del encadenado queda, pero solo avanza con un resultado
+real, `_encadenarSiguiente`). Los otros dos rechazos de VALIDACIÓN que
+el anfitrión emite en sesión (`bad_remove` · `bad_items`) ya NO tumban
+la sala del invitado (gemelos del GF-A1 fuera del set v71). El LWW
+también decide en el SALTO INVITADO: el parche retransmitido más viejo
+que la escritura propia se descarta (`filterPatchLww`, el comentario
+v61 por fin se cumple) y el más nuevo entra. Cambiar de modo corta el
+radar del modo viejo (`setMode` → `stopScan` — el «Salas públicas por
+WiFi» ya no escucha anuncios de Cerca). Y la puerta de mutación habla
+POR ESTADO (conectando → «tus cambios por ahora son locales — al
+conectar la sala vuelve a la lista del anfitrión»; el anfitrión en
+connecting no avisa) con la cláusula FUSIONADA con la confirmación en
+UN solo toast — el test destapó que el toast de éxito del alta rápida
+REEMPLAZABA al aviso desde v71 (hideCurrentSnackBar).
+
+**(2) MOTOR (GF-A13):** Banxico entra al patrón P2-1 del propio
+`board.dart` — `CancelToken` al vencer el timeout (un SIE colgado ya no
+queda vivo en el fondo); `_fetchJsonResponse` gana cabeceras opcionales.
+
+**(3) AA fina (GF-B24/B25/B26):** el diálogo de Meta Dólar BCV deja de
+ser un TextField anónimo (labelText + hintText, molde de su gemelo SSE);
+los buscadores de Historial y del hub de salas llevan nombre fijo para
+TalkBack (el placeholder desaparece al teclear y el campo quedaba
+mudo); y el centro de avisos dice el estado en el NOMBRE accesible:
+«Sin leer · título» ↔ título.
+
+**(4) GATE VISUAL + CI (GF-B23 · F5):** las DOS pantallas nuevas entran
+al gate — goldens `vg_movil_respaldo` y `vg_movil_actualizaciones`
+(19 totales; el cliente del canal dev horneado, versión por seam,
+estado «al día» determinista) auditados con VLM: LIMPIOS. El job
+dev-latest de la deuda F5 deja la ventana delete→create: la release
+NUNCA desaparece (assets fijos reemplazados en sitio con `--clobber`,
+`dev-version.json` DE ÚLTIMO, create con 3 reintentos y verificación de
+los 5 assets publicados) — si la publicación fallara, el updater ya no
+caería al canal de tags.
+
+**(5) DOCS (GF-C20/C21/C22):** los textos del flujo Bluetooth mandan a
+«Ajustes del sistema» (en la app no hay sección Bluetooth); familia de
+rutas muertas «Ajustes → …» corregida en README, cabecera de version,
+AndroidManifest, data_extraction_rules, doc de Pago Móvil y README del
+relay (Más → Actualizaciones · pie de «Más» · Más → Respaldo · Más →
+Cuentas · hub de Sala); y el límite del WiFi local (broadcast filtrado
+en power-save) queda documentado honestamente en el manifest, con la
+vía nativa MulticastLock como propuesta escrita al dueño.
+
+**Guardianes:** 6 nuevos en `test/v72_test.dart` (validación completa ×2
+· LWW invitado ×2 · aviso por estado · «Sin leer ·»). Suite 655 → 661.
+Versión 1.19.0-beta+95 (visible 72 = 95 − 23).
+
 ## v71 — El rechazo honesto, el canal cancelable y la Sala Viva que dice la verdad (deuda v70 cerrada)
 
 Ronda Goldfish diaria 2026-12-26 sobre el cierre v70 (`5d797f0`). Tres
@@ -131,81 +192,4 @@ credentials (caducado) — el job de Release de los tags usaba ese
 fallback; ahora tanto dev-latest como release usan el `github.token`
 del workflow (contents: write) y publican bien. Si quieres que las
 Release salgan con tu identidad de PAT, renueva el secret.
-
-## v69 — Orden del dueño: el respiro leve, la sala al tope, los ítems en bloques, los títulos unificados, Ajustes rediseñado y el alta sin tienda
-
-Ronda 2026-12-25 sobre el hot v68 (`b2f759a`). Cinco pedidos de GUI del
-dueño, todos aplicados con guardianes.
-
-**(1) EL RESPIRO LEVE (v64 → v69):** tras el pegado absoluto de la v64
-(eliminar la banda en blanco de ~34 px bajo los botones), el dueño pidió
-«dejar un espacio leve de separación… que se respete cuando se desplace
-al usar el teclado»: la barra pegadiza (`VeStickyBar`) gana 6 px de
-respiro bajo los botones — lejos de la banda muerta original (~20-34 px
-de papel). El guardián `pegado` de `gui_correcta_test` se recalibra a
-banda `18 ≤ hueco ≤ 28`: el mínimo caza el re-pegado a 0, el máximo caza
-la banda muerta del v64. Con el teclado abierto la barra ya se esconde
-(v62 G1) y el respiro lo sostiene el propio cuerpo scrolleable de cada
-pantalla (padding inferior ≥ 24 del ListView) — el contenido nunca queda
-pegado al IME al desplazarse escribiendo.
-
-**(2) LISTA · LA SALA AL TOPE Y LOS ÍTEMS EN BLOQUES:** la sala SUBE al
-tope, debajo del título (v55 la había bajado bajo la captura) — quien
-compra en sala lo primero que ve es que la sala vive. Los ítems dejan de
-ser filas fundidas con divisores y pasan a BLOQUES delineados (la misma
-piel del héroe/captura/tope: superficie + hairline + radio 16) con: el
-NOMBRE COMPLETO en su propia línea (antes: UNA línea con puntos
-suspensivos en una fila apretada); el detalle (precio c/u · tienda ·
-peso · quién marcó) PINTADO bajo el nombre (antes solo vivía en TalkBack
-y en la hoja de edición); y TODOS los atajos a la vista: marcar
-(checkbox) · cantidad (stepper) · total tabular · editar (lápiz nuevo) ·
-**ELIMINAR (basura, tinta negativa, directo — sin pasar por la hoja de
-edición)**. En modo visualizador de sala los atajos avisan como siempre
-(COD-13).
-
-**(3) TÍTULOS UNIFICADOS:** «que los títulos o headers estén todos del
-mismo tamaño y lugar originalmente» — Productos, Historial y Ajustes
-vuelven al `VeTitle` de 30 px naciendo al ras del tope, como
-Lista/Conversor/Inicio/Más. DOS causas del salto, ambas cerradas: el
-eyebrow `MÁS ▸ Pantalla` del v60 (`VeModuleHeader`, retirado del kit)
-desplazaba el título ~19 px más abajo que sus hermanas; Y la alineación
-`.end` del propio `VeTitle` bajaba el texto hasta el FONDO de las
-acciones de la fila (leading/right) — con acciones presentes el título
-nacía ~14 px más abajo (medido en CI) y los headers saltaban al cambiar
-de pestaña. El título ahora se ANCLA AL TOPE de la fila
-(`CrossAxisAlignment.start`): nace al ras SIEMPRE, con o sin acciones.
-Guardianes: test de tope idéntico entre las 4 ramas del shell
-(v69_test) y el test de Ajustes actualizado (título ÚNICO, sin eyebrow).
-
-**(4) AJUSTES REDISEÑADO DE VERDAD:** «necesita un rediseño total… debes
-investigar qué puede estar en él o qué se mueve a independiente a Más».
-Investigación: la pantalla tenía 9 tarjetas de todo tipo. **Respaldo**
-(gestión de DATOS: exportar/importar JSON + zona de peligro) se muda a
-«Más» como MÓDULO PROPIO `/respaldo` (mismo veredicto que Cuentas en
-v42 — el panel intacto, ahora público como `RespaldoPanel`, con
-PushScreen y camino MÁS ▸ Respaldo). **Acerca de** SALE: duplicaba a
-los módulos «Actualizaciones» y «Privacidad y licencias» que ya viven en
-«Más». La pantalla queda SOLO con preferencias en 4 grupos por orden de
-uso: BÁSICO (País y decimales · Datos y conexión) · TASAS (Tasas y
-fuentes · Diagnóstico) · PERSONALIZACIÓN (Apariencia) · AVISOS Y EVENTOS
-(Alertas · Repetir eventos), con pie de mudanza para quien busca lo
-movido. La ruta `/respaldo` entra a la auditoría de rutas del test
-guardián (390 + notch).
-
-**(5) ALTA DE PRODUCTO SIN TIENDA:** «que en el agregar producto no salga
-el input de tienda, ya que no es obligatorio… pero que se mantenga el
-indicador de tiendas en el apartado de cerrar compra»: el input se
-retira del alta (menos scroll, menos ruido; Enter en el precio LANZA
-«Crear producto» directamente — la cadena IME queda nombre → código →
-tamaño → precio → crear) y el primer precio nace SIN tienda (la ficha
-del producto y «Registrar precio» siguen capturándola como siempre). El
-indicador de tiendas del CHECKOUT queda INTACTO: el desglose
-multitienda y las etiquetas «Sin tienda» siguen pintándose igual.
-
-Gate: analyze 0 · **642 tests** (637 + 5 v69: sala al tope · bloques
-con atajos · títulos al mismo tope · alta sin tienda · «Más» ofrece
-Respaldo) · `/respaldo` en la auditoría de rutas · CI run 51773287449 y
-Build run 51773287425 en success sobre `190dc69` · goldens a
-regenerar en la próxima ronda con GUI (el pie de versión cambia a 70 y
-«Más» gana la fila Respaldo).
 

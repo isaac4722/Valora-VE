@@ -1,7 +1,7 @@
 # Cómo funciona ValoraVE — guía de la app
 
 > Documento de referencia para el dueño y para quien llegue al código.
-> Versión descrita: **1.19.0-beta (ronda v71)** · rama `v1.1.0-dp4-paridad`.
+> Versión descrita: **1.19.0-beta (ronda v72)** · rama `v1.1.0-dp4-paridad`.
 > La versión con formato (Word/PDF) se entrega junto a cada ciclo.
 
 ## 1. Qué es
@@ -101,10 +101,11 @@ la app, respaldos viejos con esas claves cargan igual.)
 ## 8. Verificación de cada ciclo
 
 - `flutter analyze` 0 (SDK pineado 3.47.5, §4.16 del MVP-CRUD).
-- Suite completa verde (655 tests: 587 + 9 v62 + 15 v63 + 1 v64 + 11 v65 +
-  7 v66 + 3 v67 + 4 v68 + 5 v69 + 5 v70 + 8 v71 · desglose armonizado en
-  v68, GF-C10 · v71 completa la cadena).
+- Suite completa verde (661 tests: 587 + 9 v62 + 15 v63 + 1 v64 + 11 v65 +
+  7 v66 + 3 v67 + 4 v68 + 5 v69 + 5 v70 + 8 v71 + 6 v72 · desglose
+  armonizado en v68, GF-C10 · v72 completa la cadena).
 - Gate visual: goldens 390×844 regenerados y auditados con VLM
-  (`scripts/visual_gate`).
+  (`scripts/visual_gate` — 19 desde v72: /respaldo y /actualizaciones
+  entraron al gate con la ronda v72, GF-B23).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub
   Actions; ambos verdes antes de cerrar la ronda.

@@ -183,7 +183,15 @@ tolerante y merge HMR-safe. `AppData` es el agregado de las 16 claves.
   motivos de sala/enlace muerta (`not_found` · `room_full` · `link_lost` ·
   `host_lost` · `permissions`…) pasan el estado a error. Un rechazo de
   mutación con el enlace caído se AVISA («tus cambios son locales…») sin
-  bloquear la edición local (v71).
+  bloquear la edición local (v71). **v72:** la validación es COMPLETA
+  (también `bad_remove` y `bad_items`), el LWW decide también en el SALTO
+  INVITADO (el parche retransmitido más viejo que la escritura propia se
+  descarta) y el aviso de mutación es POR ESTADO — conectando → «tus
+  cambios por ahora son locales — al conectar la sala vuelve a la lista
+  del anfitrión» (el anfitrión en connecting no avisa: su lista es la
+  autoridad) — y en el alta rápida la cláusula viaja FUSIONADA con la
+  confirmación en un solo toast. Cambiar de modo en el hub corta la
+  escucha del modo viejo (v72).
 - **v52 — lobby (prototipo del dueño):** el hub tiene la tarjeta MODO
   DE CONEXIÓN (4 modos segmentados + URL del servidor propio), dos
   PUERTAS con pantalla propia — Unirme (nombre · 8 celdas del código ·
