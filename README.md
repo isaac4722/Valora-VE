@@ -73,7 +73,7 @@ con el keystore de secrets y ofuscados; sin AAB desde v31.
 | `ACCESS_FINE_LOCATION` (API <31) | descubrimiento Nearby en dispositivos Android antiguos |
 | `NEARBY_WIFI_DEVICES` | transporte «Cerca» (Nearby) en API 33+ |
 | `SCHEDULE_EXACT_ALARM` + `RECEIVE_BOOT_COMPLETED` | alarmas exactas de alertas/recordatorio que sobreviven al reinicio (ver NOTIFICACIONES §3) |
-| `REQUEST_INSTALL_PACKAGES` | instalar la actualización descargada desde Ajustes → Actualizaciones |
+| `REQUEST_INSTALL_PACKAGES` | instalar la actualización descargada desde Más → Actualizaciones |
 
 Nada más fuera de la tabla. Sin FCM: las notificaciones son locales (canales
 `rate_alerts`, `price_targets`, `reminders`, `room_activity`, `default`).

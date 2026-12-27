@@ -4,8 +4,9 @@
 /// escrito): la hoja arma el mensaje de cobro con el monto en bolívares y
 /// la cuenta elegida. v30 (H-43): solo cobra con cuentas en Bs
 /// (`cobraEnBs`) — el Zelle, en dólares, no entra a esta hoja. Sin
-/// cuentas: invita a configurarlas (Ajustes → Cuentas). Dato sensible:
-/// el aviso de la hoja lo dice claro antes de compartir.
+/// cuentas: invita a configurarlas (Más → Cuentas — v72 GF-C21: la ruta
+/// decía «Ajustes → Cuentas», módulo propio en Más desde v42). Dato
+/// sensible: el aviso de la hoja lo dice claro antes de compartir.
 ///
 /// v29 (H-29 · regla global del dueño): DOS acciones — Compartir = IMAGEN
 /// (tarjeta de marca PagoMovilShareCard 1080×1080 rasterizada offstage,
@@ -24,6 +25,7 @@ import '../../services/sharing.dart' show sharePng;
 import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/bank_badge.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -63,16 +65,12 @@ Future<void> showPagoMovilSheet(
   await showVeSheet<void>(
     context: context,
     title: 'Pago Móvil',
-    builder: (ctx) =>
-        _PagoMovilSheet(montoBs: montoBs, accounts: accounts),
+    builder: (ctx) => _PagoMovilSheet(montoBs: montoBs, accounts: accounts),
   );
 }
 
 class _PagoMovilSheet extends ConsumerStatefulWidget {
-  const _PagoMovilSheet({
-    required this.montoBs,
-    required this.accounts,
-  });
+  const _PagoMovilSheet({required this.montoBs, required this.accounts});
 
   final double montoBs;
   final List<PayAccount> accounts;
@@ -149,15 +147,19 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
         children: [
           // El monto manda: cifra grande tabular en ReadWindow del sistema.
           ReadWindow(
-            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(
-              '${fmtNum(widget.montoBs, decimals: 2)} Bs',
-              maxLines: 1,
-              style: VeText.displayNum(
-                30,
-                color: scheme.onSurface,
-                weight: FontWeight.w700,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${fmtNum(widget.montoBs, decimals: 2)} Bs',
+                maxLines: 1,
+                style: VeText.displayNum(
+                  30,
+                  color: scheme.onSurface,
+                  weight: FontWeight.w700,
+                ),
               ),
-            )),
+            ),
           ),
           const SizedBox(height: 10),
           if (widget.accounts.length > 1)

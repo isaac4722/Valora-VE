@@ -6,7 +6,7 @@
      respaldable aunque allowBackup cambie por descuido en el futuro.
      El token del relay de la Sala modo Servidor y el resto del estado
      viven SOLO en este teléfono; la copia de seguridad es la de la propia
-     app (Ajustes → Respaldo, JSON local con retención 4). -->
+     app (Más → Respaldo, JSON local con retención 4 — v72 GF-C21). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

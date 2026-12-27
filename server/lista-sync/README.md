@@ -52,7 +52,9 @@ PORT=3030 bun run index.ts          # puerto fijo 3030 por defecto
   teléfonos.
 
 La app Flutter se conecta con `socket_io_client` usando la URL que el
-usuario configura en Ajustes (transporte «Servidor»). El protocolo es
+usuario configura en el hub de Sala — tarjeta MODO DE CONEXIÓN, transporte
+«Servidor» (v72 GF-C21: la ruta decía «Ajustes», el campo vive en el hub
+desde v52). El protocolo es
 idéntico en los **cuatro** transportes de la app (Servidor · Cerca ·
 WiFi local · Bluetooth): solo cambia cómo viajan los bytes.
 

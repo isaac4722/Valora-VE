@@ -29,7 +29,15 @@
         android:maxSdkVersion="30"/>
     <!-- v63 (D-C4): Nearby Connections (WiFi-Direct) en API 33+ — el
          broadcast UDP del WiFi local NO exige este permiso (ServerSocket
-         48130 + UDP); lo pide el plugin nearby_connections: -->
+         48130 + UDP); lo pide el plugin nearby_connections:
+         v72 (GF-C22) límite honesto documentado: en chipsets que filtran
+         broadcast/multicast en power-save el descubrimiento del WiFi
+         local puede no ver anuncios (el anfitrión sigue anunciando y la
+         vía manual IP:puerto del hub cubre ese caso). La vía canónica de
+         Android para levantar el filtro es WifiManager.MulticastLock
+         (exigiría CHANGE_WIFI_MULTICAST_STATE + canal nativo) — queda
+         como propuesta al dueño en HALLAZGOS_v72, no se pide la permiso
+         sin orden. -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation"/>
 
@@ -43,7 +51,9 @@
     <!-- v20.4 · Sin respaldo de plataforma (allowBackup=false): el token del
          relay socket.io (Sala modo Servidor) y todo el resto de datos viven
          SOLO en este teléfono — la copia de seguridad es la de la propia app
-         (Ajustes → Respaldo, JSON local con retención 4). Así el token jamás
+         (Más → Respaldo, JSON local con retención 4 — v72 GF-C21: la ruta
+         decía «Ajustes → Respaldo», módulo propio /respaldo desde v69). Así
+         el token jamás
          viaja a copias cloud/adb y se honra «Tus datos viven en tu teléfono».
          NOTA (v46 · C-12): flutter_secure_storage/Keystore se descartó porque
          exige minSdk 24 — que es JUSTO el mínimo del framework Flutter
