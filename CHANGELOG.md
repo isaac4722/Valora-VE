@@ -1,5 +1,28 @@
 # Changelog
 
+## Limpieza dp4 — Gobierno del repo: contrato AGENTS.md, docs consolidadas y skills esenciales
+
+Orden del dueño (2026-12-27) para dejar la rama limpia antes de seguir
+sumando cambios. **(1) Reportes:** los 37 `HALLAZGOS_v28–v72.md` se retiran
+de la raíz (el historial queda en Git); los pendientes abiertos se preservan
+en `docs/archivo_hallazgos.md` (GF-C13, GF-C22, A9 v61, GF-A5 v68, tofu del
+PIN en goldens — GF-C12 y la decisión de duplicados taste de v33 quedan
+CERRADOS por esta misma limpieza) y `.gitignore` bloquea `HALLAZGOS_*.md`,
+`AUDIT_*.md` y `docs/tmp/`. **(2) Documentación:** `GUIA_DE_LA_APP.md` +
+`MVP-CRUD.md` se consolidan en `docs/DOCUMENTACION.md` (Parte II conserva la
+numeración §1–§14); la bitácora queda en un solo nivel (`PROGRESS.md`) y se
+retiran `PROGRESS_WARM/COLD.md`, `CHANGELOG_WARM/COLD.md` y
+`tools/rotar_bitacora.sh`. **(3) Skills:** de 67 a las 4 esenciales
+(`flutter-performance`, `flutter-security`, `flutter-accessibility`,
+`flutter-testing`) con `skills-lock.json` sincronizado y hashes verificados.
+**(4) Gobernanza:** nuevo contrato `AGENTS.md` (jerarquía de autoridad,
+evidencia `exit 0`, código mínimo, límites y flujo obligatorio) con symlinks
+`CLAUDE.md`/`GEMINI.md` y compuertas nuevas: `scripts/bootstrap.sh`,
+`scripts/impact_check.sh` y `.githooks/` (pre-commit y pre-push). Gate VERDE
+tras la limpieza: analyze 0 · 661 tests OK · lib/ limpia · versión
+1.19.0-beta+95 visible 72 sin drift. Sin cambios funcionales en `lib/`
+(solo comentarios que citaban archivos movidos).
+
 ## v72 — La credencial de un solo anfitrión, el LWW invitado y las dos pantallas nuevas en el gate
 
 Ronda Goldfish diaria 2026-12-27 sobre el cierre v71 (`47d642a`). Tres
