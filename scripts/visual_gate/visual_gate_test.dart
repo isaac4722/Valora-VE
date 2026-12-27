@@ -31,12 +31,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:valorave/core/models.dart';
 import 'package:valorave/core/theme.dart';
+import 'package:valorave/data/github_releases.dart';
 import 'package:valorave/data/store.dart';
+import 'package:valorave/features/actualizaciones/actualizaciones_screen.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/features/history/history_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/more/more_screen.dart';
+import 'package:valorave/features/more/respaldo_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
 import 'package:valorave/features/room/create_screen.dart';
 import 'package:valorave/features/room/join_screen.dart';
@@ -207,7 +210,6 @@ AppStore _storeConDatos() {
 /// conectado al instante (host) y permite inyectar eventos (hello), mismo
 /// seam que test/room_test.dart, sin radio ni red.
 class _FakeLinkHost implements RoomLink {
-
   // v65 (GF-A2): los fakes no resuelven identidad pública.
   @override
   String get resolvedRoomId => '';
@@ -275,6 +277,52 @@ class _FakeLinkHost implements RoomLink {
   }
 }
 
+/// v72 (GF-B23): cliente del canal dev para el golden de
+/// /actualizaciones — la captura es un asset de REGRESIÓN: respuesta
+/// HORNEADA (sin red) y versión instalada por el seam (sin PackageInfo).
+/// La versión del canal IGUALA a la instalada: el golden captura el
+/// estado «al día» determinista, y el texto horneado no cambia con los
+/// bumps de las rondas futuras.
+class _ClienteDevFalso extends GithubReleasesClient {
+  @override
+  Future<List<ReleaseInfo>> listar() async {
+    return [
+      ReleaseInfo(
+        tag: 'dev-latest',
+        titulo: 'ValoraVE dev-latest',
+        notas: 'Canal dev rodante: APK del último push a la rama.',
+        paginaUrl:
+            'https://github.com/isaac4722/Valora-VE/releases/tags/dev-latest',
+        publicada: DateTime(2026, 12, 26),
+        preLanzamiento: true,
+        adjuntos: [
+          const ReleaseAsset(
+            nombre: 'dev-version.json',
+            bytes: 197,
+            url: 'https://ejemplo.invalid/dev-version.json',
+          ),
+          for (final abi in const [
+            'universal',
+            'arm64-v8a',
+            'armeabi-v7a',
+            'x86_64',
+          ])
+            ReleaseAsset(
+              nombre: 'valorave-dev-latest-$abi.apk',
+              bytes: abi == 'universal' ? 47620000 : 19900000,
+              url: 'https://ejemplo.invalid/valorave-dev-latest-$abi.apk',
+            ),
+        ],
+        version: null,
+      ),
+    ];
+  }
+
+  @override
+  Future<VersionTriple?> versionDev(ReleaseInfo r) async =>
+      const VersionTriple(1, 19, 0, pre: 'beta', build: 95);
+}
+
 void main() {
   final Directory out = Directory('goldens')..createSync(recursive: true);
 
@@ -286,6 +334,7 @@ void main() {
     required Size size,
     required String ruta,
     bool dark = false,
+    int pumps = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -389,6 +438,18 @@ void main() {
         // pantalla de datos protagonistas y nunca pasó por el VLM: todas las
         // filas de tasa con su código de colores viven aquí.
         GoRoute(path: '/tasas', builder: (_, _) => const RatesScreen()),
+        // v72 (GF-B23): /respaldo (v69) y /actualizaciones (v70) entran al
+        // gate — eran las ÚNICAS pantallas del router sin golden: tres
+        // rondas de UI (rediseño v69, descarga cancelable v70, liveRegions
+        // v71) sin detector de regresión ni auditoría VLM.
+        GoRoute(path: '/respaldo', builder: (_, _) => const RespaldoScreen()),
+        GoRoute(
+          path: '/actualizaciones',
+          builder: (_, _) => ActualizacionesScreen(
+            cliente: _ClienteDevFalso(),
+            versionInstalada: '1.19.0-beta+95',
+          ),
+        ),
         // v52: el hub de la sala y sus DOS puertas (unirse · crear).
         GoRoute(
           path: '/sala',
@@ -432,7 +493,12 @@ void main() {
       ),
     );
     if (!sala) {
-      await tester.pump(const Duration(milliseconds: 600));
+      // v72 (GF-B23): el canal dev de /actualizaciones resuelve en varios
+      // saltos async (listar → versionDev → setState) — capturas con
+      // `pumps: 3` agotan la cadena antes del matchesGoldenFile.
+      for (var i = 0; i < pumps; i++) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
     } else {
       // El create() del controlador espera 400 ms de handshake — en el
       // reloj falso solo avanzan con pumps (colgaba con await directo).
@@ -747,6 +813,25 @@ void main() {
       nombre: 'vg_movil_historial',
       size: const Size(390, 844),
       ruta: '/historial',
+    );
+  });
+
+  testWidgets('VG móvil · respaldo', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_respaldo',
+      size: const Size(390, 844),
+      ruta: '/respaldo',
+    );
+  });
+
+  testWidgets('VG móvil · actualizaciones (canal dev, al día)', (tester) async {
+    await captura(
+      tester,
+      nombre: 'vg_movil_actualizaciones',
+      size: const Size(390, 844),
+      ruta: '/actualizaciones',
+      pumps: 3,
     );
   });
 }
