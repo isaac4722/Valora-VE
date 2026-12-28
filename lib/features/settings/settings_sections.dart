@@ -224,8 +224,12 @@ class _ModuleSource extends ConsumerWidget {
       // y los registros de precio de las fichas de producto.
       RateModule.finance => 'Compras y fichas',
     };
+    // Fase 2 · regla país: la fuente por módulo sigue la DIVISA DEL PAÍS
+    // (antes 'VES' hardcodeado — un usuario de CO/MX/BR/US solo veía
+    // fuentes del bolívar en este selector). Para VE es idéntico a siempre.
+    final country = CountryX.from(store.settings.country);
     final current =
-        store.settings.rateSourcesByModule[moduleRateKey(module.code, 'VES')];
+        store.settings.rateSourcesByModule[moduleRateKey(module.code, country.currency.code)];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -252,7 +256,7 @@ class _ModuleSource extends ConsumerWidget {
             onTap: () async {
               final options = <(String, String)>[
                 ('global', 'Global (tasa activa del país)'),
-                for (final s in RateSource.sourcesFor(Currency.ves))
+                for (final s in RateSource.sourcesFor(country.currency))
                   (s.id, s.label),
               ];
               final picked = await showVeHalfSheet<String>(

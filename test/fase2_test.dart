@@ -173,6 +173,23 @@ void main() {
     });
   });
 
+  group('Fase 2 · regla país (punto único kCountryUtilities)', () {
+    test('Cashea y el ticker EUR son de Venezuela; nadie más los tiene', () {
+      expect(countryHas(Country.VE, CountryUtility.cashea), isTrue);
+      expect(countryHas(Country.VE, CountryUtility.eurOficialTicker), isTrue);
+      for (final c in [Country.CO, Country.BR, Country.MX, Country.US]) {
+        expect(countryHas(c, CountryUtility.cashea), isFalse);
+        expect(countryHas(c, CountryUtility.eurOficialTicker), isFalse);
+      }
+    });
+
+    test('las divisas siguen siendo GLOBALES (no viven en el registro)', () {
+      expect(CountryX.from('CO').currency, Currency.cop);
+      expect(CountryX.from('VE').featured, containsAll(['ves-bcv', 'usdt-ves']));
+      expect(CountryX.from(null), Country.VE); // default honesto
+    });
+  });
+
   group('Fase 2 · piezas puras compartidas del motor', () {
     test('diffChangedSources: nuevas, movidas > épsilon y desaparecidas', () {
       RateEntry e(double r) => RateEntry(rate: r, updatedAt: DateTime(2026));

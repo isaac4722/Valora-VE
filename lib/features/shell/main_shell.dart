@@ -73,7 +73,13 @@ tickerItems(AppStore store) {
       category: s.category,
     ));
   }
-  if (CountryX.from(store.settings.country) == Country.VE) {
+  // Fase 2 · regla país (punto único kCountryUtilities): la arista EUR del
+  // ticker es la publicación oficial del BCV — solo donde el registro la
+  // declara (antes un condicional de país suelto en el shell).
+  if (countryHas(
+    CountryX.from(store.settings.country),
+    CountryUtility.eurOficialTicker,
+  )) {
     final pair = b.sources['eur-ves-oficial'];
     if (pair != null) {
       items.add((

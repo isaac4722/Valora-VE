@@ -555,13 +555,14 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         : null;
     final bool hasCart = store.cart.isNotEmpty;
 
-    // v59 (orden del dueño · funciones por país): Cashea es una herramienta
-    // VENEZOLANA (BNPL con red propia en el país) — solo se muestra con el
-    // país VE. Para CO/MX/BR/US no existe un equivalente igualmente fuerte e
-    // indispensable dentro del alcance de la app (Kueski/Addi/Pix parcelado
-    // son nichos que la lista no necesita para funcionar), así que fuera
-    // de Venezuela la Lista queda genérica: nada se agrega «porque existe».
-    final bool esVe = CountryX.from(store.settings.country) == Country.VE;
+    // Fase 2 · regla país (punto único kCountryUtilities): Cashea es una
+    // herramienta VENEZOLANA (BNPL con red propia en el país) — la Lista la
+    // muestra solo donde el registro lo declara; fuera de ahí queda
+    // genérica (nada se agrega «porque existe»).
+    final bool casheaDisponible = countryHas(
+      CountryX.from(store.settings.country),
+      CountryUtility.cashea,
+    );
 
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
@@ -576,8 +577,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 // DENTRO del checkout. Misma talla lg que su gemela.
                 // v42 (Goldfish M-6): sin FittedBox por fuera — el propio
                 // VeBtn encoge su etiqueta.
-                // v59: solo Venezuela (función del contexto del país).
-                if (esVe)
+                // Fase 2: la disponibilidad pregunta al registro de país.
+                if (casheaDisponible)
                   VeBtn(
                     variant: VeBtnVariant.secondary,
                     size: VeBtnSize.lg,

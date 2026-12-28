@@ -169,6 +169,30 @@ extension CountryX on Country {
   static Country from(String? s) => _byCode[s?.toUpperCase()] ?? Country.VE;
 }
 
+/// Fase 2 · Regla país — punto ÚNICO de utilidades por país. Las divisas,
+/// el conversor y el catálogo de tasas son GLOBALES (todos los países ven
+/// lo mismo); esto declara lo que DEPENDE del país. Nada de condicionales
+/// de país dispersos por la UI: se pregunta aquí.
+enum CountryUtility {
+  /// Cashea (lib/core/cachea.dart): BNPL con red propia — solo Venezuela.
+  cashea,
+
+  /// Arista EUR oficial del ticker del shell («Bs/EUR») — solo Venezuela
+  /// (el euro oficial del BCV es la publicación VE).
+  eurOficialTicker,
+}
+
+/// Qué países tienen cada utilidad. Añadir un país a una utilidad es
+/// editar ESTE mapa — ningún otro sitio.
+const Map<CountryUtility, Set<Country>> kCountryUtilities = {
+  CountryUtility.cashea: {Country.VE},
+  CountryUtility.eurOficialTicker: {Country.VE},
+};
+
+/// ¿El país tiene la utilidad? (la única puerta de la regla país).
+bool countryHas(Country country, CountryUtility utility) =>
+    kCountryUtilities[utility]?.contains(country) ?? false;
+
 /// v60 (orden del dueño · criterios del selector): ¿el MERCADO de esta
 /// divisa promedia sus tasas? No es una exclusión rígida — el contexto de
 /// cada mercado define el uso del promedio:

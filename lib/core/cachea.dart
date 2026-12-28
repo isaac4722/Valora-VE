@@ -1,4 +1,9 @@
 /// ─── Cálculo Cashea (v44: niveles reales + calendario) ─────────────────
+/// Utilidad que depende del PAÍS: Cashea es un BNPL con red propia en
+/// Venezuela y SOLO se ofrece ahí. La disponibilidad NO se decide aquí ni
+/// en condicionales dispersos por la UI — vive en el punto único de la
+/// regla país (kCountryUtilities en core/currencies.dart: quien pregunta
+/// es `countryHas(país, CountryUtility.cashea)`).
 library;
 
 class CacheaLevel {
