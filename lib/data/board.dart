@@ -1176,15 +1176,11 @@ BoardResult mergeRegionBlocks(
   }
 
   // 5) Regla 1 (usdDerivedRate): USD→X directo · usdt-ves directo (P2P
-  //    USD-equivalente) · familia EUR emparejada con su gemela oficial USD.
+  //    USD-equivalente) · familia EUR emparejada con su gemela oficial USD
+  //    (Fase 2: la tabla del puente vive UNA vez — kEurUsdPairs, la misma
+  //    que usdDerived y resolveEur del motor).
   final ratesMap = <String, double>{
     for (final e in sources.entries) e.key: e.value.rate,
-  };
-  String? usdPair(String id) => switch (id) {
-    'eur-ves-oficial' => 'ves-bcv',
-    'eur-cop' => 'cop-trm',
-    'eur-brl' => 'brl-br',
-    _ => null,
   };
   sources.updateAll((id, e) {
     final def = RateSource.of(id);
@@ -1192,7 +1188,7 @@ BoardResult mergeRegionBlocks(
     if (def.base == Currency.usd || id == 'usdt-ves') {
       return e.copyWith(usdDerivedRate: e.rate);
     }
-    final pair = usdPair(id);
+    final pair = kEurUsdPairs[id];
     if (pair != null) {
       final q = ratesMap[pair] ?? 0;
       // v63 (GF-A5): la pata MUERTA limpia la derivada en vez de arrastrar

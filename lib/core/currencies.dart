@@ -178,6 +178,18 @@ extension CountryX on Country {
 ///   mercado — así que el promedio COP nunca alimenta los cruces de par.
 bool marketAverages(Currency c) => c == Currency.ves;
 
+/// Fase 2 · Tabla ÚNICA del puente EUR→USD (Regla 1 del tablero y Regla 2
+/// del referencial): cada arista VIVA de la familia EUR se empareja con su
+/// gemela OFICIAL en USD de la misma familia (euro oficial con Dólar BCV ·
+/// TRM · PTAX — nunca se mezcla con mercado) para derivar cuánto USD vale
+/// 1 EUR: usdDerived = par / r. Antes la tabla vivía TRES veces (usdDerived,
+/// resolveEur y el tablero de board.dart) y podía derivar entre copias.
+const Map<String, String> kEurUsdPairs = {
+  'eur-ves-oficial': 'ves-bcv',
+  'eur-cop': 'cop-trm',
+  'eur-brl': 'brl-br',
+};
+
 /// Fuente de tasa: 1 {base} = rate {quote}.
 class RateSource {
   final String id;
@@ -662,12 +674,9 @@ class RateContext {
     // La referencia P2P USDT se deriva como USD-equivalente del mercado
     // (catálogo v2.0: «Directa (P2P USDT/VES)»). El tether global no.
     if (sourceId == 'usdt-ves') return r;
-    final pair = switch (sourceId) {
-      'eur-ves-oficial' => 'ves-bcv',
-      'eur-cop' => 'cop-trm',
-      'eur-brl' => 'brl-br',
-      _ => null,
-    };
+    // Fase 2: tabla única del puente EUR→USD (kEurUsdPairs) — la misma que
+    // resolveEur y el tablero (antes un switch local duplicado).
+    final pair = kEurUsdPairs[sourceId];
     if (pair != null) {
       final q = rate(pair);
       return (q > 0 && q.isFinite) ? q / r : null;
@@ -863,11 +872,8 @@ class RateContext {
       // selección explícita, sin red, la matriz EUR vuelve a rondar.
       'eur-manual',
     ];
-    const pairSource = {
-      'eur-ves-oficial': 'ves-bcv',
-      'eur-cop': 'cop-trm',
-      'eur-brl': 'brl-br',
-    };
+    // Fase 2: tabla única del puente EUR→USD (kEurUsdPairs) — la misma que
+    // usdDerived y el tablero (antes un mapa local duplicado).
     for (final id in [sel(Currency.eur), ...fallbackOrder]) {
       final def = RateSource.of(id);
       if (def == null) continue;
@@ -883,7 +889,7 @@ class RateContext {
       if (def.quote == Currency.usd) {
         return (eurPerUSD: r, edge: def, pairId: 'usd');
       }
-      final pairId = pairSource[def.id] ?? sel(def.quote);
+      final pairId = kEurUsdPairs[def.id] ?? sel(def.quote);
       final pairDef = RateSource.of(pairId);
       if (pairDef == null ||
           pairDef.base != Currency.usd ||

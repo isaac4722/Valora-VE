@@ -5,7 +5,8 @@
 library;
 
 import '../core/models.dart';
-import 'provider_rules.dart' show kSnapshotEmergencyDays;
+import 'provider_rules.dart'
+    show isOfficialSource, kSnapshotEmergencyDays, referenceRateDay;
 
 const int kMaxDays = 180;
 
@@ -20,15 +21,28 @@ void appendSnapshots(
   DateTime? now,
 }) {
   now ??= DateTime.now();
+  // Fase 2 · regla del finde (provider_rules.referenceRateDay): los
+  // OFICIALES no publican sábado/domingo — su punto del finde se sella
+  // bajo el VIERNES (la tasa del finde ES la del viernes), nunca como un
+  // «dato del sábado» fabricado. Mercado/cripto publican los 7 días y
+  // conservan su día real.
   final day = SnapshotPoint.dayKey(now);
+  final dayOficial = SnapshotPoint.dayKey(referenceRateDay(now));
   for (final e in board.sources.entries) {
     // v61 (Goldfish): una copia de respaldo (isSnapshotFallback) NO es dato
     // del día — se escribía al libro y el calendario histórico marcaba el
     // día como «con tasa propia» y el sello del conversor mentía («dato del
     // sábado» siendo del viernes): el finde honesto de v59 quedaba roto.
     if (e.value.isSnapshotFallback) continue;
-    final idx = store.indexWhere((p) => p.sourceId == e.key && p.day == day);
-    final point = SnapshotPoint(sourceId: e.key, day: day, rate: e.value.rate);
+    final clave = isOfficialSource(e.key) ? dayOficial : day;
+    final idx = store.indexWhere(
+      (p) => p.sourceId == e.key && p.day == clave,
+    );
+    final point = SnapshotPoint(
+      sourceId: e.key,
+      day: clave,
+      rate: e.value.rate,
+    );
     if (idx >= 0) {
       if (store[idx].rate != point.rate) store[idx] = point; // última gana
     } else {

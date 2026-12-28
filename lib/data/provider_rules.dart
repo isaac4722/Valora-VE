@@ -190,6 +190,26 @@ VerificationRule verificationRuleFor(String sourceId) {
 /// fin de semana no queda bloqueado por su propio movimiento acumulado).
 const int kJumpBaselineMaxAgeHours = 24;
 
+/// Fase 2 · Regla de fin de semana (punto único): los OFICIALES no publican
+/// sábado ni domingo — la tasa vigente de un finde es la del VIERNES
+/// anterior. [rate_history.appendSnapshots] sella los puntos oficiales del
+/// finde bajo el día de referencia (nunca fabrica un «dato del sábado») y
+/// [history_api.rateOn] consulta con el mismo día (un punto fechado en
+/// finde por un espejo jamás gana sobre el viernes real). Las fuentes de
+/// mercado/cripto publican los 7 días y NO se ven afectadas.
+DateTime referenceRateDay(DateTime day) {
+  final d = DateTime(day.year, day.month, day.day);
+  return switch (d.weekday) {
+    DateTime.saturday => d.subtract(const Duration(days: 1)),
+    DateTime.sunday => d.subtract(const Duration(days: 2)),
+    _ => d,
+  };
+}
+
+/// ¿La fuente es OFICIAL (Capa 1 nativa: banco central / gobierno)? Solo
+/// los oficiales siguen la regla del finde de [referenceRateDay].
+bool isOfficialSource(String sourceId) => kSourceNativeTier[sourceId] == 1;
+
 /// Elegibilidad del snapshot de emergencia (§5.2): un punto guardado en
 /// `valorave.snapshots` sirve de respaldo `stale_snapshot` hasta 7 días.
 const int kSnapshotEmergencyDays = 7;

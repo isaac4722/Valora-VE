@@ -10,7 +10,8 @@ library;
 import 'package:dio/dio.dart';
 
 import '../core/version.dart' show kValoraUserAgent;
-import 'provider_rules.dart' show providerTimeout;
+import 'provider_rules.dart'
+    show isOfficialSource, providerTimeout, referenceRateDay;
 
 // (independiente del store: solo dio)
 
@@ -239,11 +240,17 @@ Future<HistPoint?> rateOn(
   // devuelve null (la pantalla dice «sin tasa», honesta).
   bool localOnly = false,
 }) async {
+  // Fase 2 · regla del finde (provider_rules.referenceRateDay): los
+  // OFICIALES no publican sábado/domingo — la tasa del finde es la del
+  // VIERNES. Se consulta y se respalda con el día de referencia: un punto
+  // fechado en finde (espejo que «actualiza» sin publicar) jamás gana
+  // sobre el viernes real. Mercado/cripto consultan su fecha tal cual.
+  final ref = isOfficialSource(sourceId) ? _referenceDay(date) : date;
   if (preferLocal && localFallback != null) {
-    final local = localFallback(sourceId, date);
+    final local = localFallback(sourceId, ref);
     if (local != null) return local;
   }
-  if (localOnly) return localFallback?.call(sourceId, date);
+  if (localOnly) return localFallback?.call(sourceId, ref);
   // v51 (GF-A1): la serie remota puede NO existir para la fuente
   // (usdt-ves no tiene serie — su verdad es el libro local) o fallar la
   // red; la excepción no puede saltarse el respaldo de snapshots: se
@@ -255,8 +262,17 @@ Future<HistPoint?> rateOn(
     points = const [];
   }
   for (var i = points.length - 1; i >= 0; i--) {
-    if (points[i].date.compareTo(date) <= 0) return points[i];
+    if (points[i].date.compareTo(ref) <= 0) return points[i];
   }
 
-  return localFallback?.call(sourceId, date);
+  return localFallback?.call(sourceId, ref);
+}
+
+/// Día de referencia de una fecha ISO 'YYYY-MM-DD' para oficiales: el
+/// VIERNES anterior si cae sábado/domingo; la misma fecha si no se puede
+/// parsear (nunca lanza).
+String _referenceDay(String date) {
+  final d = DateTime.tryParse(date);
+  if (d == null) return date;
+  return referenceRateDay(d).toIso8601String().substring(0, 10);
 }

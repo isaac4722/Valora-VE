@@ -521,11 +521,16 @@ void main() {
     });
 
     test('poda a 180 días', () {
+      // Fase 2 (regla del finde): los OFICIALES sellan sábado/domingo bajo
+      // el viernes, así que 200 días corridos ya no producen 200 claves —
+      // la poda se ejercita con una fuente de MERCADO (publica los 7 días
+      // y clava su día real). El keying del finde tiene sus guardianes en
+      // test/fase2_test.dart.
       final store = <SnapshotPoint>[];
       for (int i = 0; i < 200; i++) {
         final b = RateBoard(
           sources: {
-            'ves-bcv': RateEntry(
+            'usdt-ves': RateEntry(
               rate: 40.0 + i,
               updatedAt: DateTime(2026, 1, 1).add(Duration(days: i)),
             ),
@@ -537,7 +542,7 @@ void main() {
           now: DateTime(2026, 1, 1).add(Duration(days: i)),
         );
       }
-      expect(store.where((p) => p.sourceId == 'ves-bcv').length, 180);
+      expect(store.where((p) => p.sourceId == 'usdt-ves').length, 180);
     });
   });
 
