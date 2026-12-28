@@ -298,7 +298,6 @@ dependencies:
   flutter_image_compress: ^2.1.0    # re-encode JPEG de tickets viejos (v17.2)
   image_picker: ^1.1.2              # foto de ticket (1024px JPEG .72 nativo)
   mobile_scanner: ^5.2.3            # escáner continuo con zoom
-  quick_actions: ^1.1.1             # 4 shortcuts del launcher Android (§12.1); la PWA tiene los suyos en web/manifest.json (v41 · DEPS-7)
   nearby_connections: ^4.1.0        # sala P2P sin internet (WiFi-Direct/BT/BLE)
 
   # ── UI / visualización / documentos ────────────────────────────────────────

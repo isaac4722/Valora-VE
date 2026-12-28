@@ -29,7 +29,6 @@ import 'services/connectivity.dart';
 import 'services/deep_link.dart';
 import 'services/notifications.dart';
 import 'services/photo_compress.dart';
-import 'services/quick_actions.dart';
 import 'services/widget_service.dart';
 import 'services/workmanager_service.dart';
 import 'providers/app_state.dart';
@@ -156,12 +155,8 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Shortcuts del launcher (4 del manifest PWA): tras el primer frame,
-    // con el router único ya montado. Falla silencioso sin canal nativo.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      QuickActionsService.bind(_router);
-      QuickActionsService.init();
       // Deep link de la Sala (v19.8): QR externo → lobby de unirse.
       DeepLinkService.bind(_router);
       DeepLinkService.init();

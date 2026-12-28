@@ -1,10 +1,10 @@
-/// ─── Widgets de escritorio (home_widget) + shortcuts ────────────────────────
+/// ─── Widgets de escritorio (home_widget) ────────────────────────────────────
 /// Widget 4×1 Dólar BCV (v50: solo él queda en la familia — «Paralelo» y
 /// «Brecha» se retiraron con la fuente «Paralelo»): el oficial como héroe
 /// y la referencia P2P USDT de secundaria. El widget lee las claves que
-/// este servicio escribe tras cada fetchBoard OK. Los 4 shortcuts (Lista ·
-/// Conversor · Escanear · Dólar BCV) viven en quick_actions nativo de
-/// Flutter 3.47 (androidx shortcuts) — aquí se mapean las acciones.
+/// este servicio escribe tras cada fetchBoard OK. (Fase 4: los shortcuts
+/// del launcher —plugin quick_actions— se retiraron; la PWA conserva los
+/// suyos en web/manifest.json.)
 library;
 
 import 'package:home_widget/home_widget.dart';

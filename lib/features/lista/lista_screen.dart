@@ -33,7 +33,6 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../room/room_controller.dart';
-import '../../services/quick_actions.dart' show scanRequest;
 import '../rates/rate_sheet.dart';
 import '../../widgets/ui.dart';
 import 'cachea_sheet.dart';
@@ -179,27 +178,10 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   @override
   void initState() {
     super.initState();
-    // Shortcut «Escanear» del launcher: si hay petición pendiente, abre el
-    // escáner en el primer frame (quick_actions → scanRequest).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (scanRequest.value) {
-        scanRequest.value = false;
-        _scanItem(ref.read(appStoreProvider));
-      }
-    });
-    scanRequest.addListener(_onScanRequest);
-  }
-
-  void _onScanRequest() {
-    if (!mounted || !scanRequest.value) return;
-    scanRequest.value = false;
-    _scanItem(ref.read(appStoreProvider));
   }
 
   @override
   void dispose() {
-    scanRequest.removeListener(_onScanRequest);
     _nameCtrl.dispose();
     _priceCtrl.dispose();
     _fnNombre.dispose();

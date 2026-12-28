@@ -361,8 +361,10 @@ agrega a la lista con precio vigente. QR de sala: §6.
 
 ### §12 · Nativo Android
 
-- **§12.1 — Shortcuts:** 4/4 en el launcher (Lista · Conversor · Escanear ·
-  Dólar BCV) + intent `valorave://sala`.
+- **§12.1 — Shortcuts:** retirados en la Fase 4 (el plugin quick_actions
+  y sus 4 atajos del launcher salieron con la poda de satélites; la PWA
+  conserva los suyos en `web/manifest.json`). El intent `valorave://sala`
+  del deep link SIGUE (canal `valorave/deeplink`).
 - **§12.2 — AppWidgets:** familia de UNO — «Dólar BCV» con secundaria USDT
   (`BcvWidgetProvider`; Paralelo y Brecha retirados en v50 por orden del
   dueño), refresco desde `widget_service.dart`.
