@@ -17,11 +17,7 @@ RateContext ctx(
   Map<String, double> rates, {
   Map<Currency, String> selected = const {},
   Map<String, String> entryStatus = const {},
-}) => RateContext(
-  rates: rates,
-  selected: selected,
-  entryStatus: entryStatus,
-);
+}) => RateContext(rates: rates, selected: selected, entryStatus: entryStatus);
 
 RateEntry e(double rate, [DateTime? at]) =>
     RateEntry(rate: rate, updatedAt: at ?? DateTime(2026, 12, 18, 12));
@@ -30,8 +26,10 @@ void main() {
   final now = DateTime(2026, 12, 18, 12);
 
   group('v2.0 · parsers Capa 1 y P2P (formas reales del 18/12/2026)', () {
-    test('parseBcvHtml: anclas #dolar/#euro con coma decimal y punto de miles', () {
-      const html = '''
+    test(
+      'parseBcvHtml: anclas #dolar/#euro con coma decimal y punto de miles',
+      () {
+        const html = '''
         <div id="dolar" class="col-sm-12 col-xs-12 ">
           <div class="col-sm-6 col-xs-6 centrado textp"><strong
             class="strong-tb">940,77040000</strong> </div>
@@ -41,27 +39,31 @@ void main() {
             class="strong-tb"> 1.006,78425896</strong> </div>
         </div>
       ''';
-      final out = parseBcvHtml(html);
-      expect(out['ves-bcv']!.rate, closeTo(940.7704, 1e-9));
-      expect(out['eur-ves-oficial']!.rate, closeTo(1006.78425896, 1e-9));
-    });
+        final out = parseBcvHtml(html);
+        expect(out['ves-bcv']!.rate, closeTo(940.7704, 1e-9));
+        expect(out['eur-ves-oficial']!.rate, closeTo(1006.78425896, 1e-9));
+      },
+    );
 
-    test('parseBcvHtml: sin anclas o valores basura → mapa vacío (nunca lanza)', () {
-      expect(parseBcvHtml(''), isEmpty);
-      expect(parseBcvHtml('<html><body>hola</body></html>'), isEmpty);
-      expect(
-        parseBcvHtml(
-          '<div id="dolar"><strong class="strong-tb">x,9</strong></div>',
-        ),
-        isEmpty,
-      );
-      expect(
-        parseBcvHtml(
-          '<div id="dolar"><strong class="strong-tb">-3,0</strong></div>',
-        ),
-        isEmpty,
-      );
-    });
+    test(
+      'parseBcvHtml: sin anclas o valores basura → mapa vacío (nunca lanza)',
+      () {
+        expect(parseBcvHtml(''), isEmpty);
+        expect(parseBcvHtml('<html><body>hola</body></html>'), isEmpty);
+        expect(
+          parseBcvHtml(
+            '<div id="dolar"><strong class="strong-tb">x,9</strong></div>',
+          ),
+          isEmpty,
+        );
+        expect(
+          parseBcvHtml(
+            '<div id="dolar"><strong class="strong-tb">-3,0</strong></div>',
+          ),
+          isEmpty,
+        );
+      },
+    );
 
     test('parsePtaxUsd: punto medio compra/venta de Olinda', () {
       final v = {
@@ -78,10 +80,7 @@ void main() {
       expect(out, isNotNull);
       expect(out!.rate, closeTo(6.1981, 1e-9));
       // Olinda publica con milisegundos: la marca conserva la fracción.
-      expect(
-        out.updatedAt,
-        DateTime(2026, 12, 18, 10, 10, 0, 427),
-      );
+      expect(out.updatedAt, DateTime(2026, 12, 18, 10, 10, 0, 427));
       // Solo venta (compra ausente) → venta.
       expect(
         parsePtaxUsd({
@@ -154,7 +153,9 @@ void main() {
       expect(
         parseBinanceP2P({
           'data': [
-            {'adv': {'price': 'x'}},
+            {
+              'adv': {'price': 'x'},
+            },
           ],
         }),
         isNull,
@@ -178,7 +179,10 @@ void main() {
         closeTo(1079, 1e-9),
       );
       // Solo bid.
-      expect(parseCriptoYa({'bid': 1070, 'time': 1})!.rate, closeTo(1070, 1e-9));
+      expect(
+        parseCriptoYa({'bid': 1070, 'time': 1})!.rate,
+        closeTo(1070, 1e-9),
+      );
       expect(parseCriptoYa(null), isNull);
       expect(parseCriptoYa({'error': true}), isNull);
     });
@@ -206,7 +210,11 @@ void main() {
         parseBanxicoSie({
           'bmx': {
             'series': [
-              {'datos': [{'dato': 'x'}]},
+              {
+                'datos': [
+                  {'dato': 'x'},
+                ],
+              },
             ],
           },
         }),
@@ -214,28 +222,28 @@ void main() {
       );
     });
 
-    test('parseErApi: rates + sello result=success + unix de actualización', () {
-      const v = {
-        'result': 'success',
-        'time_last_update_unix': 1797552151,
-        'rates': {'VES': 940.7704, 'COP': 3457.21, 'EUR': 0.93337},
-      };
-      expect(parseErApi(v, 'VES')!.rate, closeTo(940.7704, 1e-9));
-      expect(parseErApi(v, 'EUR')!.rate, closeTo(0.93337, 1e-9));
-      // Sin success o sin código → null.
-      expect(
-        parseErApi({
-          'result': 'error',
-          'rates': {'VES': 1},
-        }, 'VES'),
-        isNull,
-      );
-      expect(parseErApi(null, 'VES'), isNull);
-      expect(
-        parseErApi({'result': 'success', 'rates': {}}, 'VES'),
-        isNull,
-      );
-    });
+    test(
+      'parseErApi: rates + sello result=success + unix de actualización',
+      () {
+        const v = {
+          'result': 'success',
+          'time_last_update_unix': 1797552151,
+          'rates': {'VES': 940.7704, 'COP': 3457.21, 'EUR': 0.93337},
+        };
+        expect(parseErApi(v, 'VES')!.rate, closeTo(940.7704, 1e-9));
+        expect(parseErApi(v, 'EUR')!.rate, closeTo(0.93337, 1e-9));
+        // Sin success o sin código → null.
+        expect(
+          parseErApi({
+            'result': 'error',
+            'rates': {'VES': 1},
+          }, 'VES'),
+          isNull,
+        );
+        expect(parseErApi(null, 'VES'), isNull);
+        expect(parseErApi({'result': 'success', 'rates': {}}, 'VES'), isNull);
+      },
+    );
   });
 
   group('v2.0 · verificación §5.2 (rango · salto · frescura)', () {
@@ -254,8 +262,12 @@ void main() {
 
     test('cero/NaN → RECHAZO (positiveFinite)', () {
       expect(
-        verifyRate(sourceId: 'ves-bcv', rate: 0, updatedAt: now, now: now)
-            .accepted,
+        verifyRate(
+          sourceId: 'ves-bcv',
+          rate: 0,
+          updatedAt: now,
+          now: now,
+        ).accepted,
         isFalse,
       );
       expect(
@@ -283,22 +295,19 @@ void main() {
       expect(v.reason, contains('salto'));
     });
 
-    test(
-      'salto con base VIEJA (>24 h) → se ACEPTA: un snapshot viejo no juzga '
-      'el salto acumulado de un fin de semana',
-      () {
-        final prev = e(234.89, now.subtract(const Duration(days: 3)));
-        final v = verifyRate(
-          sourceId: 'ves-bcv',
-          rate: 400,
-          updatedAt: now,
-          previous: prev,
-          now: now,
-        );
-        expect(v.accepted, isTrue);
-        expect(v.result.jumpCheckPassed, isTrue);
-      },
-    );
+    test('salto con base VIEJA (>24 h) → se ACEPTA: un snapshot viejo no juzga '
+        'el salto acumulado de un fin de semana', () {
+      final prev = e(234.89, now.subtract(const Duration(days: 3)));
+      final v = verifyRate(
+        sourceId: 'ves-bcv',
+        rate: 400,
+        updatedAt: now,
+        previous: prev,
+        now: now,
+      );
+      expect(v.accepted, isTrue);
+      expect(v.result.jumpCheckPassed, isTrue);
+    });
 
     test('frescura suave: >96 h se ACEPTA pero degrada con advertencia', () {
       final v = verifyRate(
@@ -314,13 +323,16 @@ void main() {
 
     test('usd: identidad exacta (1–1 · sin salto)', () {
       expect(
-        verifyRate(sourceId: 'usd', rate: 1, updatedAt: now, now: now)
-            .accepted,
+        verifyRate(sourceId: 'usd', rate: 1, updatedAt: now, now: now).accepted,
         isTrue,
       );
       expect(
-        verifyRate(sourceId: 'usd', rate: 1.01, updatedAt: now, now: now)
-            .accepted,
+        verifyRate(
+          sourceId: 'usd',
+          rate: 1.01,
+          updatedAt: now,
+          now: now,
+        ).accepted,
         isFalse,
       );
     });
@@ -418,11 +430,17 @@ void main() {
         sourceId: 'ves-bcv',
         provider: 'bcv.org.ve',
       );
-      final result = mergeRegionBlocks([
-        (<String, RateEntry>{'ves-bcv': bcv}, <String>[], <String>[
-          'bcv.org.ve',
-        ]),
-      ], null, now: now);
+      final result = mergeRegionBlocks(
+        [
+          (
+            <String, RateEntry>{'ves-bcv': bcv},
+            <String>[],
+            <String>['bcv.org.ve'],
+          ),
+        ],
+        null,
+        now: now,
+      );
       final entry = result.board.sources['ves-bcv']!;
       expect(entry.provider, 'bcv.org.ve');
       expect(entry.tierUsed, 1);
@@ -438,47 +456,57 @@ void main() {
       expect(result.board.allFromSnapshot, isFalse);
     });
 
-    test('dato absurdo (fuera de rango) → se RECHAZA y sobrevive el previo', () {
-      final prev = RateBoard(
-        sources: {
-          'brl-br': e(5.10, now.subtract(const Duration(hours: 1))),
-        },
-      );
-      final bad = annotateLive(
-        e(5000),
-        sourceId: 'brl-br',
-        provider: 'awesomeapi.com.br',
-      );
-      final result = mergeRegionBlocks([
-        (
-          <String, RateEntry>{'brl-br': bad},
-          <String>[],
-          <String>['awesomeapi.com.br'],
-        ),
-      ], prev, now: now);
-      expect(result.board.sources['brl-br']!.rate, closeTo(5.10, 1e-9));
-      expect(result.board.sources['brl-br']!.isSnapshotFallback, isTrue);
-      expect(result.board.sources['brl-br']!.status, 'stale_snapshot');
-      expect(
-        result.board.degraded.any((d) => d.contains('rechazada')),
-        isTrue,
-      );
-    });
+    test(
+      'dato absurdo (fuera de rango) → se RECHAZA y sobrevive el previo',
+      () {
+        final prev = RateBoard(
+          sources: {'brl-br': e(5.10, now.subtract(const Duration(hours: 1)))},
+        );
+        final bad = annotateLive(
+          e(5000),
+          sourceId: 'brl-br',
+          provider: 'awesomeapi.com.br',
+        );
+        final result = mergeRegionBlocks(
+          [
+            (
+              <String, RateEntry>{'brl-br': bad},
+              <String>[],
+              <String>['awesomeapi.com.br'],
+            ),
+          ],
+          prev,
+          now: now,
+        );
+        expect(result.board.sources['brl-br']!.rate, closeTo(5.10, 1e-9));
+        expect(result.board.sources['brl-br']!.isSnapshotFallback, isTrue);
+        expect(result.board.sources['brl-br']!.status, 'stale_snapshot');
+        expect(
+          result.board.degraded.any((d) => d.contains('rechazada')),
+          isTrue,
+        );
+      },
+    );
 
     test('dato absurdo SIN previo → fuera del tablero (nada se inventa)', () {
-      final bad = annotateLive(e(99999), sourceId: 'cop-trm', provider: 'datos.gov.co');
-      final result = mergeRegionBlocks([
-        (
-          <String, RateEntry>{'cop-trm': bad},
-          <String>[],
-          <String>['datos.gov.co'],
-        ),
-      ], null, now: now);
-      expect(result.board.sources.containsKey('cop-trm'), isFalse);
-      expect(
-        result.board.degraded.any((d) => d.contains('rechazada')),
-        isTrue,
+      final bad = annotateLive(
+        e(99999),
+        sourceId: 'cop-trm',
+        provider: 'datos.gov.co',
       );
+      final result = mergeRegionBlocks(
+        [
+          (
+            <String, RateEntry>{'cop-trm': bad},
+            <String>[],
+            <String>['datos.gov.co'],
+          ),
+        ],
+        null,
+        now: now,
+      );
+      expect(result.board.sources.containsKey('cop-trm'), isFalse);
+      expect(result.board.degraded.any((d) => d.contains('rechazada')), isTrue);
     });
 
     test('fecha poco fresca → aceptada pero degraded con aviso', () {
@@ -487,13 +515,17 @@ void main() {
         sourceId: 'eur-ves-oficial',
         provider: 'bcv.org.ve',
       ).copyWith(updatedAt: now.subtract(const Duration(hours: 200)));
-      final result = mergeRegionBlocks([
-        (
-          <String, RateEntry>{'eur-ves-oficial': vieja},
-          <String>[],
-          <String>['bcv.org.ve'],
-        ),
-      ], null, now: now);
+      final result = mergeRegionBlocks(
+        [
+          (
+            <String, RateEntry>{'eur-ves-oficial': vieja},
+            <String>[],
+            <String>['bcv.org.ve'],
+          ),
+        ],
+        null,
+        now: now,
+      );
       final entry = result.board.sources['eur-ves-oficial']!;
       expect(entry.rate, closeTo(1006, 1e-9));
       expect(entry.status, 'degraded');
@@ -502,27 +534,34 @@ void main() {
       expect(entry.verification!.valid, isTrue);
     });
 
-    test(
-      'Regla 1 · familia EUR emparejada con su gemela USD oficial',
-      () {
-        final bcv = annotateLive(e(50), sourceId: 'ves-bcv', provider: 'bcv.org.ve');
-        final eur = annotateLive(
-          e(100),
-          sourceId: 'eur-ves-oficial',
-          provider: 'bcv.org.ve',
-        );
-        final trm = annotateLive(e(4000), sourceId: 'cop-trm', provider: 'datos.gov.co');
-        final eurCop = annotateLive(
-          e(4400),
-          sourceId: 'eur-cop',
-          provider: 'dolarapi.com',
-        );
-        final usdt = annotateLive(
-          e(55),
-          sourceId: 'usdt-ves',
-          provider: 'binance-p2p',
-        );
-        final result = mergeRegionBlocks([
+    test('Regla 1 · familia EUR emparejada con su gemela USD oficial', () {
+      final bcv = annotateLive(
+        e(50),
+        sourceId: 'ves-bcv',
+        provider: 'bcv.org.ve',
+      );
+      final eur = annotateLive(
+        e(100),
+        sourceId: 'eur-ves-oficial',
+        provider: 'bcv.org.ve',
+      );
+      final trm = annotateLive(
+        e(4000),
+        sourceId: 'cop-trm',
+        provider: 'datos.gov.co',
+      );
+      final eurCop = annotateLive(
+        e(4400),
+        sourceId: 'eur-cop',
+        provider: 'dolarapi.com',
+      );
+      final usdt = annotateLive(
+        e(55),
+        sourceId: 'usdt-ves',
+        provider: 'binance-p2p',
+      );
+      final result = mergeRegionBlocks(
+        [
           (
             <String, RateEntry>{
               'ves-bcv': bcv,
@@ -534,74 +573,79 @@ void main() {
             <String>[],
             <String>['bcv.org.ve', 'datos.gov.co', 'dolarapi.com'],
           ),
-        ], null, now: now);
-        final s = result.board.sources;
-        // USD→X directa.
-        expect(s['ves-bcv']!.usdDerivedRate, closeTo(50, 1e-9));
-        expect(s['usdt-ves']!.usdDerivedRate, closeTo(55, 1e-9));
-        // EUR→X emparejada: usdDerived = par/rate.
-        expect(
-          s['eur-ves-oficial']!.usdDerivedRate,
-          closeTo(0.5, 1e-9),
-        ); // 50/100
-        expect(s['eur-cop']!.usdDerivedRate, closeTo(4000 / 4400, 1e-9));
-      },
-    );
-
-    test(
-      'respaldo del libro de snapshots (§5.2): la fuente oficial que no '
-      'llegó viva se sirve del último punto (≤ 7 días)',
-      () {
-        final snaps = [
-          const SnapshotPoint(
-            sourceId: 'mxn-banxico',
-            day: '2026-12-17',
-            rate: 20.1,
-          ),
-          // Retirada (v50): JAMÁS resucita del libro.
-          const SnapshotPoint(
-            sourceId: 'ves-parallel',
-            day: '2026-12-17',
-            rate: 999,
-          ),
-          const SnapshotPoint(
-            sourceId: 'mxn-banxico',
-            day: '2026-12-16',
-            rate: 20.0,
-          ),
-        ];
-        final result = mergeRegionBlocks(
-          [const (<String, RateEntry>{}, <String>['HTTP 503'], <String>[])],
-          null,
-          snapshots: snaps,
-          now: now,
-        );
-        final entry = result.board.sources['mxn-banxico']!;
-        expect(entry.rate, closeTo(20.1, 1e-9)); // el ÚLTIMO punto gana
-        expect(entry.provider, 'hive:snapshots');
-        expect(entry.status, 'stale_snapshot');
-        expect(entry.isSnapshotFallback, isTrue);
-        expect(entry.tierUsed, 0);
-        expect(result.board.sources.containsKey('ves-parallel'), isFalse);
-      },
-    );
-
-    test('todo el tablero del ciclo anterior (caída total) → allFromSnapshot', () {
-      final prev = RateBoard(sources: {'ves-bcv': e(940)});
-      final result = mergeRegionBlocks(
-        List.generate(
-          6,
-          (_) => const (<String, RateEntry>{}, <String>['HTTP 503'], <String>[]),
-        ),
-        prev,
+        ],
+        null,
         now: now,
       );
-      expect(result.board.sources['ves-bcv']!.rate, closeTo(940, 1e-9));
-      expect(result.board.allFromSnapshot, isTrue);
-      expect(result.board.overallStatus, 'stale_snapshot');
-      expect(result.board.currencyStatus['VES']!.status, 'stale_snapshot');
-      expect(result.board.tierSummary['snapshot'], greaterThanOrEqualTo(1));
+      final s = result.board.sources;
+      // USD→X directa.
+      expect(s['ves-bcv']!.usdDerivedRate, closeTo(50, 1e-9));
+      expect(s['usdt-ves']!.usdDerivedRate, closeTo(55, 1e-9));
+      // EUR→X emparejada: usdDerived = par/rate.
+      expect(
+        s['eur-ves-oficial']!.usdDerivedRate,
+        closeTo(0.5, 1e-9),
+      ); // 50/100
+      expect(s['eur-cop']!.usdDerivedRate, closeTo(4000 / 4400, 1e-9));
     });
+
+    test('respaldo del libro de snapshots (§5.2): la fuente oficial que no '
+        'llegó viva se sirve del último punto (≤ 7 días)', () {
+      final snaps = [
+        const SnapshotPoint(
+          sourceId: 'mxn-banxico',
+          day: '2026-12-17',
+          rate: 20.1,
+        ),
+        // Retirada (v50): JAMÁS resucita del libro.
+        const SnapshotPoint(
+          sourceId: 'ves-parallel',
+          day: '2026-12-17',
+          rate: 999,
+        ),
+        const SnapshotPoint(
+          sourceId: 'mxn-banxico',
+          day: '2026-12-16',
+          rate: 20.0,
+        ),
+      ];
+      final result = mergeRegionBlocks(
+        [
+          const (<String, RateEntry>{}, <String>['HTTP 503'], <String>[]),
+        ],
+        null,
+        snapshots: snaps,
+        now: now,
+      );
+      final entry = result.board.sources['mxn-banxico']!;
+      expect(entry.rate, closeTo(20.1, 1e-9)); // el ÚLTIMO punto gana
+      expect(entry.provider, 'hive:snapshots');
+      expect(entry.status, 'stale_snapshot');
+      expect(entry.isSnapshotFallback, isTrue);
+      expect(entry.tierUsed, 0);
+      expect(result.board.sources.containsKey('ves-parallel'), isFalse);
+    });
+
+    test(
+      'todo el tablero del ciclo anterior (caída total) → allFromSnapshot',
+      () {
+        final prev = RateBoard(sources: {'ves-bcv': e(940)});
+        final result = mergeRegionBlocks(
+          List.generate(
+            6,
+            (_) =>
+                const (<String, RateEntry>{}, <String>['HTTP 503'], <String>[]),
+          ),
+          prev,
+          now: now,
+        );
+        expect(result.board.sources['ves-bcv']!.rate, closeTo(940, 1e-9));
+        expect(result.board.allFromSnapshot, isTrue);
+        expect(result.board.overallStatus, 'stale_snapshot');
+        expect(result.board.currencyStatus['VES']!.status, 'stale_snapshot');
+        expect(result.board.tierSummary['snapshot'], greaterThanOrEqualTo(1));
+      },
+    );
   });
 
   group('v2.0 · snapshotEntryFor (rate_history · emergencia ≤ 7 días)', () {
@@ -639,9 +683,7 @@ void main() {
       expect(snapshotEntryFor(const [], 'brl-br', now: now), isNull);
       expect(
         snapshotEntryFor(
-          [
-            const SnapshotPoint(sourceId: 'brl-br', day: 'fecha-rota', rate: 5),
-          ],
+          [const SnapshotPoint(sourceId: 'brl-br', day: 'fecha-rota', rate: 5)],
           'brl-br',
           now: now,
         ),
@@ -669,7 +711,10 @@ void main() {
       expect(c.usdDerived('eur-brl'), closeTo(5 / 5.5, 1e-9));
       expect(c.usdDerived('eur-manual'), closeTo(1 / 1.1, 1e-9));
       // Familia incompleta → null (no se mezclan fuentes de mercados distintos).
-      expect(ctx({'eur-ves-oficial': 100}).usdDerived('eur-ves-oficial'), isNull);
+      expect(
+        ctx({'eur-ves-oficial': 100}).usdDerived('eur-ves-oficial'),
+        isNull,
+      );
       expect(ctx({'usd': 1}).usdDerived('usd'), 1);
     });
   });
@@ -697,10 +742,7 @@ void main() {
       );
       final c2 = ctx(
         {'ves-bcv': 50, 'cop-trm': 4000},
-        entryStatus: {
-          'ves-bcv': 'ok',
-          'cop-trm': 'stale_snapshot',
-        },
+        entryStatus: {'ves-bcv': 'ok', 'cop-trm': 'stale_snapshot'},
       );
       expect(
         c2.referentialCross(Currency.ves, Currency.cop)!.status,
@@ -708,22 +750,24 @@ void main() {
       );
     });
 
-    test('USDT no es bancario y sin insumos no hay cruce (nada se inventa)', () {
-      final c = ctx({'ves-bcv': 50, 'usdt-ves': 100, 'cop-trm': 4000});
-      expect(c.referentialCross(Currency.usdt, Currency.cop), isNull);
-      expect(c.referentialCross(Currency.usdt, Currency.ves), isNull);
-      // Sin BCV no hay lado VES.
-      expect(ctx({'cop-trm': 4000}).referentialCross(Currency.ves, Currency.cop),
-          isNull);
-      // Par igual no es conversión.
-      expect(c.referentialCross(Currency.ves, Currency.ves), isNull);
-    });
+    test(
+      'USDT no es bancario y sin insumos no hay cruce (nada se inventa)',
+      () {
+        final c = ctx({'ves-bcv': 50, 'usdt-ves': 100, 'cop-trm': 4000});
+        expect(c.referentialCross(Currency.usdt, Currency.cop), isNull);
+        expect(c.referentialCross(Currency.usdt, Currency.ves), isNull);
+        // Sin BCV no hay lado VES.
+        expect(
+          ctx({'cop-trm': 4000}).referentialCross(Currency.ves, Currency.cop),
+          isNull,
+        );
+        // Par igual no es conversión.
+        expect(c.referentialCross(Currency.ves, Currency.ves), isNull);
+      },
+    );
 
     test('EUR prefiere la arista DIRECTA del BCE (eur-usd)', () {
-      final c = ctx({
-        'eur-usd': 0.934,
-        'ves-bcv': 50,
-      });
+      final c = ctx({'eur-usd': 0.934, 'ves-bcv': 50});
       final cross = c.referentialCross(Currency.eur, Currency.ves);
       // 1 EUR = unitsPerUSD(VES)/unitsPerUSD(EUR) = 50/0.934.
       expect(cross!.rate, closeTo(50 / 0.934, 1e-9));
@@ -777,137 +821,155 @@ void main() {
     });
   });
 
-  group('v2.0 · RateStatus y modelos (§6, compatibles con respaldos viejos)', () {
-    test('códigos, severidad, worst y parse tolerante', () {
-      expect(RateStatus.staleSnapshot.code, 'stale_snapshot');
-      expect(RateStatus.parse('stale_snapshot'), RateStatus.staleSnapshot);
-      expect(RateStatus.parse('valor-del-futuro'), RateStatus.degraded);
-      expect(RateStatus.parse(null), RateStatus.degraded);
-      expect(
-        RateStatus.worst([RateStatus.ok, RateStatus.degraded]),
-        RateStatus.degraded,
-      );
-      expect(
-        RateStatus.worst([
+  group(
+    'v2.0 · RateStatus y modelos (§6, compatibles con respaldos viejos)',
+    () {
+      test('códigos, severidad, worst y parse tolerante', () {
+        expect(RateStatus.staleSnapshot.code, 'stale_snapshot');
+        expect(RateStatus.parse('stale_snapshot'), RateStatus.staleSnapshot);
+        expect(RateStatus.parse('valor-del-futuro'), RateStatus.degraded);
+        expect(RateStatus.parse(null), RateStatus.degraded);
+        expect(
+          RateStatus.worst([RateStatus.ok, RateStatus.degraded]),
           RateStatus.degraded,
+        );
+        expect(
+          RateStatus.worst([
+            RateStatus.degraded,
+            RateStatus.unavailable,
+            RateStatus.staleSnapshot,
+          ]),
           RateStatus.unavailable,
-          RateStatus.staleSnapshot,
-        ]),
-        RateStatus.unavailable,
-      );
-      expect(RateStatus.worst([]), RateStatus.ok);
-      expect(
-        RateStatus.worst([
-          RateStatus.staleSnapshot,
-          RateStatus.ok,
-        ]).severity,
-        greaterThan(RateStatus.ok.severity),
-      );
-    });
-
-    test('RateEntry: roundtrip JSON con la trazabilidad completa', () {
-      final entry = RateEntry(
-        rate: 940,
-        updatedAt: now,
-        usdDerivedRate: 940,
-        tierUsed: 1,
-        status: 'ok',
-        provider: 'bcv.org.ve',
-        origin: 'https://bcv.org.ve',
-        isSnapshotFallback: false,
-        verification: const VerificationResult(
-          warnings: ['publicación con más de 96 h'],
-          freshDate: false,
-        ),
-        notice: 'prueba',
-      );
-      final back = RateEntry.tryParse(Map<String, dynamic>.from(entry.toJson()));
-      expect(back, isNotNull);
-      expect(back!.provider, 'bcv.org.ve');
-      expect(back.tierUsed, 1);
-      expect(back.usdDerivedRate, closeTo(940, 1e-9));
-      expect(back.verification!.freshDate, isFalse);
-      expect(back.verification!.valid, isTrue);
-      expect(back.statusParsed, RateStatus.ok);
-    });
-
-    test('RateEntry: JSON VIEJO (solo rate/updatedAt) rehidrata con defaults', () {
-      final old = RateEntry.tryParse({
-        'rate': 50,
-        'updatedAt': '2026-11-01T10:00:00.000',
+        );
+        expect(RateStatus.worst([]), RateStatus.ok);
+        expect(
+          RateStatus.worst([RateStatus.staleSnapshot, RateStatus.ok]).severity,
+          greaterThan(RateStatus.ok.severity),
+        );
       });
-      expect(old, isNotNull);
-      expect(old!.tierUsed, 0);
-      expect(old.status, 'ok');
-      expect(old.provider, isEmpty);
-      expect(old.isSnapshotFallback, isFalse);
-      expect(old.verification, isNull);
-      expect(old.usdDerivedRate, isNull);
-    });
 
-    test('RateBoard: currencyStatus/overall/tierSummary viajan en el JSON', () {
-      final bcv = annotateLive(e(940), sourceId: 'ves-bcv', provider: 'bcv.org.ve');
-      final board = mergeRegionBlocks([
-        (
-          <String, RateEntry>{'ves-bcv': bcv},
-          <String>[],
-          <String>['bcv.org.ve'],
-        ),
-      ], null, now: now).board;
-      final back = RateBoard.fromJson(Map<String, dynamic>.from(board.toJson()));
-      expect(back.overallStatus, board.overallStatus);
-      expect(back.currencyStatus['VES']!.provider, 'bcv.org.ve');
-      expect(back.currencyStatus['VES']!.tierUsed, 1);
-      expect(back.tierSummary['1'], 1);
-      expect(back.allFromSnapshot, isFalse);
-      // Y el JSON VIEJO (sin campos nuevos) rehidrata sin lanzar.
-      final old = RateBoard.fromJson({
-        'sources': {
-          'ves-bcv': {'rate': 50, 'updatedAt': '2026-11-01T10:00:00.000'},
+      test('RateEntry: roundtrip JSON con la trazabilidad completa', () {
+        final entry = RateEntry(
+          rate: 940,
+          updatedAt: now,
+          usdDerivedRate: 940,
+          tierUsed: 1,
+          status: 'ok',
+          provider: 'bcv.org.ve',
+          origin: 'https://bcv.org.ve',
+          isSnapshotFallback: false,
+          verification: const VerificationResult(
+            warnings: ['publicación con más de 96 h'],
+            freshDate: false,
+          ),
+          notice: 'prueba',
+        );
+        final back = RateEntry.tryParse(
+          Map<String, dynamic>.from(entry.toJson()),
+        );
+        expect(back, isNotNull);
+        expect(back!.provider, 'bcv.org.ve');
+        expect(back.tierUsed, 1);
+        expect(back.usdDerivedRate, closeTo(940, 1e-9));
+        expect(back.verification!.freshDate, isFalse);
+        expect(back.verification!.valid, isTrue);
+        expect(back.statusParsed, RateStatus.ok);
+      });
+
+      test(
+        'RateEntry: JSON VIEJO (solo rate/updatedAt) rehidrata con defaults',
+        () {
+          final old = RateEntry.tryParse({
+            'rate': 50,
+            'updatedAt': '2026-11-01T10:00:00.000',
+          });
+          expect(old, isNotNull);
+          expect(old!.tierUsed, 0);
+          expect(old.status, 'ok');
+          expect(old.provider, isEmpty);
+          expect(old.isSnapshotFallback, isFalse);
+          expect(old.verification, isNull);
+          expect(old.usdDerivedRate, isNull);
         },
-        'providers': ['dolarapi.com'],
-        'degraded': [],
+      );
+
+      test(
+        'RateBoard: currencyStatus/overall/tierSummary viajan en el JSON',
+        () {
+          final bcv = annotateLive(
+            e(940),
+            sourceId: 'ves-bcv',
+            provider: 'bcv.org.ve',
+          );
+          final board = mergeRegionBlocks(
+            [
+              (
+                <String, RateEntry>{'ves-bcv': bcv},
+                <String>[],
+                <String>['bcv.org.ve'],
+              ),
+            ],
+            null,
+            now: now,
+          ).board;
+          final back = RateBoard.fromJson(
+            Map<String, dynamic>.from(board.toJson()),
+          );
+          expect(back.overallStatus, board.overallStatus);
+          expect(back.currencyStatus['VES']!.provider, 'bcv.org.ve');
+          expect(back.currencyStatus['VES']!.tierUsed, 1);
+          expect(back.tierSummary['1'], 1);
+          expect(back.allFromSnapshot, isFalse);
+          // Y el JSON VIEJO (sin campos nuevos) rehidrata sin lanzar.
+          final old = RateBoard.fromJson({
+            'sources': {
+              'ves-bcv': {'rate': 50, 'updatedAt': '2026-11-01T10:00:00.000'},
+            },
+            'providers': ['dolarapi.com'],
+            'degraded': [],
+          });
+          expect(old.sources['ves-bcv']!.rate, closeTo(50, 1e-9));
+          expect(old.currencyStatus, isEmpty);
+          expect(old.overallStatus, 'ok');
+        },
+      );
+
+      test('VerificationResult: JSON tolerante', () {
+        const v = VerificationResult(
+          positiveFinite: true,
+          withinBounds: false,
+          jumpCheckPassed: true,
+          freshDate: true,
+          warnings: ['fuera de rango 2–15'],
+        );
+        expect(v.valid, isFalse);
+        final back = VerificationResult.tryParse(v.toJson());
+        expect(back, isNotNull);
+        expect(back!.withinBounds, isFalse);
+        expect(back.warnings.single, 'fuera de rango 2–15');
+        expect(VerificationResult.tryParse('basura'), isNull);
+        // Campos ausentes cuentan como true (dato viejo sin verificación).
+        expect(VerificationResult.tryParse({})!.valid, isTrue);
       });
-      expect(old.sources['ves-bcv']!.rate, closeTo(50, 1e-9));
-      expect(old.currencyStatus, isEmpty);
-      expect(old.overallStatus, 'ok');
-    });
 
-    test('VerificationResult: JSON tolerante', () {
-      const v = VerificationResult(
-        positiveFinite: true,
-        withinBounds: false,
-        jumpCheckPassed: true,
-        freshDate: true,
-        warnings: ['fuera de rango 2–15'],
-      );
-      expect(v.valid, isFalse);
-      final back = VerificationResult.tryParse(v.toJson());
-      expect(back, isNotNull);
-      expect(back!.withinBounds, isFalse);
-      expect(back.warnings.single, 'fuera de rango 2–15');
-      expect(VerificationResult.tryParse('basura'), isNull);
-      // Campos ausentes cuentan como true (dato viejo sin verificación).
-      expect(VerificationResult.tryParse({})!.valid, isTrue);
-    });
-
-    test('CurrencyStatus: roundtrip tolerante', () {
-      const cs = CurrencyStatus(
-        code: 'VES',
-        status: 'degraded',
-        sources: ['ves-bcv'],
-        provider: 'dolarvzla.com',
-        tierUsed: 2,
-        notice: 'respaldo',
-      );
-      final back = CurrencyStatus.tryParse(cs.toJson());
-      expect(back.code, 'VES');
-      expect(back.status, 'degraded');
-      expect(back.parsed, RateStatus.degraded);
-      expect(back.tierUsed, 2);
-      expect(CurrencyStatus.tryParse(42).code, 'USD');
-    });
-  });
+      test('CurrencyStatus: roundtrip tolerante', () {
+        const cs = CurrencyStatus(
+          code: 'VES',
+          status: 'degraded',
+          sources: ['ves-bcv'],
+          provider: 'dolarvzla.com',
+          tierUsed: 2,
+          notice: 'respaldo',
+        );
+        final back = CurrencyStatus.tryParse(cs.toJson());
+        expect(back.code, 'VES');
+        expect(back.status, 'degraded');
+        expect(back.parsed, RateStatus.degraded);
+        expect(back.tierUsed, 2);
+        expect(CurrencyStatus.tryParse(42).code, 'USD');
+      });
+    },
+  );
 
   group('v2.0 · summarizeBoard (§6 · resume cualquier tablero)', () {
     test('estatus por divisa, peor global, y USD identidad', () {
@@ -980,10 +1042,7 @@ void main() {
 
   group('v2.0 · resolveEur con la arista BCE (eur-usd)', () {
     test('la arista DIRECTA USD→EUR del BCE resuelve sin pareja', () {
-      final c = ctx(
-        {'eur-usd': 0.934},
-        selected: {Currency.eur: 'eur-usd'},
-      );
+      final c = ctx({'eur-usd': 0.934}, selected: {Currency.eur: 'eur-usd'});
       final eur = c.resolveEur();
       expect(eur, isNotNull);
       expect(eur!.eurPerUSD, closeTo(0.934, 1e-9));

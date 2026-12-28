@@ -334,4 +334,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(AlertDialog), findsNothing);
   });
+
+  // ── Migrado de v51_test.dart (ronda v51 · Fase 4) ──
+  group('B-8 · galería de widgets a golpe 44', () {
+    testWidgets('el botón «Agregar» mide 44 px de alto', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = AppStore.withData(
+        AppData(settings: const Settings(onboarded: true)),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
+          ],
+          child: MaterialApp(
+            // AppTheme registra VeInk/VeThemeData — el kit Ve lo exige.
+            theme: AppTheme.light(),
+            home: const AppWidgetsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final botonAgregar = find.widgetWithText(FilledButton, 'Agregar');
+      expect(botonAgregar, findsOneWidget);
+      final box = tester.getSize(botonAgregar);
+      expect(box.height, 44);
+    });
+  });
 }

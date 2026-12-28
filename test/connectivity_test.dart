@@ -8,6 +8,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +20,9 @@ import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/connectivity.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/providers/app_state.dart';
+import 'package:valorave/providers/app_state.dart' show RatesPoller;
+import 'package:dio/dio.dart';
+import 'package:valorave/data/sse_stream.dart';
 
 /// Plataforma falsa: estado controlable + stream manual.
 class _FakeConnPlatform extends ConnectivityPlatform {
@@ -165,4 +170,101 @@ void main() {
       poller.dispose();
     },
   );
+
+  // ── Migrado de v47_test.dart (ronda v47 · Fase 4) ──
+  group('Modo offline manda sobre el SSE (v47 COD-3)', () {
+    testWidgets(
+      'el flip del toggle con stream configurado re-sincroniza sin crash',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final store = AppStore.withData(const AppData());
+        store.setSseUrl('http://127.0.0.1:9/api'); // cae: sin servidor
+        final poller = RatesPoller(
+          store,
+          NotificationsService(),
+          AlertEngine(prefs),
+        );
+        await tester.pump(const Duration(milliseconds: 60));
+
+        // EL FLIP (COD-3): el toggle corta el stream — «la app NO consulta
+        // ninguna API» vale también con el SSE configurado, y el estado es
+        // honesto (sin ingesta por detrás). Sin crash ni timer huérfano.
+        store.setOfflineMode(true);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(
+          poller.sseConnected,
+          isFalse,
+          reason: 'offline manda: el stream no ingiere por detrás',
+        );
+
+        // Al desactivar, el stream vuelve SIN esperar un resume/flap.
+        store.setOfflineMode(false);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(poller.sseConnected, isFalse, reason: 'sin servidor: honesto');
+
+        poller.dispose(); // cancela retry timers ANTES del fin del cuerpo
+      },
+    );
+  });
+
+  // ── Migrado de v57_test.dart (ronda v57 · Fase 4) ──
+  group('v57 · GF-A7 SSE tolerante a CRLF', () {
+    Future<List<SseEvent>> recoger(List<Uint8List> chunks) async {
+      final dio = Dio();
+      dio.httpClientAdapter = _CrlfAdapterV57(chunks);
+      final client = SseClient(dio);
+      final events = <SseEvent>[];
+      final sub = client.connect('http://localhost/stream').listen(events.add);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await sub.cancel();
+      client.close();
+      return events;
+    }
+
+    test('un servidor CRLF emite eventos (antes quedaba mudo)', () async {
+      final body = utf8.encode('event: rates\r\ndata: {"a":1}\r\n\r\n');
+      final events = await recoger([Uint8List.fromList(body)]);
+      expect(events, hasLength(1));
+      expect(events.single.event, 'rates');
+      expect(events.single.json, {'a': 1});
+    });
+
+    test('\\r\\n partido ENTRE chunks también normaliza', () async {
+      // La arista más filosa: chunk1 termina EN el '\\r' y chunk2 abre con
+      // el '\\n' — el '\\r' suelto sobrevive al primer normalize y el
+      // segundo lo casa con su '\\n'.
+      final c1 = Uint8List.fromList(
+        utf8.encode('event: rates\r\ndata: {"b":2}\r'),
+      );
+      final c2 = Uint8List.fromList(utf8.encode('\n\r\n'));
+      final events = await recoger([c1, c2]);
+      expect(events, hasLength(1));
+      expect(events.single.json, {'b': 2});
+    });
+  });
+}
+
+// ── Helpers de la ronda v57 (migrados de v57_test.dart) ──
+class _CrlfAdapterV57 implements HttpClientAdapter {
+  final List<Uint8List> chunks;
+  _CrlfAdapterV57(this.chunks);
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody(
+      Stream.fromIterable(chunks),
+      200,
+      headers: {
+        'content-type': ['text/event-stream'],
+      },
+    );
+  }
 }

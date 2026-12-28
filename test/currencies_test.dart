@@ -61,10 +61,7 @@ void main() {
         'ves-bcv',
       );
       // v50: «ves-parallel» es un id MUERTO (fuente retirada) → fallback.
-      expect(
-        RateSource.validSourceId(Currency.ves, 'ves-parallel'),
-        'ves-bcv',
-      );
+      expect(RateSource.validSourceId(Currency.ves, 'ves-parallel'), 'ves-bcv');
       expect(RateSource.validSourceId(Currency.ves, null), 'ves-bcv');
     });
 
@@ -423,23 +420,23 @@ void main() {
       expect(c.plan(Currency.cop, Currency.ves)!.sourceIds, ['COP/VES']);
     });
 
-    test('unitsPerUSD respeta un par manual con USD (misma cifra en Lista)', () {
-      final c = RateContext(
-        rates: const {'ves-bcv': 100},
-        selected: const {Currency.ves: 'ves-bcv'},
-        manualPairs: const {'USD/VES': 120},
-      );
-      expect(c.unitsPerUSD(Currency.ves), 120);
-      expect(c.toUSD(240, Currency.ves), 2);
-    });
+    test(
+      'unitsPerUSD respeta un par manual con USD (misma cifra en Lista)',
+      () {
+        final c = RateContext(
+          rates: const {'ves-bcv': 100},
+          selected: const {Currency.ves: 'ves-bcv'},
+          manualPairs: const {'USD/VES': 120},
+        );
+        expect(c.unitsPerUSD(Currency.ves), 120);
+        expect(c.toUSD(240, Currency.ves), 2);
+      },
+    );
 
     test('usdt-manual (Bs por USDT) ya no se lee como USD por USDT', () {
       final c = RateContext(
         rates: const {'usdt-manual': 200, 'ves-bcv': 100},
-        selected: const {
-          Currency.usdt: 'usdt-manual',
-          Currency.ves: 'ves-bcv',
-        },
+        selected: const {Currency.usdt: 'usdt-manual', Currency.ves: 'ves-bcv'},
       );
       // 1 USDT = 200 Bs y 1 USD = 100 Bs → 1 USD = 0.5 USDT.
       expect(c.plan(Currency.usd, Currency.usdt)!.rate, closeTo(0.5, 1e-9));

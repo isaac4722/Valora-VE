@@ -1,6 +1,8 @@
 /// Tests del Cálculo Cashea (v27.3 · v39 rebranding): inicial + cuotas.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valorave/core/cachea.dart';
 
@@ -37,4 +39,26 @@ void main() {
       expect(kCacheaQuotas, [3, 6, 9, 12]);
     });
   });
+
+  // ── Migrado de v46_test.dart (ronda v46 · Fase 4) ──
+  group('Cashea · niveles reales de la FAQ oficial (v46 COD-A3c)', () {
+    test('6 niveles con inicial 60/50/40/40/40/40 y tope de cuotas '
+        '3/3/3/6/9/12', () {
+      expect(kCacheaLevels.map((l) => l.initialPct), [60, 50, 40, 40, 40, 40]);
+      // EL dato nuevo v44.1 (MVP §3): máximo de cuotas 3-12 según nivel.
+      // Un nivel mal escrito ya no pasa el gate.
+      expect(kCacheaLevels.map((l) => l.maxQuotas), [3, 3, 3, 6, 9, 12]);
+      expect(kCacheaLevels, hasLength(6));
+    });
+  });
+}
+
+// ── Helpers de la ronda v46 (migrados de v46_test.dart) ──
+(int, int) pngDims(Uint8List bytes) {
+  expect(bytes[0], 0x89, reason: 'firma PNG');
+  final w =
+      (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+  final h =
+      (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+  return (w, h);
 }

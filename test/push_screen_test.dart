@@ -24,22 +24,25 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          roomControllerProvider.overrideWith((ref) => RoomController(store), disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => RoomController(store),
+            disposeNotifier: false,
+          ),
         ],
         // Mismo patrón de main.dart: ShadApp.custom provee el ShadTheme.
         child: MaterialApp(
-            theme: AppTheme.light(),
-            // Se EMPUJA como en producción (push sobre otra ruta → hay back).
-            home: Builder(
-              builder: (ctx) => TextButton(
-                onPressed: () => Navigator.push(
-                  ctx,
-                  MaterialPageRoute<void>(builder: (_) => const RoomScreen()),
-                ),
-                child: const Text('abrir'),
+          theme: AppTheme.light(),
+          // Se EMPUJA como en producción (push sobre otra ruta → hay back).
+          home: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => Navigator.push(
+                ctx,
+                MaterialPageRoute<void>(builder: (_) => const RoomScreen()),
               ),
+              child: const Text('abrir'),
             ),
           ),
+        ),
       ),
     );
     await tester.tap(find.text('abrir'));
@@ -76,7 +79,10 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          roomControllerProvider.overrideWith((ref) => ctrl, disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => ctrl,
+            disposeNotifier: false,
+          ),
         ],
         // Mismo patrón de main.dart: ShadApp.custom provee el ShadTheme.
         child: MaterialApp(theme: AppTheme.light(), home: const RoomScreen()),

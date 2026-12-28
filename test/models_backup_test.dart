@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valorave/core/analytics.dart' as an;
@@ -9,6 +10,17 @@ import 'package:valorave/core/currencies.dart';
 import 'package:valorave/core/models.dart';
 import 'package:valorave/data/backup.dart';
 import 'package:valorave/data/rate_history.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:valorave/data/store.dart';
+import 'package:valorave/services/workmanager_service_vm.dart' show autoBackup;
+import 'package:valorave/services/ticket_files_vm.dart';
+import 'package:valorave/data/board.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:valorave/core/theme.dart';
+import 'package:valorave/features/more/more_screen.dart';
+import 'package:valorave/providers/app_state.dart';
+import 'package:valorave/providers/providers.dart';
 
 void main() {
   group('Modelos · round-trip JSON (§1)', () {
@@ -83,59 +95,56 @@ void main() {
     });
 
     // v44 (Goldfish COD-2): el «monto pagado» se normaliza a USD.
-    test(
-      'paidUSD: registro nuevo usa paidTotalUSD; legado VES se convierte con la tasa guardada',
-      () {
-        // Registro nuevo (v44): el checkout guardó el pago ya en USD.
-        final nuevo = Purchase(
-          id: 'c2',
-          date: DateTime(2026, 2, 1),
-          items: const [],
-          totalUSD: 100,
-          totalBS: 50000,
-          rate: 500,
-          paidTotal: 50000,
-          paidCurrency: 'VES',
-          paidTotalUSD: 100,
-        );
-        expect(nuevo.paidUSD, 100); // NO 50000
-        // Registro legado (pre-v44): el crudo era Bs y la compra guardó
-        // la tasa VES/USD del momento — el getter la usa.
-        final legado = Purchase(
-          id: 'c3',
-          date: DateTime(2026, 1, 1),
-          items: const [],
-          totalUSD: 100,
-          totalBS: 50000,
-          rate: 500,
-          paidTotal: 50000,
-          paidCurrency: 'VES',
-        );
-        expect(legado.paidUSD, 100);
-        // Sin ajuste de pago: cae al total de la compra (como siempre).
-        final sinAjuste = Purchase(
-          id: 'c4',
-          date: DateTime(2026, 1, 1),
-          items: const [],
-          totalUSD: 7.5,
-          totalBS: 3750,
-          rate: 500,
-        );
-        expect(sinAjuste.paidUSD, 7.5);
-        // Legado en USD: el crudo ya era dólares.
-        final legadoUsd = Purchase(
-          id: 'c5',
-          date: DateTime(2026, 1, 1),
-          items: const [],
-          totalUSD: 10,
-          totalBS: 5000,
-          rate: 500,
-          paidTotal: 12,
-          paidCurrency: 'USD',
-        );
-        expect(legadoUsd.paidUSD, 12);
-      },
-    );
+    test('paidUSD: registro nuevo usa paidTotalUSD; legado VES se convierte con la tasa guardada', () {
+      // Registro nuevo (v44): el checkout guardó el pago ya en USD.
+      final nuevo = Purchase(
+        id: 'c2',
+        date: DateTime(2026, 2, 1),
+        items: const [],
+        totalUSD: 100,
+        totalBS: 50000,
+        rate: 500,
+        paidTotal: 50000,
+        paidCurrency: 'VES',
+        paidTotalUSD: 100,
+      );
+      expect(nuevo.paidUSD, 100); // NO 50000
+      // Registro legado (pre-v44): el crudo era Bs y la compra guardó
+      // la tasa VES/USD del momento — el getter la usa.
+      final legado = Purchase(
+        id: 'c3',
+        date: DateTime(2026, 1, 1),
+        items: const [],
+        totalUSD: 100,
+        totalBS: 50000,
+        rate: 500,
+        paidTotal: 50000,
+        paidCurrency: 'VES',
+      );
+      expect(legado.paidUSD, 100);
+      // Sin ajuste de pago: cae al total de la compra (como siempre).
+      final sinAjuste = Purchase(
+        id: 'c4',
+        date: DateTime(2026, 1, 1),
+        items: const [],
+        totalUSD: 7.5,
+        totalBS: 3750,
+        rate: 500,
+      );
+      expect(sinAjuste.paidUSD, 7.5);
+      // Legado en USD: el crudo ya era dólares.
+      final legadoUsd = Purchase(
+        id: 'c5',
+        date: DateTime(2026, 1, 1),
+        items: const [],
+        totalUSD: 10,
+        totalBS: 5000,
+        rate: 500,
+        paidTotal: 12,
+        paidCurrency: 'USD',
+      );
+      expect(legadoUsd.paidUSD, 12);
+    });
 
     test(
       'respaldo VIEJO con clave de impuesto extinta (v17.8): parsea y descarta',
@@ -470,9 +479,7 @@ void main() {
       // El round-trip completo: el JSON del respaldo re-importado conserva
       // las listas con sus ids (los datos viajan, no solo los conteos).
       final again = AppData.fromJson(
-        Map<String, dynamic>.from(
-          (jsonDecode(raw) as Map)['data'] as Map,
-        ),
+        Map<String, dynamic>.from((jsonDecode(raw) as Map)['data'] as Map),
       );
       expect(again.customRates.map((c) => c.id), containsAll(['cr1', 'cr2']));
       expect(again.accounts.map((a) => a.id), containsAll(['a1', 'a2']));
@@ -649,6 +656,204 @@ void main() {
       expect(an.findSimilarStore('ca', ['Café Central']), isNull); // q<3 → []
     });
   });
+
+  // ── Migrado de v49_test.dart (ronda v49 · Fase 4) ──
+  group('v49 GF-A4 · respaldo semanal honesto', () {
+    // v55: sin rastro VeLog (sistema retirado) — la prueba mira el DISCO:
+    // un store vacío no escribe NADA.
+    test('store VACÍO (hydrate ciego) → NO escribe respaldo', () async {
+      final dir = await Directory.systemTemp.createTemp('valora_v49_empty');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => dir.path,
+          );
+      await autoBackup(AppStore()); // sin hydrate: AppData vacío
+      expect(
+        Directory('${dir.path}/backups').existsSync(),
+        isFalse,
+        reason: 'un store vacío jamás produce respaldo (v49 GF-A4)',
+      );
+      await dir.delete(recursive: true);
+    });
+
+    test(
+      'store con datos SÍ escribe el respaldo (el guard no sobre-actúa)',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('valora_v49_backup');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (call) async => dir.path,
+            );
+        final store = AppStore.withData(
+          const AppData(
+            customRates: [
+              CustomRate(id: 'c1', name: 'Tasa propia', bsPerUsd: 100),
+            ],
+          ),
+        );
+        await autoBackup(store);
+        final file = File(
+          '${dir.path}/backups/backup-valorave-'
+          '${DateTime.now().toIso8601String().substring(0, 10)}.json',
+        );
+        expect(file.existsSync(), isTrue, reason: 'con datos, respaldo normal');
+        final doc = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        final data = doc['data'] as Map<String, dynamic>;
+        expect((data['customRates'] as List).length, 1);
+        await dir.delete(recursive: true);
+      },
+    );
+  });
+
+  // ── Migrado de v57_test.dart (ronda v57 · Fase 4) ──
+  group('v57 · GF-A1 borde del respaldo de fotos (path traversal)', () {
+    test(
+      'kTicketRefPattern acepta SOLO el patrón que saveTicketFile produce',
+      () {
+        expect(
+          kTicketRefPattern.hasMatch('tickets/t-1700000000000-0.jpg'),
+          isTrue,
+        );
+        expect(kTicketRefPattern.hasMatch('tickets/t-1-42.jpg'), isTrue);
+        // Fuera de tickets/ (la caja de datos vive al lado):
+        expect(
+          kTicketRefPattern.hasMatch('tickets/../valorave.data.hive'),
+          isFalse,
+        );
+        // Subcarpetas y traversal encubierto:
+        expect(kTicketRefPattern.hasMatch('tickets/sub/x.jpg'), isFalse);
+        expect(
+          kTicketRefPattern.hasMatch('tickets/t.jpg/../../y.jpg'),
+          isFalse,
+        );
+        // Extensiones raras y vacío:
+        expect(kTicketRefPattern.hasMatch('tickets/x.txt'), isFalse);
+        expect(kTicketRefPattern.hasMatch(''), isFalse);
+        // Data URL legacy: no es ref de archivo (isTicketPath ya lo excluye).
+        expect(
+          kTicketRefPattern.hasMatch('data:image/jpeg;base64,AAAA'),
+          isFalse,
+        );
+      },
+    );
+  });
+
+  group('v57 · GF-A2 importBackup con UNA sola verdad', () {
+    test(
+      'merge devuelve el AppData fusionado con los pares manuales locales',
+      () {
+        final local = AppData(
+          version: kDataVersion,
+          manualPairRates: const {'USD/COP': 4200.0},
+        );
+        final raw = jsonEncode({
+          'version': kDataVersion,
+          'data': {'products': []},
+        });
+        final r = importBackup(local, raw, merge: true);
+        expect(r.ok, isTrue);
+        expect(r.error, isNull);
+        expect(r.data, isNotNull);
+        expect(r.data!.manualPairRates['USD/COP'], 4200.0);
+        expect(r.counts, isNotNull);
+      },
+    );
+
+    test(
+      'replace devuelve el AppData construido (familia COD-1 por construcción)',
+      () {
+        final local = AppData(version: kDataVersion);
+        final raw = jsonEncode({
+          'version': kDataVersion,
+          'data': {
+            'products': [],
+            'manualPairRates': {'USD/BRL': 5.5},
+            'customRates': [],
+            'accounts': [],
+          },
+        });
+        final r = importBackup(local, raw, merge: false);
+        expect(r.ok, isTrue);
+        expect(r.data, isNotNull);
+        // El replace restaura los pares manuales del respaldo SIN copia manual:
+        expect(r.data!.manualPairRates['USD/BRL'], 5.5);
+        expect(r.counts, isNotNull);
+      },
+    );
+
+    test('los errores también tipan data: null', () {
+      final local = AppData(version: kDataVersion);
+      expect(importBackup(local, 'no-json', merge: false).data, isNull);
+      expect(importBackup(local, '{"data":{}}', merge: false).data, isNull);
+    });
+  });
+
+  group('v57 · GF-A8 par igual del respaldo reparado', () {
+    test('ConverterState.fromJson repara USD→USD al revés', () {
+      final cs = ConverterState.fromJson({'from': 'USD', 'to': 'USD'});
+      expect(cs.from, 'USD');
+      expect(cs.to, 'VES');
+      // No-USD igual: cae al complemento.
+      final cop = ConverterState.fromJson({'from': 'cop', 'to': 'COP'});
+      expect(cop.from, 'COP');
+      expect(cop.to, 'USD');
+      // Par legítimo pasa sin cambios.
+      final ok = ConverterState.fromJson({'from': 'usd', 'to': 'brl'});
+      expect(ok.from, 'USD');
+      expect(ok.to, 'BRL');
+    });
+  });
+
+  // ── Migrado de v61_test.dart (ronda v61 · Fase 4) ──
+  test('appendSnapshots no escribe copias de respaldo en el libro (A1)', () {
+    final store = <SnapshotPoint>[];
+    final board = RateBoard(
+      sources: {
+        // La copia de respaldo conserva EL MISMO id que la fuente real
+        // (board.dart siembra prev con isSnapshotFallback: true).
+        'ves-bcv': snapV61(233, DateTime(2026, 12, 18, 10)),
+        'cop-trm': liveV61(4200, DateTime(2026, 12, 19, 9)),
+      },
+    );
+    appendSnapshots(store, board, now: DateTime(2026, 12, 19, 10));
+    // El respaldo del viernes JAMÁS se convierte en «dato propio de hoy».
+    expect(store.any((p) => p.sourceId == 'ves-bcv'), isFalse);
+    expect(store.any((p) => p.sourceId == 'cop-trm'), isTrue);
+  });
+
+  test('boardHasLiveSources: tablero 100 % respaldo no es «fetch OK» (A4)', () {
+    final allSnap = RateBoard(
+      sources: {'ves-bcv': snapV61(233, DateTime(2026, 12, 18))},
+    );
+    expect(boardHasLiveSources(allSnap), isFalse);
+    final mixed = RateBoard(
+      sources: {
+        'ves-bcv': snapV61(233, DateTime(2026, 12, 18)),
+        'cop-trm': liveV61(4200, DateTime(2026, 12, 19)),
+      },
+    );
+    expect(boardHasLiveSources(mixed), isTrue);
+  });
+
+  // ── Migrado de v69_test.dart (ronda v69 · Fase 4) ──
+  group('v69 · Ajustes rediseñado: Respaldo es módulo propio de «Más»', () {
+    testWidgets('el hub «Más» ofrece Respaldo como módulo', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final store = _storeConTableroV69();
+      await tester.pumpWidget(_hostV69(const MoreScreen(), store));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Respaldo'),
+        findsOneWidget,
+        reason: 'v69: el respaldo vive en «Más», ya no en Ajustes',
+      );
+      expect(find.text('Ajustes'), findsOneWidget);
+    });
+  });
 }
 
 PriceRecord _record(DateTime d, double usd) => PriceRecord(
@@ -671,3 +876,37 @@ Purchase _purchase(String store, double usd, DateTime d) => Purchase(
   totalBS: usd * 40.0,
   rate: 40.0,
 );
+
+// ── Helpers de la ronda v61 (migrados de v61_test.dart) ──
+RateEntry liveV61(double rate, DateTime at) =>
+    RateEntry(rate: rate, updatedAt: at);
+
+RateEntry snapV61(double rate, DateTime at) =>
+    RateEntry(rate: rate, updatedAt: at, isSnapshotFallback: true);
+
+// ── Helpers de la ronda v69 (migrados de v69_test.dart) ──
+AppStore _storeConTableroV69() {
+  final store = AppStore.withData(const AppData());
+  store.setRateBoard(
+    RateBoard(
+      sources: {
+        'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 25)),
+        'usdt-ves': RateEntry(rate: 44, updatedAt: DateTime(2026, 12, 25)),
+      },
+    ),
+  );
+  return store;
+}
+
+Widget _hostV69(Widget home, AppStore store) {
+  return ProviderScope(
+    overrides: [
+      appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+      themeControllerProvider.overrideWith(
+        (ref) => ThemeController(),
+        disposeNotifier: false,
+      ),
+    ],
+    child: MaterialApp(theme: AppTheme.light(), home: home),
+  );
+}

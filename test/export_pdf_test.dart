@@ -16,6 +16,8 @@
 library;
 
 import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,23 +30,27 @@ import 'package:valorave/features/statement/statement_screen.dart'
 import 'package:valorave/services/pdf_fonts.dart';
 import 'package:valorave/widgets/export_sheet.dart';
 import 'package:valorave/widgets/share_card.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:valorave/data/backup.dart';
+import 'package:valorave/data/store.dart';
 
 /// Lee el tamaño real del PNG desde su IHDR (big-endian, bytes 16..23).
 (int, int) pngSize(Uint8List b) => (
-      (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19],
-      (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23],
-    );
+  (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19],
+  (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23],
+);
 
 /// Compra mínima para armar períodos con contenido.
 Purchase _compra(int dia, String tienda, double usd) => Purchase(
-      id: 'c$dia',
-      date: DateTime(2026, 9, dia),
-      store: tienda,
-      items: const [],
-      totalUSD: usd,
-      totalBS: usd * 900,
-      rate: 900,
-    );
+  id: 'c$dia',
+  date: DateTime(2026, 9, dia),
+  store: tienda,
+  items: const [],
+  totalUSD: usd,
+  totalBS: usd * 900,
+  rate: 900,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -73,28 +79,29 @@ void main() {
   });
 
   group('buildConstanciaPdf (v31 · PDF profesional de la constancia)', () {
-    test('documento válido: firma %PDF, cierre %%EOF y cuerpo sustancial',
-        () async {
-      final doc = await buildConstanciaPdf(
-        scopeLabel: 'Mensual',
-        label: 'sep 2026',
-        purchases: [_compra(3, 'Bodega La Esquina', 12.5)],
-      );
-      final bytes = await doc.save();
-      final s = String.fromCharCodes(bytes.take(8));
-      expect(s, startsWith('%PDF'), reason: 'firma del documento');
-      expect(
-        String.fromCharCodes(bytes.sublist(bytes.length - 8)),
-        endsWith('%%EOF\n'),
-        reason: 'cierre del documento',
-      );
-      // Con las fuentes de marca embebidas (subsets de Inter +
-      // SpaceGrotesk) el cuerpo es sustancial.
-      expect(bytes.length, greaterThan(5000));
-    });
+    test(
+      'documento válido: firma %PDF, cierre %%EOF y cuerpo sustancial',
+      () async {
+        final doc = await buildConstanciaPdf(
+          scopeLabel: 'Mensual',
+          label: 'sep 2026',
+          purchases: [_compra(3, 'Bodega La Esquina', 12.5)],
+        );
+        final bytes = await doc.save();
+        final s = String.fromCharCodes(bytes.take(8));
+        expect(s, startsWith('%PDF'), reason: 'firma del documento');
+        expect(
+          String.fromCharCodes(bytes.sublist(bytes.length - 8)),
+          endsWith('%%EOF\n'),
+          reason: 'cierre del documento',
+        );
+        // Con las fuentes de marca embebidas (subsets de Inter +
+        // SpaceGrotesk) el cuerpo es sustancial.
+        expect(bytes.length, greaterThan(5000));
+      },
+    );
 
-    test('cero compras: el documento sale igual (no muere en vacío)',
-        () async {
+    test('cero compras: el documento sale igual (no muere en vacío)', () async {
       final doc = await buildConstanciaPdf(
         scopeLabel: 'Anual',
         label: '2026',
@@ -147,34 +154,37 @@ void main() {
       expect(msg, 'No pude generar el PDF. Intenta de nuevo.');
     });
 
-    test('build sano → el PDF viaja entero (compartir en test sin plugin)',
-        () async {
-      final fmt = pdfFormat(
-        hint: 'prueba',
-        fileName: 'constancia.pdf',
-        build: () async {
-          final doc = await buildConstanciaPdf(
-            scopeLabel: 'Mensual',
-            label: 'sep 2026',
-            purchases: [_compra(2, 'Ferretería Central', 45)],
-          );
-          return await doc.save();
-        },
-      );
-      // Sin plugin de share en el host de tests, sharePdf lanza: el
-      // contrato de la HOJA es capturarlo y avisar (try/catch de
-      // showExportSheet) — aquí se documenta que el PDF SÍ se generó y
-      // que el fallo es solo del canal nativo.
-      final msg = await fmt.run(ExportMode.compartir).then<String?>(
-        (ok) => ok,
-        onError: (_) => 'capturado por la hoja (PDF generado)',
-      );
-      expect(msg, 'capturado por la hoja (PDF generado)');
-    });
+    test(
+      'build sano → el PDF viaja entero (compartir en test sin plugin)',
+      () async {
+        final fmt = pdfFormat(
+          hint: 'prueba',
+          fileName: 'constancia.pdf',
+          build: () async {
+            final doc = await buildConstanciaPdf(
+              scopeLabel: 'Mensual',
+              label: 'sep 2026',
+              purchases: [_compra(2, 'Ferretería Central', 45)],
+            );
+            return await doc.save();
+          },
+        );
+        // Sin plugin de share en el host de tests, sharePdf lanza: el
+        // contrato de la HOJA es capturarlo y avisar (try/catch de
+        // showExportSheet) — aquí se documenta que el PDF SÍ se generó y
+        // que el fallo es solo del canal nativo.
+        final msg = await fmt
+            .run(ExportMode.compartir)
+            .then<String?>(
+              (ok) => ok,
+              onError: (_) => 'capturado por la hoja (PDF generado)',
+            );
+        expect(msg, 'capturado por la hoja (PDF generado)');
+      },
+    );
   });
 
-  group('Convención única de rasterizado (v31 · 360 lógico ×3 → 1080 px)',
-      () {
+  group('Convención única de rasterizado (v31 · 360 lógico ×3 → 1080 px)', () {
     testWidgets('tarjeta del conversor: PNG 1080×1080 real', (tester) async {
       await tester.pumpWidget(
         MaterialApp(theme: ThemeData(), home: const Scaffold()),
@@ -204,8 +214,10 @@ void main() {
         }
       });
       expect(png, isNotNull, reason: 'la generación no puede fallar');
-      expect(pngSize(png!), (1080, 1080),
-          reason: 'cuadrada exacta a 1080 físicos');
+      expect(pngSize(png!), (
+        1080,
+        1080,
+      ), reason: 'cuadrada exacta a 1080 físicos');
       // La firma PNG vive al inicio.
       expect(png![0], 0x89);
       await tester.pump();
@@ -286,6 +298,73 @@ void main() {
       final (w, h) = pngSize(png!);
       expect(w, 1080, reason: 'ancho de la convención');
       expect(h, 1350, reason: '4:5 exacto: 360×450 lógicos × 3');
+    });
+  });
+
+  // ── Migrado de v57_test.dart (ronda v57 · Fase 4) ──
+  group('v57 · GF-A3 override de módulo con id muerto cae a la global', () {
+    late Directory tmp;
+    late AppStore store;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      tmp = await Directory.systemTemp.createTemp('valorave_v57');
+      store = AppStore();
+      await store.hydrate(testDir: tmp.path);
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      await tmp.delete(recursive: true);
+    });
+
+    test("un respaldo viejo con 'ves-parallel' ya no clava Dólar BCV", () {
+      // La vía REAL de entrada de un id muerto: settings viaja intacta por
+      // el replace del respaldo (el setter jamás guardaría este id). El
+      // respaldo traería la fuente GLOBAL del usuario (Promedio).
+      final raw = jsonEncode({
+        'version': kDataVersion,
+        'data': {
+          'products': [],
+          'rateSource': {'VES': 'ves-avg'},
+          'settings': {
+            'rateSourcesByModule': {'calculator:VES': 'ves-parallel'},
+          },
+        },
+      });
+      final r = importBackup(store.data, raw, merge: false);
+      expect(r.ok, isTrue);
+      store.replaceAll(r.data!);
+
+      // El módulo cae a la fuente GLOBAL (ves-avg), no al default BCV:
+      expect(
+        store.contextOf(module: RateModule.calculator).sel(Currency.ves),
+        'ves-avg',
+      );
+      // ...y el módulo sin override hereda la global igual:
+      expect(
+        store.contextOf(module: RateModule.converter).sel(Currency.ves),
+        'ves-avg',
+      );
+    });
+
+    test('un override VÁLIDO de módulo se aplica igual que siempre', () {
+      final raw = jsonEncode({
+        'version': kDataVersion,
+        'data': {
+          'products': [],
+          'rateSource': {'VES': 'ves-avg'},
+          'settings': {
+            'rateSourcesByModule': {'converter:VES': 'ves-manual'},
+          },
+        },
+      });
+      final r = importBackup(store.data, raw, merge: false);
+      store.replaceAll(r.data!);
+      expect(
+        store.contextOf(module: RateModule.converter).sel(Currency.ves),
+        'ves-manual',
+      );
     });
   });
 }

@@ -76,9 +76,7 @@ void main() {
       final sabado = DateTime(2026, 12, 19, 11);
       final domingo = DateTime(2026, 12, 20, 10);
       final board = RateBoard(
-        sources: {
-          'ves-bcv': RateEntry(rate: 39.5, updatedAt: sabado),
-        },
+        sources: {'ves-bcv': RateEntry(rate: 39.5, updatedAt: sabado)},
       );
       appendSnapshots(store, board, now: sabado);
       appendSnapshots(store, board, now: domingo);
@@ -185,7 +183,10 @@ void main() {
 
     test('las divisas siguen siendo GLOBALES (no viven en el registro)', () {
       expect(CountryX.from('CO').currency, Currency.cop);
-      expect(CountryX.from('VE').featured, containsAll(['ves-bcv', 'usdt-ves']));
+      expect(
+        CountryX.from('VE').featured,
+        containsAll(['ves-bcv', 'usdt-ves']),
+      );
       expect(CountryX.from(null), Country.VE); // default honesto
     });
   });
@@ -193,11 +194,7 @@ void main() {
   group('Fase 2 · piezas puras compartidas del motor', () {
     test('diffChangedSources: nuevas, movidas > épsilon y desaparecidas', () {
       RateEntry e(double r) => RateEntry(rate: r, updatedAt: DateTime(2026));
-      final prev = {
-        'ves-bcv': e(40),
-        'usdt-ves': e(45),
-        'cop-trm': e(4000),
-      };
+      final prev = {'ves-bcv': e(40), 'usdt-ves': e(45), 'cop-trm': e(4000)};
       final next = {
         'ves-bcv': e(40.0001), // dentro del épsilon: no cambia
         'usdt-ves': e(46), // movida

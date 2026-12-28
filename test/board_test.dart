@@ -51,13 +51,12 @@ void main() {
   group('parseDolarVzlaBcv (respaldo BCV USD/EUR · v21.3)', () {
     // Payload REAL de rates.dolarvzla.com/bcv/current.json (curl 05/10/2026).
     final real = {
-      'current': {
-        'date': '2026-10-05',
-        'usd': 871.3689,
-        'eur': 981.17880877,
-      },
+      'current': {'date': '2026-10-05', 'usd': 871.3689, 'eur': 981.17880877},
       'previous': {'date': '2026-10-02', 'usd': 866.5612, 'eur': 973.92813268},
-      'changePercentage': {'usd': 0.5548021305362009, 'eur': 0.7444775283416522},
+      'changePercentage': {
+        'usd': 0.5548021305362009,
+        'eur': 0.7444775283416522,
+      },
     };
 
     test('formato real bcv/current.json: usd y eur de current', () {
@@ -264,11 +263,7 @@ void main() {
           'rate_per_usd': 3345.3929,
           'rate_bs': 0.321538,
         },
-        'BRL': {
-          'code': 'BRL',
-          'rate_per_usd': 5.8932,
-          'rate_bs': 182.52732,
-        },
+        'BRL': {'code': 'BRL', 'rate_per_usd': 5.8932, 'rate_bs': 182.52732},
       },
     };
 
@@ -289,11 +284,7 @@ void main() {
       expect(parseCalculayaTasas(null), isEmpty);
       expect(parseCalculayaTasas({'error': 'not found'}), isEmpty);
       expect(
-        parseCalculayaTasas({
-          'usd': 'x',
-          'usdt': 0,
-          'remesas': 'no-map',
-        }),
+        parseCalculayaTasas({'usd': 'x', 'usdt': 0, 'remesas': 'no-map'}),
         isEmpty,
       );
     });
@@ -332,63 +323,99 @@ void main() {
     });
   });
 
-  group('mergeSseSources (v23.3 · pez 2-b P1-1: el SSE fusiona, no reemplaza)', () {
-    test('payload PARCIAL: lo ausente sobrevive (cripto/CO del poll viven)', () {
-      final current = {
-        'ves-bcv': RateEntry(rate: 918.76, updatedAt: DateTime(2026, 11, 21, 8)),
-        'usdt-ves': RateEntry(rate: 1075.67, updatedAt: DateTime(2026, 11, 21, 8)),
-        'cop-market': RateEntry(rate: 3345.39, updatedAt: DateTime(2026, 11, 21, 8)),
-      };
-      // Push de un despliegue web SIN las fuentes v23.2.
-      final incoming = {
-        'ves-bcv': RateEntry(rate: 919.01, updatedAt: DateTime(2026, 11, 21, 8, 5)),
-      };
-      final merged = mergeSseSources(current, incoming);
-      expect(merged.length, 3); // NADA se pierde
-      expect(merged['usdt-ves']!.rate, 1075.67);
-      expect(merged['cop-market']!.rate, 3345.39);
-      expect(merged['ves-bcv']!.rate, 919.01); // la fresca del push gana
-    });
-
-    test('push VIEJO no pisa dato fresco del poll (updatedAt decide)', () {
-      final current = {
-        'ves-bcv': RateEntry(rate: 919.01, updatedAt: DateTime(2026, 11, 21, 8, 5)),
-      };
-      final incoming = {
-        'ves-bcv': RateEntry(rate: 915.00, updatedAt: DateTime(2026, 11, 21, 7)), // más viejo
-      };
-      final merged = mergeSseSources(current, incoming);
-      expect(merged['ves-bcv']!.rate, 919.01);
-    });
-
-    test('misma marca de tiempo: gana el push (empate no regresa)', () {
-      final t = DateTime(2026, 11, 21, 8);
-      final merged = mergeSseSources(
-        {'ves-bcv': RateEntry(rate: 918.76, updatedAt: t)},
-        {'ves-bcv': RateEntry(rate: 918.80, updatedAt: t)},
+  group(
+    'mergeSseSources (v23.3 · pez 2-b P1-1: el SSE fusiona, no reemplaza)',
+    () {
+      test(
+        'payload PARCIAL: lo ausente sobrevive (cripto/CO del poll viven)',
+        () {
+          final current = {
+            'ves-bcv': RateEntry(
+              rate: 918.76,
+              updatedAt: DateTime(2026, 11, 21, 8),
+            ),
+            'usdt-ves': RateEntry(
+              rate: 1075.67,
+              updatedAt: DateTime(2026, 11, 21, 8),
+            ),
+            'cop-market': RateEntry(
+              rate: 3345.39,
+              updatedAt: DateTime(2026, 11, 21, 8),
+            ),
+          };
+          // Push de un despliegue web SIN las fuentes v23.2.
+          final incoming = {
+            'ves-bcv': RateEntry(
+              rate: 919.01,
+              updatedAt: DateTime(2026, 11, 21, 8, 5),
+            ),
+          };
+          final merged = mergeSseSources(current, incoming);
+          expect(merged.length, 3); // NADA se pierde
+          expect(merged['usdt-ves']!.rate, 1075.67);
+          expect(merged['cop-market']!.rate, 3345.39);
+          expect(merged['ves-bcv']!.rate, 919.01); // la fresca del push gana
+        },
       );
-      expect(merged['ves-bcv']!.rate, 918.80);
-    });
-  });
+
+      test('push VIEJO no pisa dato fresco del poll (updatedAt decide)', () {
+        final current = {
+          'ves-bcv': RateEntry(
+            rate: 919.01,
+            updatedAt: DateTime(2026, 11, 21, 8, 5),
+          ),
+        };
+        final incoming = {
+          'ves-bcv': RateEntry(
+            rate: 915.00,
+            updatedAt: DateTime(2026, 11, 21, 7),
+          ), // más viejo
+        };
+        final merged = mergeSseSources(current, incoming);
+        expect(merged['ves-bcv']!.rate, 919.01);
+      });
+
+      test('misma marca de tiempo: gana el push (empate no regresa)', () {
+        final t = DateTime(2026, 11, 21, 8);
+        final merged = mergeSseSources(
+          {'ves-bcv': RateEntry(rate: 918.76, updatedAt: t)},
+          {'ves-bcv': RateEntry(rate: 918.80, updatedAt: t)},
+        );
+        expect(merged['ves-bcv']!.rate, 918.80);
+      });
+    },
+  );
 
   group('normalizeSsePayload (v38 · hallazgo Goldfish: la clave SSE era basura)', () {
-    test('payload real del servidor: la clave viaja TAL CUAL (no «MapEntry…»)', () {
-      // Antes la ingesta armaba `'\$e.key'`: la clave resultante era el
-      // toString() del MapEntry + «.key» y NINGUNA fuente entraba con su id.
-      final payload = <dynamic, dynamic>{
-        'ves-bcv': {'rate': 930.00, 'updatedAt': '2026-12-03T14:00:00.000Z'},
-        'ves-paralelo': {'rate': 1068.65, 'updatedAt': '2026-12-03T14:00:00.000Z'},
-      };
-      final out = normalizeSsePayload(payload);
-      expect(out.keys.toSet(), {'ves-bcv', 'ves-paralelo'});
-      expect(out['ves-bcv']!.rate, 930.00);
-    });
+    test(
+      'payload real del servidor: la clave viaja TAL CUAL (no «MapEntry…»)',
+      () {
+        // Antes la ingesta armaba `'\$e.key'`: la clave resultante era el
+        // toString() del MapEntry + «.key» y NINGUNA fuente entraba con su id.
+        final payload = <dynamic, dynamic>{
+          'ves-bcv': {'rate': 930.00, 'updatedAt': '2026-12-03T14:00:00.000Z'},
+          'ves-paralelo': {
+            'rate': 1068.65,
+            'updatedAt': '2026-12-03T14:00:00.000Z',
+          },
+        };
+        final out = normalizeSsePayload(payload);
+        expect(out.keys.toSet(), {'ves-bcv', 'ves-paralelo'});
+        expect(out['ves-bcv']!.rate, 930.00);
+      },
+    );
 
     test('ids no String, payloads no Map y tasas ≤ 0 quedan FUERA', () {
       final payload = <dynamic, dynamic>{
-        42: {'rate': 930.0, 'updatedAt': '2026-12-03T14:00:00.000Z'}, // id no String
+        42: {
+          'rate': 930.0,
+          'updatedAt': '2026-12-03T14:00:00.000Z',
+        }, // id no String
         'ves-bcv': 'no-soy-map', // valor no Map
-        'rota': {'rate': 0, 'updatedAt': '2026-12-03T14:00:00.000Z'}, // tasa ≤ 0
+        'rota': {
+          'rate': 0,
+          'updatedAt': '2026-12-03T14:00:00.000Z',
+        }, // tasa ≤ 0
         'negativa': {'rate': -5.0, 'updatedAt': '2026-12-03T14:00:00.000Z'},
       };
       expect(normalizeSsePayload(payload), isEmpty);
@@ -402,7 +429,10 @@ void main() {
         'ves-bcv': {'rate': 931.12, 'updatedAt': '2026-12-03T15:00:00.000Z'},
       };
       final current = {
-        'ves-bcv': RateEntry(rate: 930.00, updatedAt: DateTime.utc(2026, 12, 3, 14)),
+        'ves-bcv': RateEntry(
+          rate: 930.00,
+          updatedAt: DateTime.utc(2026, 12, 3, 14),
+        ),
       };
       final merged = mergeSseSources(current, normalizeSsePayload(raw));
       expect(merged['ves-bcv']!.rate, 931.12);
@@ -413,8 +443,14 @@ void main() {
     test('un bloque con __tetherDerive__ JAMÁS lo publica como fuente', () {
       final block = (
         <String, RateEntry>{
-          'usdt-usd': RateEntry(rate: 0.9986, updatedAt: DateTime(2026, 11, 21)),
-          '__tetherDerive__': RateEntry(rate: 0.9986, updatedAt: DateTime(2026, 11, 21)),
+          'usdt-usd': RateEntry(
+            rate: 0.9986,
+            updatedAt: DateTime(2026, 11, 21),
+          ),
+          '__tetherDerive__': RateEntry(
+            rate: 0.9986,
+            updatedAt: DateTime(2026, 11, 21),
+          ),
         },
         <String>[],
         <String>['coingecko.com'],
@@ -452,10 +488,22 @@ void main() {
   group('parseCoinGeckoUsd (v23.3 · bordes, pez 2-b gaps)', () {
     test('moneda sin clave usd y valor negativo → null', () {
       expect(parseCoinGeckoUsd({'tether': {}}, 'tether'), isNull);
-      expect(parseCoinGeckoUsd({'tether': {'usd': -1}}, 'tether'), isNull);
-      expect(parseCoinGeckoUsd({'tether': {'usd': 'x'}}, 'tether'), isNull);
       expect(
-        parseCoinGeckoUsd({'tether': {'usd': 0.9986}}, 'tether')!.rate,
+        parseCoinGeckoUsd({
+          'tether': {'usd': -1},
+        }, 'tether'),
+        isNull,
+      );
+      expect(
+        parseCoinGeckoUsd({
+          'tether': {'usd': 'x'},
+        }, 'tether'),
+        isNull,
+      );
+      expect(
+        parseCoinGeckoUsd({
+          'tether': {'usd': 0.9986},
+        }, 'tether')!.rate,
         closeTo(0.9986, 1e-9),
       );
     });

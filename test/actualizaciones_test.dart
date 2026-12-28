@@ -11,12 +11,12 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/core/version.dart' show kAppVersionVisible;
 import 'package:valorave/data/github_releases.dart';
@@ -415,6 +415,99 @@ void main() {
       expect(falso.instalaciones, 1);
     });
   });
+
+  // ── Migrado de v47_test.dart (ronda v47 · Fase 4) ──
+  group('GitHub Releases tolerante (v47 COD-6)', () {
+    test('un campo mal tipado bota SOLO ese campo, no la lista', () {
+      final r = ReleaseInfo.fromJson({
+        'tag_name': 'v1.18.0-beta+70',
+        'name': 'ValoraVE',
+        'body': 'notas',
+        'html_url': 'https://github.com/x',
+        'published_at': '2026-12-11T12:00:00Z',
+        // Cambio de la API/proxy: prerelease como String, no bool.
+        'prerelease': 'true',
+        'assets': [
+          // Asset roto: size como String («12 MB») — antes cast crudo
+          // `as int` botaba TODO el bloque.
+          {'name': 'a.apk', 'size': '12 MB', 'browser_download_url': 'u1'},
+          {'name': 'b.apk', 'size': 12345, 'browser_download_url': 'u2'},
+        ],
+      });
+      expect(
+        r.adjuntos.length,
+        2,
+        reason: 'la lista entera NO cae por un asset mal tipado',
+      );
+      expect(r.adjuntos[0].bytes, 0, reason: '«12 MB» no parsea → 0 honesto');
+      expect(r.adjuntos[1].bytes, 12345);
+      expect(r.adjuntos[1].esApk, isTrue);
+      expect(r.preLanzamiento, isTrue, reason: 'String «true» se lee');
+      expect(r.version, isNotNull, reason: 'tag bien tipado se parsea');
+      expect(r.publicada, isNotNull);
+    });
+  });
+
+  // ── Migrado de v70_test.dart (ronda v70 · Fase 4) ──
+  group('v70 · actualizador: la versión real del canal rodante', () {
+    test('versionDev lee el dev-version.json del adjunto', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _AdaptadorFijoV70(200, {
+          'version': '1.19.0-beta+94',
+          'buildNumber': 512,
+          'commit': 'deadbeef',
+        });
+      final r = ReleaseInfo.fromJson({
+        'tag_name': 'dev-latest',
+        'name': 'ValoraVE dev-latest',
+        'prerelease': true,
+        'assets': [
+          {
+            'name': 'dev-version.json',
+            'size': 96,
+            'browser_download_url': 'https://ejemplo/dev-version.json',
+          },
+        ],
+      });
+      final v = await GithubReleasesClient(dio: dio).versionDev(r);
+      expect(v?.bonito, '1.19.0-beta+94');
+    });
+
+    test('versionDev SIN adjunto: null directo, sin tocar la red', () async {
+      final r = ReleaseInfo.fromJson({
+        'tag_name': 'dev-latest',
+        'assets': const <dynamic>[],
+      });
+      expect(await GithubReleasesClient().versionDev(r), isNull);
+    });
+  });
+
+  // ── Migrado de v71_test.dart (ronda v71 · Fase 4) ──
+  group('v71 · GF-A2: la descarga del canal dev es cancelable', () {
+    test(
+      'CancelToken cancelado → dio corta con DioExceptionType.cancel',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('v71_instalador');
+        final inst = InstaladorApk(dio: Dio()..httpClientAdapter = _NoRedV71());
+        final token = CancelToken()..cancel();
+        await expectLater(
+          inst.descargar(
+            url: 'https://ejemplo/valorave.apk',
+            nombre: 'valorave.apk',
+            carpetaBase: dir.path,
+            cancelToken: token,
+          ),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.type,
+              'tipo de fallo',
+              DioExceptionType.cancel,
+            ),
+          ),
+        );
+      },
+    );
+  });
 }
 
 /// La Release que CI publicaría para esta ronda: 4 APK + AAB + ZIP con los
@@ -646,4 +739,45 @@ class _InstaladorFalso implements InstaladorApk {
     ajustesAbiertos++;
     return true;
   }
+}
+
+/// Adaptador de dio sin red (el mismo seam del actualizaciones_test):
+/// devuelve el cuerpo crudo que el workflow escribiría en dev-version.json.
+class _AdaptadorFijoV70 implements HttpClientAdapter {
+  _AdaptadorFijoV70(this.codigo, this.cuerpo);
+  final int codigo;
+  final Object cuerpo;
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelReceiveProgress,
+  ) async {
+    return ResponseBody(
+      Stream.value(utf8.encode(jsonEncode(cuerpo))),
+      codigo,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Adaptador de dio sin red: si llegara a llamarse, el test está mal
+/// planteado (la cancelación correcta corta ANTES del adapter).
+class _NoRedV71 implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelReceiveProgress,
+  ) async {
+    throw StateError('la descarga cancelada jamás debió llegar a la red');
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
