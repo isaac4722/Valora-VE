@@ -40,7 +40,7 @@ import 'package:valorave/features/history/history_screen.dart';
 import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/more/more_screen.dart';
-import 'package:valorave/features/more/respaldo_screen.dart';
+import 'package:valorave/features/settings/respaldo_screen.dart';
 import 'package:valorave/features/products/products_screen.dart';
 import 'package:valorave/features/room/create_screen.dart';
 import 'package:valorave/features/room/join_screen.dart';

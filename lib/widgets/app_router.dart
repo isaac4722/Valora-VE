@@ -37,7 +37,7 @@ import '../features/home/home_screen.dart';
 import '../features/legal/legal_screen.dart';
 import '../features/more/cuentas_screen.dart';
 import '../features/more/more_screen.dart';
-import '../features/more/respaldo_screen.dart';
+import '../features/settings/respaldo_screen.dart';
 import '../features/lista/lista_screen.dart';
 import '../features/products/products_screen.dart';
 import '../features/rates/rates_screen.dart';

@@ -19,25 +19,19 @@
 /// `/ajustes/*` se retiraron — la app es una sola hoja desde v30.
 library;
 
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 // v53: TextInputFormatter del teléfono VE en vivo (cuentas_pago_movil).
 import 'package:flutter/services.dart' show TextInputFormatter;
-import 'package:file_picker/file_picker.dart';
 
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../../data/backup.dart';
 import '../../data/board.dart';
 import '../../data/store.dart';
 import '../../services/sharing.dart';
-import '../../services/ticket_files.dart';
 
-import '../../widgets/export_sheet.dart';
 import '../../widgets/bank_badge.dart';
 import '../rates/rate_sheet.dart';
 import '../../widgets/share_card.dart'
