@@ -34,13 +34,13 @@ compartida en vivo y libro de precios por producto — todo
 | **Más** | Productos, Tickets, Historial, Cuentas (cobro por país VE·CO·MX·US·BR), Respaldo (v69: módulo propio `/respaldo`), Ajustes, Actualizaciones y Privacidad (la Sala vive en la Lista) |
 | **Ajustes** | una pantalla por secciones (v69: 4 grupos): Básico (país y decimales · datos y conexión) · Tasas · Personalización · Avisos y eventos (el Respaldo y el «Acerca de» viven en «Más») |
 
-La sala en vivo tiene **cuatro transportes** con el mismo protocolo
+La sala en vivo tiene **dos transportes** con el mismo protocolo
 (`lista-sync`): un **servidor socket.io** que tú decides (viene en
-`server/lista-sync/`, listo para desplegar con Bun o Node ≥ 23.6), **Cerca**
-(Google Nearby Connections: WiFi-Direct/Bluetooth, sin internet),
-**Bluetooth clásico** (RFCOMM/SPP) y **WiFi local** (mismo SSID,
-descubrimiento por broadcast). Sin conexión, los cambios de la lista
-simplemente no salen (v55: sin cola offline).
+`server/lista-sync/`, listo para desplegar con Bun o Node ≥ 23.6) y
+**Cerca** (Google Nearby Connections: WiFi-Direct/Bluetooth, sin
+internet). (Fase 4: los transportes WiFi local y Bluetooth clásico se
+retiraron para recortar la superficie de mantenimiento.) Sin conexión,
+los cambios de la lista simplemente no salen (v55: sin cola offline).
 
 ## Cómo compilar
 ```bash

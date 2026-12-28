@@ -1,9 +1,6 @@
 /// Tests de la ronda v48 (Goldfish diario):
-/// · COD-1: el hub BT re-añade SIEMPRE la cola tras takeBytes — un
-///   welcome/traspaso > 8 KB partido por el read() nativo de 8192 (chunk
-///   sin ningún '\n') NO llegaba antes de v48: se perdía en silencio y el
-///   invitado caía a «El anfitrión no respondió» con la sala viva al otro
-///   lado.
+/// (Fase 4: COD-1 — la fragmentación de línea del hub BT — se retiró con el
+/// transporte Bluetooth; Nearby viaja por payloads completos.)
 /// · COD-2: Cerca decodifica los bytes del par como UTF-8 — los acentos
 ///   («Café molido») llegan íntegros; fromCharCodes los convertía en
 ///   mojibake en ambos sentidos (§6 «misma base de caracteres»).
@@ -22,77 +19,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:valorave/core/models.dart';
 import 'package:valorave/data/store.dart';
-import 'package:valorave/room/room_transport.dart' show RoomEvent;
-import 'package:valorave/services/bt_hub.dart';
 import 'package:valorave/services/nearby_hub.dart' show decodePeerPayload;
 import 'package:valorave/widgets/ui.dart' show VeSegment, VeSegmented;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  group('BT no pierde fragmentos de línea (v48 COD-1)', () {
-    test('un welcome > 8 KB partido en dos chunks llega COMPLETO', () async {
-      final hub = BtHubImpl();
-      // Payload realista del caso roto: la lista poblada del welcome
-      // supera el read() nativo de 8192 B y el único '\n' es el final.
-      final msg = jsonEncode({
-        'type': 'welcome',
-        'roomId': 'ABCD1234',
-        'isPublic': true,
-        'items': List.generate(
-          100,
-          (i) => {
-            'id': 'r$i',
-            'name': 'Papel higiénico doble hoja $i',
-            'quantity': 1,
-            'price': 2.5,
-            'currency': 'USD',
-          },
-        ),
-        'members': List.generate(
-          20,
-          (i) => {'id': 'm$i', 'name': 'Comprador nº$i'},
-        ),
-      });
-      final bytes = Uint8List.fromList(utf8.encode('$msg\n'));
-      expect(
-        bytes.length,
-        greaterThan(8192),
-        reason: 'el caso real: el mensaje excede un read() nativo',
-      );
-      const cut = 8192;
-      final got = <RoomEvent>[];
-      final sub = hub.events.listen(got.add);
-
-      hub.feedForTest('p1', Uint8List.sublistView(bytes, 0, cut));
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        got,
-        isEmpty,
-        reason: 'el primer chunk NO contiene \\n — todavía no hay línea',
-      );
-
-      hub.feedForTest('p1', Uint8List.sublistView(bytes, cut));
-      await Future<void>.delayed(Duration.zero);
-      final welcome = got.where((e) => e.type == 'welcome').toList();
-      expect(
-        welcome,
-        hasLength(1),
-        reason:
-            'COD-1: el re-add INCONDICIONAL preserva el fragmento '
-            '(antes, start == 0 destruía el chunk y el JSON completo se '
-            'perdía)',
-      );
-      final items = welcome.single.payload['items'] as List;
-      expect(items, hasLength(100), reason: 'el JSON reensamblado decodifica');
-      expect(
-        (items.first as Map)['name'],
-        contains('higiénico'),
-        reason: 'la línea reensamblada es la ORIGINAL, no la cola sola',
-      );
-      await sub.cancel();
-    });
-  });
 
   group('Cerca decodifica UTF-8 (v48 COD-2)', () {
     test('los acentos del par llegan íntegros — fromCharCodes los rompía', () {

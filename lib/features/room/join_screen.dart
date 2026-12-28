@@ -193,18 +193,15 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       name: _nameCtrl.text,
       code: _codeCtrl.text,
       pin: _pin,
-      // La sala avistada lleva identidad + host/puerto/endpoint — viaja
-      // COMPLETA (el controlador saca todo de ella).
+      // La sala avistada lleva identidad + endpoint — viaja COMPLETA (el
+      // controlador saca todo de ella).
       ad: _ad,
       // v40 (COD-1): la identidad pública del QR llega al join.
       roomId: _invite?.roomId,
       // v53 (P1): la VÍA elegida en esta pantalla MANDA — antes el botón
-      // decía «Unirme por WiFi» y el dial salía por el modo del QR o del
+      // decía «Unirme por Cerca» y el dial salía por el modo del QR o del
       // hub (el override solo vivía en el rótulo).
       mode: _modeOverride ?? _invite?.mode ?? _ad?.mode,
-      // v42 (M-11): la IP:puerto del QR/deep link evita el broadcast.
-      host: _invite?.host.isNotEmpty == true ? _invite!.host : null,
-      port: _invite?.port == 0 ? null : _invite?.port,
     );
     if (!mounted || gen != _attemptGen) return; // v53: intento ya cortado
     if (err == null) {
@@ -329,14 +326,10 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                         },
                       ),
 
-                      // ── Extras por modo: URL del servidor · nota BT ──
+                      // ── Extras por modo: URL del servidor ──
                       if (mode == RoomMode.servidor) ...[
                         const SizedBox(height: 10),
                         _ServerUrlField(room: room),
-                      ],
-                      if (mode == RoomMode.bt) ...[
-                        const SizedBox(height: 10),
-                        _BtNote(),
                       ],
 
                       // ── PIN de emojis (si la sala lo pide) ──
@@ -542,9 +535,8 @@ class _ModeSheetBodyPublic extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'En Cerca, WiFi y Bluetooth los datos viajan directo entre '
-                'teléfonos (P2P). Nada pasa por servidores ni requiere '
-                'cuentas.',
+                'En Cerca los datos viajan directo entre teléfonos (P2P). '
+                'Nada pasa por servidores ni requiere cuentas.',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13.5,
@@ -598,8 +590,6 @@ class _ModeRowPublic extends StatelessWidget {
                   child: Icon(
                     switch (mode) {
                       RoomMode.cerca => LucideIcons.radioTower,
-                      RoomMode.wifi => LucideIcons.router,
-                      RoomMode.bt => LucideIcons.bluetooth,
                       RoomMode.servidor => LucideIcons.server,
                     },
                     size: 19,
@@ -898,16 +888,14 @@ class _ModeLine extends StatelessWidget {
                 Icon(
                   switch (mode) {
                     RoomMode.cerca => LucideIcons.radioTower,
-                    RoomMode.wifi => LucideIcons.router,
-                    RoomMode.bt => LucideIcons.bluetooth,
                     RoomMode.servidor => LucideIcons.server,
                   },
                   size: 15,
                   color: scheme.foreground,
                 ),
                 const SizedBox(width: 6),
-                // Flexible: en el modo más largo («WiFi o Hotspot») el
-                // nombre cede antes que empujar fuera (hallazgo del gate).
+                // Flexible: el nombre cede antes que empujar fuera
+                // (hallazgo del gate).
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -986,43 +974,6 @@ class _ServerUrlFieldState extends State<_ServerUrlField> {
       keyboardType: TextInputType.url,
       onChanged: widget.room.setServerAddress,
       semantic: 'URL del servidor',
-    );
-  }
-}
-
-class _BtNote extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.ve.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: scheme.muted,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.info, size: 15, color: scheme.mutedForeground),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              // v72 (GF-C20): «Ajustes del sistema» — la tarjeta decía
-              // «Ajustes» a secas y apuntaba al tab de la APP, donde no hay
-              // ninguna sección Bluetooth: el emparejamiento SPP es del
-              // sistema Android y se sigue FUERA de la app.
-              'Empareja primero los teléfonos en Ajustes del sistema → '
-              'Bluetooth. Luego únete aquí.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                height: 1.45,
-                color: scheme.mutedForeground,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

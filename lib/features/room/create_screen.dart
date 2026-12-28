@@ -215,10 +215,6 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                           child: _ServerUrlCreate(room: room),
                         ),
                       ],
-                      if (mode == RoomMode.bt) ...[
-                        const SizedBox(height: 10),
-                        _BtNoteCreate(),
-                      ],
 
                       // v53: con la cortina de fallo arriba, el error ya
                       // vive EN ella (nada de pintarlo dos veces).
@@ -458,16 +454,14 @@ class _CreateModeLine extends StatelessWidget {
                 Icon(
                   switch (mode) {
                     RoomMode.cerca => LucideIcons.radioTower,
-                    RoomMode.wifi => LucideIcons.router,
-                    RoomMode.bt => LucideIcons.bluetooth,
                     RoomMode.servidor => LucideIcons.server,
                   },
                   size: 15,
                   color: scheme.foreground,
                 ),
                 const SizedBox(width: 6),
-                // Flexible: en el modo más largo («WiFi o Hotspot») el
-                // nombre cede antes que empujar fuera (hallazgo del gate).
+                // Flexible: el nombre cede antes que empujar fuera
+                // (hallazgo del gate).
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -506,42 +500,6 @@ class _CreateModeLine extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _BtNoteCreate extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.ve.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: scheme.muted,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.info, size: 15, color: scheme.mutedForeground),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              // v72 (GF-C20): «Ajustes del sistema» — gemelo del fix en
-              // Unirme: «Ajustes» a secas apuntaba al tab de la APP, donde
-              // no hay sección Bluetooth; el emparejamiento es del sistema.
-              'Empareja los teléfonos en Ajustes del sistema → Bluetooth '
-              'antes de crear la sala.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                height: 1.45,
-                color: scheme.mutedForeground,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

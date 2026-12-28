@@ -3,17 +3,17 @@
 /// conexión a internet. Reescribe todo sobre esto desde 0 para evitar
 /// inconsistencias o problemas.»
 ///
-/// CUATRO modos, cada uno con SU tecnología:
-///  · Cerca  — Google Nearby Connections (WiFi-Direct/BT/BLE, P2P_STAR):
-///             sin configurar nada; requiere Google Play Services.
-///  · WiFi   — misma red WiFi o el Hotspot del anfitrión: broadcast UDP
-///             (descubrimiento) + TCP (protocolo).
-///  · Bltth  — Bluetooth clásico RFCOMM/SPP nativo (BtSppPlugin.kt):
-///             sin Play Services, con emparejamiento previo.
+/// DOS modos, cada uno con SU tecnología (Fase 4 · orden del dueño: la
+/// superficie de mantenimiento se recorta de 4 transportes a 2):
+///  · Cerca    — Google Nearby Connections (WiFi-Direct/BT/BLE, P2P_STAR):
+///               sin configurar nada; requiere Google Play Services.
 ///  · Servidor — relay socket.io del PROPIO usuario (URL configurable):
-///             devuelto por orden del dueño en v19 (ver (d) al pie); es el
-///             único modo donde el relevo del anfitrión entre invitados es
-///             posible — el relay re-enruta al nuevo anfitrión.
+///               devuelto por orden del dueño en v19 (ver (b) al pie); es el
+///               único modo donde el relevo del anfitrión entre invitados es
+///               posible — el relay re-enruta al nuevo anfitrión.
+/// (Los transportes WiFi local y Bluetooth clásico se retiraron en la
+/// Fase 4: bt_hub.dart y lan_hub.dart + variantes _stub/_vm dejaron de
+/// existir; los QR antiguos con m=wifi|m=bt caen al modo activo.)
 ///
 /// PROTOCOLO (determinista, sin bailes):
 ///  · El anfitrión ES la sala: valida, asigna roles y retransmite (estrella).
@@ -34,12 +34,8 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:socket_io_client/socket_io_client.dart' as sio;
 
-import '../services/bt_hub.dart';
-import '../services/lan_hub.dart';
 import '../services/nearby_hub.dart';
 
-export '../services/bt_hub.dart' show BtHubImpl;
-export '../services/lan_hub.dart' show LanHubImpl;
 export '../services/nearby_hub.dart' show NearbyHubImpl;
 
 /// Evento normalizado del protocolo (SIN acoplarse al transporte).
@@ -59,33 +55,28 @@ class RoomEvent {
 /// Estados de la sala.
 enum RoomStatus { disconnected, connecting, connected, error }
 
-/// Modos de sala (v19.0): tres tecnologías P2P sin internet + SERVIDOR
-/// propio por socket.io (devuelto por orden expresa del dueño: «No puedes
-/// eliminar la opción de conexión de Servidor, que el mismo usuario pueda
-/// hacerlo por su cuenta»).
-enum RoomMode { cerca, wifi, bt, servidor }
+/// Modos de sala (v19.0; Fase 4: DOS): la tecnología P2P sin internet de
+/// Cerca + SERVIDOR propio por socket.io (devuelto por orden expresa del
+/// dueño: «No puedes eliminar la opción de conexión de Servidor, que el
+/// mismo usuario pueda hacerlo por su cuenta»). WiFi local y Bluetooth
+/// clásico se retiraron (superficie de mantenimiento, orden del dueño).
+enum RoomMode { cerca, servidor }
 
 extension RoomModeX on RoomMode {
   String get id => switch (this) {
     RoomMode.cerca => 'cerca',
-    RoomMode.wifi => 'wifi',
-    RoomMode.bt => 'bt',
     RoomMode.servidor => 'servidor',
   };
 
   /// Etiqueta humana del modo.
   String get label => switch (this) {
     RoomMode.cerca => 'Cerca',
-    RoomMode.wifi => 'WiFi o Hotspot',
-    RoomMode.bt => 'Bluetooth',
     RoomMode.servidor => 'Servidor',
   };
 
   /// Qué tecnología usa (para la UI del lobby).
   String get tech => switch (this) {
     RoomMode.cerca => 'Nearby · WiFi-Direct/BT/BLE',
-    RoomMode.wifi => 'UDP + TCP en tu red',
-    RoomMode.bt => 'Bluetooth clásico RFCOMM',
     RoomMode.servidor => 'socket.io · tu propio servidor',
   };
 
@@ -94,24 +85,9 @@ extension RoomModeX on RoomMode {
     RoomMode.cerca =>
       'Sin configurar nada. Requiere Google Play '
           'Services (casi cualquier teléfono lo tiene).',
-    RoomMode.wifi =>
-      'Mismo WiFi — o el Hotspot del anfitrión con los '
-          'invitados conectados a él.',
-    RoomMode.bt =>
-      'Empareja los teléfonos primero (Ajustes de Android). '
-          'Sirve sin Google Play Services.',
     RoomMode.servidor =>
       'Pega la URL de tu servidor socket.io (con o '
           'sin internet): sirve para grupos lejanos o por datos móviles.',
-  };
-
-  static RoomMode from(String? s) => switch (s?.toLowerCase()) {
-    'wifi' => RoomMode.wifi,
-    'bt' => RoomMode.bt,
-    // v57 (Goldfish): 'servidor' era del MODEO — si alguien cablea esta API
-    // natural para el m= de un QR, caía a Cerca en silencio.
-    'servidor' => RoomMode.servidor,
-    _ => RoomMode.cerca,
   };
 }
 
@@ -122,7 +98,7 @@ extension RoomModeX on RoomMode {
 /// como DESCUBRIDOR (nadie anunciaba, nadie encontraba nada). Aquí el rol se
 /// declara, no se adivina. Y los tests pueden meter un enlace falso.
 abstract class RoomLink {
-  String get modeId; // 'cerca' | 'wifi' | 'bt'
+  String get modeId; // 'cerca' | 'servidor'
   RoomStatus get status;
   Stream<RoomEvent> get events;
   Stream<RoomStatus> get statusStream;
@@ -146,13 +122,12 @@ abstract class RoomLink {
   });
 
   /// Invitado: conecta al anfitrión de esa identidad pública (roomId) y
-  /// presenta el código escrito a mano en el handshake.
+  /// presenta el código escrito a mano en el handshake. [endpointId] es el
+  /// par avistado por el escaneo de Cerca (la única vía directa que queda).
   Future<void> dial({
     required String roomId,
     required String roomCode,
     required String myName,
-    String? host,
-    int? port,
     String? endpointId,
   });
 
@@ -201,8 +176,6 @@ class NearbyLink implements RoomLink {
     required String roomId,
     required String roomCode,
     required String myName,
-    String? host,
-    int? port,
     String? endpointId,
   }) => hub.dial(
     roomId: roomId,
@@ -210,132 +183,6 @@ class NearbyLink implements RoomLink {
     myName: myName,
     targetEndpointId: endpointId,
   );
-
-  @override
-  Future<void> send(String type, Map<String, dynamic> payload) =>
-      hub.emit(type, payload);
-
-  @override
-  Future<void> sendTo(String id, String type, Map<String, dynamic> payload) =>
-      hub.emitTo(id, type, payload);
-
-  @override
-  Future<void> disconnect() => hub.disconnect();
-}
-
-/// ─── (b) WiFi o Hotspot — UDP broadcast + TCP ───────────────────────────────
-class LanLink implements RoomLink {
-  LanLink({LanHubImpl? hub}) : hub = hub ?? LanHubImpl();
-  final LanHubImpl hub;
-
-  @override
-  String get modeId => 'wifi';
-  @override
-  String get resolvedRoomId => ''; // descubre por broadcast (v65 GF-A2)
-  @override
-  RoomStatus get status => hub.status;
-  @override
-  Stream<RoomEvent> get events => hub.events;
-  @override
-  Stream<RoomStatus> get statusStream => hub.statusStream;
-
-  @override
-  Future<void> startHost({
-    required String roomId,
-    required String roomCode,
-    required String myName,
-    required String roomName,
-    required bool isPublic,
-  }) => hub.startHost(
-    roomId: roomId,
-    roomCode: roomCode,
-    myName: myName,
-    roomName: roomName,
-    isPublic: isPublic,
-  );
-
-  @override
-  Future<void> dial({
-    required String roomId,
-    required String roomCode,
-    required String myName,
-    String? host,
-    int? port,
-    String? endpointId,
-  }) async {
-    if (host != null && host.trim().isNotEmpty) {
-      final ok = await hub.connectToHost(
-        host: host.trim(),
-        port: port ?? LanHubImpl.kTcpPort,
-        roomId: roomId,
-        roomCode: roomCode,
-        myName: myName,
-      );
-      if (!ok) throw Exception('Sin respuesta del anfitrión');
-      return;
-    }
-    await hub.dial(roomId: roomId, roomCode: roomCode, myName: myName);
-  }
-
-  @override
-  Future<void> send(String type, Map<String, dynamic> payload) =>
-      hub.emit(type, payload);
-
-  @override
-  Future<void> sendTo(String id, String type, Map<String, dynamic> payload) =>
-      hub.emitTo(id, type, payload);
-
-  @override
-  Future<void> disconnect() => hub.disconnect();
-}
-
-/// ─── (c) Bluetooth clásico RFCOMM/SPP ───────────────────────────────────────
-class BtLink implements RoomLink {
-  BtLink({BtHubImpl? hub}) : hub = hub ?? BtHubImpl();
-  final BtHubImpl hub;
-
-  @override
-  String get modeId => 'bt';
-  @override
-  String get resolvedRoomId => ''; // empareja por socket RFCOMM (v65 GF-A2)
-  @override
-  RoomStatus get status => hub.status;
-  @override
-  Stream<RoomEvent> get events => hub.events;
-  @override
-  Stream<RoomStatus> get statusStream => hub.statusStream;
-
-  @override
-  Future<void> startHost({
-    required String roomId,
-    required String roomCode,
-    required String myName,
-    required String roomName,
-    required bool isPublic,
-  }) => hub.connect(roomId: roomId, roomCode: roomCode, myName: myName); // BT: connect = host
-
-  @override
-  Future<void> dial({
-    required String roomId,
-    required String roomCode,
-    required String myName,
-    String? host,
-    int? port,
-    String? endpointId,
-  }) async {
-    // Invitado BT: la MAC del anfitrión llega como host/endpointId.
-    final address = (endpointId ?? host ?? '').trim();
-    if (address.isEmpty) {
-      throw Exception('Elige el dispositivo del anfitrión en la lista');
-    }
-    final err = await hub.connectToHost(
-      address: address,
-      roomId: roomId,
-      roomCode: roomCode,
-      myName: myName,
-    );
-    if (err != null) throw Exception(err);
-  }
 
   @override
   Future<void> send(String type, Map<String, dynamic> payload) =>
@@ -575,10 +422,6 @@ class RoomProtocol {
     'permissions' =>
       'La sala necesita permiso de Bluetooth/Nearby (y '
           'ubicación en Android antiguo). Concédelo cuando lo pida y reintenta',
-    'unavailable' => 'Este teléfono no tiene Bluetooth',
-    'off' => 'Enciende el Bluetooth para usar este modo',
-    'bt_timeout' => 'El otro teléfono no respondió a tiempo',
-    'bt_connect' => 'No se pudo conectar por Bluetooth',
     'kicked' => 'Te sacaron de la sala',
     'room_closed' => 'La sala se cerró',
     _ => 'Error: $reason',
@@ -621,8 +464,6 @@ class RoomAd {
     required this.hostName,
     required this.isPublic,
     required this.seen,
-    this.host = '',
-    this.port = LanHubImpl.kTcpPort,
     this.endpointId = '',
   });
 
@@ -636,9 +477,8 @@ class RoomAd {
   final String hostName;
   final bool isPublic;
 
-  /// LAN: IP del anfitrión · BT: MAC · Cerca: endpointId (viaja en endpointId).
-  final String host;
-  final int port;
+  /// Cerca: endpointId del anfitrión avistado (la única vía directa que
+  /// queda — LAN/BT se retiraron en la Fase 4).
   final String endpointId;
   final DateTime seen;
 
@@ -662,8 +502,6 @@ class SalaInvite {
     this.hasPin = false,
     this.roomName = '',
     this.hostName = '',
-    this.host = '',
-    this.port = 0,
     this.legacy = false,
   });
 
@@ -673,12 +511,6 @@ class SalaInvite {
   final String roomName;
   final String hostName;
 
-  /// v42 (Goldfish M-11): dirección directa del anfitrión (`IP:puerto`) para
-  /// WiFi. El QR anterior solo llevaba el nombre del anfitrión y el invitado
-  /// caía al broadcast UDP, que falla en redes con aislamiento de clientes.
-  final String host;
-  final int port;
-
   /// true cuando el QR venía en un formato antiguo que traía el código; se
   /// ignora el código y se pide a mano.
   final bool legacy;
@@ -687,6 +519,11 @@ class SalaInvite {
   /// · `valorave://sala?r=ROOMID&n=NAME&h=HOST&m=MODE&p=1` (formato v36)
   /// · `valorave://sala?c=CODE…` (formato anterior: el código se IGNORA)
   /// · `valorave-sala:CODE` / código pelado (se IGNORA como credencial)
+  ///
+  /// Fase 4: los modos retirados (m=wifi · m=bt) y el parámetro de dirección
+  /// directa `a=IP:puerto` del WiFi local ya no existen — un QR antiguo con
+  /// ellos parsea con modo null (la pantalla cae al modo ACTIVO, Cerca por
+  /// defecto) y su `a=` se ignora sin romper el enlace.
   static SalaInvite? tryParse(String raw) {
     final s = raw.trim();
     if (s.isEmpty) return null;
@@ -698,18 +535,12 @@ class SalaInvite {
       if (roomId.isEmpty && legacyCode.isEmpty) return null;
       final m = uri.queryParameters['m'] ?? '';
       final mode = RoomMode.values.where((v) => v.id == m).firstOrNull;
-      final addr = (uri.queryParameters['a'] ?? '').trim();
-      final colon = addr.lastIndexOf(':');
-      final host = colon > 0 ? addr.substring(0, colon) : addr;
-      final port = colon > 0 ? int.tryParse(addr.substring(colon + 1)) ?? 0 : 0;
       return SalaInvite(
         roomId: roomId,
         mode: mode,
         hasPin: uri.queryParameters['p'] == '1',
         roomName: uri.queryParameters['n'] ?? '',
         hostName: uri.queryParameters['h'] ?? '',
-        host: host,
-        port: port,
         legacy: roomId.isEmpty && legacyCode.isNotEmpty,
       );
     }
@@ -729,7 +560,7 @@ class SalaInvite {
   }
 }
 
-/// ─── (d) Servidor — socket.io del propio usuario (v19 · DEVUELTO) ───────────
+/// ─── (b) Servidor — socket.io del propio usuario (v19 · DEVUELTO) ───────────
 /// Orden expresa del dueño: «No puedes eliminar la opción de conexión de
 /// "Servidor", que el mismo usuario pueda hacerlo por su cuenta». El
 /// servidor del usuario actúa de RELAY: el protocolo (roles, items,
@@ -909,8 +740,6 @@ class ServerLink implements RoomLink {
     required String roomId,
     required String roomCode,
     required String myName,
-    String? host,
-    int? port,
     String? endpointId,
   }) => _handshake(
     roomId: roomId,

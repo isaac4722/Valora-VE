@@ -55,8 +55,8 @@ La app Flutter se conecta con `socket_io_client` usando la URL que el
 usuario configura en el hub de Sala — tarjeta MODO DE CONEXIÓN, transporte
 «Servidor» (v72 GF-C21: la ruta decía «Ajustes», el campo vive en el hub
 desde v52). El protocolo es
-idéntico en los **cuatro** transportes de la app (Servidor · Cerca ·
-WiFi local · Bluetooth): solo cambia cómo viajan los bytes.
+idéntico en los **dos** transportes de la app (Servidor · Cerca — Fase 4:
+WiFi local y Bluetooth se retiraron): solo cambia cómo viajan los bytes.
 
 > Historial: hasta v39 este servidor era stateful (ítems y presencia
 > vivían aquí, diseño v13.3). La app de relay (v19+) y el servidor

@@ -306,8 +306,6 @@ List<String> _stepsFor(int n) =>
 
 IconData _iconOf(RoomMode m) => switch (m) {
   RoomMode.cerca => LucideIcons.radioTower,
-  RoomMode.wifi => LucideIcons.router,
-  RoomMode.bt => LucideIcons.bluetooth,
   RoomMode.servidor => LucideIcons.server,
 };
 

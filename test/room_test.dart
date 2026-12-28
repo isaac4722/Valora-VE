@@ -204,13 +204,17 @@ void main() {
       );
     });
 
-    test('mensajes humanos de error (incluye BT)', () {
+    test('mensajes humanos de error', () {
       expect(RoomProtocol.errorMessage('not_found'), 'No existe esa sala');
-      expect(
-        RoomProtocol.errorMessage('bt_timeout'),
-        'El otro teléfono no respondió a tiempo',
-      );
       expect(RoomProtocol.errorMessage('host_lost'), 'Se perdió al anfitrión');
+      expect(
+        RoomProtocol.errorMessage('permissions'),
+        contains('permiso de Bluetooth/Nearby'),
+      );
+      // Fase 4: los motivos de radio BT ('bt_timeout' y familia) se
+      // retiraron con el transporte — un reason desconocido cae al
+      // prefijo honesto, jamás a un mensaje que mienta el origen.
+      expect(RoomProtocol.errorMessage('reason_nuevo'), 'Error: reason_nuevo');
     });
 
     test('RoomMember: rol con round-trip y default editor', () {
@@ -537,9 +541,10 @@ void main() {
       final store = AppStore.withData(const AppData());
       final room = RoomController(store);
       // v53: en modo Servidor la sección YA no ofrece escucha (el relay no
-      // anuncia salas — botón retirado); el harness de cercanas usa WiFi:
-      // los anuncios siguen entrando por el seam `debugInjectAd`.
-      room.setMode(RoomMode.wifi);
+      // anuncia salas — botón retirado); el harness de cercanas usa Cerca
+      // (Fase 4: el único modo con escucha): los anuncios entran por el
+      // seam `debugInjectAd`.
+      room.setMode(RoomMode.cerca);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -630,8 +635,8 @@ void main() {
       (tester) async {
         final store = AppStore.withData(const AppData());
         final room = RoomController(store);
-        // v53: idem — modo WiFi (en Servidor ya no existe el botón Escuchar).
-        room.setMode(RoomMode.wifi);
+        // v53: idem — modo Cerca (en Servidor ya no existe el botón Escuchar).
+        room.setMode(RoomMode.cerca);
         // v52: el tap EMPUJA la ruta /sala/unirse — el harness monta el
         // GoRouter real (mismo mapa que app_router.dart).
         final router = GoRouter(
@@ -1147,14 +1152,30 @@ void main() {
       'parsea el formato v36: identidad + sala + anfitrión + modo + PIN',
       () {
         final inv = SalaInvite.tryParse(
-          'valorave://sala?r=ROOM1&n=Casa&h=Ana&m=wifi&p=1',
+          'valorave://sala?r=ROOM1&n=Casa&h=Ana&m=cerca&p=1',
         )!;
         expect(inv.roomId, 'ROOM1');
         expect(inv.roomName, 'Casa');
         expect(inv.hostName, 'Ana');
-        expect(inv.mode, RoomMode.wifi);
+        expect(inv.mode, RoomMode.cerca);
         expect(inv.hasPin, isTrue);
         expect(inv.legacy, isFalse);
+      },
+    );
+
+    test(
+      'Fase 4: un QR antiguo con modo retirado (m=wifi|m=bt) parsea sin modo '
+      '— la pantalla cae al modo ACTIVO',
+      () {
+        final inv = SalaInvite.tryParse(
+          'valorave://sala?r=ROOM1&n=Casa&h=Ana&m=wifi&p=0',
+        )!;
+        expect(inv.roomId, 'ROOM1');
+        expect(inv.mode, isNull);
+        final bt = SalaInvite.tryParse(
+          'valorave://sala?r=ROOM2&n=Casa&h=Ana&m=bt&p=0',
+        )!;
+        expect(bt.mode, isNull);
       },
     );
 

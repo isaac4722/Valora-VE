@@ -221,7 +221,7 @@ class _FakeLinkHost implements RoomLink {
   RoomStatus status = RoomStatus.disconnected;
 
   @override
-  String get modeId => 'wifi';
+  String get modeId => 'cerca';
 
   @override
   Stream<RoomEvent> get events => _events.stream;
@@ -255,8 +255,6 @@ class _FakeLinkHost implements RoomLink {
     required String roomId,
     required String roomCode,
     required String myName,
-    String? host,
-    int? port,
     String? endpointId,
   }) async {
     _setStatus(RoomStatus.connected);

@@ -19,25 +19,12 @@
         android:usesPermissionFlags="neverForLocation"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-    <!-- Bluetooth clásico RFCOMM (Sala Viva, v18.0) en API < 31: -->
-    <uses-permission android:name="android.permission.BLUETOOTH"
-        android:maxSdkVersion="30"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
-        android:maxSdkVersion="30"/>
     <!-- Descubrimiento P2P en API < 31 (Nearby lo exige para el scan): -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="30"/>
-    <!-- v63 (D-C4): Nearby Connections (WiFi-Direct) en API 33+ — el
-         broadcast UDP del WiFi local NO exige este permiso (ServerSocket
-         48130 + UDP); lo pide el plugin nearby_connections:
-         v72 (GF-C22) límite honesto documentado: en chipsets que filtran
-         broadcast/multicast en power-save el descubrimiento del WiFi
-         local puede no ver anuncios (el anfitrión sigue anunciando y la
-         vía manual IP:puerto del hub cubre ese caso). La vía canónica de
-         Android para levantar el filtro es WifiManager.MulticastLock
-         (exigiría CHANGE_WIFI_MULTICAST_STATE + canal nativo) — queda
-         como propuesta al dueño en HALLAZGOS_v72, no se pide la permiso
-         sin orden. -->
+    <!-- v63 (D-C4): Nearby Connections (WiFi-Direct) en API 33+ — lo pide el
+         plugin nearby_connections. (Fase 4: el broadcast UDP del WiFi local
+         y su comentario de límite se retiraron con el transporte LAN.) -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation"/>
 

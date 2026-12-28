@@ -220,9 +220,10 @@ el agregado de las 16 claves.
 ### §4 · Decisiones técnicas
 
 - **§4.10 — Sala multi-transporte:** el MISMO protocolo lista-sync sobre
-  cuatro transportes: Servidor socket.io (URL configurable), Cerca (Nearby
-  Connections, sin internet), Bluetooth clásico (RFCOMM/SPP) y WiFi local
-  (ServerSocket 48130 + broadcast UDP).
+  DOS transportes (Fase 4: se recortó de cuatro): Servidor socket.io (URL
+  configurable) y Cerca (Nearby Connections, sin internet). Bluetooth
+  clásico (RFCOMM/SPP) y WiFi local (ServerSocket 48130 + broadcast UDP)
+  se retiraron con sus hubs y su plugin nativo.
 - **§4.16 — Flutter PINNADO en CI/Build: 3.47.5** (la stable 3.50 deprecó
   `material.dart`; el pin se actualiza con decisión del dueño y gate
   verde). El gate protege de roturas (analiza y testea en cada push).
@@ -293,7 +294,8 @@ el agregado de las 16 claves.
   el alta rápida la cláusula viaja FUSIONADA con la confirmación en un solo
   toast. Cambiar de modo en el hub corta la escucha del modo viejo (v72).
 - **v52 — lobby (prototipo del dueño):** el hub tiene la tarjeta MODO DE
-  CONEXIÓN (4 modos segmentados + URL del servidor propio), dos PUERTAS con
+  CONEXIÓN (Fase 4: Cerca y Servidor segmentados + URL del servidor
+  propio), dos PUERTAS con
   pantalla propia — Unirme y Crear — y SALAS CERCANAS con escucha EXPLÍCITA.
   La unión MANUAL por código conecta a cualquier sala pública del modo y el
   anfitrión valida el código en el `hello` (v52 · fix del bug v19). El

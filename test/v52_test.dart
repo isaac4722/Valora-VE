@@ -23,9 +23,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,8 +33,7 @@ import 'package:valorave/core/theme.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart'
-    hide BtHubImpl, LanHubImpl, NearbyHubImpl;
-import 'package:valorave/services/lan_hub_vm.dart';
+    hide NearbyHubImpl;
 import 'package:valorave/services/nearby_hub.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/services/alerts.dart' show AlertEngine;
@@ -305,112 +301,6 @@ void main() {
       });
     },
   );
-
-  group('v52 · Fix 2 — WiFi: el invitado manual oye los anuncios públicos', () {
-    test('adIsGuestCandidate: manual + anuncio PÚBLICO → candidato '
-        '(el bug: el roomId vacío jamás casaba con el anuncio)', () {
-      final ad = {
-        'r': 'PX3D8RTN',
-        'port': 48130,
-        'name': 'Compra',
-        'host': 'Isa',
-        'pub': true,
-      };
-      expect(LanHubImpl.adIsGuestCandidate('', ad), isTrue);
-      expect(LanHubImpl.adIsGuestCandidate('', {...ad, 'pub': 1}), isTrue);
-    });
-
-    test('adIsGuestCandidate: manual + PRIVADA → no (no se anuncia §6)', () {
-      expect(
-        LanHubImpl.adIsGuestCandidate('', {
-          'r': 'PX3D8RTN',
-          'port': 48130,
-          'pub': false,
-        }),
-        isFalse,
-      );
-    });
-
-    test('adIsGuestCandidate: con identidad SOLO esa sala', () {
-      final ad = {'r': 'PX3D8RTN', 'port': 48130, 'pub': true};
-      expect(LanHubImpl.adIsGuestCandidate('PX3D8RTN', ad), isTrue);
-      expect(LanHubImpl.adIsGuestCandidate('K7MA2Q9F', ad), isFalse);
-    });
-
-    test('whoProbeFor: manual → WHO simple (responden las públicas); con '
-        'identidad → WHO|roomId', () {
-      expect(LanHubImpl.whoProbeFor(''), LanHubImpl.kWho);
-      expect(LanHubImpl.whoProbeFor('K7MA2Q9F'), '${LanHubImpl.kWho}|K7MA2Q9F');
-    });
-
-    test('punta a punta del hub: dial MANUAL + anuncio público → el invitado '
-        'CONECTA por TCP al anfitrión (antes: escuchaba sin tocarlo)', () async {
-      final hub = LanHubImpl();
-      addTearDown(hub.disconnect);
-      // «Anfitrión»: un ServerSocket real en puerto efímero.
-      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(server.close);
-      // Invitado manual: SOLO el código (roomId vacío).
-      await hub.dial(roomId: '', roomCode: 'ABC23456', myName: 'Ana');
-      expect(hub.status, RoomStatus.connecting);
-      // El anuncio público del anfitrión llega a la escucha del invitado.
-      final tx = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-      addTearDown(tx.close);
-      final guestListen = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        0,
-      );
-      addTearDown(guestListen.close);
-      tx.send(
-        utf8.encode(
-          '${LanHubImpl.kAdPrefix}${jsonEncode({'r': 'K7MA2Q9F', 'port': server.port, 'name': 'Compra del sábado', 'host': 'Isa', 'pub': 1})}',
-        ),
-        InternetAddress.loopbackIPv4,
-        guestListen.port,
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      // El drenado del invitado procesa el anuncio → candidato manual →
-      // TCP al anfitrión. La conexión REAL al ServerSocket prueba el fix.
-      hub.pumpUdpForTest(guestListen);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(
-        hub.status,
-        RoomStatus.connected,
-        reason: 'la unión manual por código debe TOCAR al anfitrión',
-      );
-      await hub.disconnect();
-    });
-
-    test('punta a punta del hub: dial manual + anuncio PRIVADO → nadie conecta '
-        '(las privadas LAN son solo-por-identidad)', () async {
-      final hub = LanHubImpl();
-      addTearDown(hub.disconnect);
-      await hub.dial(roomId: '', roomCode: 'ABC23456', myName: 'Ana');
-      final tx = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-      addTearDown(tx.close);
-      final guestListen = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        0,
-      );
-      addTearDown(guestListen.close);
-      tx.send(
-        utf8.encode(
-          '${LanHubImpl.kAdPrefix}${jsonEncode({'r': 'K7MA2Q9F', 'port': 1, 'name': 'Privada', 'host': 'Isa', 'pub': 0})}',
-        ),
-        InternetAddress.loopbackIPv4,
-        guestListen.port,
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      hub.pumpUdpForTest(guestListen);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(
-        hub.status,
-        RoomStatus.connecting,
-        reason: 'una sala privada no es candidata del join manual',
-      );
-      await hub.disconnect();
-    });
-  });
 
   group('v52 · Fix 3 — guardián del «conectando» (nunca eterno)', () {
     test('un transporte MUDO (dial colgado) se corta solo y la sala vuelve a '

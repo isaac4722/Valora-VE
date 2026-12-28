@@ -99,14 +99,9 @@ class RoomController extends ChangeNotifier {
   // Escaneo de salas cercanas.
   final List<RoomAd> _foundRooms = [];
   bool _scanning = false;
-  LanHubImpl? _lanScanner;
   NearbyHubImpl? _nearScanner;
-  BtHubImpl? _btScanner;
-  StreamSubscription<Map<String, dynamic>>? _lanAdSub;
   StreamSubscription<Map<String, dynamic>>? _nearAdSub;
-  StreamSubscription<Map<String, dynamic>>? _btAdSub;
   Timer? _scanTimer;
-  Timer? _btRescanTimer;
 
   Timer? _pingTimer;
   Timer? _sweepTimer;
@@ -129,8 +124,6 @@ class RoomController extends ChangeNotifier {
 
   RoomLink _defaultLink(RoomMode m) => switch (m) {
     RoomMode.cerca => NearbyLink(),
-    RoomMode.wifi => LanLink(),
-    RoomMode.bt => BtLink(),
     // Modo Servidor (v19 · devuelto por orden del dueño): el relay
     // socket.io del propio usuario.
     RoomMode.servidor => ServerLink(
@@ -241,14 +234,6 @@ class RoomController extends ChangeNotifier {
         return a.name.compareTo(b.name);
       });
     return [hostEntry, ...rest];
-  }
-
-  /// Anfitrión WiFi: IP:puerto de su hub («este teléfono es la sala»).
-  String get lanAddress {
-    if (_mode != RoomMode.wifi || !_isHost) return '';
-    final hub = _link is LanLink ? (_link as LanLink).hub : null;
-    final ip = hub?.hostIp;
-    return (ip == null || ip.isEmpty) ? '' : '$ip:${LanHubImpl.kTcpPort}';
   }
 
   // ── Config del lobby ──────────────────────────────────────────────────────
@@ -375,10 +360,8 @@ class RoomController extends ChangeNotifier {
         roomName: _roomName,
         isPublic: _isPublic,
       );
-      // BT falla por stream (serverStart false → status error): se le da un
-      // instante para que llegue antes de declarar victoria. v40 (COD-3):
-      // además del error explícito, SOLO hay victoria con el enlace VIVO —
-      // sin salas fantasma «En vivo» a las que nadie puede entrar.
+      // v40 (COD-3): SOLO hay victoria con el enlace VIVO — sin salas
+      // fantasma «En vivo» a las que nadie puede entrar.
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (_status != RoomStatus.connected) {
         final reason = _lastError ?? 'No se pudo crear la sala';
@@ -398,7 +381,7 @@ class RoomController extends ChangeNotifier {
       // una sola asignación — la primera era código muerto).
       final raw = '$e'.replaceAll('Exception: ', '');
       _lastError = RoomProtocol.errorMessage(raw) == 'Error: $raw'
-          ? 'No se pudo crear la sala: revisa Bluetooth/red'
+          ? 'No se pudo crear la sala: revisa la radio y los permisos'
           : RoomProtocol.errorMessage(raw);
       notifyListeners();
       return _lastError;
@@ -417,8 +400,6 @@ class RoomController extends ChangeNotifier {
     RoomAd? ad,
     String? roomId,
     String pin = '',
-    String? host,
-    int? port,
   }) async {
     if (_status == RoomStatus.connecting) return 'Ya hay una conexión en curso';
     if (_status == RoomStatus.connected) {
@@ -431,8 +412,6 @@ class RoomController extends ChangeNotifier {
     }
     // v54 (GF-A7): guard temprano del modo Servidor sin URL (igual que en
     // create) — nada de cortinas eternas sobre un ServerLink('') vacío.
-    // El ServerLink del relay SOLO lee serverUrl de los prefs: el host/port
-    // es de los otros modos y no lo salva.
     final effMode = ad?.mode ?? mode ?? _mode;
     if (effMode == RoomMode.servidor && serverAddress.trim().isEmpty) {
       return 'Pega la URL de tu servidor (host:puerto)';
@@ -448,8 +427,6 @@ class RoomController extends ChangeNotifier {
       'ad': ad,
       'roomId': roomId,
       'pin': pin,
-      'host': host,
-      'port': port,
     };
 
     _myName = RoomProtocol.cleanName(name);
@@ -489,21 +466,17 @@ class RoomController extends ChangeNotifier {
         roomId: _roomId,
         roomCode: _code,
         myName: _myName,
-        host: ad?.host ?? host,
-        port: ad?.port ?? port,
         endpointId: ad?.endpointId,
       );
-      // Enlace a nivel transporte (BT puede tardar por el emparejamiento).
+      // Enlace a nivel transporte.
       final linked = await _waitForStatus(link, _dialTimeout());
       if (!linked) {
         await leave();
         // v52: si el guardián cortó (transporte mudo), SU error honesto
         // manda sobre el genérico.
         return _lastError ??
-            (_mode == RoomMode.bt
-                ? RoomProtocol.errorMessage('bt_timeout')
-                : 'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
-                      'creó en otro modo?');
+            'No se encontró esa sala por ${_mode.label}. ¿El anfitrión la '
+                'creó en otro modo?';
       }
       // v65 (GF-A2): la unión MANUAL por código en Servidor sale del dial
       // con la identidad pública resuelta por el relay (ack `room`). Se
@@ -550,7 +523,7 @@ class RoomController extends ChangeNotifier {
     }
   }
 
-  /// Plazo del enlace por modo (BT: emparejamiento hasta 45 s).
+  /// Plazo del enlace por modo.
   /// v52: [debugDialTimeoutOverride] es el seam de tests — el guardián del
   /// connecting hereda el mismo plazo.
   @visibleForTesting
@@ -559,10 +532,8 @@ class RoomController extends ChangeNotifier {
   Duration _dialTimeout() =>
       debugDialTimeoutOverride ??
       switch (_mode) {
-        RoomMode.bt => const Duration(seconds: 50),
         RoomMode.cerca => const Duration(seconds: 25),
         RoomMode.servidor => const Duration(seconds: 12),
-        RoomMode.wifi => const Duration(seconds: 15),
       };
 
   /// Espera a que el enlace quede conectado o falle dentro del plazo.
@@ -1511,8 +1482,8 @@ class RoomController extends ChangeNotifier {
 
   // ── Escaneo de salas cercanas (lobby) ─────────────────────────────────────
 
-  /// Escanea salas del modo activo (públicas). BT re-descubre cada 12 s
-  /// (Android corta el discovery solo).
+  /// Escanea salas públicas del modo activo (solo Cerca anuncia; el relay
+  /// de Servidor no tiene escucha).
   Future<void> startScan() async {
     if (connected || _status == RoomStatus.connecting) return;
     // v42 (Goldfish M-9): si ya se escanea en OTRO modo, se corta antes de
@@ -1537,25 +1508,10 @@ class RoomController extends ChangeNotifier {
           await _nearAdSub?.cancel();
           _nearAdSub = _nearScanner!.roomAds.listen(_onAd);
           // v47 (COD-4): el bool de retorno es la vía SILENCIOSA de fallo
-          // (discovery sin Play Services, bind UDP ocupado) — sin honorarlo
+          // (discovery sin Play Services, radio apagada) — sin honorarlo
           // la UI quedaba en «Escuchando…» eterno (la v42 M-9 solo cubrió la
           // vía de EXCEPCIÓN).
           if (!await _nearScanner!.startScan()) throw Exception('scan-failed');
-        case RoomMode.wifi:
-          _lanScanner ??= LanHubImpl();
-          await _lanAdSub?.cancel();
-          _lanAdSub = _lanScanner!.roomAds.listen(_onAd);
-          if (!await _lanScanner!.startScan()) throw Exception('scan-failed');
-        case RoomMode.bt:
-          _btScanner ??= BtHubImpl();
-          await _btAdSub?.cancel();
-          _btAdSub = _btScanner!.roomAds.listen(_onAd);
-          await _btScanner!.startScan();
-          _btRescanTimer?.cancel();
-          _btRescanTimer = Timer.periodic(
-            const Duration(seconds: 12),
-            (_) => _btScanner?.startDiscovery(),
-          );
       }
       _scanTimer?.cancel();
       _scanTimer = Timer.periodic(
@@ -1564,14 +1520,14 @@ class RoomController extends ChangeNotifier {
       );
     } catch (e) {
       // v42 (Goldfish M-9): un plugin de red puede lanzar (permisos,
-      // Bluetooth apagado, hotspot sin MULTICAST). Antes la excepción se
-      // perdía en el fire-and-forget y la UI quedaba en «Buscando…» eterno.
+      // radios apagadas). Antes la excepción se perdía en el fire-and-forget
+      // y la UI quedaba en «Buscando…» eterno.
       _scanning = false;
       // v53: el error vive en el canal de ESCUCHA (el hub lo pinta bajo
       // SALAS CERCANAS; ya no contamina con errores de join/create).
       _lastScanError =
           'No se pudo escuchar salas por ${_mode.label}: '
-          'revisa los permisos de red y Bluetooth.';
+          'revisa los permisos de Bluetooth y Nearby.';
       if (!_disposed) notifyListeners();
     }
   }
@@ -1582,17 +1538,9 @@ class RoomController extends ChangeNotifier {
   Future<void> stopScan() async {
     _scanTimer?.cancel();
     _scanTimer = null;
-    _btRescanTimer?.cancel();
-    _btRescanTimer = null;
-    await _lanAdSub?.cancel();
     await _nearAdSub?.cancel();
-    await _btAdSub?.cancel();
-    _lanAdSub = null;
     _nearAdSub = null;
-    _btAdSub = null;
-    await _lanScanner?.stopScan();
     await _nearScanner?.stopScan();
-    await _btScanner?.stopScan();
     // v53: al parar, las salas avistadas se van con la escucha — antes la
     // lista sobrevivía a salir del hub y al volver ofrecía «Unirse» a
     // anfitriones ya muertos (el prune de 18 s solo corre con el timer
@@ -1606,9 +1554,8 @@ class RoomController extends ChangeNotifier {
   }
 
   void _onAd(Map<String, dynamic> ad) {
-    // v47 (COD-4): el hub BT reporta su incapacidad por anuncio de ERROR
-    // ('off' | 'unavailable' | 'permissions') — antes caía al return por
-    // roomId vacío y el lobby quedaba en «Buscando…» eterno y mudo.
+    // Un hub puede reportar su incapacidad por anuncio de ERROR — el error
+    // de ESCUCHA vive en su canal propio (v53), no en el del join/create.
     final scanErr = ad['error'];
     if (scanErr != null) {
       _scanning = false;
@@ -1623,23 +1570,14 @@ class RoomController extends ChangeNotifier {
     if (roomId.isEmpty) return;
     final isPublic = ad['pub'] == true || ad['pub'] == 1;
     if (!isPublic) return; // privadas: solo por código
-    final via = '${ad['via'] ?? ''}';
-    final mode = via == 'bt'
-        ? RoomMode.bt
-        : (via == 'lan' ? RoomMode.wifi : RoomMode.cerca);
+    // Fase 4: el único anunciador que queda es Nearby (Cerca).
     final built = RoomAd(
-      mode: mode,
+      mode: RoomMode.cerca,
       roomId: roomId,
       roomName: '${ad['name'] ?? ''}',
       hostName: '${ad['host'] ?? ''}',
       isPublic: true,
       seen: DateTime.now(),
-      host: '${ad['ip'] ?? ad['address'] ?? ''}',
-      // v46 (COD-1): puerto tolerante del anuncio — String de un par
-      // forjador ya no lanza TypeError (cae al puerto del kit).
-      port: ad['port'] is num
-          ? (ad['port'] as num).toInt()
-          : int.tryParse('${ad['port'] ?? ''}') ?? LanHubImpl.kTcpPort,
       endpointId: '${ad['endpointId'] ?? ''}',
     );
     final idx = _foundRooms.indexWhere((r) => r.key == built.key);
@@ -1720,7 +1658,7 @@ class RoomController extends ChangeNotifier {
   bool get canRetryLastJoin => _lastJoin != null;
 
   /// v70: repite el ÚLTIMO intento de unión con sus mismos argumentos
-  /// (nombre · código · vía · anuncio · PIN · host) — el «Reintentar
+  /// (nombre · código · vía · anuncio · PIN) — el «Reintentar
   /// conexión» de Sala Viva no pide re-tipear nada.
   Future<String?> retryLastJoin() {
     final j = _lastJoin;
@@ -1732,8 +1670,6 @@ class RoomController extends ChangeNotifier {
       ad: j['ad'] as RoomAd?,
       roomId: j['roomId'] as String?,
       pin: (j['pin'] as String?) ?? '',
-      host: j['host'] as String?,
-      port: j['port'] as int?,
     );
   }
 
@@ -1837,7 +1773,6 @@ class RoomController extends ChangeNotifier {
     _pulseTimer?.cancel();
     _watchTimer?.cancel();
     _scanTimer?.cancel();
-    _btRescanTimer?.cancel();
     _typingClearTimer?.cancel();
     _store.removeListener(_onStoreChanged);
     unawaited(stopScan());

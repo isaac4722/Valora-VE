@@ -13,22 +13,21 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /// MainActivity: Flutter puro. Los widgets de escritorio viven en
-/// BcvWidgetProvider.kt (home_widget los registra); el puente de Bluetooth
-/// clásico RFCOMM de la Sala Viva (BtSppPlugin, v18.0) se registra aquí; desde
-/// v19.6 también el canal de App Widgets (requestPinAppWidget); desde
-/// v19.8 el canal de DEEP LINKS de la sala: el QR
-/// `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=0|1` (v36/F12: el código NUNCA
+/// BcvWidgetProvider.kt (home_widget los registra); desde v19.6 el canal de
+/// App Widgets (requestPinAppWidget); desde v19.8 el canal de DEEP LINKS
+/// de la sala: el QR `valorave://sala?r=ROOMID&n=…&h=…&m=…&p=0|1` (v36/F12: el código NUNCA
 /// viaja en el QR) escaneado con la cámara del teléfono abre la app directo
 /// al flujo de unirse (canal `valorave/deeplink`: getInitial + onNewIntent);
 /// y desde v22.4 el canal del INSTALADOR del canal dev (valorave/instalador):
 /// la app descarga el APK de la Release a su cache y este canal lanza la
 /// ventana de instalación de Android sobre el archivo via FileProvider.
+/// (Fase 4: el puente nativo de Bluetooth clásico RFCOMM —BtSppPlugin.kt—
+/// se retiró junto con el transporte BT de la Sala Viva.)
 class MainActivity : FlutterActivity() {
     private var deeplinkChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        engine.plugins.add(BtSppPlugin())
         MethodChannel(engine.dartExecutor.binaryMessenger, "valorave/widgets")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

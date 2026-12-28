@@ -223,15 +223,14 @@ class _ModeCardState extends State<_ModeCard> {
         children: [
           VeEyebrow(child: const Text('MODO DE CONEXIÓN')),
           const SizedBox(height: 10),
-          // Los 4 modos segmentados (44: golpe del producto §9).
+          // Fase 4: DOS modos (44: golpe del producto §9) — WiFi local y
+          // Bluetooth clásico se retiraron para recortar mantenimiento.
           VeSegmented<RoomMode>(
             height: 44,
             value: room.mode,
             onChanged: room.setMode,
             segments: const [
               VeSegment(value: RoomMode.cerca, label: 'Cerca'),
-              VeSegment(value: RoomMode.wifi, label: 'WiFi'),
-              VeSegment(value: RoomMode.bt, label: 'BT'),
               VeSegment(value: RoomMode.servidor, label: 'Servidor'),
             ],
           ),
@@ -1062,8 +1061,7 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
               '{ok: true, id: socket.id}; reenvía `room_event` a los demás '
               'del room (añadiendo from: socket.id) y `room_event_to` solo '
               'al destino.\n'
-              '3. Abre la URL aquí y prueba la conexión. También puedes usar '
-              'el modo WiFi local con este teléfono como servidor.',
+              '3. Abre la URL aquí y prueba la conexión.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,

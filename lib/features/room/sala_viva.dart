@@ -469,29 +469,6 @@ class _HostHero extends StatelessWidget {
           ],
           const SizedBox(height: 4),
           _QrSection(room: room, qrKey: qrKey),
-          // Nota LAN: en los modos sin internet, este teléfono ES la sala.
-          if (room.lanAddress.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(LucideIcons.wifi, size: 13, color: scheme.mutedForeground),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Este teléfono es la sala: comparte la red y entra desde '
-                    '${room.lanAddress}.',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      height: 1.45,
-                      color: scheme.mutedForeground,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -639,14 +616,15 @@ class _QrSectionState extends State<_QrSection> {
                             child: QrImageView(
                               // v36/F12: el QR NO lleva el código. Solo la
                               // identidad pública (roomId), nombre,
-                              // anfitrión, modo y si pide PIN.
+                              // anfitrión, modo y si pide PIN. (Fase 4: el
+                              // parámetro a=IP:puerto del WiFi local se
+                              // retiró con el transporte.)
                               data:
                                   'valorave://sala?r=${Uri.encodeComponent(room.roomId)}'
                                   '&n=${Uri.encodeComponent(room.roomName)}'
                                   '&h=${Uri.encodeComponent(room.myName)}'
                                   '&m=${room.mode.id}'
-                                  '&p=${room.hasPin ? 1 : 0}'
-                                  '&a=${Uri.encodeComponent(room.lanAddress)}',
+                                  '&p=${room.hasPin ? 1 : 0}',
                               version: QrVersions.auto,
                               size: 196,
                               backgroundColor: Colors.transparent,

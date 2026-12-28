@@ -50,17 +50,18 @@ void main() {
     // SafeArea inferior protege la barra de navegación de Android.
     expect(find.byType(SafeArea), findsWidgets);
     // v52 (prototipo del dueño): el lobby tiene la tarjeta MODO DE
-    // CONEXIÓN con los 4 modos segmentados — se scrollea hasta ella.
+    // CONEXIÓN con los modos segmentados — se scrollea hasta ella.
     await tester.scrollUntilVisible(
       find.text('MODO DE CONEXIÓN'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    // Los 4 modos: tres P2P + SERVIDOR (orden del dueño: no se elimina).
+    // Fase 4: DOS modos — Cerca + SERVIDOR (orden del dueño: no se elimina
+    // el Servidor). Los retirados (WiFi · BT) ya no se ofrecen.
     expect(find.text('Servidor'), findsOneWidget);
     expect(find.text('Cerca'), findsOneWidget);
-    expect(find.text('WiFi'), findsOneWidget);
-    expect(find.text('BT'), findsOneWidget);
+    expect(find.text('WiFi'), findsNothing);
+    expect(find.text('BT'), findsNothing);
     // Las DOS puertas del hub tienen pantalla propia (v52).
     expect(find.text('Unirme a una sala'), findsOneWidget);
     expect(find.text('Crear una sala'), findsOneWidget);

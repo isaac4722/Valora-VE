@@ -1,9 +1,12 @@
 # Protocolo y modelo de amenaza de la Sala en vivo
 
-Versión del protocolo: v41 (sobre v40/F12). Tres modos P2P sin internet
-(Cerca, WiFi local, Bluetooth) y un cuarto modo con el relay socket.io del
-propio usuario (`server/lista-sync`). La seguridad del **código** es la
-misma en todos.
+Versión del protocolo: Fase 4 (sobre v41/F12). DOS modos: el P2P sin
+internet de **Cerca** (Google Nearby Connections) y el relay socket.io del
+propio usuario (`server/lista-sync`, **Servidor**). La seguridad del
+**código** es la misma en ambos. (Los transportes WiFi local —UDP+TCP— y
+Bluetooth clásico —RFCOMM/SPP— se retiraron en la Fase 4 por orden del
+dueño para recortar la superficie de mantenimiento; sus hubs
+`lan_hub*.dart` y `bt_hub.dart` dejaron de existir.)
 
 ## 1. Tres piezas distintas
 
@@ -23,26 +26,28 @@ obtiene la identidad de la sala, **no** la credencial.
 valorave://sala?r=ROOMID&n=NOMBRE&h=ANFITRION&m=MODO&p=0|1
 ```
 
-`r` = roomId, `n` = nombre, `h` = anfitrión, `m` = modo, `p` = 1 si pide
-PIN. El QR **no** lleva el código. Al escanearlo se abre la hoja de unirse
-con el campo de código **vacío**. El formato anterior `?c=CODE` se reconoce
-como `legacy` y el código se ignora.
+`r` = roomId, `n` = nombre, `h` = anfitrión, `m` = modo (`cerca` |
+`servidor`), `p` = 1 si pide PIN. El QR **no** lleva el código. Al
+escanearlo se abre la hoja de unirse con el campo de código **vacío**. El
+formato anterior `?c=CODE` se reconoce como `legacy` y el código se
+ignora. QRs antiguos con `m=wifi`/`m=bt` (modos retirados) o con el
+parámetro de dirección directa `a=IP:puerto` del WiFi local parsean sin
+modo y sin dirección: la pantalla cae al modo ACTIVO (Cerca por defecto) y
+el `a=` se ignora sin romper el enlace.
 
 ## 3. Anuncio P2P
 
-Cada transporte anuncia con SU prefijo y SUS claves (v41 · ZOO-6 — el doc
-mezclaba el prefijo de LAN con claves de Nearby):
+Cerca (Nearby) anuncia con SU prefijo y SUS claves:
 
 ```
 Cerca (Nearby):  VALORAVE|{"r":"ROOMID","n":"NOMBRE","p":0|1,"h":"ANFITRION"}
-WiFi (LAN):      VALORAVE2|{"r":"ROOMID","port":48130,"name":"NOMBRE","host":"ANFITRION","pub":1}
 ```
 
-El anuncio solo lleva identidad y metadatos. El código nunca se difunde por
-broadcast, UDP, BLE ni Nearby. El descubrimiento lista `roomId`, nombre y
-anfitrión; al tocar una sala se abre la hoja con el código vacío — en los
-CUATRO transportes, incluida Cerca (v41 · ZOO-2: el avistamiento de Nearby
-perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
+El anuncio solo lleva identidad y metadatos. El código nunca se difunde
+por broadcast ni BLE. El descubrimiento lista `roomId`, nombre y
+anfitrión; al tocar una sala se abre la hoja con el código vacío. En el
+modo Servidor no hay anuncio: el relay no lista salas — se entra con el
+código de 8 o el QR del anfitrión.
 
 ## 4. Handshake
 
@@ -59,6 +64,28 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
    de sala (el anfitrión registra además el `codeHash` para uniones
    manuales); el relay ve la identidad pública y la prueba HMAC, no el
    código ni el PIN.
+
+## 4bis. Fusión por ítem (LWW por campo)
+
+Los cambios de lista viajan como eventos granulares (`item_add` ·
+`item_update` · `item_remove` · `list_replace`) y cada parche de
+`item_update` lleva su sello `ts` (ms del autor). La fusión es **por
+ítem y por campo** (v61, extendida al salto invitado en v72):
+
+- Cada cliente guarda el máximo `ts` aplicado por `(itemId, campo)`.
+- Un parche ajeno con `ts` menor o igual al último aplicado **se descarta**
+  — un mensaje retrasado ya no pisa la última escritura, ni en el
+  anfitrión ni en el invitado que recibe la retransmisión.
+- El autor estampa su escritura propia ANTES de emitirla: su parche viaja
+  con `ts` y queda registrado para descartar los atrasados que lleguen
+  después.
+- `ts <= 0` (clientes sin sello) pasa tal cual: compatibilidad hacia atrás.
+- `item_remove` limpia los sellos del ítem: el ítem que nace de nuevo
+  empieza con memoria limpia.
+
+Esto es lo que hace que dos teléfonos que editan el MISMO ítem por Cerca
+converjan al mismo estado sin perder la escritura más reciente — la
+fusión por ítem en Cerca.
 
 ## 5. Qué NO hace la app
 
@@ -78,8 +105,7 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
 | QR sustituido | El QR solo da identidad; el invitado debe escribir el código. | Quien conozca el código puede entrar. |
 | Shoulder surfing | El código se escribe a mano; no se muestra en la lista ni en el QR. | El anfitrión ve su propio código en la pantalla de la sala. |
 | Captura del anuncio | El anuncio no lleva el código. | El `roomId` es público por diseño. |
-| Relay malicioso (Servidor) | El `join_room` usa `roomId` (o `codeHash`) y el `hello` viaja como HMAC-SHA256(code\|pin, roomId); el relay no ve el código ni el PIN. | El operador del relay podría atacar el `codeHash` por fuerza bruta (36⁸ claves). Para máxima confidencialidad usa Cerca/WiFi/Bluetooth. |
-| BT emparejado | El emparejamiento es del sistema; la app no automatiza la conexión. | El usuario confirma el emparejamiento. |
+| Relay malicioso (Servidor) | El `join_room` usa `roomId` (o `codeHash`) y el `hello` viaja como HMAC-SHA256(code\|pin, roomId); el relay no ve el código ni el PIN. | El operador del relay podría atacar el `codeHash` por fuerza bruta (36⁸ claves). Para máxima confidencialidad usa Cerca. |
 | Invitado malicioso en la sala (Servidor) | Estrella sobre el relay (v41 · COD-1 + revisión de diff pre-push): solo el TITULAR difunde a todos; un invitado solo le habla al titular, y con el titular VIVO ni siquiera el `host_transfer` se entrega — queda como reclamo EN ESPERA que solo se ejecuta cuando el titular cae (con re-difusión a toda la sala). El anfitrión ignora eventos de gobierno ajenos y no obedece mutaciones de no-miembros. | Quien tenga el `roomId` puede hablarle al anfitrión 1:1 (hello legítimo) y pre-registrar un reclamo que se ejecutará cuando el titular muera — primera llegada gana, el mismo nivel de confianza del relevo de la app. Firmar la identidad del anfitrión queda como evolución futura. |
 
 ## 6.5 Continuidad (v39 · blindada en v40)
@@ -93,10 +119,10 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
   VIVO, el `host_transfer` de un invitado queda como reclamo EN ESPERA:
   se ejecuta cuando el titular cae y se difunde a TODA la sala (el
   anfitrión «congelado» — socket vivo, app muda — también entrega su
-  sala al morir el socket). En Cerca/WiFi/Bluetooth la
-  topología es estrella: sin anfitrión no hay sala, y el silencio > 30 s
-  cierra con `host_lost` honesto — nunca un relevo en solitario que nadie
-  recibiría (los `emitTo` de invitado degradan a `emit`).
+  sala al morir el socket). En Cerca la topología es estrella: sin
+  anfitrión no hay sala, y el silencio > 30 s cierra con `host_lost`
+  honesto — nunca un relevo en solitario que nadie recibiría (los
+  `emitTo` de invitado degradan a `emit`).
 - El traspaso voluntario (el dueño sale sin cerrar) entrega la sala
   COMPLETA: miembros + ítems + PIN. Desde v40 el relevo también conserva el
   PIN (el candado sobrevive a ambos caminos).
@@ -123,3 +149,6 @@ perdió la identidad `r` en v36/F12 y su lista quedaba siempre vacía).
    correcta recibe `welcome` aunque el código nunca haya viajado.
 9. v40: unión manual por Servidor con `codeHash` entra sin que el código
    viaje al relay; `create_room` sobre una sala viva recibe `exists`.
+10. Fase 4: dos invitados que editan el MISMO ítem por Cerca convergen —
+   el parche retrasado (ts viejo) se descarta y el nuevo se aplica (LWW
+   por ítem y campo, §4bis).

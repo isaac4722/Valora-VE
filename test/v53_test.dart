@@ -18,6 +18,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:valorave/core/banks_ve.dart';
 import 'package:valorave/core/models.dart';
@@ -112,12 +113,18 @@ void main() {
     });
 
     testWidgets(
-      'la VÍA elegida manda: «Unirme por WiFi» marca el dial por wifi',
+      'la VÍA elegida manda: «Unirme por Servidor» marca el dial por servidor',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
+        // Fase 4: la hoja de modos ofrece Cerca y Servidor — el override se
+        // prueba con Servidor (necesita URL en prefs, patrón v65 GF-A2).
+        SharedPreferences.setMockInitialValues({});
+        final sp = await SharedPreferences.getInstance();
+        await sp.setString('valorave.liveServerAddr', 'relay.test:3000');
         final store = AppStore.withData(const AppData());
+        store.prefs = sp;
         final factoryCalls = <RoomMode>[];
         final room = RoomController(
           store,
@@ -147,19 +154,19 @@ void main() {
         // Cambia la vía por la hoja de modos.
         await tester.tap(find.byKey(const Key('join-mode-line')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('WiFi o Hotspot').last);
+        await tester.tap(find.text('Servidor').last);
         await tester.pumpAndSettle();
-        expect(find.text('Unirme por WiFi o Hotspot'), findsOneWidget);
+        expect(find.text('Unirme por Servidor'), findsOneWidget);
 
         // Escribe y conéctate: el dial sale por la VÍA elegida (antes
         // viajaba por el modo del QR/hub y el rótulo mentía).
         await tester.enterText(find.byType(EditableText).first, 'Ana');
         await tester.enterText(find.byType(EditableText).at(1), 'COMPRA12');
         await tester.pump();
-        await tester.tap(find.text('Unirme por WiFi o Hotspot'));
+        await tester.tap(find.text('Unirme por Servidor'));
         await tester.pump();
         expect(factoryCalls, isNotEmpty);
-        expect(factoryCalls.last, RoomMode.wifi);
+        expect(factoryCalls.last, RoomMode.servidor);
       },
     );
 
