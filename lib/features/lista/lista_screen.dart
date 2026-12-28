@@ -2,15 +2,17 @@
 /// Hero total (odómetro) en TARJETA de superficie (v29 H-31) · tope de
 /// gasto del mes con INPUT a la vista (v39, rebranding del presupuesto)
 /// con selector de tasa GRANDE (H-33) · captura por espacios lógicos
-/// QUÉ·CUÁNTO·DÓNDE (H-34) · sala en vivo como entrada propia bajo el
-/// título (H-37 · v69: el banner SUBE al tope, bajo el título) · barra
-/// pegadiza en bottomNavigationBar (v30 V-1: jamás tapa los campos · v69:
-/// respiro leve de 6 px sobre la barra de tabs) · captura manual con
-/// detalle en tarjeta propia (precio, cantidad, tienda, escáner ROI) ·
-/// ítems en BLOQUES delineados (v69 · orden del dueño): nombre COMPLETO +
-/// detalle pintado + TODOS los atajos (marcar · cantidad · editar ·
-/// eliminar) · checkout en SHEET Ve con multitienda, «ya existe» y foto
-/// de ticket · vuelto MULTI-DIVISA · dividir con propina.
+/// QUÉ·CUÁNTO (Fase 3: la tienda vive SOLO en «Cerrar compra» — el
+/// desglose multitienda del checkout la asigna) · sala en vivo como
+/// entrada propia bajo el título (H-37 · v69: el banner SUBE al tope,
+/// bajo el título) · barra pegadiza en bottomNavigationBar (v30 V-1:
+/// jamás tapa los campos · v69: respiro leve de 6 px sobre la barra de
+/// tabs) · captura manual con detalle en tarjeta propia (precio,
+/// cantidad, escáner ROI) · ítems en BLOQUES delineados (v69 · orden del
+/// dueño): nombre COMPLETO + detalle pintado + TODOS los atajos (marcar ·
+/// cantidad · editar · eliminar) · checkout en SHEET Ve con multitienda,
+/// «ya existe» y foto de ticket · vuelto MULTI-DIVISA · dividir con
+/// propina.
 ///
 /// v29 (H-35/H-36): plantillas y toggle «Más» ELIMINADOS — nada se esconde:
 /// las frecuentes las cubre el picker del estado vacío y los totales son
@@ -25,7 +27,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/analytics.dart' as an;
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
@@ -167,16 +168,13 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
   final FocusNode _fnNombre = FocusNode();
   final FocusNode _fnPrecio = FocusNode();
   // v65 (G-B1 · Goldfish): la cadena IME de la captura (el barrido G-B7
-  // v63 arregló SOLO product_sheet) — Producto → Cant. → Precio → Tienda
-  // → agregar. «Listo» solo cerraba el teclado y el usuario volvía a
-  // tocar cada campo.
+  // v63 arregló SOLO product_sheet) — Producto → Cant. → Precio →
+  // agregar. «Listo» solo cerraba el teclado y el usuario volvía a
+  // tocar cada campo. (Fase 3: sin campo de tienda — el eslabón final
+  // de Precio AGREGA.)
   final FocusNode _fnCant = FocusNode();
-  final FocusNode _fnTienda = FocusNode();
   final _qtyCtrl = TextEditingController(text: '1');
-  final _storeCtrl =
-      TextEditingController(); // tienda sugerida (anti-duplicado)
   String _addCurrency = 'VES';
-  String _storeName = '';
 
   @override
   void initState() {
@@ -207,9 +205,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     _fnNombre.dispose();
     _fnPrecio.dispose();
     _fnCant.dispose();
-    _fnTienda.dispose();
     _qtyCtrl.dispose();
-    _storeCtrl.dispose();
     super.dispose();
   }
 
@@ -301,7 +297,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           return;
         }
         store.addToCart(candidato);
-        if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
         if (!mounted) return;
         showToast(
           context,
@@ -395,7 +390,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       return;
     }
     store.addToCart(item);
-    if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
   }
 
   /// Reabre el editor con el ítem precargado (rama «Editar» del pop-up del
@@ -438,7 +432,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       quantity: qty.clamp(1, 999),
       price: price,
       currency: _addCurrency,
-      store: _storeName.trim().isEmpty ? null : _storeName.trim(),
+      // Fase 3: sin tienda aquí — la asigna el checkout («Cerrar
+      // compra», multitienda u tienda única), único punto de captura.
     );
     // v59 (presupuesto como guía): si sobrepasa el tope, decide el dueño
     // — «Editar»/«Cancelar» dejan los campos como están para ajustar.
@@ -452,7 +447,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     // «ya quedó», complementa el toast (no-op en web).
     HapticFeedback.lightImpact();
     store.addToCart(candidato);
-    if (_storeName.trim().isNotEmpty) store.addStore(_storeName);
     _nameCtrl.clear();
     _priceCtrl.clear();
     _qtyCtrl.text = '1';
@@ -544,14 +538,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         itemsSinTasa[c.code] = (itemsSinTasa[c.code] ?? 0) + 1;
       }
     }
-    // Sugerencia pasiva anti-duplicado de tienda (nunca bloquea).
-    final typed = _storeName.trim();
-    final String? rawSuggest = typed.length >= 3
-        ? an.findSimilarStore(typed, store.stores)
-        : null;
-    final String? suggestion = (rawSuggest != null && rawSuggest != typed)
-        ? rawSuggest
-        : null;
     final bool hasCart = store.cart.isNotEmpty;
 
     // Fase 2 · regla país (punto único kCountryUtilities): Cashea es una
@@ -820,11 +806,13 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                 // escáner; la captura manual vive en SU PROPIA tarjeta.
                 const SizedBox(height: 8),
                 // Captura manual con detalle: nombre · cantidad ·
-                // escáner · precio + moneda · tienda (sugerencia).
+                // escáner · precio + moneda.
                 // v39 (orden del dueño): los campos viven en una caja
                 // CLARAMENTE DEFINIDA — superficie + hairline + radio 16,
                 // la misma piel del héroe del total (VeCard sin onTap no
                 // pinta borde: quedaba flotando sin contenedor).
+                // Fase 3: SIN tienda — el selector vive SOLO en «Cerrar
+                // compra» (desglose multitienda del checkout).
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
@@ -837,8 +825,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     children: [
                       // v29 (H-34): captura por espacios lógicos — QUÉ
                       // (Producto · escáner) · CUÁNTO (Cant. · Precio ·
-                      // moneda) · DÓNDE (Tienda en fila propia) · acción
-                      // a todo lo ancho.
+                      // moneda) · acción a todo lo ancho. (Fase 3: sin
+                      // DÓNDE — la tienda se elige al cerrar la compra.)
                       // ── QUÉ ──
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
@@ -914,10 +902,11 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                                   ),
                               label: 'Precio',
                               semantic: 'Precio unitario',
-                              // v65 (G-B1): Precio salta a Tienda (el
-                              // selector de moneda queda fuera de la
-                              // cadena — mismo molde del alta de producto).
-                              onSubmitted: (_) => _fnTienda.requestFocus(),
+                              // v65 (G-B1) · Fase 3: Precio es el ÚLTIMO
+                              // eslabón — AGREGA (el selector de moneda
+                              // queda fuera de la cadena; sin campo de
+                              // tienda, mismo molde del alta de producto).
+                              onSubmitted: (_) => _addItem(store),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -928,63 +917,6 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      // ── DÓNDE ──
-                      VeInput(
-                        key: const Key('lista-tienda'),
-                        controller: _storeCtrl,
-                        focusNode: _fnTienda,
-                        onChanged: (v) => setState(() => _storeName = v),
-                        label: 'Tienda',
-                        semantic: 'Tienda',
-                        // v65 (G-B1): el último eslabón agrega — mismo
-                        // molde del alta de producto (tienda → crear).
-                        onSubmitted: (_) => _addItem(store),
-                      ),
-                      if (suggestion != null)
-                        // Sugerencia PASIVA anti-duplicado: nunca bloquea
-                        // el alta. v47 (B-5): botón con nombre + pista 44 —
-                        // era un TapScale de ~19 px que TalkBack leía como
-                        // texto (el tap REPLAZA el campo tienda).
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Semantics(
-                            button: true,
-                            label: 'Usar la tienda «$suggestion»',
-                            child: SizedBox(
-                              height: 44,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: TapScale(
-                                  onTap: () {
-                                    _storeCtrl.text = suggestion;
-                                    setState(() => _storeName = suggestion);
-                                  },
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        LucideIcons.lightbulb,
-                                        size: 13,
-                                        color: scheme.primary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          '¿Quizá quisiste «$suggestion»?',
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: scheme.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                       const SizedBox(height: 12),
                       VeBtn(
                         variant: VeBtnVariant.primary,

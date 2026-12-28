@@ -1,9 +1,12 @@
 /// ─── Editor de ítems con detalle (v17.2 · requisito D · TASK-34 Ve) ─────────
 /// Sheet del kit Ve (showVeSheet: móvil bottom / escritorio modal) que captura
-/// TODO el detalle de un ítem: nombre · precio + moneda · cantidad · TIENDA
-/// (autocompletado con las tiendas conocidas del libro) · CÓDIGO DE BARRAS
-/// (a mano o con el escáner ROI) · PESO/TAMAÑO de la presentación (g/kg ·
-/// ml/L).
+/// TODO el detalle de un ítem: nombre · precio + moneda · cantidad · CÓDIGO
+/// DE BARRAS (a mano o con el escáner ROI) · PESO/TAMAÑO de la presentación
+/// (g/kg · ml/L).
+///
+/// Fase 3 (orden del dueño): SIN campo de tienda — la tienda se elige
+/// SOLO en «Cerrar compra» (checkout multitienda); [StoreAutocompleteField]
+/// se conserva aquí porque el checkout lo reutiliza.
 ///
 /// Con tamaño capturado (>0) muestra en vivo el precio por unidad de compra:
 /// «Bs 12,50 por kg» (price/size×1000 si la unidad base es g/ml) o
@@ -94,8 +97,8 @@ Future<ItemEditorResult?> showItemEditorSheet(
 
 /// Campo de tienda con autocompletado sobre las tiendas conocidas del libro.
 /// Libre (editable y borrable — null al vaciar); las opciones filtran sin
-/// acentos. Reutilizado por el checkout (tienda única y multitienda) y por
-/// el editor de ítems.
+/// acentos. Fase 3: lo usa SOLO el checkout (tienda única y multitienda) —
+/// el alta de ítems ya no captura tienda.
 /// v53: etiqueta FLOTANTE persistente ([label]) — la misma piel del kit
 /// VeInput (subrayado + rótulo 11 al escribir): tras teclear, el campo
 /// seguía diciendo qué es (el placeholder se iba y quedaba mudo).
@@ -282,13 +285,13 @@ class _ItemEditorState extends State<_ItemEditor> {
   final FocusNode _fnPrecio = FocusNode();
   // v65 (G-B1 · Goldfish): cadena IME del editor (el barrido G-B7 v63
   // arregló SOLO product_sheet) — Producto → Precio → Código →
-  // Contenido (si hay presentación) → guardar. La tienda (autocomplete
-  // con foco propio) queda fuera del encadenado, igual que el escáner.
+  // Contenido (si hay presentación) → guardar. (Fase 3: la tienda salió
+  // del editor — el autocomplete con foco propio nunca estuvo en el
+  // encadenado, igual que el escáner.)
   final FocusNode _fnBarcode = FocusNode();
   final FocusNode _fnContenido = FocusNode();
   late Currency _currency;
   late int _qty;
-  String? _storeName;
   _SizeMode _mode = _SizeMode.none;
   String _unit = 'g'; // g | kg | ml | l
 
@@ -311,7 +314,6 @@ class _ItemEditorState extends State<_ItemEditor> {
           : '',
     );
     _currency = CurrencyX.from(it?.currency ?? 'VES');
-    _storeName = it?.store;
     // Modo/unidad inferidos de lo ya capturado (CartItem no tiene presentación).
     final su = it?.sizeUnit;
     if (su == 'g' || su == 'kg') {
@@ -402,8 +404,8 @@ class _ItemEditorState extends State<_ItemEditor> {
               barcode: _barcodeCtrl.text.trim().isEmpty
                   ? null
                   : _barcodeCtrl.text.trim(),
-              store: _storeName,
-              clearStore: _storeName == null,
+              // Fase 3: el editor NO toca la tienda — si el ítem ya trae
+              // una (asignada en el checkout) se conserva tal cual.
               size: hasSize ? _size : null,
               clearSize: !hasSize,
               sizeUnit: hasSize ? _unit : null,
@@ -498,14 +500,8 @@ class _ItemEditorState extends State<_ItemEditor> {
           ],
         ),
         const SizedBox(height: 12),
-        // Tienda (autocompletado con las tiendas del libro).
-        StoreAutocompleteField(
-          stores: widget.store.stores,
-          initialValue: _storeName,
-          onChanged: (v) => setState(() => _storeName = v),
-        ),
-        const SizedBox(height: 12),
         // Código de barras (a mano o escaneado con ROI).
+        // (Fase 3: la tienda salió del editor — vive en «Cerrar compra».)
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [

@@ -376,7 +376,7 @@ void main() {
       });
 
       testWidgets(
-        'Enter encadena Producto → Cant. → Precio → Tienda y agrega (G-B1)',
+        'Fase 3: Enter encadena Producto → Cant. → Precio y AGREGA (G-B1 · sin tienda)',
         (tester) async {
           final (store, _) = await pumpLista(tester);
           await tester.enterText(
@@ -399,22 +399,20 @@ void main() {
             find.byKey(const Key('lista-precio')),
             '12,50',
           );
-          await tester.testTextInput.receiveAction(TextInputAction.next);
-          await tester.pump();
-          expect(
-            tester
-                .widget<VeInput>(find.byKey(const Key('lista-tienda')))
-                .focusNode!
-                .hasFocus,
-            isTrue,
-            reason: 'Enter en Precio salta a Tienda (el selector de moneda queda fuera)',
-          );
-          // El último eslabón AGREGA (molde G-B7: tienda → crear).
+          // Fase 3: SIN campo de tienda — Precio es el ÚLTIMO eslabón y
+          // su Enter AGREGA el ítem (la tienda se elige en «Cerrar
+          // compra»; el selector de moneda queda fuera de la cadena).
+          expect(find.byKey(const Key('lista-tienda')), findsNothing);
           await tester.testTextInput.receiveAction(TextInputAction.done);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 200));
           expect(store.cart.length, 1);
           expect(store.cart.first.name, 'Café pilado');
+          expect(
+            store.cart.first.store,
+            isNull,
+            reason: 'sin tienda al capturar',
+          );
           // Y el foco vuelve al nombre para el siguiente ítem.
           expect(
             tester
