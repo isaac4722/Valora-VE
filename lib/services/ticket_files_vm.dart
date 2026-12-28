@@ -28,8 +28,7 @@ const String kTicketDir = 'tickets';
 bool get ticketFsSupported => !kIsWeb;
 
 /// ¿La referencia apunta a un archivo (y no a un data URL legacy)?
-bool isTicketPath(String ref) =>
-    ref.isNotEmpty && !ref.startsWith('data:');
+bool isTicketPath(String ref) => ref.isNotEmpty && !ref.startsWith('data:');
 
 Directory? _cachedDir;
 
@@ -52,8 +51,7 @@ Future<String?> saveTicketFile(Uint8List bytes) async {
   if (!ticketFsSupported || bytes.isEmpty) return null;
   try {
     final dir = await _ticketDir();
-    final name =
-        't-${DateTime.now().microsecondsSinceEpoch}-${_seq++}.jpg';
+    final name = 't-${DateTime.now().microsecondsSinceEpoch}-${_seq++}.jpg';
     await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
     return '$kTicketDir/$name';
   } catch (_) {
@@ -113,6 +111,13 @@ Uint8List? decodeDataUrl(String? raw) {
   }
 }
 
+/// Data URL JPEG base64 (compatibilidad con respaldos web: data:image/jpeg).
+/// Fase 3: vivía en checkout_modal (UI) — es un helper de DATOS y su gemelo
+/// inverso es [decodeDataUrl]; los flujos de foto (checkout · tickets) lo
+/// importan desde la capa de servicios, no de una pantalla.
+String photoToDataUrl(List<int> bytes) =>
+    'data:image/jpeg;base64,${base64Encode(bytes)}';
+
 Future<Uint8List?> loadTicketBytes(String? ref) async {
   if (ref == null || ref.isEmpty) return null;
   if (!isTicketPath(ref)) return decodeDataUrl(ref);
@@ -150,7 +155,6 @@ Future<bool> deleteTicketFile(String ref) async {
     return false;
   }
 }
-
 
 /// ─── Respaldo con fotos (v20.4) ────────────────────────────────────────────
 /// Las fotos viven en ARCHIVO y el estado guarda rutas; un respaldo que

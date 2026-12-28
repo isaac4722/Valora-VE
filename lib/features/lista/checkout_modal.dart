@@ -19,7 +19,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -151,9 +150,9 @@ Purchase buildPurchase({
   );
 }
 
-/// Data URL JPEG base64 (compatibilidad con respaldos web: data:image/jpeg).
-String photoToDataUrl(List<int> bytes) =>
-    'data:image/jpeg;base64,${base64Encode(bytes)}';
+// Fase 3: photoToDataUrl (data URL de la foto del ticket) vive AHORA en la
+// capa de servicios (ticket_files, gemelo de decodeDataUrl) — llega aquí
+// vía el re-export de photo_compress; la UI no exporta helpers de datos.
 
 class CheckoutModal extends ConsumerStatefulWidget {
   const CheckoutModal({super.key});

@@ -19,8 +19,7 @@ const String kTicketDir = 'tickets';
 bool get ticketFsSupported => false;
 
 /// ¿La referencia apunta a un archivo (y no a un data URL legacy)?
-bool isTicketPath(String ref) =>
-    ref.isNotEmpty && !ref.startsWith('data:');
+bool isTicketPath(String ref) => ref.isNotEmpty && !ref.startsWith('data:');
 
 /// Sin filesystem: null honesto — el caller conserva la data URL.
 Future<String?> saveTicketFile(Uint8List bytes) async => null;
@@ -40,6 +39,12 @@ Uint8List? decodeDataUrl(String? raw) {
   }
 }
 
+/// Data URL JPEG base64 (web: la foto viaja inline en el estado).
+/// Fase 3: vivía en checkout_modal (UI) — helper de datos, gemelo inverso
+/// de [decodeDataUrl] (fuente única, igual que en VM).
+String photoToDataUrl(List<int> bytes) =>
+    'data:image/jpeg;base64,${base64Encode(bytes)}';
+
 Future<Uint8List?> loadTicketBytes(String? ref) async {
   if (ref == null || ref.isEmpty) return null;
   if (!isTicketPath(ref)) return decodeDataUrl(ref);
@@ -50,7 +55,6 @@ Future<bool> rewriteTicketFile(String ref, Uint8List bytes) async => false;
 
 Future<bool> deleteTicketFile(String ref) async => false;
 
-Future<Map<String, String>> collectTicketFiles(AppData data) async =>
-    const {};
+Future<Map<String, String>> collectTicketFiles(AppData data) async => const {};
 
 Future<int> restoreTicketFiles(Map<String, dynamic> files) async => 0;

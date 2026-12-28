@@ -31,6 +31,7 @@ export 'ticket_files.dart'
         deleteTicketFile,
         isTicketPath,
         loadTicketBytes,
+        photoToDataUrl,
         rewriteTicketFile,
         saveTicketFile,
         ticketFileSize,

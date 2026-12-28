@@ -23,7 +23,6 @@ import '../../data/store.dart';
 import '../../services/photo_compress.dart';
 import '../../services/sharing.dart';
 import '../../widgets/ui.dart';
-import '../lista/checkout_modal.dart' show photoToDataUrl;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
