@@ -35,7 +35,7 @@ import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/state/app_state.dart' show ThemeController;
-import 'package:valorave/widgets/rate_sheet.dart' show kAvgPointIds;
+import 'package:valorave/features/rates/rate_sheet.dart' show kAvgPointIds;
 import 'package:valorave/widgets/ve/controls.dart' show VeBtn;
 
 void main() {

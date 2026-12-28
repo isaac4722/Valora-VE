@@ -24,7 +24,7 @@ import '../../widgets/ui.dart';
 // (el sidebar de escritorio sigue teniendo su ⌘K propio).
 import '../shell/main_shell.dart' show toggleVeTheme, veEffectiveDark;
 import '../shell/notifs_center.dart' show showNotificationCenter;
-import '../rates/rates_screen.dart' show editManualRate;
+import '../rates/rate_sheet.dart' show editManualRate, rateStampDate;
 
 import 'package:valorave/providers/providers.dart';
 
@@ -211,28 +211,28 @@ class _RateCard extends ConsumerWidget {
     }
     final double displayRate = e?.rate ?? manualRate;
 
-    // v34 · fix del «hace 9 horas» (hallazgo del dueño): el indicador dice
-    // cuándo llegó el ÚLTIMO TABLERO (fetchedAt), no cuándo publicó la API
-    // (updatedAt — BCV publica 1 vez al día y el sello quedaba clavado en
-    // «hace 9 horas» aunque actualizaras a mano). Solo la manual conserva
-    // su propio reloj. v62 (GF-A2): la copia de respaldo NO refresca el
-    // sello — la fecha real del dato manda sobre el reloj de la ingesta.
-    final DateTime freshnessAt = s.category == SourceCategory.manual
-        ? (e?.updatedAt ?? DateTime.now())
-        : e?.isSnapshotFallback == true
-        ? (e!.updatedAt)
-        : (store.board.fetchedAt ?? e!.updatedAt);
+    // Fase 2 · regla de frescura única (rateStampDate, en la biblioteca de
+    // tasas — antes una copia local gemela de la del Conversor).
+    final DateTime freshnessAt =
+        rateStampDate(
+          category: s.category,
+          entry: e,
+          fetchedAt: store.board.fetchedAt,
+        ) ??
+        DateTime.now();
 
-    final dayKey = SnapshotPoint.dayKey(
-      DateTime.now().subtract(const Duration(days: 1)),
-    );
-    final yest =
-        store.snapshots
-            .where((p) => p.sourceId == activeId && p.day == dayKey)
-            .toList()
-          ..sort((a, b) => a.day.compareTo(b.day));
-    final double? vsAyer = (yest.isNotEmpty && yest.last.rate > 0)
-        ? (displayRate / yest.last.rate - 1) * 100
+    // Fase 2 · regla del finde (provider_rules.referenceRateDay): «VS ayer»
+    // compara contra la última tasa PUBLICADA antes de hoy — en lunes/finde
+    // los oficiales no tienen punto de ayer (sábado/domingo se sellan bajo
+    // el viernes), así que el día exacto cede ante el último punto real.
+    final corteHoy = SnapshotPoint.dayKey(DateTime.now());
+    SnapshotPoint? yest;
+    for (final p in store.snapshots) {
+      if (p.sourceId != activeId || p.day.compareTo(corteHoy) >= 0) continue;
+      if (yest == null || p.day.compareTo(yest.day) > 0) yest = p;
+    }
+    final double? vsAyer = (yest != null && yest.rate > 0)
+        ? (displayRate / yest.rate - 1) * 100
         : null;
 
     // v34 · código de colores del dueño: el nombre va SOLO («BCV», sin la

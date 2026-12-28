@@ -16,11 +16,12 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../core/currencies.dart';
-import '../core/fmt.dart';
-import '../core/models.dart';
-import '../core/theme.dart';
-import 'ui.dart';
+import '../../core/currencies.dart';
+import '../../core/fmt.dart';
+import '../../core/models.dart';
+import '../../core/theme.dart';
+import '../../data/store.dart' show AppStore;
+import '../../widgets/ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1123,4 +1124,49 @@ class _ManualRateDialogState extends ConsumerState<_ManualRateDialog> {
       ],
     );
   }
+}
+
+/// Editor manual inline: guarda y ACTIVA la fuente global del país (v27).
+/// Fase 2 (pantallas): vive en la biblioteca de tasas — lo consumen Tasas e
+/// Inicio (antes Inicio importaba esta función DESDE la pantalla de Tasas).
+Future<void> editManualRate(
+  BuildContext context,
+  WidgetRef ref,
+  AppStore store,
+  String sourceId,
+) async {
+  final s = RateSource.of(sourceId);
+  if (s == null) return;
+  final saved = await showManualRateEditor(
+    context,
+    ref: ref,
+    sourceId: sourceId,
+  );
+  if (saved && context.mounted) {
+    store.setRateSource(s.currency, s.id);
+  }
+}
+
+/// Fase 2 · regla de frescura ÚNICA (antes dos copias gemelas en Inicio y
+/// Conversor): qué reloj manda para el sello «hace X» de una fuente.
+/// · manual (o par manual del usuario): SU propia fecha — el reloj del
+///   usuario, no el del tablero.
+/// · copia de respaldo (v62 GF-A2): la fecha REAL del dato (la del viernes,
+///   no la de la ingesta que lo sirvió del libro).
+/// · viva: la ÚLTIMA CONSULTA del tablero (fetchedAt, v34) — la fecha de
+///   publicación de la API no se mueve al refrescar a mano.
+/// (La pantalla de Tasas no usa este sello: su lista pinta fetchedAt plano.)
+DateTime? rateStampDate({
+  required SourceCategory? category,
+  required RateEntry? entry,
+  required DateTime? fetchedAt,
+  bool parManual = false,
+}) {
+  if (category == SourceCategory.manual || parManual) {
+    return entry?.updatedAt ?? fetchedAt;
+  }
+  if (entry?.isSnapshotFallback == true) {
+    return entry?.updatedAt ?? fetchedAt;
+  }
+  return fetchedAt ?? entry?.updatedAt;
 }

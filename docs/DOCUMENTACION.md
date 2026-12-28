@@ -195,6 +195,22 @@ el agregado de las 16 claves.
   vivas (`boardHasLiveSources`).
 - **Ingesta:** polling + SSE opcional (`sse_stream.dart`) comparten
   pipeline.
+- **Fase 2 · núcleo sin duplicados:** el conocimiento de FORMATO de los
+  proveedores vive UNA vez en `lib/data/parsers.dart` (puros, sin dio) y lo
+  comparten la cascada y el worker de background; el orden/tiempo de las
+  consultas sale del mapa declarativo (`kProviderRules` +
+  `providerTimeout`, TODO call-site); pydolarve.org (muerto 07/2025) se
+  retiró del mapa. **Regla del viernes** (`referenceRateDay` +
+  `isOfficialSource` en `provider_rules.dart`, punto único): los oficiales
+  no publican sábado/domingo — su punto del finde se sella bajo el VIERNES
+  en el libro y `rateOn` consulta con ese día (un espejo que «actualiza» en
+  finde jamás gana sobre el viernes real); mercado/cripto publican los 7
+  días. **Puente EUR→USD único** (`kEurUsdPairs` en `currencies.dart`): la
+  misma tabla alimenta `usdDerived`, `resolveEur` y la Regla 1 del tablero.
+  **Regla país** (`kCountryUtilities` + `countryHas` en `currencies.dart`):
+  UN mapa declara qué utilidades dependen del país (Cashea y la arista EUR
+  del ticker: solo VE); divisas y conversor son globales y la fuente por
+  módulo sigue la divisa del país (antes 'VES' fijo).
 - **Cálculo Cashea (v27.3 · v39 · v44.1):** simulador de compra con inicial
   + cuotas quincenales sin interés en la Lista, con los NIVELES REALES 1-6
   de la FAQ oficial (inicial 60/50/40 % · máximo de cuotas 3-12 según

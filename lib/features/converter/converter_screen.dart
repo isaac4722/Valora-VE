@@ -33,7 +33,7 @@ import '../../data/history_api.dart';
 import '../../data/rate_history.dart';
 import '../../data/store.dart';
 import '../../services/sharing.dart';
-import '../../widgets/rate_sheet.dart';
+import '../rates/rate_sheet.dart';
 import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart' hide categoryInk;
 import 'pago_movil_sheet.dart';
@@ -601,11 +601,10 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
   ) {
     final passiveTo = _driver == 'from';
     final precision = _storeRef?.data.converter.precision ?? 2;
-    String fmtMonto(double v, Currency c) {
-      if (c == Currency.cop) return fmtNum(v, decimals: 0);
-      if (precision >= 6) return fmtNumFull(v);
-      return fmtNum(v, decimals: precision);
-    }
+    // Fase 2: el molde de precisión es fmtMoneyPrecise (fmt.dart) — antes
+    // una re-implementación inline de la misma regla (COP 0 · 6 → completo).
+    String fmtMonto(double v, Currency c) =>
+        fmtMoneyPrecise(v, c, precision);
 
     final passiveTxt = passiveTo
         ? (result > 0 ? fmtMonto(result, to) : '')
@@ -659,23 +658,18 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         : ctx.sel(from);
     final src = RateSource.of(primaryId);
     final entry = store.board.sources[primaryId];
-    // v34 · fix del «hace 9 horas» (hallazgo del dueño): la fecha que ve el
-    // usuario es la de la ÚLTIMA CONSULTA (fetchedAt) — la fecha de
-    // publicación de la API (BCV 1 vez al día) jamás se movía al
-    // actualizar a mano. La manual conserva su propio reloj.
-    // v62 (GF-A2): la COPIA DE RESPALDO no refresca el sello — con la
-    // fuente caída el tablero llega «hace instantes» pero la tasa es la
-    // del libro (viernes): manda la fecha real del dato.
-    final bool esRespaldo = entry?.isSnapshotFallback == true;
-    final when = src?.category == SourceCategory.manual
-        ? (entry?.updatedAt ?? store.board.fetchedAt)
-        : esRespaldo
-        ? (entry?.updatedAt ?? store.board.fetchedAt)
-        : (store.board.fetchedAt ?? entry?.updatedAt);
     // v53 (P1): un PAR MANUAL del usuario (v42, id 'VES/USD') no es fuente
     // del catálogo — antes el sello caía a la rama del tablero vivo y
     // decía «hace 12 min» sobre TU tasa fija.
     final bool parManual = src == null && primaryId.contains('/');
+    // Fase 2 · regla de frescura única (rateStampDate, v34/v62/v53 intactos
+    // en una sola pieza — antes una copia local gemela de la del Inicio).
+    final when = rateStampDate(
+      category: src?.category,
+      entry: entry,
+      fetchedAt: store.board.fetchedAt,
+      parManual: parManual,
+    );
     // v51 (B-5): en fecha histórica («Ayer»/«Fecha») el sello dice el
     // DÍA de la tasa — el «hace X min» del tablero vivo mentiría al lado
     // de una cifra de otro día.

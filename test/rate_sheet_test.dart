@@ -15,7 +15,7 @@ import 'package:valorave/features/rates/rates_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
-import 'package:valorave/widgets/rate_sheet.dart';
+import 'package:valorave/features/rates/rate_sheet.dart';
 import 'package:valorave/providers/providers.dart';
 
 AppStore _storeConTablero() {

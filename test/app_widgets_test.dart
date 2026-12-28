@@ -18,7 +18,7 @@ import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart';
 import 'package:valorave/widgets/app_router.dart';
-import 'package:valorave/features/home/app_widgets.dart';
+import 'package:valorave/features/settings/app_widgets.dart';
 import 'package:valorave/features/more/more_screen.dart';
 import 'package:valorave/providers/providers.dart';
 

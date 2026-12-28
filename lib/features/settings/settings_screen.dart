@@ -40,12 +40,12 @@ import '../../services/ticket_files.dart';
 
 import '../../widgets/export_sheet.dart';
 import '../../widgets/bank_badge.dart';
-import '../../widgets/rate_sheet.dart';
+import '../rates/rate_sheet.dart';
 import '../../widgets/share_card.dart'
     show renderAccountPng, showShareFormatSheet;
 import '../../widgets/ui.dart';
 import '../../core/banks_ve.dart';
-import '../home/app_widgets.dart' show showAppWidgetGallery;
+import 'app_widgets.dart' show showAppWidgetGallery;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';

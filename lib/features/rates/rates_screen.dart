@@ -16,7 +16,7 @@ import '../../core/theme.dart';
 import '../../core/ve_theme.dart';
 import '../../data/rate_history.dart' show snapshotSeries;
 import '../../data/store.dart';
-import '../../widgets/rate_sheet.dart';
+import 'rate_sheet.dart';
 import '../../widgets/ui.dart';
 import '../../providers/providers.dart';
 
@@ -802,25 +802,6 @@ class _RateSection extends StatelessWidget {
   }
 }
 
-/// Editor manual inline: guarda y ACTIVA la fuente del país (v27).
-Future<void> editManualRate(
-  BuildContext context,
-  WidgetRef ref,
-  AppStore store,
-  String sourceId,
-) async {
-  final s = RateSource.of(sourceId);
-  if (s == null) return;
-  final saved = await showManualRateEditor(
-    context,
-    ref: ref,
-    sourceId: sourceId,
-  );
-  if (saved && context.mounted) {
-    store.setRateSource(s.currency, s.id);
-  }
-}
-
 /// Fila de tasa propia (v23 · v34): nombre en la tinta MANUAL (morado —
 /// el color dice el tipo, sin sello de texto) + GapChip de brecha vs
 /// Dólar BCV (v51: el doc aún decía «vs BCV»)
@@ -911,8 +892,3 @@ class _CustomRateRow extends ConsumerWidget {
     );
   }
 }
-
-/// «Divisas del foco» (patrón dp6): grid 2-col de MiniRateCard con bandera,
-/// tasa activa y tinte por categoría. Tap → HOJA DE FUENTES de esa divisa
-/// (nueva: radio de fuente con monto «1 {base} = X»; la manual lleva a
-/// Ajustes). «Ir al conversor» queda en el encabezado de la sección.

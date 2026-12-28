@@ -33,7 +33,7 @@ import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../room/room_controller.dart';
 import '../../services/quick_actions.dart' show scanRequest;
-import '../../widgets/rate_sheet.dart';
+import '../rates/rate_sheet.dart';
 import '../../widgets/ui.dart';
 import 'cachea_sheet.dart';
 import 'checkout_modal.dart';

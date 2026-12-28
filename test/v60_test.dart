@@ -35,7 +35,7 @@ import 'package:valorave/services/notifications.dart';
 import 'package:valorave/state/app_state.dart'
     show RatesPoller, ThemeController;
 import 'package:valorave/widgets/app_router.dart' show buildRouter;
-import 'package:valorave/widgets/rate_sheet.dart';
+import 'package:valorave/features/rates/rate_sheet.dart';
 import 'package:valorave/widgets/ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 

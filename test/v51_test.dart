@@ -28,12 +28,12 @@ import 'package:valorave/core/models.dart';
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/data/history_api.dart';
 import 'package:valorave/data/store.dart';
-import 'package:valorave/features/home/app_widgets.dart';
+import 'package:valorave/features/settings/app_widgets.dart';
 import 'package:valorave/features/settings/settings_screen.dart'
     show CuentasPagoMovil;
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/state/app_state.dart' show ThemeController;
-import 'package:valorave/widgets/rate_sheet.dart';
+import 'package:valorave/features/rates/rate_sheet.dart';
 import 'package:valorave/widgets/ui.dart';
 
 void noop() {}

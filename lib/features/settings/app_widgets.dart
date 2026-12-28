@@ -1,7 +1,10 @@
 /// ─── App Widgets: los de la PANTALLA DE INICIO de Android (v19.6 · v50) ────
+/// Fase 2 (pantallas): vive junto a su único consumidor (Ajustes) — años
+/// en features/home/ sin que el Inicio lo usara.
 /// Orden del dueño: los widgets configurables DENTRO de la app («Widgets
-/// de Inicio» v19.4) se retiran. El «+» del Inicio queda como puerta a los
-/// App Widgets de verdad — los que viven en el launcher de Android (el
+/// de Inicio» v19.4) se retiran. La galería vive en AJUSTES (v32: el «+»
+/// del Inicio se retiró con la lupa) y muestra los App Widgets de verdad —
+/// los que viven en el launcher de Android (el
 /// Dólar BCV que el sistema lista en su selector de widgets; los de
 /// «Paralelo» y «Brecha» se retiraron en v50 con la fuente «Paralelo»):
 ///
