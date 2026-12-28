@@ -9,19 +9,30 @@ library;
 
 import 'package:dio/dio.dart';
 
+import '../core/version.dart' show kValoraUserAgent;
+import 'provider_rules.dart' show providerTimeout;
+
 // (independiente del store: solo dio)
 
 final Dio _dio = Dio(
   BaseOptions(
-    connectTimeout: const Duration(seconds: 9),
-    receiveTimeout: const Duration(seconds: 9),
-    headers: {'Accept': 'application/json', 'User-Agent': 'ValoraVE/17'},
+    // Fase 2 (núcleo de tasas): mismo UA único del tablero (antes viajaba
+    // con «ValoraVE/17» cuando el tablero ya iba por /18) y los timeouts
+    // de las REGLAS declarativas por endpoint (antes 9 s fijos).
+    connectTimeout: const Duration(seconds: 7),
+    receiveTimeout: const Duration(seconds: 7),
+    headers: {'Accept': 'application/json', 'User-Agent': kValoraUserAgent},
     validateStatus: (s) => s != null && s < 500,
   ),
 );
 
-Future<dynamic> _fetch(Uri uri) async {
-  final res = await _dio.getUri<dynamic>(uri);
+Future<dynamic> _fetch(
+  Uri uri, {
+  Duration timeout = const Duration(seconds: 7),
+}) async {
+  final res = await _dio
+      .getUri<dynamic>(uri)
+      .timeout(timeout);
   if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
   return res.data;
 }
@@ -71,6 +82,7 @@ Future<HistoryResult> veHistory({
   if (cached != null) return cached;
   final rows = await _fetch(
     Uri.parse('https://ve.dolarapi.com/v1/historicos/$kind'),
+    timeout: providerTimeout('dolarapi.com'),
   );
   if (rows is! List) throw Exception('formato inesperado');
   final fuente = paralelo ? 'paralelo' : 'oficial';
@@ -108,6 +120,7 @@ Future<HistoryResult> copHistory(int days) async {
     Uri.parse(
       'https://www.datos.gov.co/resource/32sa-8pi3.json?\$limit=$limit&\$order=vigenciadesde%20DESC',
     ),
+    timeout: providerTimeout('datos.gov.co'),
   );
   if (data is! List) throw Exception('sin datos');
   final points = <HistPoint>[];
@@ -139,6 +152,7 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
   try {
     final data = await _fetch(
       Uri.parse('https://api.frankfurter.dev/v1/$start..?base=USD&symbols=$pair'),
+      timeout: providerTimeout('frankfurter.dev'),
     );
     final byDate = data is Map ? data['rates'] : null;
     if (byDate is Map) {
@@ -169,6 +183,7 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
   final capped = days < 180 ? days : 180;
   final data = await _fetch(
     Uri.parse('https://economia.awesomeapi.com.br/json/daily/USD-$pair/$capped'),
+    timeout: providerTimeout('awesomeapi.com.br'),
   );
   if (data is! List) throw Exception('sin datos');
   final points = <HistPoint>[];

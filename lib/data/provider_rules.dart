@@ -7,11 +7,12 @@
 ///
 /// ADAPTACIÓN AL ESTADO ACTUAL (v1.18): el catálogo vivo del repo ya retiró
 /// «Paralelo» (v50, orden del dueño) — la referencia de mercado del bolívar
-/// es la P2P USDT (`usdt-ves`) y NO existe `ves-parallel`; pydolarve.org
-/// caducó (NXDOMAIN 07/2025) y se conserva DESHABILITADO solo como registro
-/// histórico de la regla (spec §2.4 lo cita). CalculaYa y DolarVZLA (no
-/// existían en el spec v1.0.3) entran como Capa 2: workers/CDN públicos con
-/// cuota gratuita que no son bancos centrales.
+/// es la P2P USDT (`usdt-ves`) y NO existe `ves-parallel`; CalculaYa y
+/// DolarVZLA (no existían en el spec v1.0.3) entran como Capa 2:
+/// workers/CDN públicos con cuota gratuita que no son bancos centrales.
+/// Fase 2 (núcleo de tasas): pydolarve.org (NXDOMAIN desde 07/2025) se
+/// RETIRÓ del mapa — una regla muerta no es «registro histórico», es ruido;
+/// la historia vive en Git y en este comentario.
 library;
 
 /// Regla de un proveedor de la cascada (§2.4: providerId · tier · enabled ·
@@ -95,10 +96,17 @@ const Map<String, ProviderRule> kProviderRules = {
   'coingecko.com': ProviderRule('coingecko.com', _c2, true, 7000),
   // ── Capa 3 ──
   'dolarapi.com': ProviderRule('dolarapi.com', _c3, true, 7000),
-  // pydolarve.org caducó 07/2025 (NXDOMAIN): deshabilitado, conservado como
-  // registro histórico de la regla (§2.4 lo cita con timeout de 4000 ms).
-  'pydolarve.org': ProviderRule('pydolarve.org', _c3, false, 4000),
 };
+
+/// Timeout EFECTIVO de un proveedor: su regla declarativa si existe y está
+/// habilitada; si no, el general de 7 s. Fase 2 (núcleo de tasas): TODAS
+/// las consultas del motor (tablero e histórico) pasan por aquí — antes la
+/// regla solo se consultaba en 10 de 22 call-sites y cambiar el mapa no
+/// tenía efecto en los otros 12.
+Duration providerTimeout(String providerId) {
+  final rule = kProviderRules[providerId];
+  return (rule != null && rule.enabled) ? rule.timeout : const Duration(seconds: 7);
+}
 
 /// Capa NATIVA de cada fuente viva: la capa donde esa fuente se considera
 /// `ok`; si la sirve una capa distinta (respaldo), su estatus es

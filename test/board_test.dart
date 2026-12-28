@@ -48,32 +48,6 @@ void main() {
     });
   });
 
-  group('parseFrankfurterUsd (respaldo MXN)', () {
-    test('formato real v1/latest: rates + date', () {
-      final v = {
-        'amount': 1.0,
-        'base': 'USD',
-        'date': '2026-09-14',
-        'rates': {'MXN': 17.0721},
-      };
-      final e = parseFrankfurterUsd(v, 'MXN');
-      expect(e, isNotNull);
-      expect(e!.rate, closeTo(17.0721, 1e-9));
-      expect(e.updatedAt, DateTime(2026, 9, 14));
-    });
-
-    test('sin rates o valor inválido → null', () {
-      expect(parseFrankfurterUsd({'message': 'not found'}, 'COP'), isNull);
-      expect(parseFrankfurterUsd({'rates': {}}, 'MXN'), isNull);
-      expect(
-        parseFrankfurterUsd({
-          'rates': {'MXN': 'x'},
-        }, 'MXN'),
-        isNull,
-      );
-    });
-  });
-
   group('parseDolarVzlaBcv (respaldo BCV USD/EUR · v21.3)', () {
     // Payload REAL de rates.dolarvzla.com/bcv/current.json (curl 05/10/2026).
     final real = {

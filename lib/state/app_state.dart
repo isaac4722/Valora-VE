@@ -265,25 +265,11 @@ class RatesPoller extends ChangeNotifier {
     _networkBlocked = false;
   }
 
-  /// Cambios vs el tablero vigente (misma regla changeEps del fetch).
-  List<String> _changedVs(Map<String, RateEntry> next) {
-    final prev = _store.board.sources;
-    if (prev.isEmpty) return next.keys.toList();
-    final out = <String>[];
-    for (final e in next.entries) {
-      final before = prev[e.key];
-      if (before == null) {
-        out.add(e.key);
-      } else if (before.rate > 0 &&
-          (e.value.rate - before.rate).abs() / before.rate > changeEps) {
-        out.add(e.key);
-      }
-    }
-    for (final id in prev.keys) {
-      if (!next.containsKey(id)) out.add(id);
-    }
-    return out;
-  }
+  /// Cambios vs el tablero vigente — la MISMA regla changeEps del poll
+  /// (diffChangedSources de board.dart; Fase 2: antes era una copia local
+  /// del mismo cálculo y podía derivar de la del fetch).
+  List<String> _changedVs(Map<String, RateEntry> next) =>
+      diffChangedSources(_store.board.sources, next);
 
   /// Abre/cierra el stream SSE según settings (idempotente).
   void _syncSse() {

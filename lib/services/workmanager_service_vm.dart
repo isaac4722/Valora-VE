@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
-import '../core/models.dart' show numOrNull;
+import '../data/parsers.dart';
 import '../data/store.dart';
 import 'alerts.dart';
 import 'ticket_files.dart';
@@ -105,6 +105,9 @@ void callbackDispatcher() {
 /// DolarVZLA (mismo dato oficial del BCV) como respaldo si DolarAPI cae —
 /// el worker de background no baja la cascada completa para no pesar en
 /// batería, pero tampoco queda tuerto con un solo origen.
+/// Fase 2 (núcleo de tasas): el CONOCIMIENTO de formato ya no se duplica —
+/// los parsers puros viven en data/parsers.dart (sin dio) y esta vía y la
+/// cascada comparten la MISMA copia.
 Future<Map<String, double>> fetchBoardSimple() async {
   final out = <String, double>{};
   // v44 (Goldfish COD-7): el cliente se cierra SIEMPRE (try/finally) —
@@ -117,18 +120,8 @@ Future<Map<String, double>> fetchBoardSimple() async {
     final res = await req.close();
     if (res.statusCode == 200) {
       final body = await res.transform(utf8.decoder).join();
-      final rows = jsonDecode(body) as List;
-      for (final row in rows.whereType<Map>()) {
-        final fuente = '${row['fuente'] ?? ''}';
-        // v46 (COD-A2): parseo tolerante del borde de red.
-        final rawRate = row['promedio'];
-        final rate =
-            (rawRate is num
-                    ? rawRate.toDouble()
-                    : (num.tryParse('${rawRate ?? ''}') ?? 0))
-                .toDouble();
-        if (fuente == 'oficial' && rate > 0) out['ves-bcv'] = rate;
-      }
+      final e = parseDolarApiOficial(jsonDecode(body));
+      if (e != null) out['ves-bcv'] = e.rate;
     }
     // v2.0: respaldo DolarVZLA (espejo del oficial BCV) si DolarAPI no dio.
     if (out['ves-bcv'] == null) {
@@ -139,19 +132,15 @@ Future<Map<String, double>> fetchBoardSimple() async {
         final res2 = await req2.close();
         if (res2.statusCode == 200) {
           final body2 = await res2.transform(utf8.decoder).join();
-          final v = jsonDecode(body2);
-          final usd = v is Map && v['current'] is Map
-              ? numOrNull((v['current'] as Map)['usd'])
-              : null;
-          if (usd != null && usd > 0) out['ves-bcv'] = usd;
+          final e = parseDolarVzlaBcv(jsonDecode(body2), euro: false);
+          if (e != null) out['ves-bcv'] = e.rate;
         }
       } catch (_) {
         // El espejo caído no tumba el ciclo — el widget queda con la última.
       }
     }
     // v50: referencia P2P del mercado (USDT en Bs) — el mismo Worker
-    // público de CalculaYa que usa el tablero (parseCalculayaTasas vive
-    // en board.dart, que requiere dio; aquí el equivalente mínimo).
+    // público de CalculaYa que usa el tablero (mismo parse compartido).
     try {
       final req3 = await client.getUrl(
         Uri.parse('https://calculaya-api.jalvarezgw19.workers.dev/tasas'),
@@ -159,14 +148,8 @@ Future<Map<String, double>> fetchBoardSimple() async {
       final res3 = await req3.close();
       if (res3.statusCode == 200) {
         final body3 = await res3.transform(utf8.decoder).join();
-        final v = jsonDecode(body3);
-        if (v is Map) {
-          final rawUsdt = v['usdt'];
-          final usdt = rawUsdt is num
-              ? rawUsdt.toDouble()
-              : (num.tryParse('${rawUsdt ?? ''}') ?? 0).toDouble();
-          if (usdt > 0) out['usdt-ves'] = usdt;
-        }
+        final usdt = parseCalculayaTasas(jsonDecode(body3))['usdt-ves'];
+        if (usdt != null) out['usdt-ves'] = usdt.rate;
       }
     } catch (_) {
       // El Worker caído no tumba el fetch del oficial — el widget muestra

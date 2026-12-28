@@ -344,7 +344,7 @@ void main() {
       expect(verificationRuleFor('no-existe').max, double.maxFinite);
     });
 
-    test('kProviderRules: capas, timeouts y pydolarve deshabilitado', () {
+    test('kProviderRules: capas y timeouts (§5.3)', () {
       expect(kProviderRules['bcv.org.ve']!.tier, 1);
       expect(kProviderRules['datos.gov.co']!.tier, 1);
       expect(kProviderRules['bcb.gov.br']!.tier, 1);
@@ -355,12 +355,23 @@ void main() {
       expect(kProviderRules['awesomeapi.com.br']!.tier, 2);
       expect(kProviderRules['open.er-api.com']!.tier, 2);
       expect(kProviderRules['dolarapi.com']!.tier, 3);
-      // pydolarve.org caducó (07/2025): deshabilitado como registro histórico.
-      expect(kProviderRules['pydolarve.org']!.enabled, isFalse);
-      expect(kProviderRules['pydolarve.org']!.timeoutMs, 4000);
+      // Fase 2 (núcleo de tasas): pydolarve.org (NXDOMAIN desde 07/2025) se
+      // retiró del mapa — una regla muerta no es registro histórico.
+      expect(kProviderRules.containsKey('pydolarve.org'), isFalse);
       // Timeouts del §5.3.
       expect(kProviderRules['bcv.org.ve']!.timeoutMs, 6500);
       expect(kProviderRules['calculaya.workers.dev']!.timeoutMs, 4000);
+    });
+
+    test('providerTimeout: la regla manda y el default es el general', () {
+      // Fase 2: TODAS las consultas pasan por aquí — la regla declarativa
+      // es la única fuente del timeout.
+      expect(providerTimeout('bcv.org.ve'), const Duration(milliseconds: 6500));
+      expect(
+        providerTimeout('calculaya.workers.dev'),
+        const Duration(seconds: 4),
+      );
+      expect(providerTimeout('no-existe.org'), const Duration(seconds: 7));
     });
 
     test('kSourceNativeTier: la capa donde cada fuente es «ok»', () {

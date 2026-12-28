@@ -176,3 +176,9 @@ library;
 /// rutas muertas «Ajustes → …» corregidas en UI/docs/manifest; canal dev
 /// sin ventana delete→create — CHANGELOG v72).
 const String kAppVersionVisible = '72';
+
+/// User-Agent ÚNICO de las consultas de red de la app (tablero, histórico,
+/// worker de fondo). Fase 2 (núcleo de tasas): antes cada capa HTTP traía su
+/// propio literal y derivaban (el histórico viajaba con «ValoraVE/17»
+/// cuando el tablero ya iba por «/18») — una sola constante, cero drift.
+const String kValoraUserAgent = 'ValoraVE/18 (Android)';
