@@ -18,9 +18,9 @@ import 'package:valorave/core/theme.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/widgets/app_router.dart' show buildRouter, kNavBarKey;
-import 'package:valorave/widgets/ve/ve.dart' show VeStickyBar, showVeSheet;
+import 'package:valorave/widgets/ui.dart' show BottomActionBar, showVeSheet;
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -137,84 +137,85 @@ Future<void> main() async {
   ///  2. Hairline ↔ iconos de las tabs: ≤ 8 px (solo el respiro del
   ///     padding). Caza la caja inflada que devolvía los ~12 px fantasma
   ///     (minHeight 64 con contenido centrado, el fix v32/v36 original).
-  testWidgets('pegado: la barra pegadiza abraza a la barra de tabs (sin banda)', (
-    tester,
-  ) async {
-    final (store, theme, prefs) = await prep();
-    // Carrito con ítem → la Lista muestra su barra pegadiza de botones.
-    store.addToCart(
-      const CartItem(
-        id: 'g1',
-        name: 'Pan',
-        quantity: 1,
-        price: 1.5,
-        currency: 'USD',
-      ),
-    );
-    tester.view
-      ..physicalSize = const Size(780, 1688)
-      ..devicePixelRatio = 2.0
-      ..padding = FakeViewPadding(top: 118, bottom: 68);
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'pegado: la barra pegadiza abraza a la barra de tabs (sin banda)',
+    (tester) async {
+      final (store, theme, prefs) = await prep();
+      // Carrito con ítem → la Lista muestra su barra pegadiza de botones.
+      store.addToCart(
+        const CartItem(
+          id: 'g1',
+          name: 'Pan',
+          quantity: 1,
+          price: 1.5,
+          currency: 'USD',
+        ),
+      );
+      tester.view
+        ..physicalSize = const Size(780, 1688)
+        ..devicePixelRatio = 2.0
+        ..padding = FakeViewPadding(top: 118, bottom: 68);
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(host(store, theme, prefs));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpWidget(host(store, theme, prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-    // A la Lista — por el NAVBAR (la tarjeta de Herramientas también dice
-    // «Lista»: el descendiente del navbar desambigua, patrón widgets_test).
-    // Pumps FIJOS (estilo del archivo): el poller de tasas vive con timers
-    // y pumpAndSettle no tiene por qué apaciguarse.
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(kNavBarKey),
-        matching: find.text('Lista'),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+      // A la Lista — por el NAVBAR (la tarjeta de Herramientas también dice
+      // «Lista»: el descendiente del navbar desambigua, patrón widgets_test).
+      // Pumps FIJOS (estilo del archivo): el poller de tasas vive con timers
+      // y pumpAndSettle no tiene por qué apaciguarse.
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(kNavBarKey),
+          matching: find.text('Lista'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-    final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
+      final navTop = tester.getTopLeft(find.byKey(kNavBarKey)).dy;
 
-    // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline con el
-    //     RESPIRO LEVE del v69: el hueco al hairline vive entre 18 y 28 px —
-    //     el padding interno de la píldora lg (~16 px) MÁS los 6 px leves de
-    //     separación que el dueño pidió tras el pegado absoluto del v64. El
-    //     mínimo (≥ 18) caza el re-pegado a 0 (la píldora sola no llega);
-    //     el máximo (≤ 28) caza la banda muerta original (inset duplicado,
-    //     overlay, padding de pantalla — los ~34 px que el dueño marcó).
-    //     v64: el fix vive en el shell (el wrapper del navigationShell
-    //     imponía el padding completo de la vista — V64DEBUG medido en CI).
-    final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
-    expect(
-      navTop - btnBottom,
-      allOf(
-        greaterThanOrEqualTo(18),
-        lessThanOrEqualTo(28),
-      ),
-      reason: 'los botones pegadizos abrazan la barra de tabs con UN respiro '
-          'leve (6 px) — ni pegados ni con franja de papel muerto',
-    );
+      // 1 · El botón «Cerrar compra» queda APOYADO sobre el hairline con el
+      //     RESPIRO LEVE del v69: el hueco al hairline vive entre 18 y 28 px —
+      //     el padding interno de la píldora lg (~16 px) MÁS los 6 px leves de
+      //     separación que el dueño pidió tras el pegado absoluto del v64. El
+      //     mínimo (≥ 18) caza el re-pegado a 0 (la píldora sola no llega);
+      //     el máximo (≤ 28) caza la banda muerta original (inset duplicado,
+      //     overlay, padding de pantalla — los ~34 px que el dueño marcó).
+      //     v64: el fix vive en el shell (el wrapper del navigationShell
+      //     imponía el padding completo de la vista — V64DEBUG medido en CI).
+      final btnBottom = tester.getBottomLeft(find.text('Cerrar compra')).dy;
+      expect(
+        navTop - btnBottom,
+        allOf(greaterThanOrEqualTo(18), lessThanOrEqualTo(28)),
+        reason:
+            'los botones pegadizos abrazan la barra de tabs con UN respiro '
+            'leve (6 px) — ni pegados ni con franja de papel muerto',
+      );
 
-    // 2 · Los iconos de las tabs nacen pegadas al hairline: ≤ 8 px del
-    //     borde superior de la barra (solo el respiro del padding). La caja
-    //     inflada (v21-v63: 64 px centrado) devolvía ~19 px de banda.
-    final iconTop = tester.getTopLeft(
-      find.descendant(
-        of: find.byKey(kNavBarKey),
-        matching: find.byIcon(LucideIcons.home),
-      ),
-    ).dy;
-    expect(
-      iconTop - navTop,
-      lessThanOrEqualTo(8),
-      reason: 'sin banda fantasma entre el hairline y los iconos de las tabs',
-    );
+      // 2 · Los iconos de las tabs nacen pegadas al hairline: ≤ 8 px del
+      //     borde superior de la barra (solo el respiro del padding). La caja
+      //     inflada (v21-v63: 64 px centrado) devolvía ~19 px de banda.
+      final iconTop = tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byKey(kNavBarKey),
+              matching: find.byIcon(LucideIcons.home),
+            ),
+          )
+          .dy;
+      expect(
+        iconTop - navTop,
+        lessThanOrEqualTo(8),
+        reason: 'sin banda fantasma entre el hairline y los iconos de las tabs',
+      );
 
-    // Y la barra pegadiza de la Lista existe de verdad (guardia del propio
-    // escenario: si la barra desaparece, las medidas arriba no significan).
-    expect(find.byType(VeStickyBar), findsOneWidget);
-  });
+      // Y la barra pegadiza de la Lista existe de verdad (guardia del propio
+      // escenario: si la barra desaparece, las medidas arriba no significan).
+      expect(find.byType(BottomActionBar), findsOneWidget);
+    },
+  );
 
   testWidgets('toggle de tema: un toque alterna el brillo y persiste', (
     tester,

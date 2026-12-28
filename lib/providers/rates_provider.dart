@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart' show ChangeNotifierProvider;
 
 import '../services/alerts.dart';
-import '../state/app_state.dart' show RatesPoller;
+import 'app_state.dart' show RatesPoller;
 import 'services_provider.dart';
 import 'shared_prefs_provider.dart';
 import 'store_provider.dart';

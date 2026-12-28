@@ -16,7 +16,7 @@ import 'package:valorave/core/theme.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/widgets/app_router.dart';
 import 'package:valorave/features/settings/app_widgets.dart';
 import 'package:valorave/features/more/more_screen.dart';
@@ -58,7 +58,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     // El tour auto-arrancaría y taparía la UI: ya visto.
-    await prefs.setBool('valorave.tour-done', true); // v55: literal — el motor se retiró
+    await prefs.setBool(
+      'valorave.tour-done',
+      true,
+    ); // v55: literal — el motor se retiró
     store = AppStore.withData(
       AppData(
         settings: const Settings(onboarded: true),
@@ -73,10 +76,7 @@ void main() {
       RateBoard(
         sources: {
           'ves-bcv': RateEntry(rate: 234.89, updatedAt: DateTime(2026, 9, 17)),
-          'usdt-ves': RateEntry(
-            rate: 260.00,
-            updatedAt: DateTime(2026, 9, 17),
-          ),
+          'usdt-ves': RateEntry(rate: 260.00, updatedAt: DateTime(2026, 9, 17)),
         },
         providers: const ['dolarapi.com'],
       ),
@@ -121,8 +121,8 @@ void main() {
   /// acotado (NO pumpAndSettle): el LoadingState con tablero vacío nunca
   /// asienta y el ticker del Inicio anima siempre.
   Future<void> abrirGaleria(WidgetTester tester, GoRouter router) async {
-    // v30 (H-42): la galería vive en Ajustes → General → Widgets de
-    // Android (la subpantalla `/ajustes/general` redirige a `/ajustes`).
+    // v30 (H-42): la galería vive en Ajustes → Widgets de Android (Fase 1:
+    // las rutas legacy `/ajustes/*` ya no existen).
     router.go('/ajustes');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

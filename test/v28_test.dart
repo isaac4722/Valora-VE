@@ -15,7 +15,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/home/home_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 
 AppStore _storeConTablero({bool conAyer = true}) {
@@ -106,8 +106,11 @@ void main() {
       find.text(fmtRatePrecise(40, store.settings.effectivePrecision)),
       findsOneWidget,
     );
-    expect(store.settings.effectivePrecision, 2,
-        reason: 'v59: default global = redondeo');
+    expect(
+      store.settings.effectivePrecision,
+      2,
+      reason: 'v59: default global = redondeo',
+    );
     expect(find.text('Bs'), findsOneWidget);
     // La fila VS existe con el badge del día anterior (39,2 → +2,0 %).
     expect(find.text('VS'), findsOneWidget);

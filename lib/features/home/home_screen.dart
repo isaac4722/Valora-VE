@@ -16,8 +16,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../../core/ve_theme.dart';
-import '../../state/app_state.dart';
+import '../../providers/app_state.dart';
 import '../../widgets/app_router.dart' show kHeroRateKey;
 import '../../widgets/ui.dart';
 // v32: la lupa salió del header — el import del command palette muere aquí
@@ -522,7 +521,7 @@ class _QuickActions extends ConsumerWidget {
       _QuickAction(
         icon: LucideIcons.landmark,
         label: 'Cuentas',
-        onTap: () => context.push('/ajustes/cuentas'),
+        onTap: () => context.push('/cuentas'),
       ),
     ];
     return Row(

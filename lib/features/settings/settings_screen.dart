@@ -1,7 +1,7 @@
 /// ─── Ajustes (v30 · H-42 · v32 refactor de GUI) ─────────────────────────────
 /// Ajustes en UNA pantalla por secciones. v32 (orden del dueño): GUI
 /// refactorizada al lenguaje «HOJA» de la app — CADA sección con UN
-/// encabezado SOLO (sin dobles rótulos), filas planas del kit (VeRow /
+/// encabezado SOLO (sin dobles rótulos), filas planas del kit (ListItemTile /
 /// VeToggle / VeBtn), switches Material fuera, cajas dentro de cajas fuera,
 /// separación uniforme y nada encogido.
 ///
@@ -15,8 +15,8 @@
 /// Grupos: Básico (País y decimales · Datos y conexión) · Tasas (Tasas y
 /// fuentes · Diagnóstico) · Personalización (Apariencia) · Avisos y
 /// eventos (Alertas · Repetir eventos).
-/// Las subpantallas v27 murieron: `/ajustes/general|tasas|apariencia|datos`
-/// REDIRIGEN aquí y solo `/ajustes/cuentas` sobrevive.
+/// Las subpantallas v27 murieron. Fase 1: las 5 redirecciones legacy
+/// `/ajustes/*` se retiraron — la app es una sola hoja desde v30.
 library;
 
 import 'dart:convert';
@@ -31,7 +31,6 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../../core/ve_theme.dart';
 import '../../data/backup.dart';
 import '../../data/board.dart';
 import '../../data/store.dart';
@@ -352,7 +351,8 @@ class _Precision extends ConsumerWidget {
         // conversor y solo le afecta a él.
         _FilaSwitch(
           titulo: 'Aplicar la precisión en toda la app',
-          sub: 'Apagado, toda la app muestra cifras redondeadas '
+          sub:
+              'Apagado, toda la app muestra cifras redondeadas '
               '(2 decimales). Encendido, usa la escala de abajo.',
           value: store.settings.precisionGlobal,
           onChanged: (v) => store.setPrecisionGlobal(v),
@@ -385,7 +385,11 @@ class _Precision extends ConsumerWidget {
           'está encendido; por defecto la app queda en redondeo. El '
           'conversor tiene su propia píldora Redondeo/Preciso y no se toca '
           'desde aquí.',
-          style: TextStyle(fontSize: 11, height: 1.35, color: scheme.onSurfaceVariant),
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.35,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
       ],
     );

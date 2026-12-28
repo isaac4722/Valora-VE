@@ -235,8 +235,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
 }
 
 /// Estado de error del escáner sobre fondo negro (v17.6): tile + título +
-/// pista + SALIDAS (ajustes · escribir a mano). Gramática de ErrorState de
-/// ui.dart adaptada al visor oscuro — sin depender del Card del tema claro.
+/// pista + SALIDAS (ajustes · escribir a mano). La gramática del estado de
+/// error de ui.dart (su ErrorState murió en la Fase 1b), adaptada al
+/// visor oscuro — sin depender del Card del tema claro.
 class _DarkState extends StatelessWidget {
   const _DarkState({required this.title, required this.hint});
 

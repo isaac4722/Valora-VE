@@ -24,7 +24,6 @@ import '../../features/scanner/scanner_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 import 'code_cells.dart';
 import 'connection_overlay.dart';
@@ -396,7 +395,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
                 // ── Barra inferior: pista honesta + botón ÚNICO ──
                 // v62 (G1): persiste con el teclado — es la ÚNICA salida
                 // (y para TalkBack el botón no se desmonta del foco).
-                VeStickyBar(
+                BottomActionBar(
                   persistWithKeyboard: true,
                   children: [
                     Column(

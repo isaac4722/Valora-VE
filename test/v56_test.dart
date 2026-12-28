@@ -25,7 +25,7 @@ import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 
 AppStore _storeCon({
   required Map<String, RateEntry> fuentes,
@@ -59,7 +59,8 @@ Future<void> _pumpLista(WidgetTester tester, AppStore store) async {
           disposeNotifier: false,
         ),
         ratesPollerProvider.overrideWith(
-          (ref) => RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
+          (ref) =>
+              RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
           disposeNotifier: false,
         ),
         sharedPreferencesProvider.overrideWithValue(prefs),
@@ -90,36 +91,37 @@ void main() {
     });
   });
 
-  group('v56 · validarTasaPropia (el alta de tasa ya no guarda en silencio)', () {
-    final existentes = [
-      CustomRate(id: 'r1', name: 'Zelle', bsPerUsd: 250),
-    ];
-    test('nombre vacío o demasiado largo', () {
-      expect(validarTasaPropia('  ', 100, existentes), isNotNull);
-      expect(validarTasaPropia('x' * 19, 100, existentes), isNotNull);
-    });
-    test('valor <= 0 o no finito', () {
-      expect(validarTasaPropia('Binance', 0, existentes), isNotNull);
-      expect(validarTasaPropia('Binance', -5, existentes), isNotNull);
-      expect(validarTasaPropia('Binance', double.nan, existentes), isNotNull);
-    });
-    test('duplicada case-insensitive', () {
-      expect(
-        validarTasaPropia('zelle', 100, existentes),
-        contains('ese nombre'),
-      );
-    });
-    test('tope de 8 con mensaje que dice qué hacer', () {
-      final llenas = List.generate(
-        8,
-        (i) => CustomRate(id: 'i$i', name: 'T$i', bsPerUsd: 1 + i.toDouble()),
-      );
-      expect(validarTasaPropia('Nueva', 10, llenas), contains('retira una'));
-    });
-    test('válida → null (el alta procede)', () {
-      expect(validarTasaPropia('Binance', 120.5, existentes), isNull);
-    });
-  });
+  group(
+    'v56 · validarTasaPropia (el alta de tasa ya no guarda en silencio)',
+    () {
+      final existentes = [CustomRate(id: 'r1', name: 'Zelle', bsPerUsd: 250)];
+      test('nombre vacío o demasiado largo', () {
+        expect(validarTasaPropia('  ', 100, existentes), isNotNull);
+        expect(validarTasaPropia('x' * 19, 100, existentes), isNotNull);
+      });
+      test('valor <= 0 o no finito', () {
+        expect(validarTasaPropia('Binance', 0, existentes), isNotNull);
+        expect(validarTasaPropia('Binance', -5, existentes), isNotNull);
+        expect(validarTasaPropia('Binance', double.nan, existentes), isNotNull);
+      });
+      test('duplicada case-insensitive', () {
+        expect(
+          validarTasaPropia('zelle', 100, existentes),
+          contains('ese nombre'),
+        );
+      });
+      test('tope de 8 con mensaje que dice qué hacer', () {
+        final llenas = List.generate(
+          8,
+          (i) => CustomRate(id: 'i$i', name: 'T$i', bsPerUsd: 1 + i.toDouble()),
+        );
+        expect(validarTasaPropia('Nueva', 10, llenas), contains('retira una'));
+      });
+      test('válida → null (el alta procede)', () {
+        expect(validarTasaPropia('Binance', 120.5, existentes), isNull);
+      });
+    },
+  );
 
   group('v56 · merge honesto en el borde del tope (8 tasas / 4 cuentas)', () {
     test('con el local EN 8, las entrantes no se cuentan ni entran', () {
@@ -194,7 +196,9 @@ void main() {
       'GF-A2: divisa de cálculo muerta con carrito → «sin tasa», no «0,00»',
       (tester) async {
         final store = _storeCon(
-          fuentes: {'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now())},
+          fuentes: {
+            'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now()),
+          },
           cart: [
             const CartItem(
               id: 'c1',
@@ -226,7 +230,9 @@ void main() {
       'GF-A2b: cálculo vivo con ítem sin tasa → el héroe suma y el aviso cuenta',
       (tester) async {
         final store = _storeCon(
-          fuentes: {'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now())},
+          fuentes: {
+            'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now()),
+          },
           cart: [
             const CartItem(
               id: 'c1',
@@ -265,7 +271,9 @@ void main() {
       'regresión v56: carrito vacío → héroe «0,00» honesto y SIN aviso falso',
       (tester) async {
         final store = _storeCon(
-          fuentes: {'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now())},
+          fuentes: {
+            'ves-bcv': RateEntry(rate: 36.5, updatedAt: DateTime.now()),
+          },
           settings: const Settings(onboarded: true, calcCurrency: 'COP'),
         );
         await _pumpLista(tester, store);

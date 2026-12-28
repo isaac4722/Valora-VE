@@ -33,8 +33,7 @@ class RespaldoPanel extends StatelessWidget {
               context,
               ExportSpec(
                 title: 'Respaldo de tus datos',
-                subtitle:
-                    'JSON completo: listas, productos y preferencias',
+                subtitle: 'JSON completo: listas, productos y preferencias',
                 formats: [
                   ExportFormat(
                     icon: Icons.data_object,
@@ -54,10 +53,7 @@ class RespaldoPanel extends StatelessWidget {
                         ticketFiles: await collectTicketFiles(store.data),
                       );
                       if (mode == ExportMode.guardar) {
-                        final path = await downloadText(
-                          text,
-                          fileName: name,
-                        );
+                        final path = await downloadText(text, fileName: name);
                         return path == null
                             ? 'No se pudo guardar el respaldo.'
                             : 'Guardado en: $path';
@@ -132,9 +128,7 @@ class RespaldoPanel extends StatelessWidget {
                       child: const Text('Cancelar'),
                     ),
                     FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: ink.neg,
-                      ),
+                      style: FilledButton.styleFrom(backgroundColor: ink.neg),
                       onPressed: () {
                         store.resetAll();
                         Navigator.pop(ctx);
@@ -198,7 +192,8 @@ class RespaldoPanel extends StatelessWidget {
       if (merge) {
         // v23.3: tasas propias y cuentas solo cuando entraron (toast corto).
         final extra = [
-          if (cnt('customRates') > 0) plural(cnt('customRates'), 'tasa', 'tasas'),
+          if (cnt('customRates') > 0)
+            plural(cnt('customRates'), 'tasa', 'tasas'),
           if (cnt('accounts') > 0) plural(cnt('accounts'), 'cuenta', 'cuentas'),
         ].join(', ');
         showToast(
@@ -222,7 +217,6 @@ class RespaldoPanel extends StatelessWidget {
   }
 }
 
-
 /// v36 (F10): eventos ya ocurridos que el usuario puede repetir — avisos
 /// leídos y estado de la sala. Todo local. v55: sin bienvenida ni tutorial
 /// (retirados por orden del dueño).
@@ -236,7 +230,7 @@ class _ReplayEventos extends ConsumerWidget {
     return VeGroup(
       semantic: 'Repetir eventos y reactivar avisos',
       children: [
-        VeRow(
+        ListItemTile(
           label: const Text('Marcar avisos como no leídos'),
           sub: const Text(
             'Vuelve a ver los avisos del centro de notificaciones.',
@@ -252,7 +246,7 @@ class _ReplayEventos extends ConsumerWidget {
             );
           },
         ),
-        VeRow(
+        ListItemTile(
           label: const Text('Reiniciar estado de la sala'),
           sub: const Text(
             'Sale de la sala y vuelve a mostrar el lobby de conexión.',

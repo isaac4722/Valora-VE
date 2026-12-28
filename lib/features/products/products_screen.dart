@@ -28,7 +28,6 @@ import '../../widgets/export_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 const int kPageSize = 20;
 
@@ -161,7 +160,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       // v30 (V-1): la barra de alta vive en bottomNavigationBar — el cuerpo
       // se acota a su medida y nada queda tapado (antes flotaba en un
       // Positioned sobre el ListView).
-      bottomNavigationBar: VeStickyBar(
+      bottomNavigationBar: BottomActionBar(
         children: [
           VeBtn(
             variant: VeBtnVariant.primary,

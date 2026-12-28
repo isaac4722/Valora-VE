@@ -10,7 +10,7 @@
 /// · COD-6: el parser de GitHub Releases tolera campos mal tipados del
 ///   borde de red — un campo malo bota SOLO ese campo, no la lista.
 /// · COD-7: tope de recepción P2P por encima del límite de envío (16 KB).
-/// · B-1/B-2: el kit anuncia rol y selección — VeRow `selected` y
+/// · B-1/B-2: el kit anuncia rol y selección — ListItemTile `selected` y
 ///   CurrencySelect con golpe 44 y botón con nombre.
 library;
 
@@ -35,10 +35,9 @@ import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart' show RoomProtocol;
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart'
+import 'package:valorave/providers/app_state.dart'
     show RatesPoller, ThemeController;
-import 'package:valorave/widgets/ui.dart' show CurrencySelect;
-import 'package:valorave/widgets/ve/ve.dart' show VeRow;
+import 'package:valorave/widgets/ui.dart' show CurrencySelect, ListItemTile;
 
 Widget _kitWrap(Widget child) => MaterialApp(
   // AppTheme ya registra VeInk: mismo contrato que main.dart (v24).
@@ -267,17 +266,21 @@ void main() {
   });
 
   group('Kit anuncia rol y selección (v47 B-1/B-2)', () {
-    testWidgets('VeRow(selected: true) anuncia botón Y selección', (
+    testWidgets('ListItemTile(selected: true) anuncia botón Y selección', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         _kitWrap(
-          VeRow(label: const Text('Editor'), onTap: () {}, selected: true),
+          ListItemTile(
+            label: const Text('Editor'),
+            onTap: () {},
+            selected: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      final node = tester.getSemantics(find.byType(VeRow));
+      final node = tester.getSemantics(find.byType(ListItemTile));
       // v47: flagsCollection (hasFlag está deprecado en Dart 3.13).
       expect(node.flagsCollection.isButton, isTrue);
       expect(

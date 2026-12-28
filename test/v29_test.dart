@@ -26,7 +26,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/widgets/ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

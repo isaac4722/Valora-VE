@@ -32,7 +32,7 @@ import 'package:valorave/features/shell/main_shell.dart' show tabEfectiva;
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart'
+import 'package:valorave/providers/app_state.dart'
     show RatesPoller, ThemeController;
 import 'package:valorave/widgets/app_router.dart' show buildRouter;
 import 'package:valorave/features/rates/rate_sheet.dart';
@@ -54,10 +54,7 @@ void main() {
             rate: 4200,
             updatedAt: DateTime(2026, 12, 15),
           ),
-          'mxn-banxico': RateEntry(
-            rate: 20,
-            updatedAt: DateTime(2026, 12, 15),
-          ),
+          'mxn-banxico': RateEntry(rate: 20, updatedAt: DateTime(2026, 12, 15)),
         },
       ),
     );
@@ -65,25 +62,25 @@ void main() {
   }
 
   group('v60 · Criterios del selector de tasas', () {
-    test('marketAverages: Venezuela sí, Colombia no (contexto por mercado)', () {
-      expect(marketAverages(Currency.ves), isTrue);
-      expect(marketAverages(Currency.cop), isFalse);
-    });
+    test(
+      'marketAverages: Venezuela sí, Colombia no (contexto por mercado)',
+      () {
+        expect(marketAverages(Currency.ves), isTrue);
+        expect(marketAverages(Currency.cop), isFalse);
+      },
+    );
 
     test('COP↔VES: Oficial + Mercado, SIN Promedio Referencial', () {
       final ctx = storeConTablero().contextOf(module: RateModule.converter);
       final opts = ctx.referentialOptions(Currency.cop, Currency.ves);
       expect(opts, hasLength(2));
-      expect(
-        opts.map((o) => o.label).toSet(),
-        {'Oficial Referencial', 'Mercado Referencial'},
-      );
+      expect(opts.map((o) => o.label).toSet(), {
+        'Oficial Referencial',
+        'Mercado Referencial',
+      });
       // La exclusión no es rígida por par: la pata COP es la que no
       // promedia (TRM+Mercado no se promedia en Colombia).
-      expect(
-        opts.where((o) => o.label == 'Promedio Referencial'),
-        isEmpty,
-      );
+      expect(opts.where((o) => o.label == 'Promedio Referencial'), isEmpty);
     });
 
     test('sin promedios forzados cuando existe tasa directa de API', () {
@@ -96,17 +93,20 @@ void main() {
       expect(ctx.referentialOptions(Currency.ves, Currency.cop), isNotEmpty);
     });
 
-    test('el Promedio BCV-USDT sigue VÁLIDO para Venezuela (fuente de VES)', () {
-      final store = storeConTablero();
-      store.setRateSource(Currency.ves, 'ves-avg');
-      final ctx = store.contextOf(module: RateModule.converter);
-      // USD→VES con Promedio activo: (40 + 44)/2 = 42 — el promedio del
-      // usuario alimenta el par como fuente elegible de VES.
-      final plan = ctx.plan(Currency.usd, Currency.ves);
-      expect(plan, isNotNull);
-      expect(plan!.rate, closeTo(42, 1e-9));
-      expect(ctx.rate('ves-avg'), closeTo(42, 1e-9));
-    });
+    test(
+      'el Promedio BCV-USDT sigue VÁLIDO para Venezuela (fuente de VES)',
+      () {
+        final store = storeConTablero();
+        store.setRateSource(Currency.ves, 'ves-avg');
+        final ctx = store.contextOf(module: RateModule.converter);
+        // USD→VES con Promedio activo: (40 + 44)/2 = 42 — el promedio del
+        // usuario alimenta el par como fuente elegible de VES.
+        final plan = ctx.plan(Currency.usd, Currency.ves);
+        expect(plan, isNotNull);
+        expect(plan!.rate, closeTo(42, 1e-9));
+        expect(ctx.rate('ves-avg'), closeTo(42, 1e-9));
+      },
+    );
   });
 
   group('v60 · Regla de precisión y redondeo', () {
@@ -171,10 +171,7 @@ void main() {
       // …y SOLO la fecha de actualización debajo (v60) — la línea
       // «1 USD = 40,00 VES» se retiró del selector.
       expect(find.textContaining('hace'), findsOneWidget);
-      expect(
-        find.textContaining('1 USD =', findRichText: true),
-        findsNothing,
-      );
+      expect(find.textContaining('1 USD =', findRichText: true), findsNothing);
       // El botón externo «Seguir global» ya no existe: la opción vive
       // dentro del selector (se prueba abajo con la hoja abierta).
       expect(find.text('Seguir global'), findsNothing);
@@ -331,10 +328,7 @@ void main() {
       expect(find.text('Guardar cambios'), findsOneWidget);
       // Proporciones uniformes: misma altura y mismo ancho (mitad y mitad).
       final quitar = tester.getRect(
-        find.ancestor(
-          of: find.text('Quitar'),
-          matching: find.byType(VeBtn),
-        ),
+        find.ancestor(of: find.text('Quitar'), matching: find.byType(VeBtn)),
       );
       final guardar = tester.getRect(
         find.ancestor(

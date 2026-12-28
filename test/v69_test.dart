@@ -33,7 +33,7 @@ import 'package:valorave/features/more/more_screen.dart';
 import 'package:valorave/features/products/product_sheet.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/widgets/app_router.dart' show buildRouter;
 import 'package:valorave/providers/providers.dart';
@@ -81,9 +81,9 @@ void main() {
 
       final titulo = tester.getTopLeft(find.text('Lista de compras')).dy;
       final sala = tester.getTopLeft(find.text('Sala en vivo')).dy;
-      final heroe = tester.getTopLeft(
-        find.byKey(const Key('lista-hero-total')),
-      ).dy;
+      final heroe = tester
+          .getTopLeft(find.byKey(const Key('lista-hero-total')))
+          .dy;
       expect(
         titulo,
         lessThan(sala),
@@ -136,8 +136,11 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(basura, findsOneWidget, reason: 'atajo de ELIMINAR visible');
-      expect(find.byIcon(LucideIcons.penLine), findsOneWidget,
-          reason: 'atajo de EDITAR visible');
+      expect(
+        find.byIcon(LucideIcons.penLine),
+        findsOneWidget,
+        reason: 'atajo de EDITAR visible',
+      );
 
       // El atajo de eliminar quita el ítem SIN pasar por la hoja.
       await tester.tap(basura);
@@ -187,8 +190,11 @@ void main() {
               disposeNotifier: false,
             ),
             ratesPollerProvider.overrideWith(
-              (ref) =>
-                  RatesPoller(store, NotificationsService(), AlertEngine(prefs)),
+              (ref) => RatesPoller(
+                store,
+                NotificationsService(),
+                AlertEngine(prefs),
+              ),
               disposeNotifier: false,
             ),
             roomControllerProvider.overrideWith(
@@ -293,8 +299,11 @@ void main() {
       final store = _storeConTablero();
       await tester.pumpWidget(_host(const MoreScreen(), store));
       await tester.pumpAndSettle();
-      expect(find.text('Respaldo'), findsOneWidget,
-          reason: 'v69: el respaldo vive en «Más», ya no en Ajustes');
+      expect(
+        find.text('Respaldo'),
+        findsOneWidget,
+        reason: 'v69: el respaldo vive en «Más», ya no en Ajustes',
+      );
       expect(find.text('Ajustes'), findsOneWidget);
     });
   });

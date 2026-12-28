@@ -21,7 +21,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
-import '../../state/app_state.dart';
+import '../../providers/app_state.dart';
 import '../../widgets/ui.dart';
 import 'command_palette.dart';
 import '../../widgets/app_router.dart' show kNavBarKey;
@@ -29,7 +29,6 @@ import '../../widgets/app_router.dart' show kNavBarKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// Ítems de tasas del PIE del sidebar (escritorio): fuentes protagonistas
 /// del país + arista EUR cuando el país es VE. (v26: la cinta del Inicio

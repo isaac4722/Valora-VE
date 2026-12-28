@@ -674,14 +674,14 @@ Future<void> abrirAltaCuenta(BuildContext context, AppStore store) async {
             if (kind != PayAccountKind.zelle) ...[
               VeField(
                 label: 'Banco',
-                child: VeSelect<String>(
+                child: AppDropdown<String>(
                   value: bank,
                   semantic: 'Banco',
                   options: [
                     // v50: el banco se elige con su id de la red bancaria
                     // («Banesco · 0134») — lo que pide cualquier operación.
                     for (final b in banksForCountry(country))
-                      VeSelectOption(
+                      AppDropdownItem(
                         value: b,
                         label: country == 'VE' ? bankWithCode(b) : b,
                         leading: BankBadge(bank: b, size: 20),

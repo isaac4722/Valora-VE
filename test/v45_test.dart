@@ -21,7 +21,7 @@ import 'package:valorave/features/rates/rates_screen.dart';
 import 'package:valorave/features/settings/settings_screen.dart'
     show CuentasPagoMovil;
 import 'package:valorave/providers/providers.dart';
-import 'package:valorave/state/app_state.dart' show ThemeController;
+import 'package:valorave/providers/app_state.dart' show ThemeController;
 import 'package:valorave/widgets/share_card.dart';
 
 /// prefs mockeadas (RatesScreen las lee vía sharedPreferencesProvider).
@@ -33,8 +33,10 @@ Future<SharedPreferences> _prefs() async {
 /// Dimensiones del PNG desde su firma: IHDR width/height (bytes 16-24 BE).
 (int, int) pngDims(Uint8List bytes) {
   expect(bytes[0], 0x89, reason: 'firma PNG');
-  final w = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
-  final h = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+  final w =
+      (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+  final h =
+      (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
   return (w, h);
 }
 
@@ -108,10 +110,7 @@ void main() {
 
         // Campos visibles: Nombre(0) · Routing(1) · Número(2).
         await tester.enterText(find.byType(EditableText).at(1), '021000021');
-        await tester.enterText(
-          find.byType(EditableText).at(2),
-          '000123456789',
-        );
+        await tester.enterText(find.byType(EditableText).at(2), '000123456789');
         await tester.tap(find.text('Guardar'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
@@ -185,17 +184,15 @@ void main() {
       (ShareFormat.feed, 1080, 1350),
       (ShareFormat.post, 1600, 900),
     ]) {
-      testWidgets(
-        'renderAccountPng($format) sale $w×$h (spec real)',
-        (tester) async {
-          final (png, _) = await pumpYRender(tester, format);
-          expect(png, isNotNull, reason: 'la generación no puede fallar');
-          final (gw, gh) = pngDims(png!);
-          expect(gw, w, reason: 'ancho del PNG para $format');
-          expect(gh, h, reason: 'alto del PNG para $format');
-        },
-        timeout: const Timeout(Duration(seconds: 60)),
-      );
+      testWidgets('renderAccountPng($format) sale $w×$h (spec real)', (
+        tester,
+      ) async {
+        final (png, _) = await pumpYRender(tester, format);
+        expect(png, isNotNull, reason: 'la generación no puede fallar');
+        final (gw, gh) = pngDims(png!);
+        expect(gw, w, reason: 'ancho del PNG para $format');
+        expect(gh, h, reason: 'alto del PNG para $format');
+      }, timeout: const Timeout(Duration(seconds: 60)));
     }
 
     testWidgets(

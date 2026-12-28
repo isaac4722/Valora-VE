@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:async';
 
 import 'core/theme.dart';
@@ -31,13 +32,14 @@ import 'services/photo_compress.dart';
 import 'services/quick_actions.dart';
 import 'services/widget_service.dart';
 import 'services/workmanager_service.dart';
-import 'state/app_state.dart';
+import 'providers/app_state.dart';
 import 'widgets/app_router.dart';
 
 /// [documentsDir] es un seam de pruebas: null en producción (path_provider
 /// resuelve el directorio); en tests/host se pasa un directorio temporal
 /// para que Hive hidrate sin canales de plataforma.
-Future<void> main({String? documentsDir}) => bootstrap(documentsDir: documentsDir);
+Future<void> main({String? documentsDir}) =>
+    bootstrap(documentsDir: documentsDir);
 
 /// Cuerpo real del arranque (v42): separado de [main] como seam de pruebas
 /// — tests y previews pasan [documentsDir] para hidratar Hive sin canales
@@ -216,8 +218,7 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
         // primario, como siempre.
         ColorScheme? dyn(Brightness b) => !theme.dynamicColor
             ? null
-            : (b == Brightness.dark ? darkDynamic : lightDynamic)
-                  ?.harmonized();
+            : (b == Brightness.dark ? darkDynamic : lightDynamic)?.harmonized();
         return MaterialApp.router(
           title: 'ValoraVE',
           debugShowCheckedModeBanner: false,

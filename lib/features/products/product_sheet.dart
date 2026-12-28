@@ -46,7 +46,6 @@ import '../../widgets/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 import 'package:intl/intl.dart';
 
 /// Estado visual de un producto (mapa del prototipo Products.tsx):
@@ -1227,7 +1226,7 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
         VeGroup(
           children: [
             for (final (i, e) in rows.indexed)
-              VeRow(
+              ListItemTile(
                 label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1428,7 +1427,7 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: VeRow(
+                      child: ListItemTile(
                         // v28.1 (hallazgo Goldfish): affordance visible.
                         showChevron: true,
                         label: Text(_recordLabel(r)),

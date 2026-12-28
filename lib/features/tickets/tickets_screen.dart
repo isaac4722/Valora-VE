@@ -28,7 +28,6 @@ import '../lista/checkout_modal.dart' show photoToDataUrl;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// Extrae los bytes de un data URL 'data:image/...;base64,…' (o base64
 /// crudo). Devuelve null si no se puede decodificar — la celda muestra el
@@ -155,7 +154,7 @@ class TicketsScreen extends ConsumerWidget {
               VeGroup(
                 semantic: 'Compras sin ticket',
                 children: [
-                  VeRow(
+                  ListItemTile(
                     label: const Text('Sin compra (suelta)'),
                     onTap: () => setSheet(() => selected = ''),
                     // v47 (B-2): filas-radio con estado anunciado.
@@ -165,7 +164,7 @@ class TicketsScreen extends ConsumerWidget {
                         : null,
                   ),
                   for (final p in candidates.take(12))
-                    VeRow(
+                    ListItemTile(
                       label: Text(
                         p.store?.isNotEmpty == true ? p.store! : 'Multitienda',
                       ),
@@ -777,4 +776,3 @@ class _TicketViewerState extends ConsumerState<_TicketViewer> {
 /// Función top-level visible para el test de la ronda.
 String pesoGaleriaFmt(double mb) =>
     mb < 0.1 ? '≤0,1' : mb.toStringAsFixed(1).replaceAll('.', ',');
-

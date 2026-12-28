@@ -6,7 +6,7 @@ library;
 import 'package:flutter_riverpod/legacy.dart' show ChangeNotifierProvider;
 
 import '../data/store.dart';
-import '../state/app_state.dart' show ThemeController;
+import 'app_state.dart' show ThemeController;
 
 /// Store de la app (Hive ya hidratado). Debe sobre-escribirse en main().
 final appStoreProvider = ChangeNotifierProvider<AppStore>((ref) {

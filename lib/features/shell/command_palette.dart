@@ -25,7 +25,6 @@ import '../../widgets/ui.dart' show showToast;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// Un resultado del palette: a dónde ir y cómo pintarse.
 class _Hit {

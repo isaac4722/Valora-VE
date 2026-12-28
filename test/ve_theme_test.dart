@@ -10,7 +10,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valorave/core/theme.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 void main() {
   group('VeScheme · colores del diseño vigente, sin uno nuevo', () {

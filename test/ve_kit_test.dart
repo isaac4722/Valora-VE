@@ -11,39 +11,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:valorave/core/theme.dart';
-import 'package:valorave/widgets/ve/ve.dart';
+import 'package:valorave/widgets/ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
-      // AppTheme ya registra VeInk: mismo contrato que main.dart (v24).
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      home: Scaffold(body: Center(child: child)),
-    );
+  // AppTheme ya registra VeInk: mismo contrato que main.dart (v24).
+  theme: AppTheme.light(),
+  darkTheme: AppTheme.dark(),
+  home: Scaffold(body: Center(child: child)),
+);
 
 void main() {
   group('VeBtn · medidas exactas del prototipo', () {
-    testWidgets('sm/md/lg miden 36/44/52 de alto (v57: golpe 44 en sm)', (tester) async {
-      await tester.pumpWidget(_wrap(Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const VeBtn(
-            onPressed: null,
-            size: VeBtnSize.sm,
-            child: Text('sm'),
+    testWidgets('sm/md/lg miden 36/44/52 de alto (v57: golpe 44 en sm)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const VeBtn(
+                onPressed: null,
+                size: VeBtnSize.sm,
+                child: Text('sm'),
+              ),
+              const VeBtn(
+                onPressed: null,
+                size: VeBtnSize.md,
+                child: Text('md'),
+              ),
+              const VeBtn(
+                onPressed: null,
+                size: VeBtnSize.lg,
+                child: Text('lg'),
+              ),
+            ],
           ),
-          const VeBtn(
-            onPressed: null,
-            size: VeBtnSize.md,
-            child: Text('md'),
-          ),
-          const VeBtn(
-            onPressed: null,
-            size: VeBtnSize.lg,
-            child: Text('lg'),
-          ),
-        ],
-      )));
+        ),
+      );
       await tester.pumpAndSettle();
 
       final sm = tester.getSize(find.text('sm'));
@@ -64,48 +70,66 @@ void main() {
     });
 
     testWidgets('primary invierte: fondo fg y texto bg', (tester) async {
-      await tester.pumpWidget(_wrap(const VeBtn(
-        onPressed: null,
-        variant: VeBtnVariant.primary,
-        child: Text('Guardar'),
-      )));
+      await tester.pumpWidget(
+        _wrap(
+          const VeBtn(
+            onPressed: null,
+            variant: VeBtnVariant.primary,
+            child: Text('Guardar'),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      final mat = tester.widget<Material>(find.descendant(
-        of: find.byType(VeBtn),
-        matching: find.byType(Material),
-      ));
+      final mat = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(VeBtn),
+          matching: find.byType(Material),
+        ),
+      );
       expect(mat.color, VeColors.primaryLight);
-      final dts = tester.widget<DefaultTextStyle>(find
-          .descendant(
-            of: find.byType(VeBtn),
-            matching: find.byType(DefaultTextStyle),
-          )
-          .last);
+      final dts = tester.widget<DefaultTextStyle>(
+        find
+            .descendant(
+              of: find.byType(VeBtn),
+              matching: find.byType(DefaultTextStyle),
+            )
+            .last,
+      );
       expect(dts.style.color, VeColors.bgLight);
     });
 
     // v40 (VIS-6): la tinta del texto en claro es el neg OSCURECIDO 15 %
     // (patrón textInk) — el neg puro daba 4.13:1 sobre negBg, bajo AA.
-    testWidgets('danger: tonal neg 10 % + tinta neg AA, SIN borde', (tester) async {
-      await tester.pumpWidget(_wrap(const VeBtn(
-        onPressed: null,
-        variant: VeBtnVariant.danger,
-        child: Text('Quitar'),
-      )));
+    testWidgets('danger: tonal neg 10 % + tinta neg AA, SIN borde', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const VeBtn(
+            onPressed: null,
+            variant: VeBtnVariant.danger,
+            child: Text('Quitar'),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      final mat = tester.widget<Material>(find.descendant(
-        of: find.byType(VeBtn),
-        matching: find.byType(Material),
-      ));
+      final mat = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(VeBtn),
+          matching: find.byType(Material),
+        ),
+      );
       expect(mat.color, VeColors.negBgLight);
-      final dts = tester.widget<DefaultTextStyle>(find
-          .descendant(
-            of: find.byType(VeBtn),
-            matching: find.byType(DefaultTextStyle),
-          )
-          .last);
+      final dts = tester.widget<DefaultTextStyle>(
+        find
+            .descendant(
+              of: find.byType(VeBtn),
+              matching: find.byType(DefaultTextStyle),
+            )
+            .last,
+      );
       expect(
         dts.style.color,
         Color.lerp(Colors.black, VeColors.negLight, 0.85),
@@ -126,12 +150,14 @@ void main() {
       ) async {
         await tester.pumpWidget(_wrap(VeBadge(tone: tone, child: Text('X'))));
         await tester.pumpAndSettle();
-        final dts = tester.widget<DefaultTextStyle>(find
-            .descendant(
-              of: find.byType(VeBadge),
-              matching: find.byType(DefaultTextStyle),
-            )
-            .last);
+        final dts = tester.widget<DefaultTextStyle>(
+          find
+              .descendant(
+                of: find.byType(VeBadge),
+                matching: find.byType(DefaultTextStyle),
+              )
+              .last,
+        );
         expect(dts.style.color, fg);
       });
     }
@@ -159,16 +185,20 @@ void main() {
   group('VeSegmented · pastilla deslizante', () {
     testWidgets('construye con valor activo y responde al tap', (tester) async {
       String val = 'a';
-      await tester.pumpWidget(_wrap(StatefulBuilder(
-        builder: (context, setState) => VeSegmented<String>(
-          value: val,
-          onChanged: (v) => setState(() => val = v),
-          segments: const [
-            VeSegment(value: 'a', label: 'BCV'),
-            VeSegment(value: 'b', label: 'Paralelo'),
-          ],
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (context, setState) => VeSegmented<String>(
+              value: val,
+              onChanged: (v) => setState(() => val = v),
+              segments: const [
+                VeSegment(value: 'a', label: 'BCV'),
+                VeSegment(value: 'b', label: 'Paralelo'),
+              ],
+            ),
+          ),
         ),
-      )));
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('BCV'), findsOneWidget);
@@ -210,15 +240,17 @@ void main() {
     });
 
     testWidgets('VeDonut con categorías pinta y leyenda', (tester) async {
-      await tester.pumpWidget(_wrap(const VeDonut(
-        labels: ['Cesta', 'Proteínas'],
-        data: [10, 4],
-      )));
+      await tester.pumpWidget(
+        _wrap(const VeDonut(labels: ['Cesta', 'Proteínas'], data: [10, 4])),
+      );
       await tester.pumpAndSettle();
-      expect(find.descendant(
-        of: find.byType(VeDonut),
-        matching: find.byType(PieChart),
-      ), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(VeDonut),
+          matching: find.byType(PieChart),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Cesta'), findsOneWidget);
       expect(find.text('Proteínas'), findsOneWidget);
     });
@@ -230,11 +262,15 @@ void main() {
     });
 
     testWidgets('VeEmpty muestra título y acción', (tester) async {
-      await tester.pumpWidget(_wrap(VeEmpty(
-        title: 'Sin compras',
-        sub: 'Cierra una compra desde Lista.',
-        action: VeBtn(onPressed: () {}, child: const Text('Ir a Lista')),
-      )));
+      await tester.pumpWidget(
+        _wrap(
+          VeEmpty(
+            title: 'Sin compras',
+            sub: 'Cierra una compra desde Lista.',
+            action: VeBtn(onPressed: () {}, child: const Text('Ir a Lista')),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Sin compras'), findsOneWidget);
       expect(find.text('Ir a Lista'), findsOneWidget);
@@ -251,32 +287,32 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: VeBtn(
-                onPressed: () => showVeHalfSheet(
-                  context: context,
-                  title: 'Menú de producto',
-                  builder: (_) => Column(
-                    children: [
-                      for (var i = 0; i < 30; i++) Text('Fila $i'),
-                    ],
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: VeBtn(
+                  onPressed: () => showVeHalfSheet(
+                    context: context,
+                    title: 'Menú de producto',
+                    builder: (_) => Column(
+                      children: [for (var i = 0; i < 30; i++) Text('Fila $i')],
+                    ),
+                    footer: VeBtn(
+                      onPressed: () {},
+                      child: const Text('Aceptar'),
+                    ),
                   ),
-                  footer: VeBtn(
-                    onPressed: () {},
-                    child: const Text('Aceptar'),
-                  ),
+                  child: const Text('Abrir'),
                 ),
-                child: const Text('Abrir'),
               ),
             ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(VeBtn));
@@ -287,8 +323,11 @@ void main() {
       final sheet = find.byType(DraggableScrollableSheet);
       expect(sheet, findsOneWidget);
       final rect = tester.getRect(sheet);
-      expect(rect.height, closeTo(844 * 0.5, 40),
-          reason: 'nace a media pantalla: ${rect.height}');
+      expect(
+        rect.height,
+        closeTo(844 * 0.5, 40),
+        reason: 'nace a media pantalla: ${rect.height}',
+      );
       // El asa de arrastre está visible (señal nativa de hoja deslizable).
       expect(find.byType(DraggableScrollableSheet), findsOneWidget);
       // El contenido scrollea DENTRO de la hoja (asa + cabecera + pie).

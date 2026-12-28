@@ -2,13 +2,20 @@
 /// shell: home:/ · conversor:/conversor · lista:/lista · más:/mas
 /// (+ ramas sin tab: productos:/productos · historial:/historial ·
 /// ajustes:/ajustes) y top-level: /tasas · /legal · /actualizaciones ·
-/// /tickets · /sala · /sala-viva · /ajustes/cuentas.
+/// /tickets · /sala · /sala-viva · /cuentas · /respaldo.
 /// La constancia NO es ruta: se abre con MaterialPageRoute desde Historial.
 /// v17.8: la pestaña Finanzas se retiró (orden del dueño).
 /// v30 (H-41/H-42): la ruta huérfana `/escanear` salió del router (el
 /// escáner vive donde se usa: captura de Lista y ficha de Productos) y
-/// las subpantallas de Ajustes murieron — solo `/ajustes/cuentas`
-/// sobrevive como deep link (redirige a la pantalla única).
+/// las subpantallas de Ajustes murieron.
+///
+/// SEPARACIÓN Ajustes ↔ Más (Fase 1 · orden del dueño): `/ajustes` es SOLO
+/// sistema/app (país, tasas, conexión, apariencia); las HERRAMIENTAS viven
+/// en «Más» con ruta propia — Cuentas (`/cuentas`, v42) y Respaldo
+/// (`/respaldo`, v69) ya no son ajustes. Las 5 redirecciones legacy
+/// `/ajustes/*` (v30) se retiraron en Fase 1: sus pantallas murieron hace
+/// 40+ versiones, la app se auto-actualiza desde GitHub Releases y los
+/// enlaces internos van directo a `/cuentas` (historial en Git).
 /// v55 (orden del dueño): bienvenida/tutorial y módulo Análisis
 /// retirados — la app abre directa en Inicio.
 ///
@@ -68,6 +75,7 @@ const Set<String> kDeepLinkRoutes = <String>{
   '/sala-viva',
   // v42: Cuentas vive en «Más».
   '/cuentas',
+  '/respaldo',
 };
 
 /// v24.1 — Normaliza la ruta de entrada del motor a una ruta de la app:
@@ -93,15 +101,6 @@ void captureWebEntryRoute(Uri base) {
   webEntryRoute ??= _deepRouteOf(ruta);
 }
 
-/// Subpantallas de Ajustes retiradas (v30 · H-42): redirigen a la
-/// pantalla única `/ajustes`.
-const Set<String> _kAjustesLegacy = <String>{
-  '/ajustes/general',
-  '/ajustes/tasas',
-  '/ajustes/apariencia',
-  '/ajustes/datos',
-};
-
 GoRouter buildRouter({required AppStore store}) {
   // v24.1 — Deep link web: el histórico por defecto (hash) del framework
   // reescribe la URL (/conversor → '/') ANTES de que el router exista, así
@@ -116,15 +115,9 @@ GoRouter buildRouter({required AppStore store}) {
     // v55: sin gate de onboarding — la app abre directa en Inicio.
     initialLocation: entradaWeb,
     overridePlatformDefaultLocation: entradaWeb != null,
-    // El store (ChangeNotifier) re-evalúa el redirect en cada mutación sin
+    // El store (ChangeNotifier) re-evalúa el router en cada mutación sin
     // perder el estado de navegación.
     refreshListenable: store,
-    redirect: (context, state) {
-      // v30 (H-42): las subpantallas de Ajustes murieron — sus rutas
-      // redirigen a la pantalla única (deep links viejos incluidos).
-      if (_kAjustesLegacy.contains(state.matchedLocation)) return '/ajustes';
-      return null;
-    },
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
@@ -185,26 +178,17 @@ GoRouter buildRouter({required AppStore store}) {
         path: '/tasas',
         pageBuilder: (context, s) => vePage(context, s, const RatesScreen()),
       ),
-      // v30 (H-42): deep link de cuentas — la pantalla única de Ajustes
-      // con «Cuentas y cobro» PRIMERO. Las subpantallas v27
-      // (general|tasas|apariencia|datos) redirigen arriba en el redirect.
-      GoRoute(
-        path: '/ajustes/cuentas',
-        redirect: (_, _) => '/cuentas',
-      ),
       // v42: Cuentas vive en «Más» — ya no es un ajuste de la app.
       GoRoute(
         path: '/cuentas',
-        pageBuilder: (context, s) =>
-            vePage(context, s, const CuentasScreen()),
+        pageBuilder: (context, s) => vePage(context, s, const CuentasScreen()),
       ),
       // v69 (rediseño de Ajustes · orden del dueño): el Respaldo es gestión
       // de DATOS, no una preferencia — módulo propio de «Más» (igual que
       // Cuentas en v42). El panel intacto: exportar/importar/zona peligrosa.
       GoRoute(
         path: '/respaldo',
-        pageBuilder: (context, s) =>
-            vePage(context, s, const RespaldoScreen()),
+        pageBuilder: (context, s) => vePage(context, s, const RespaldoScreen()),
       ),
       GoRoute(
         path: '/legal',

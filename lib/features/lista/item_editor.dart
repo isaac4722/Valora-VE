@@ -23,7 +23,6 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import 'package:valorave/core/ve_theme.dart';
 import '../../data/store.dart';
 import '../../widgets/ui.dart';
 import 'roi_scanner.dart';
@@ -161,8 +160,7 @@ class StoreAutocompleteField extends StatelessWidget {
                   color: scheme.mutedForeground,
                 ),
                 isDense: true,
-                contentPadding:
-                    const EdgeInsets.fromLTRB(2, 22, 2, 12),
+                contentPadding: const EdgeInsets.fromLTRB(2, 22, 2, 12),
                 border: UnderlineInputBorder(
                   borderSide: BorderSide(
                     color: dark
@@ -211,7 +209,10 @@ class StoreAutocompleteField extends StatelessWidget {
                 color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(20),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 190, maxWidth: 320),
+                  constraints: const BoxConstraints(
+                    maxHeight: 190,
+                    maxWidth: 320,
+                  ),
                   child: ListView(
                     shrinkWrap: true,
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -226,8 +227,14 @@ class StoreAutocompleteField extends StatelessWidget {
                           child: ListTile(
                             dense: true,
                             visualDensity: VisualDensity.compact,
-                            leading: const Icon(Icons.storefront_outlined, size: 16),
-                            title: Text(s, style: const TextStyle(fontSize: 13.5)),
+                            leading: const Icon(
+                              Icons.storefront_outlined,
+                              size: 16,
+                            ),
+                            title: Text(
+                              s,
+                              style: const TextStyle(fontSize: 13.5),
+                            ),
                             onTap: () => onSelected(s),
                           ),
                         ),
@@ -573,7 +580,9 @@ class _ItemEditorState extends State<_ItemEditor> {
                   ),
                   onChanged: (_) => setState(() {}),
                   label: 'Contenido',
-                  placeholder: _mode == _SizeMode.weight ? '600 (g)' : '500 (ml)',
+                  placeholder: _mode == _SizeMode.weight
+                      ? '600 (g)'
+                      : '500 (ml)',
                   semantic: 'Contenido',
                   // v65 (G-B1): el último eslabón guarda.
                   onSubmitted: (_) => save(),

@@ -32,7 +32,7 @@ import 'package:valorave/features/settings/app_widgets.dart';
 import 'package:valorave/features/settings/settings_screen.dart'
     show CuentasPagoMovil;
 import 'package:valorave/providers/providers.dart';
-import 'package:valorave/state/app_state.dart' show ThemeController;
+import 'package:valorave/providers/app_state.dart' show ThemeController;
 import 'package:valorave/features/rates/rate_sheet.dart';
 import 'package:valorave/widgets/ui.dart';
 
@@ -63,10 +63,13 @@ void main() {
       expect(p.date, '2026-12-10');
     });
 
-    test('sin libro local y sin serie → null honesto (nunca excepción)', () async {
-      final p = await rateOn('usdt-ves', '2026-12-10');
-      expect(p, isNull);
-    });
+    test(
+      'sin libro local y sin serie → null honesto (nunca excepción)',
+      () async {
+        final p = await rateOn('usdt-ves', '2026-12-10');
+        expect(p, isNull);
+      },
+    );
   });
 
   group('GF-A4 · parseSpikeWatch: purgada completa → default', () {
@@ -204,10 +207,7 @@ void main() {
   });
 
   group('B-4 · cancelar el editor de puntos NO selecciona el Promedio', () {
-    Future<void> pumpHost(
-      WidgetTester tester,
-      List<bool> resultados,
-    ) async {
+    Future<void> pumpHost(WidgetTester tester, List<bool> resultados) async {
       SharedPreferences.setMockInitialValues({});
       final store = AppStore.withData(
         AppData(settings: const Settings(onboarded: true)),
@@ -288,16 +288,16 @@ void main() {
         MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
-            body: Center(child: VeKeypad(onKey: noopKey, onClear: noop)),
+            body: Center(
+              child: VeKeypad(onKey: noopKey, onClear: noop),
+            ),
           ),
         ),
       );
       final handle = tester.ensureSemantics();
       // Con onClear el label es la forma LARGA (mantener pulsado).
       expect(
-        find.bySemanticsLabel(
-          RegExp('Borrar el dígito anterior al cursor'),
-        ),
+        find.bySemanticsLabel(RegExp('Borrar el dígito anterior al cursor')),
         findsOneWidget,
       );
       handle.dispose();
@@ -335,9 +335,8 @@ void main() {
 
   group('B-2/GF-A2/C-3 · el nativo ya no promete el «Paralelo»', () {
     test('strings.xml: description con USDT y huérfanas fuera', () {
-      final s = File(
-        'android/app/src/main/res/values/strings.xml',
-      ).readAsStringSync();
+      final s = File('android/app/src/main/res/values/strings.xml')
+          .readAsStringSync();
       expect(s, contains('El dólar oficial, con la referencia USDT al lado'));
       expect(s, isNot(contains('widget_parallel_description')));
       expect(s, isNot(contains('widget_gap_description')));
@@ -345,9 +344,8 @@ void main() {
     });
 
     test('widget_bcv.xml: el preview crudo del picker dice USDT', () {
-      final s = File(
-        'android/app/src/main/res/layout/widget_bcv.xml',
-      ).readAsStringSync();
+      final s = File('android/app/src/main/res/layout/widget_bcv.xml')
+          .readAsStringSync();
       expect(s, contains('android:text="USDT —"'));
       expect(s, isNot(contains('android:text="Paralelo')));
     });

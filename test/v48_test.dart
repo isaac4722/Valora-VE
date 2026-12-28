@@ -25,8 +25,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/room/room_transport.dart' show RoomEvent;
 import 'package:valorave/services/bt_hub.dart';
 import 'package:valorave/services/nearby_hub.dart' show decodePeerPayload;
-import 'package:valorave/widgets/ve/controls.dart'
-    show VeSegment, VeSegmented;
+import 'package:valorave/widgets/ui.dart' show VeSegment, VeSegmented;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,13 +39,16 @@ void main() {
         'type': 'welcome',
         'roomId': 'ABCD1234',
         'isPublic': true,
-        'items': List.generate(100, (i) => {
-              'id': 'r$i',
-              'name': 'Papel higiénico doble hoja $i',
-              'quantity': 1,
-              'price': 2.5,
-              'currency': 'USD',
-            }),
+        'items': List.generate(
+          100,
+          (i) => {
+            'id': 'r$i',
+            'name': 'Papel higiénico doble hoja $i',
+            'quantity': 1,
+            'price': 2.5,
+            'currency': 'USD',
+          },
+        ),
         'members': List.generate(
           20,
           (i) => {'id': 'm$i', 'name': 'Comprador nº$i'},
@@ -76,7 +78,8 @@ void main() {
       expect(
         welcome,
         hasLength(1),
-        reason: 'COD-1: el re-add INCONDICIONAL preserva el fragmento '
+        reason:
+            'COD-1: el re-add INCONDICIONAL preserva el fragmento '
             '(antes, start == 0 destruía el chunk y el JSON completo se '
             'perdía)',
       );
@@ -105,8 +108,11 @@ void main() {
     });
     test('un byte malformado no revienta la recepción (allowMalformed)', () {
       final roto = Uint8List.fromList([0xC3, 0x28, 0x43, 0x61, 0x66, 0xE9]);
-      expect(decodePeerPayload(roto), isA<String>(),
-          reason: 'nunca lanza: un par defectuoso no tumba la sala');
+      expect(
+        decodePeerPayload(roto),
+        isA<String>(),
+        reason: 'nunca lanza: un par defectuoso no tumba la sala',
+      );
     });
   });
 
@@ -158,27 +164,30 @@ void main() {
 
   group('Golpe 44 del segmented (v48 B-2)', () {
     testWidgets('VeSegmented(height: 44) mide 44 reales', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: VeSegmented<int>(
-              height: 44,
-              value: 30,
-              onChanged: (_) {},
-              segments: const [
-                VeSegment(value: 30, label: '1 M'),
-                VeSegment(value: 183, label: '6 M'),
-                VeSegment(value: 365, label: '1 Año'),
-                VeSegment(value: 3650, label: 'Máximo'),
-              ],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: VeSegmented<int>(
+                height: 44,
+                value: 30,
+                onChanged: (_) {},
+                segments: const [
+                  VeSegment(value: 30, label: '1 M'),
+                  VeSegment(value: 183, label: '6 M'),
+                  VeSegment(value: 365, label: '1 Año'),
+                  VeSegment(value: 3650, label: 'Máximo'),
+                ],
+              ),
             ),
           ),
         ),
-      ));
+      );
       expect(
         tester.getSize(find.byType(VeSegmented<int>)).height,
         44,
-        reason: 'B-2: el rango de Análisis y «Tipo de cuenta» igualan a sus '
+        reason:
+            'B-2: el rango de Análisis y «Tipo de cuenta» igualan a sus '
             'gemelos H-22/H-39 en el piso de golpe del kit',
       );
     });

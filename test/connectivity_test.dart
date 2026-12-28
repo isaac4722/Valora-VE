@@ -17,7 +17,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/connectivity.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 
 /// Plataforma falsa: estado controlable + stream manual.
 class _FakeConnPlatform extends ConnectivityPlatform {

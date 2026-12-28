@@ -14,7 +14,7 @@
 ///   datos, escribe el archivo como siempre.
 /// v55 (orden del dueño): los grupos GF-A5 (outbox) y GF-A7 (VeLog) se
 /// retiraron con sus sistemas — cola offline y registro de errores fuera.
-/// · B-1 (P2): VeSelect declara rol `button` — TalkBack anuncia la acción.
+/// · B-1 (P2): AppDropdown declara rol `button` — TalkBack anuncia la acción.
 /// · B-2 (P3): el peso de la galería de Tickets usa coma decimal es-VE.
 library;
 
@@ -35,13 +35,11 @@ import 'package:valorave/room/room_transport.dart'
 import 'package:valorave/services/bt_hub.dart';
 import 'package:valorave/services/lan_hub_vm.dart';
 import 'package:valorave/services/workmanager_service_vm.dart' show autoBackup;
-import 'package:valorave/widgets/ve/controls.dart'
-    show VeSelect, VeSelectOption;
+import 'package:valorave/widgets/ui.dart' show AppDropdown, AppDropdownItem;
 
 // ── Enlace falso para el controlador de sala (seam RoomLink) ─────────────────
 
 class GatedLink implements RoomLink {
-
   // v65 (GF-A2): los fakes no resuelven identidad pública.
   @override
   String get resolvedRoomId => '';
@@ -347,9 +345,9 @@ void main() {
     );
   });
 
-  // ─── B-1 · P2 · VeSelect con rol button ───────────────────────────────────
+  // ─── B-1 · P2 · AppDropdown con rol button ───────────────────────────────────
 
-  group('v49 B-1 · VeSelect declara rol button', () {
+  group('v49 B-1 · AppDropdown declara rol button', () {
     testWidgets('el trigger del selector es un botón para TalkBack', (
       tester,
     ) async {
@@ -357,11 +355,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: VeSelect<String>(
+            body: AppDropdown<String>(
               value: 'Bancolombia',
               semantic: 'Banco',
               options: const [
-                VeSelectOption(value: 'Bancolombia', label: 'Bancolombia'),
+                AppDropdownItem(value: 'Bancolombia', label: 'Bancolombia'),
               ],
               onChanged: (_) {},
             ),
@@ -370,7 +368,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final node = tester.getSemantics(
-        find.byWidgetPredicate((w) => w is VeSelect<String>),
+        find.byWidgetPredicate((w) => w is AppDropdown<String>),
       );
       expect(
         node.flagsCollection.isButton,

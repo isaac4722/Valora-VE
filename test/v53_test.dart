@@ -34,9 +34,9 @@ import 'package:valorave/features/room/room_screen.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
-import 'package:valorave/state/app_state.dart' show ThemeController;
+import 'package:valorave/providers/app_state.dart' show ThemeController;
 import 'package:valorave/features/rates/rate_sheet.dart' show kAvgPointIds;
-import 'package:valorave/widgets/ve/controls.dart' show VeBtn;
+import 'package:valorave/widgets/ui.dart' show VeBtn;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -73,16 +73,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
             roomControllerProvider.overrideWith(
               (ref) => room,
               disposeNotifier: false,
             ),
           ],
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            home: const JoinScreen(),
-          ),
+          child: MaterialApp(theme: AppTheme.light(), home: const JoinScreen()),
         ),
       );
       // El nombre nace pre-lleno («Comprador»): se BORRA para probar la
@@ -100,10 +100,7 @@ void main() {
       await tester.pump();
       btn = tester.widget<VeBtn>(find.byType(VeBtn).last);
       expect(btn.enabled, isFalse, reason: 'falta el código');
-      expect(
-        find.text('Completa el código de 8 caracteres'),
-        findsOneWidget,
-      );
+      expect(find.text('Completa el código de 8 caracteres'), findsOneWidget);
 
       // Las 8 celdas: cada tecla reevalúa el estado (el listener del padre).
       final celdas = find.byType(EditableText).at(1);
@@ -156,10 +153,7 @@ void main() {
 
         // Escribe y conéctate: el dial sale por la VÍA elegida (antes
         // viajaba por el modo del QR/hub y el rótulo mentía).
-        await tester.enterText(
-          find.byType(EditableText).first,
-          'Ana',
-        );
+        await tester.enterText(find.byType(EditableText).first, 'Ana');
         await tester.enterText(find.byType(EditableText).at(1), 'COMPRA12');
         await tester.pump();
         await tester.tap(find.text('Unirme por WiFi o Hotspot'));
@@ -169,51 +163,47 @@ void main() {
       },
     );
 
-    testWidgets(
-      'el fallo vive EN la cortina: caja honesta con «Reintentar»',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-        final store = AppStore.withData(const AppData());
-        final dialCalls = <int>[];
-        final room = RoomController(
-          store,
-          linkFactory: (m) => _FailDialLink(onDial: dialCalls.add),
-        );
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appStoreProvider.overrideWith(
-                (ref) => store,
-                disposeNotifier: false,
-              ),
-              roomControllerProvider.overrideWith(
-                (ref) => room,
-                disposeNotifier: false,
-              ),
-            ],
-            child: MaterialApp(
-              theme: AppTheme.light(),
-              home: const JoinScreen(),
+    testWidgets('el fallo vive EN la cortina: caja honesta con «Reintentar»', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final store = AppStore.withData(const AppData());
+      final dialCalls = <int>[];
+      final room = RoomController(
+        store,
+        linkFactory: (m) => _FailDialLink(onDial: dialCalls.add),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
             ),
-          ),
-        );
-        await tester.enterText(find.byType(EditableText).first, 'Ana');
-        await tester.enterText(find.byType(EditableText).at(1), 'COMPRA12');
-        await tester.pump();
-        await tester.tap(find.text('Unirme por Cerca'));
-        await tester.pump();
-        // La cortina del fallo: título, caja y el botón que era código muerto.
-        expect(find.text('No se pudo conectar'), findsOneWidget);
-        expect(find.textContaining('boom'), findsOneWidget);
-        expect(find.text('Reintentar'), findsOneWidget);
-        // Reintentar dispara UN dial nuevo.
-        await tester.tap(find.text('Reintentar'));
-        await tester.pump();
-        expect(dialCalls, hasLength(2));
-      },
-    );
+            roomControllerProvider.overrideWith(
+              (ref) => room,
+              disposeNotifier: false,
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light(), home: const JoinScreen()),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText).first, 'Ana');
+      await tester.enterText(find.byType(EditableText).at(1), 'COMPRA12');
+      await tester.pump();
+      await tester.tap(find.text('Unirme por Cerca'));
+      await tester.pump();
+      // La cortina del fallo: título, caja y el botón que era código muerto.
+      expect(find.text('No se pudo conectar'), findsOneWidget);
+      expect(find.textContaining('boom'), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      // Reintentar dispara UN dial nuevo.
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      expect(dialCalls, hasLength(2));
+    });
   });
 
   // ───────────────────────────────── SALA · hub y escucha honesta ─────────
@@ -231,7 +221,11 @@ void main() {
       });
       expect(room.foundRooms, hasLength(1));
       await room.stopScan();
-      expect(room.foundRooms, isEmpty, reason: 'v53: la lista muere con la escucha');
+      expect(
+        room.foundRooms,
+        isEmpty,
+        reason: 'v53: la lista muere con la escucha',
+      );
     });
 
     test('el error de ESCUCHA vive en su canal (no en el del join)', () {
@@ -239,7 +233,11 @@ void main() {
       final room = RoomController(store);
       room.debugInjectAd({'error': 'bluetooth_off'});
       expect(room.lastScanError, isNotNull);
-      expect(room.lastError, isNull, reason: 'el hub ya no hereda errores ajenos');
+      expect(
+        room.lastError,
+        isNull,
+        reason: 'el hub ya no hereda errores ajenos',
+      );
     });
 
     testWidgets('Servidor: sin botón muerto — la sección explica', (
@@ -297,10 +295,7 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
         final store = AppStore.withData(const AppData());
-        final room = RoomController(
-          store,
-          linkFactory: (m) => _HangHostLink(),
-        );
+        final room = RoomController(store, linkFactory: (m) => _HangHostLink());
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
@@ -361,10 +356,7 @@ void main() {
               body: Builder(
                 builder: (ctx) => Center(
                   child: TextButton(
-                    onPressed: () => showItemEditorSheet(
-                      ctx,
-                      store: store,
-                    ),
+                    onPressed: () => showItemEditorSheet(ctx, store: store),
                     child: const Text('abrir'),
                   ),
                 ),
@@ -386,11 +378,17 @@ void main() {
       expect(find.text('Producto'), findsOneWidget);
       // Peso → el campo Contenido etiquetado. Los chips viven ABAJO en la
       // hoja: se sube el contenido primero (la hoja nace a media pantalla).
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -320));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -320),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Peso (g · kg)'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -220));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -220),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Contenido'), findsOneWidget);
     });
@@ -434,8 +432,11 @@ void main() {
       // Los montos rápidos usan el SÍMBOLO con cifras de la divisa.
       expect(find.text('500 Bs'), findsOneWidget);
       expect(find.text('1000 Bs'), findsOneWidget);
-      expect(find.textContaining('VES)'), findsNothing,
-          reason: 'el código ISO no es para gente');
+      expect(
+        find.textContaining('VES)'),
+        findsNothing,
+        reason: 'el código ISO no es para gente',
+      );
     });
 
     testWidgets('«Vaciar» CONFIRMA antes de desnudar la lista', (tester) async {
@@ -523,9 +524,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      final store = storeConRates(
-        manualPairs: const {'VES/USD': 36.5},
-      );
+      final store = storeConRates(manualPairs: const {'VES/USD': 36.5});
       store.setConverterPair('ves', 'usd');
       await tester.pumpWidget(
         ProviderScope(
@@ -695,7 +694,6 @@ void main() {
 
 /// Enlace que revienta en dial(): para la cortina del fallo con Reintentar.
 class _FailDialLink implements RoomLink {
-
   // v65 (GF-A2): los fakes no resuelven identidad pública.
   @override
   String get resolvedRoomId => '';
@@ -763,7 +761,6 @@ class _FailDialLink implements RoomLink {
 /// Enlace que cuelga en startHost(): la cortina de CREAR queda viva para
 /// fotografiar los pasos del creador.
 class _HangHostLink implements RoomLink {
-
   // v65 (GF-A2): los fakes no resuelven identidad pública.
   @override
   String get resolvedRoomId => '';

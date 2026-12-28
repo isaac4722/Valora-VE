@@ -14,12 +14,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../core/fmt.dart';
-import '../../widgets/ve/ve.dart';
+
+import 'package:valorave/widgets/ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// Abre el centro de avisos (hoja «Ve» del prototipo, con techo).
 void showNotificationCenter(BuildContext context, WidgetRef ref) {

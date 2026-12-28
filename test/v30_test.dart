@@ -21,7 +21,7 @@ import 'package:valorave/features/converter/pago_movil_sheet.dart'
     show pagoMovilMessage;
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/widgets/app_router.dart';
 import 'package:valorave/widgets/ui.dart' show VeSegmented;
@@ -500,8 +500,8 @@ Future<void> main() async {
     });
 
     testWidgets(
-      'las subpantallas redirigen a /ajustes y /ajustes/cuentas sobrevive; '
-      '/escanear salió del router',
+      'Fase 1: las rutas legacy /ajustes/* salieron del router (página de '
+      'error de go_router, sin Ajustes); /escanear salió del router',
       (tester) async {
         final store = AppStore.withData(
           const AppData(settings: Settings(onboarded: true)),
@@ -542,23 +542,28 @@ Future<void> main() async {
         expect(paths, isNot(contains('/escanear')));
         expect(paths, contains('/cuentas'));
 
-        // Las subpantallas viejas REDIRIGEN a la pantalla única.
+        // Fase 1: las rutas legacy /ajustes/* YA NO EXISTEN en el router
+        // (ni redirect ni ruta): un go() a ellas cae en la página de error
+        // de go_router (la URI queda tal cual, sin Ajustes debajo). El deep
+        // link canónico de cuentas es /cuentas.
+        expect(paths, isNot(contains('/ajustes/cuentas')));
         for (final vieja in [
           '/ajustes/general',
           '/ajustes/tasas',
           '/ajustes/apariencia',
           '/ajustes/datos',
+          '/ajustes/cuentas',
         ]) {
           router.go(vieja);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(
             router.routerDelegate.currentConfiguration.uri.toString(),
-            '/ajustes',
+            vieja,
             reason: vieja,
           );
-          // La pantalla única: cinco secciones en la MISMA hoja.
-          expect(find.byType(SettingsScreen), findsOneWidget);
+          // Sin redirect: la pantalla única de Ajustes NO se monta.
+          expect(find.byType(SettingsScreen), findsNothing, reason: vieja);
         }
 
         // R-30a: go('/ajustes') desde Tasas es un cambio de rama (sin

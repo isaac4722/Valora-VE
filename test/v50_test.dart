@@ -18,7 +18,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/widgets/share_card.dart';
 import 'package:valorave/widgets/ui.dart';
 import 'package:valorave/providers/providers.dart';
@@ -117,33 +117,34 @@ void main() {
         phone: '04141234567',
         concept: 'Compra #1023',
       );
-      final again = PayAccount.tryParse(
-        Map<String, dynamic>.from(a.toJson()),
-      )!;
+      final again = PayAccount.tryParse(Map<String, dynamic>.from(a.toJson()))!;
       expect(again.docType, 'E');
       expect(again.concept, 'Compra #1023');
       // La línea del concepto viaja con el cobro cuando existe.
-      expect(
-        again.dataLines,
-        contains(('Concepto', 'Compra #1023')),
-      );
+      expect(again.dataLines, contains(('Concepto', 'Compra #1023')));
       // Y el banco con su código de red.
       expect(again.dataLines.first, ('Banco', 'Banesco · 0134'));
     });
   });
 
   group('v50 · Promedio con los PUNTOS que el usuario elige', () {
-    test('parseAvgPoints: solo fuentes VES, sin duplicados, default honesto', () {
-      expect(parseAvgPoints(['ves-bcv', 'usdt-ves']), ['ves-bcv', 'usdt-ves']);
-      expect(parseAvgPoints(['ves-bcv', 'ves-bcv']), ['ves-bcv']);
-      // Ids retirados o de otra divisa se purgan.
-      expect(parseAvgPoints(['ves-parallel', 'cop-trm']), [
-        'ves-bcv',
-        'usdt-ves',
-      ]);
-      expect(parseAvgPoints(null), ['ves-bcv', 'usdt-ves']);
-      expect(parseAvgPoints(<String>[]), ['ves-bcv', 'usdt-ves']);
-    });
+    test(
+      'parseAvgPoints: solo fuentes VES, sin duplicados, default honesto',
+      () {
+        expect(parseAvgPoints(['ves-bcv', 'usdt-ves']), [
+          'ves-bcv',
+          'usdt-ves',
+        ]);
+        expect(parseAvgPoints(['ves-bcv', 'ves-bcv']), ['ves-bcv']);
+        // Ids retirados o de otra divisa se purgan.
+        expect(parseAvgPoints(['ves-parallel', 'cop-trm']), [
+          'ves-bcv',
+          'usdt-ves',
+        ]);
+        expect(parseAvgPoints(null), ['ves-bcv', 'usdt-ves']);
+        expect(parseAvgPoints(<String>[]), ['ves-bcv', 'usdt-ves']);
+      },
+    );
 
     test('Settings.fromJson lee avgPoints y purga el spikeWatch retirado', () {
       final s = Settings.fromJson(const {
@@ -154,9 +155,12 @@ void main() {
       expect(s.spikeWatch, ['ves-bcv']);
       // v50: la meta «Paralelo» se retiró con su fuente — la clave vieja
       // simplemente se ignora (fromJson NUNCA lanza).
-      expect(Settings.fromJson(const {
-        'rateTargetAlerts': {'bcv': 900, 'parallel': 1000},
-      }).targetBcv, 900);
+      expect(
+        Settings.fromJson(const {
+          'rateTargetAlerts': {'bcv': 900, 'parallel': 1000},
+        }).targetBcv,
+        900,
+      );
       final s2 = Settings.fromJson(const {
         'rateTargetAlerts': {'bcv': 900, 'parallel': 1000},
       });
@@ -169,10 +173,7 @@ void main() {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 15)),
-            'usdt-ves': RateEntry(
-              rate: 50,
-              updatedAt: DateTime(2026, 12, 15),
-            ),
+            'usdt-ves': RateEntry(rate: 50, updatedAt: DateTime(2026, 12, 15)),
           },
         ),
       );
@@ -217,10 +218,7 @@ void main() {
         RateBoard(
           sources: {
             'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 15)),
-            'usdt-ves': RateEntry(
-              rate: 50,
-              updatedAt: DateTime(2026, 12, 15),
-            ),
+            'usdt-ves': RateEntry(rate: 50, updatedAt: DateTime(2026, 12, 15)),
           },
         ),
       );

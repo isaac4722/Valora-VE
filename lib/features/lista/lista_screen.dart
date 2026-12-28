@@ -44,7 +44,6 @@ import '../room/room_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// v59 (orden del dueño · presupuesto como guía): antes de AGREGAR un
 /// ítem que sobrepasa el tope del mes, la app pregunta — con las opciones
@@ -570,7 +569,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
       // se acota a su medida y NADA queda tapado (antes flotaba en un
       // Positioned sobre el ListView y cortaba la fila Cant./Precio/moneda).
       bottomNavigationBar: hasCart
-          ? VeStickyBar(
+          ? BottomActionBar(
               children: [
                 // v39 (orden del dueño): «Cálculo Cashea» toma el puesto de
                 // «Dividir cuenta» — el reparto es cosa de AL PAGAR y vive
@@ -2130,7 +2129,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
           VeGroup(
             children: [
               for (final p in list)
-                VeRow(
+                ListItemTile(
                   label: Text(p.name),
                   sub: Text(p.category.label),
                   right: Row(

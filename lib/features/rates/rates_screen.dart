@@ -13,7 +13,6 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
-import '../../core/ve_theme.dart';
 import '../../data/rate_history.dart' show snapshotSeries;
 import '../../data/store.dart';
 import 'rate_sheet.dart';
@@ -538,7 +537,8 @@ class RatesBoard extends ConsumerWidget {
                 actionLabel: poller.loading ? 'Consultando…' : 'Reintentar',
                 onAction: poller.loading ? null : () => poller.retryNow(),
                 secondaryLabel: 'Tasa manual',
-                onSecondary: () => editManualRate(context, ref, store, manualId),
+                onSecondary: () =>
+                    editManualRate(context, ref, store, manualId),
               ),
             )
           else
@@ -702,9 +702,8 @@ class RatesBoard extends ConsumerWidget {
             final e = store.board.sources[s.id];
             if (e == null) return null;
             return switch (e.statusParsed) {
-              RateStatus.degraded => e.provider.isEmpty
-                  ? 'Respaldo'
-                  : 'Respaldo: ${e.provider}',
+              RateStatus.degraded =>
+                e.provider.isEmpty ? 'Respaldo' : 'Respaldo: ${e.provider}',
               RateStatus.staleSnapshot =>
                 'Snapshot del ${e.updatedAt.toIso8601String().substring(0, 10)}',
               _ => null,

@@ -35,13 +35,12 @@ import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/services/deep_link.dart' show SalaInviteRequest;
-import 'package:valorave/state/app_state.dart' show ThemeController;
-import 'package:valorave/widgets/ve/controls.dart' show VeCheckbox;
+import 'package:valorave/providers/app_state.dart' show ThemeController;
+import 'package:valorave/widgets/ui.dart' show VeCheckbox;
 
 /// Enlace falso para pruebas de CONTROLADOR: graba lo enviado y permite
 /// inyectar eventos de un par (el mismo patrón de room_test).
 class _FakeRoomLink implements RoomLink {
-
   // v65 (GF-A2): los fakes no resuelven identidad pública.
   @override
   String get resolvedRoomId => '';

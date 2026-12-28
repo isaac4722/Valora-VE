@@ -28,7 +28,6 @@ import '../../services/sharing.dart' show captureWidget, sharePng;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 import 'package:valorave/core/models.dart';
 
 const String kSalaVivaRoute = '/sala-viva';
@@ -1157,7 +1156,7 @@ class _OpcionRango extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.ve.colorScheme;
-    return VeRow(
+    return ListItemTile(
       label: Text(titulo),
       sub: Text(sub),
       showChevron: false,

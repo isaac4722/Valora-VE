@@ -29,7 +29,7 @@ import 'package:valorave/providers/store_provider.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/services/instalador_apk.dart';
-import 'package:valorave/widgets/ve/controls.dart';
+import 'package:valorave/widgets/ui.dart';
 
 AppStore _store() => AppStore.withData(const AppData());
 

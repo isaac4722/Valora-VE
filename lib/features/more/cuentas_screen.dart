@@ -1,8 +1,8 @@
 /// ─── Cuentas de cobro (v42 · fuera de Ajustes, en «Más») ───────────────────
 /// El dueño pidió sacar Cuentas de Ajustes: es un dato operativo que se
 /// consulta al cobrar, no una preferencia de la app. Vive en «Más» junto a
-/// Productos/Tickets/Historial y conserva el deep link `/ajustes/cuentas`
-/// (redirige aquí) para no romper atajos viejos.
+/// Productos/Tickets/Historial (Fase 1: el deep link legacy
+/// `/ajustes/cuentas` fue retirado; la ruta canónica es `/cuentas`).
 ///
 /// v60 (orden del dueño · estado vacío): sin cuentas, la pantalla deja de
 /// ser una caja alineada a la izquierda en un rincón — el mensaje y la
@@ -203,21 +203,21 @@ class _CuentasVacias extends StatelessWidget {
                           LucideIcons.wallet,
                           'Elige el tipo de cobro',
                           'Pago móvil, transferencia o Zelle — cada país pide '
-                          'sus propios datos.',
+                              'sus propios datos.',
                         ),
                         paso(
                           2,
                           LucideIcons.landmark,
                           'Guarda los datos de la cuenta',
                           'Banco, documento y teléfono: una sola vez, solo en '
-                          'este teléfono.',
+                              'este teléfono.',
                         ),
                         paso(
                           3,
                           LucideIcons.share2,
                           'Cobra desde el Conversor',
                           'El cobro se arma con tus datos y el monto '
-                          'convertido.',
+                              'convertido.',
                         ),
                       ],
                     ),

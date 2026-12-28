@@ -22,8 +22,6 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../room/room_transport.dart' show RoomProtocol;
 
-import 'package:valorave/core/ve_theme.dart';
-
 /// Formatea a MAYÚSCULAS mientras se escribe (v36/F12): el código es
 /// alfanumérico A-Z 0-9 y la base de caracteres es UNA — sin
 /// transformaciones sorpresa entre lo tecleado y lo enviado.

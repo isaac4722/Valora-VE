@@ -41,7 +41,6 @@ import 'pago_movil_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 part 'converter_history.dart';
 
@@ -603,8 +602,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final precision = _storeRef?.data.converter.precision ?? 2;
     // Fase 2: el molde de precisión es fmtMoneyPrecise (fmt.dart) — antes
     // una re-implementación inline de la misma regla (COP 0 · 6 → completo).
-    String fmtMonto(double v, Currency c) =>
-        fmtMoneyPrecise(v, c, precision);
+    String fmtMonto(double v, Currency c) => fmtMoneyPrecise(v, c, precision);
 
     final passiveTxt = passiveTo
         ? (result > 0 ? fmtMonto(result, to) : '')

@@ -23,7 +23,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/providers/providers.dart';
-import 'package:valorave/state/app_state.dart' show ThemeController;
+import 'package:valorave/providers/app_state.dart' show ThemeController;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,10 +40,7 @@ void main() {
             rate: 4200,
             updatedAt: DateTime(2026, 12, 15),
           ),
-          'mxn-banxico': RateEntry(
-            rate: 20,
-            updatedAt: DateTime(2026, 12, 15),
-          ),
+          'mxn-banxico': RateEntry(rate: 20, updatedAt: DateTime(2026, 12, 15)),
         },
       ),
     );
@@ -55,27 +52,30 @@ void main() {
     // Referencial» se retiró del cruce COP↔VES — Colombia no promedia
     // TRM+Mercado (marketAverages); Venezuela conserva su Promedio
     // BCV+USDT como fuente elegible de VES.
-    test('referentialOptions: Oficial + Mercado (sin Promedio para COP↔VES)', () {
-      final ctx = storeConTablero().contextOf(module: RateModule.converter);
-      final opts = ctx.referentialOptions(Currency.cop, Currency.ves);
-      // Oficial: TRM/BCV → 1 COP = 40/4000 VES = 0,01.
-      final oficial = opts.where((o) => o.label == 'Oficial Referencial');
-      expect(oficial, hasLength(1));
-      expect(oficial.first.rate, closeTo(40 / 4000, 1e-9));
-      expect(oficial.first.fromSourceId, 'cop-trm');
-      expect(oficial.first.toSourceId, 'ves-bcv');
-      // Mercado: COP-market × USDT P2P → 1 COP = 44/4200 VES.
-      final mercado = opts.where((o) => o.label == 'Mercado Referencial');
-      expect(mercado, hasLength(1));
-      expect(mercado.first.rate, closeTo(44 / 4200, 1e-9));
-      expect(mercado.first.fromSourceId, 'cop-market');
-      expect(mercado.first.toSourceId, 'usdt-ves');
-      // Promedio Referencial: FUERA para el cruce COP↔VES (el mercado
-      // colombiano no promedia la oficial con la del mercado).
-      final promedio = opts.where((o) => o.label == 'Promedio Referencial');
-      expect(promedio, isEmpty);
-      expect(opts, hasLength(2));
-    });
+    test(
+      'referentialOptions: Oficial + Mercado (sin Promedio para COP↔VES)',
+      () {
+        final ctx = storeConTablero().contextOf(module: RateModule.converter);
+        final opts = ctx.referentialOptions(Currency.cop, Currency.ves);
+        // Oficial: TRM/BCV → 1 COP = 40/4000 VES = 0,01.
+        final oficial = opts.where((o) => o.label == 'Oficial Referencial');
+        expect(oficial, hasLength(1));
+        expect(oficial.first.rate, closeTo(40 / 4000, 1e-9));
+        expect(oficial.first.fromSourceId, 'cop-trm');
+        expect(oficial.first.toSourceId, 'ves-bcv');
+        // Mercado: COP-market × USDT P2P → 1 COP = 44/4200 VES.
+        final mercado = opts.where((o) => o.label == 'Mercado Referencial');
+        expect(mercado, hasLength(1));
+        expect(mercado.first.rate, closeTo(44 / 4200, 1e-9));
+        expect(mercado.first.fromSourceId, 'cop-market');
+        expect(mercado.first.toSourceId, 'usdt-ves');
+        // Promedio Referencial: FUERA para el cruce COP↔VES (el mercado
+        // colombiano no promedia la oficial con la del mercado).
+        final promedio = opts.where((o) => o.label == 'Promedio Referencial');
+        expect(promedio, isEmpty);
+        expect(opts, hasLength(2));
+      },
+    );
 
     test('sin pata de mercado no hay fila de mercado (nada se inventa)', () {
       // MXN solo tiene Banxico: COP ↔ MXN ofrece Oficial, sin Mercado ni
@@ -150,14 +150,8 @@ void main() {
       // actualización — la línea «1 VES = 100,00 COP» se retiró (sin
       // valores de cálculo en el selector activo).
       expect(find.text('Oficial Referencial'), findsOneWidget);
-      expect(
-        find.textContaining('1 VES =', findRichText: true),
-        findsNothing,
-      );
-      expect(
-        find.textContaining('100,00', findRichText: true),
-        findsNothing,
-      );
+      expect(find.textContaining('1 VES =', findRichText: true), findsNothing);
+      expect(find.textContaining('100,00', findRichText: true), findsNothing);
     });
   });
 
@@ -171,7 +165,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
             themeControllerProvider.overrideWith(
               (ref) => ThemeController(),
               disposeNotifier: false,
@@ -204,14 +201,15 @@ void main() {
       ]);
       // La búsqueda del SÁBADO resuelve con la tasa del LUNES (la última
       // disponible), no con null.
-      final local = s.snapshots
-          .where(
-            (p) =>
-                p.sourceId == 'ves-bcv' &&
-                p.day.compareTo(SnapshotPoint.dayKey(sabado)) <= 0,
-          )
-          .toList()
-        ..sort((a, b) => a.day.compareTo(b.day));
+      final local =
+          s.snapshots
+              .where(
+                (p) =>
+                    p.sourceId == 'ves-bcv' &&
+                    p.day.compareTo(SnapshotPoint.dayKey(sabado)) <= 0,
+              )
+              .toList()
+            ..sort((a, b) => a.day.compareTo(b.day));
       expect(local, isNotEmpty);
       expect(local.last.rate, 39.5);
     });
@@ -240,7 +238,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
             themeControllerProvider.overrideWith(
               (ref) => ThemeController(),
               disposeNotifier: false,
@@ -367,5 +368,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cálculo Cashea'), findsOneWidget);
       expect(find.text('Cerrar compra'), findsOneWidget);
-    });  });
+    });
+  });
 }

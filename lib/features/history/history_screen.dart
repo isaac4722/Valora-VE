@@ -30,7 +30,6 @@ import '../statement/statement_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 const List<String> kPeriods = ['Todo', '7d', '30d', '90d', '365d'];
 
@@ -104,10 +103,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       // v30 (V-1): la barra de export vive en bottomNavigationBar — el
       // cuerpo se acota a su medida y nada queda tapado (antes flotaba en
       // un Positioned sobre el ListView).
-      bottomNavigationBar: VeStickyBar(
+      bottomNavigationBar: BottomActionBar(
         // Prototipo: Btn lg flex-1 SOLO texto (sin icono — a 390 px
         // icono+etiqueta desbordaba 1.4 px el Row interno del botón).
-        // VeStickyBar YA envuelve a cada hijo en Expanded: fills=true
+        // BottomActionBar YA envuelve a cada hijo en Expanded: fills=true
         // extiende el botón dentro de su celda (ExpandED doble =
         // ParentData conflictivo — lo que esta auditoría descubrió).
         //
@@ -269,7 +268,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     semantic: 'Compras del historial',
                     children: [
                       for (final p in items)
-                        VeRow(
+                        ListItemTile(
                           // v28.1 (hallazgo Goldfish): affordance
                           // visible — toda fila clicable lleva chevron.
                           showChevron: true,
@@ -663,7 +662,7 @@ class _DetailBody extends ConsumerWidget {
           VeGroup(
             children: [
               for (final i in g.$2)
-                VeRow(
+                ListItemTile(
                   label: Text(_itemLabel(i, purchase)),
                   right: Row(
                     mainAxisSize: MainAxisSize.min,

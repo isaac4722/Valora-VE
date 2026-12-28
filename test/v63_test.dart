@@ -18,7 +18,7 @@ import 'package:valorave/data/board.dart';
 import 'package:valorave/data/history_api.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/room/room_transport.dart';
-import 'package:valorave/widgets/ve/ve.dart';
+import 'package:valorave/widgets/ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,48 +38,53 @@ void main() {
       expect(out['checkedBy'], '');
     });
 
-    test('applyRemoteRoomEvent: parche con checkedBy \'\' limpia el «marcó»', () {
-      final store = AppStore.withData(
-        AppData(settings: const Settings(onboarded: true)),
-      );
-      store.applyRemoteRoomEvent('item_add', {
-        'item': {
+    test(
+      'applyRemoteRoomEvent: parche con checkedBy \'\' limpia el «marcó»',
+      () {
+        final store = AppStore.withData(
+          AppData(settings: const Settings(onboarded: true)),
+        );
+        store.applyRemoteRoomEvent('item_add', {
+          'item': {
+            'id': 'i1',
+            'name': 'Café',
+            'quantity': 1,
+            'price': 5,
+            'currency': 'USD',
+          },
+        });
+        store.applyRemoteRoomEvent('item_update', {
           'id': 'i1',
-          'name': 'Café',
-          'quantity': 1,
-          'price': 5,
-          'currency': 'USD',
-        },
-      });
-      store.applyRemoteRoomEvent('item_update', {
-        'id': 'i1',
-        'patch': {'checked': true, 'checkedBy': 'Ana'},
-      });
-      expect(store.cart.first.checkedBy, 'Ana');
-      // El parche que hoy emitía null (y el anfitrión retransmitía SIN el
-      // clear) ahora viaja como '' — el otro lado converge (§6).
-      store.applyRemoteRoomEvent('item_update', {
-        'id': 'i1',
-        'patch': {'checked': false, 'checkedBy': ''},
-      });
-      expect(store.cart.first.checked, isFalse);
-      expect(store.cart.first.checkedBy, isNull);
-    });
+          'patch': {'checked': true, 'checkedBy': 'Ana'},
+        });
+        expect(store.cart.first.checkedBy, 'Ana');
+        // El parche que hoy emitía null (y el anfitrión retransmitía SIN el
+        // clear) ahora viaja como '' — el otro lado converge (§6).
+        store.applyRemoteRoomEvent('item_update', {
+          'id': 'i1',
+          'patch': {'checked': false, 'checkedBy': ''},
+        });
+        expect(store.cart.first.checked, isFalse);
+        expect(store.cart.first.checkedBy, isNull);
+      },
+    );
   });
 
   // ─────── GF-A3 · cop-avg SIEMPRE derivado (también en el histórico) ──────
   group('v63 · GF-A3 · Promedio COP en Ayer/Fecha no muere en «sin tasa»', () {
-    test('contexto histórico sin sembrar cop-avg → activeRate deriva local',
-        () {
-      // _context() del Conversor reconstruye el contexto con las tasas del
-      // día — cop-avg NO viaja sembrado (solo ves-avg): antes rate() daba 0.
-      final ctx = RateContext(
-        rates: const {'cop-trm': 4000, 'cop-market': 4200},
-        selected: const {Currency.cop: 'cop-avg'},
-      );
-      expect(ctx.rate('cop-avg'), 0); // jamás llega de red
-      expect(ctx.activeRate(Currency.cop), 4100); // derivado SIEMPRE
-    });
+    test(
+      'contexto histórico sin sembrar cop-avg → activeRate deriva local',
+      () {
+        // _context() del Conversor reconstruye el contexto con las tasas del
+        // día — cop-avg NO viaja sembrado (solo ves-avg): antes rate() daba 0.
+        final ctx = RateContext(
+          rates: const {'cop-trm': 4000, 'cop-market': 4200},
+          selected: const {Currency.cop: 'cop-avg'},
+        );
+        expect(ctx.rate('cop-avg'), 0); // jamás llega de red
+        expect(ctx.activeRate(Currency.cop), 4100); // derivado SIEMPRE
+      },
+    );
 
     test('un solo operando vivo → promedio del vivo (Regla 4 de v62)', () {
       final ctx = RateContext(
@@ -163,7 +168,10 @@ void main() {
       final blocks = <RegionBlock>[
         (
           <String, RateEntry>{
-            'eur-cop': RateEntry(rate: 44.50, updatedAt: DateTime(2026, 12, 21)),
+            'eur-cop': RateEntry(
+              rate: 44.50,
+              updatedAt: DateTime(2026, 12, 21),
+            ),
           },
           <String>['cop-trm: HTTP 500 (y sin previo que sobreviva)'],
           <String>['datos.gov.co'],
@@ -191,7 +199,10 @@ void main() {
         (
           <String, RateEntry>{
             'cop-trm': RateEntry(rate: 4000, updatedAt: DateTime(2026, 12, 21)),
-            'eur-cop': RateEntry(rate: 44.50, updatedAt: DateTime(2026, 12, 21)),
+            'eur-cop': RateEntry(
+              rate: 44.50,
+              updatedAt: DateTime(2026, 12, 21),
+            ),
           },
           const <String>[],
           const <String>['datos.gov.co'],
@@ -207,7 +218,9 @@ void main() {
 
   // ───────────── G-B3 · la casilla se anuncia con su ítem ──────────────────
   group('v63 · G-B3 · VeCheckbox lleva el label al árbol semántico', () {
-    testWidgets('label muerto antes, ahora TalkBack lee el ítem', (tester) async {
+    testWidgets('label muerto antes, ahora TalkBack lee el ítem', (
+      tester,
+    ) async {
       final sem = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -248,7 +261,9 @@ void main() {
 
   // ───────────── G-B9 · el punto de avisos llega a la semántica ────────────
   group('v63 · G-B9 · VeIconBtn anuncia el punto de notificación', () {
-    testWidgets('con dotLabel la etiqueta semántica lo incluye', (tester) async {
+    testWidgets('con dotLabel la etiqueta semántica lo incluye', (
+      tester,
+    ) async {
       final sem = tester.ensureSemantics();
       await tester.pumpWidget(
         MaterialApp(
@@ -266,7 +281,10 @@ void main() {
           ),
         ),
       );
-      expect(find.bySemanticsLabel('Avisos, hay avisos sin leer'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Avisos, hay avisos sin leer'),
+        findsOneWidget,
+      );
       sem.dispose();
     });
 

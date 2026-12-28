@@ -127,7 +127,7 @@ class _PagoMovilSheetState extends ConsumerState<_PagoMovilSheet> {
               variant: VeBtnVariant.primary,
               onPressed: () {
                 Navigator.of(context).pop();
-                context.go('/ajustes/cuentas');
+                context.go('/cuentas');
               },
               child: const Text('Ir a Ajustes'),
             ),

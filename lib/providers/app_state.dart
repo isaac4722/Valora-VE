@@ -1,6 +1,11 @@
 /// ─── Estado de la app: store + tema + ciclo de tasas ────────────────────────
-/// Riverpod como DI (patrón CalculaYa — los proveedores viven en
-/// lib/providers/). AppStore hidrata Hive al arrancar; RatesPoller consulta
+/// Fase 1e (orden del dueño · consolidación): este archivo vive AHORA en
+/// lib/providers/ — la capa de estado es UNA sola (controladores
+/// ChangeNotifier + Riverpod como DI, patrón CalculaYa).
+/// Capas: core/models.dart (dominio puro) ← data/store.dart (AppStore, 3
+/// cajas JSON en Hive: data · snapshots · notifs) ← ESTE archivo y sus
+/// hermanos de providers/ (controladores + DI) ← pantallas.
+/// AppStore hidrata Hive al arrancar; RatesPoller consulta
 /// las 4 regiones cada 60 s (autoRefresh) con apagado idle tras 10 min en
 /// background, y alimenta snapshots 180 días.
 library;

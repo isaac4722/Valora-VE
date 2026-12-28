@@ -26,7 +26,7 @@ import 'package:valorave/features/settings/settings_screen.dart'
     show CuentasPagoMovil, accountSoftWarnings;
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/providers/providers.dart';
 
@@ -68,9 +68,7 @@ Future<void> main() async {
         docId: 'V12345678',
         phone: '04141234567',
       );
-      final parsed = PayAccount.tryParse(
-        Map<String, dynamic>.from(a.toJson()),
-      );
+      final parsed = PayAccount.tryParse(Map<String, dynamic>.from(a.toJson()));
       expect(parsed, isNotNull);
       expect(parsed!.kind, PayAccountKind.transferencia);
       expect(parsed.bank, 'Banesco');
@@ -79,10 +77,7 @@ Future<void> main() async {
       expect(parsed.number, '01340000000000000000');
       // R-30b: el teléfono puede existir en el modelo, pero la
       // transferencia JAMÁS lo renderiza.
-      expect(
-        parsed.dataLines.map((e) => e.$1).contains('Teléfono'),
-        isFalse,
-      );
+      expect(parsed.dataLines.map((e) => e.$1).contains('Teléfono'), isFalse);
       expect(parsed.phone, '04141234567'); // sin pérdida de datos
     });
 
@@ -96,45 +91,38 @@ Future<void> main() async {
       });
       expect(parsed!.type, 'corriente');
       expect(
-        PayAccount.tryParse({
-          'id': '',
-          'kind': 'zelle',
-          'phone': 'a@b.com',
-        }),
+        PayAccount.tryParse({'id': '', 'kind': 'zelle', 'phone': 'a@b.com'}),
         isNull,
       );
     });
 
-    test(
-      'migración de respaldos VIEJOS sin kind: con número → transferencia; '
-      'sin número y con teléfono → pago móvil (sin pérdida de datos)',
-      () {
-        // Vieja cuenta completa: banco + tipo + número + CI + teléfono.
-        final vieja = PayAccount.tryParse(const {
-          'id': 'old1',
-          'bank': 'Banesco',
-          'type': 'ahorro',
-          'number': '01340000000000000000',
-          'docId': 'V12345678',
-          'phone': '04141234567',
-        });
-        expect(vieja!.kind, PayAccountKind.transferencia);
-        expect(vieja.type, 'ahorro');
-        expect(vieja.number, '01340000000000000000');
-        expect(vieja.docId, 'V12345678');
-        expect(vieja.phone, '04141234567'); // sin pérdida de datos
-        // Vieja cuenta de puro pago móvil: banco + teléfono, sin número.
-        final viejaPm = PayAccount.tryParse(const {
-          'id': 'old2',
-          'bank': 'Mercantil',
-          'phone': '04141234567',
-        });
-        expect(viejaPm!.kind, PayAccountKind.pagoMovil);
-        expect(viejaPm.bank, 'Mercantil');
-        expect(viejaPm.number, '');
-        expect(viejaPm.phone, '04141234567');
-      },
-    );
+    test('migración de respaldos VIEJOS sin kind: con número → transferencia; '
+        'sin número y con teléfono → pago móvil (sin pérdida de datos)', () {
+      // Vieja cuenta completa: banco + tipo + número + CI + teléfono.
+      final vieja = PayAccount.tryParse(const {
+        'id': 'old1',
+        'bank': 'Banesco',
+        'type': 'ahorro',
+        'number': '01340000000000000000',
+        'docId': 'V12345678',
+        'phone': '04141234567',
+      });
+      expect(vieja!.kind, PayAccountKind.transferencia);
+      expect(vieja.type, 'ahorro');
+      expect(vieja.number, '01340000000000000000');
+      expect(vieja.docId, 'V12345678');
+      expect(vieja.phone, '04141234567'); // sin pérdida de datos
+      // Vieja cuenta de puro pago móvil: banco + teléfono, sin número.
+      final viejaPm = PayAccount.tryParse(const {
+        'id': 'old2',
+        'bank': 'Mercantil',
+        'phone': '04141234567',
+      });
+      expect(viejaPm!.kind, PayAccountKind.pagoMovil);
+      expect(viejaPm.bank, 'Mercantil');
+      expect(viejaPm.number, '');
+      expect(viejaPm.phone, '04141234567');
+    });
 
     test('AppData viejo sin accounts carga vacío + round-trip', () {
       final d = AppData.fromJson({'version': 1});
@@ -408,26 +396,27 @@ Future<void> main() async {
         bank: 'Banesco',
         type: 'corriente',
       );
-      expect(
-        tr.missingFields,
-        ['el número de cuenta', 'el tipo y número de documento'],
-      );
+      expect(tr.missingFields, [
+        'el número de cuenta',
+        'el tipo y número de documento',
+      ]);
       const ze = PayAccount(id: 'x', kind: PayAccountKind.zelle);
-      expect(ze.missingFields, ['el titular', 'el correo o teléfono de EE. UU.']);
+      expect(ze.missingFields, [
+        'el titular',
+        'el correo o teléfono de EE. UU.',
+      ]);
     });
   });
 
   group('Avisos suaves por tipo (accountSoftWarnings, v30)', () {
-    PayAccount pm({
-      String docId = 'V12345678',
-      String phone = '04141234567',
-    }) => PayAccount(
-      id: 'a',
-      kind: PayAccountKind.pagoMovil,
-      bank: 'Banesco',
-      docId: docId,
-      phone: phone,
-    );
+    PayAccount pm({String docId = 'V12345678', String phone = '04141234567'}) =>
+        PayAccount(
+          id: 'a',
+          kind: PayAccountKind.pagoMovil,
+          bank: 'Banesco',
+          docId: docId,
+          phone: phone,
+        );
 
     PayAccount tr({
       String number = '00000000000000000000',
@@ -456,9 +445,7 @@ Future<void> main() async {
     });
 
     test('cuenta corta · CI corto · teléfono corto → un aviso por campo', () {
-      final avisosPm = accountSoftWarnings(
-        pm(docId: 'V123', phone: '0414'),
-      );
+      final avisosPm = accountSoftWarnings(pm(docId: 'V123', phone: '0414'));
       expect(avisosPm, hasLength(2));
       expect(avisosPm[0], contains('no entre 5 y 9'));
       expect(avisosPm[1], contains('no 11'));
@@ -483,10 +470,7 @@ Future<void> main() async {
       () {
         expect(accountSoftWarnings(pm(docId: 'V12345')), isEmpty);
         expect(accountSoftWarnings(pm(docId: 'E123456789')), isEmpty);
-        expect(
-          accountSoftWarnings(pm(docId: '', phone: '')),
-          isEmpty,
-        );
+        expect(accountSoftWarnings(pm(docId: '', phone: '')), isEmpty);
       },
     );
 
@@ -561,35 +545,37 @@ Future<void> main() async {
       },
     );
 
-    testWidgets(
-      'R-30b: la transferencia no pide (ni guarda) teléfono',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({});
-        store = AppStore.withData(
-          AppData(settings: const Settings(onboarded: true)),
-        );
-        await pumpCuentas(tester);
+    testWidgets('R-30b: la transferencia no pide (ni guarda) teléfono', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      store = AppStore.withData(
+        AppData(settings: const Settings(onboarded: true)),
+      );
+      await pumpCuentas(tester);
 
-        await tester.tap(find.text('Agregar cuenta'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Transferencia'));
-        await tester.pumpAndSettle();
-        // La hoja muestra SOLO los campos del tipo: sin «TELÉFONO» (R-30b).
-        expect(find.text('TELÉFONO'), findsNothing);
-        expect(find.text('NÚMERO DE CUENTA'), findsOneWidget);
-        expect(find.text('DOCUMENTO'), findsOneWidget);
-        // Rellena banco (por defecto) + número + documento y guarda.
-        await tester.enterText(find.byType(EditableText).at(1), '01341234567890123456');
-        await tester.enterText(find.byType(EditableText).at(2), 'V12345678');
-        await tester.tap(find.text('Guardar'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(store.data.accounts, hasLength(1));
-        expect(store.data.accounts.single.kind, PayAccountKind.transferencia);
-        // El campo cruzado (teléfono) jamás se filtra al guardar.
-        expect(store.data.accounts.single.phone, isEmpty);
-      },
-    );
+      await tester.tap(find.text('Agregar cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transferencia'));
+      await tester.pumpAndSettle();
+      // La hoja muestra SOLO los campos del tipo: sin «TELÉFONO» (R-30b).
+      expect(find.text('TELÉFONO'), findsNothing);
+      expect(find.text('NÚMERO DE CUENTA'), findsOneWidget);
+      expect(find.text('DOCUMENTO'), findsOneWidget);
+      // Rellena banco (por defecto) + número + documento y guarda.
+      await tester.enterText(
+        find.byType(EditableText).at(1),
+        '01341234567890123456',
+      );
+      await tester.enterText(find.byType(EditableText).at(2), 'V12345678');
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(store.data.accounts, hasLength(1));
+      expect(store.data.accounts.single.kind, PayAccountKind.transferencia);
+      // El campo cruzado (teléfono) jamás se filtra al guardar.
+      expect(store.data.accounts.single.phone, isEmpty);
+    });
 
     testWidgets(
       'CI corto: aviso suave en el snackbar y la cuenta se guarda igual',
@@ -603,7 +589,7 @@ Future<void> main() async {
         await tester.tap(find.text('Agregar cuenta'));
         await tester.pumpAndSettle();
         // Pago móvil: nombre(0) · cédula(1) · teléfono(2) — el banco vive
-        // en VeSelect (sin EditableText).
+        // en AppDropdown (sin EditableText).
         await tester.enterText(find.byType(EditableText).at(1), 'V123');
         await tester.enterText(find.byType(EditableText).at(2), '0414');
         await tester.tap(find.text('Guardar'));

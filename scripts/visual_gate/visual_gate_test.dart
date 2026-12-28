@@ -53,7 +53,7 @@ import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/room/room_transport.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 
 /// Carga las fuentes reales (Inter · SpaceGrotesk · JetBrains · Lucide ·

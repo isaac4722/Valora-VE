@@ -24,7 +24,7 @@ import 'package:valorave/features/shell/main_shell.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 
 /// Store con un producto y una compra para los grupos de datos.
@@ -94,17 +94,20 @@ Widget _host(AppStore store) {
   return ProviderScope(
     overrides: [
       appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-      themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
+      themeControllerProvider.overrideWith(
+        (ref) => ThemeController(),
+        disposeNotifier: false,
+      ),
       notificationsProvider.overrideWith((ref) => NotificationsService()),
-      roomControllerProvider.overrideWith((ref) => RoomController(store), disposeNotifier: false),
+      roomControllerProvider.overrideWith(
+        (ref) => RoomController(store),
+        disposeNotifier: false,
+      ),
     ],
     // Mismo patrón de main.dart (TASK-34 p4): ShadApp.custom envuelve al
     // MaterialApp.router para que los overlays (palette, sheets) hereden
     // el ShadTheme — igual que en producción.
-    child: MaterialApp.router(
-        theme: AppTheme.light(),
-        routerConfig: _router(),
-      ),
+    child: MaterialApp.router(theme: AppTheme.light(), routerConfig: _router()),
   );
 }
 
@@ -225,7 +228,10 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     // El tour auto-arranca con prefs frescas y deja timers pendientes —
     // este test es del header: tour ya visto (patrón del test del shell).
-    await prefs.setBool('valorave.tour-done', true); // v55: literal — el motor se retiró
+    await prefs.setBool(
+      'valorave.tour-done',
+      true,
+    ); // v55: literal — el motor se retiró
     final poller = RatesPoller(
       store,
       NotificationsService(),
@@ -236,14 +242,23 @@ void main() {
       ProviderScope(
         overrides: [
           appStoreProvider.overrideWith((ref) => store, disposeNotifier: false),
-          themeControllerProvider.overrideWith((ref) => ThemeController(), disposeNotifier: false),
-          ratesPollerProvider.overrideWith((ref) => poller, disposeNotifier: false),
+          themeControllerProvider.overrideWith(
+            (ref) => ThemeController(),
+            disposeNotifier: false,
+          ),
+          ratesPollerProvider.overrideWith(
+            (ref) => poller,
+            disposeNotifier: false,
+          ),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomControllerProvider.overrideWith((ref) => RoomController(store), disposeNotifier: false),
+          roomControllerProvider.overrideWith(
+            (ref) => RoomController(store),
+            disposeNotifier: false,
+          ),
         ],
         child: MaterialApp.router(
-            theme: AppTheme.light(),
-            routerConfig: GoRouter(
+          theme: AppTheme.light(),
+          routerConfig: GoRouter(
             initialLocation: '/',
             routes: [
               StatefulShellRoute.indexedStack(
@@ -261,7 +276,7 @@ void main() {
               ),
             ],
           ),
-          ),
+        ),
       ),
     );
     await tester.pump();

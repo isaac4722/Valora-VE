@@ -19,9 +19,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-import '../../widgets/ve/ve.dart';
+
+import 'package:valorave/widgets/ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 /// Paleta fija de 12 (los mismos para todos: reconocibles, distinguibles
 /// entre sí y sin pares confusos).

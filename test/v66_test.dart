@@ -32,7 +32,7 @@ import 'package:valorave/data/board.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/widgets/app_router.dart' show buildRouter, kNavBarKey;
 import 'package:valorave/providers/providers.dart';
 
@@ -118,9 +118,7 @@ Future<void> main() async {
       );
       final blocks = <RegionBlock>[
         (
-          {
-            'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 23)),
-          },
+          {'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 23))},
           <String>[],
           <String>['dolarapi.com'],
         ),

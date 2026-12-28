@@ -18,7 +18,7 @@ import 'package:valorave/data/store.dart';
 import 'package:valorave/features/rates/rates_screen.dart';
 import 'package:valorave/services/alerts.dart';
 import 'package:valorave/services/notifications.dart';
-import 'package:valorave/state/app_state.dart';
+import 'package:valorave/providers/app_state.dart';
 import 'package:valorave/providers/providers.dart';
 
 AppData _conRates(List<CustomRate> rates) =>
@@ -54,9 +54,8 @@ void main() {
       // Round-trip del agregado.
       final d2 = AppData.fromJson(
         Map<String, dynamic>.from(
-          _conRates(const [
-            CustomRate(id: 'z', name: 'Zelle', bsPerUsd: 40),
-          ]).toJson(),
+          _conRates(const [CustomRate(id: 'z', name: 'Zelle', bsPerUsd: 40)])
+              .toJson(),
         ),
       );
       expect(d2.customRates, hasLength(1));

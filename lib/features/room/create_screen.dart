@@ -16,7 +16,6 @@ import '../../widgets/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:valorave/core/ve_theme.dart';
 
 import 'connection_overlay.dart';
 import 'join_screen.dart' show showModeSheetPicker;
@@ -253,7 +252,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                 ),
                 // ── Barra inferior: pista honesta + botón ÚNICO ──
                 // v62 (G1): persiste con el teclado — es la ÚNICA salida.
-                VeStickyBar(
+                BottomActionBar(
                   persistWithKeyboard: true,
                   children: [
                     Column(
