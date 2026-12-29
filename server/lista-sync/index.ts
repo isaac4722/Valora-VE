@@ -35,9 +35,10 @@
  *   · `leave_room` → sale (GC inmediato si la sala queda vacía).
  *
  * Todo vive EN MEMORIA: sala vacía → GC inmediato. Sin persistencia, sin
- * cuentas, sin auth (el `token` del cliente se acepta y se ignora: la
- * credencial real es el HMAC código|PIN que el anfitrión recalcula en su
- * teléfono — el relay jamás la ve).
+ * cuentas, sin auth (la credencial real es el HMAC código|PIN que el
+ * anfitrión recalcula en su teléfono — el relay jamás la ve; el cliente
+ * ya no envía `token`: el campo «Token (opcional)» de la UI se retiró
+ * porque el relay lo ignoraba — credencial ilusoria).
  */
 import { createServer } from 'http'
 import { createHash } from 'crypto'

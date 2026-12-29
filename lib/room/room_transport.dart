@@ -583,7 +583,7 @@ class SalaInvite {
 ///   legítimo, que además entrega la titularidad del relay al `newHost`);
 /// · `room_event` recibido entra al stream [events] con fromId = from.
 class ServerLink implements RoomLink {
-  ServerLink({required this.serverUrl, this.token = ''});
+  ServerLink({required this.serverUrl});
 
   /// v65 (GF-A2): identidad pública que el relay entregó en el ack del
   /// join_room (index.ts devuelve `room: roomId`). La unión MANUAL por
@@ -595,7 +595,6 @@ class ServerLink implements RoomLink {
 
   /// URL base del socket.io del usuario (http://host:puerto).
   final String serverUrl;
-  final String token;
 
   sio.Socket? _socket;
   RoomStatus _status = RoomStatus.disconnected;
@@ -688,7 +687,6 @@ class ServerLink implements RoomLink {
           'room': roomId.trim()
         else
           'codeHash': RoomProtocol.codeHash(roomCode),
-      if (token.trim().isNotEmpty) 'token': token.trim(),
     };
     _socket!.emitWithAck(
       event,

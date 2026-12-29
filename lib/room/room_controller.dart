@@ -126,10 +126,7 @@ class RoomController extends ChangeNotifier {
     RoomMode.cerca => NearbyLink(),
     // Modo Servidor (v19 · devuelto por orden del dueño): el relay
     // socket.io del propio usuario.
-    RoomMode.servidor => ServerLink(
-      serverUrl: _serverUrl(_store),
-      token: serverToken,
-    ),
+    RoomMode.servidor => ServerLink(serverUrl: _serverUrl(_store)),
   };
 
   /// URL del servidor socket.io del usuario (vive en los prefs del store).
@@ -138,8 +135,6 @@ class RoomController extends ChangeNotifier {
 
   String get serverAddress =>
       _store.prefs?.getString('valorave.liveServerAddr') ?? '';
-  String get serverToken =>
-      _store.prefs?.getString('valorave.liveServerToken') ?? '';
 
   /// Fija la URL del servidor (vacía = sin servidor). Tolerante sin prefs.
   void setServerAddress(String v) {
@@ -147,16 +142,11 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setServerToken(String v) {
-    _store.prefs?.setString('valorave.liveServerToken', v.trim());
-    notifyListeners();
-  }
-
   /// Prueba el servidor del usuario (ServerLink.probe): null = OK.
   Future<String?> probeServer() async {
     final url = serverAddress.trim();
     if (url.isEmpty) return 'Pega la URL de tu servidor (host:puerto)';
-    final link = ServerLink(serverUrl: url, token: serverToken);
+    final link = ServerLink(serverUrl: url);
     return link.probe();
   }
 

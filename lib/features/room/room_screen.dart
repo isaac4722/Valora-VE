@@ -913,8 +913,8 @@ class _AdTile extends StatelessWidget {
 }
 
 // ─── Servidor propio (v19 · devuelto por orden del dueño) ───────────────────
-/// Config del relay socket.io del usuario: URL host:puerto, token opcional,
-/// probar conexión y guía mínima del server.js de referencia.
+/// Config del relay socket.io del usuario: URL host:puerto, probar
+/// conexión y guía mínima del server.js de referencia.
 class _SeccionServidor extends ConsumerStatefulWidget {
   const _SeccionServidor();
 
@@ -924,7 +924,6 @@ class _SeccionServidor extends ConsumerStatefulWidget {
 
 class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
   late final TextEditingController _addr;
-  late final TextEditingController _token;
   String? _probeMsg;
   bool _probing = false;
   bool _guide = false;
@@ -934,13 +933,11 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
     super.initState();
     final room = ref.read(roomControllerProvider);
     _addr = TextEditingController(text: room.serverAddress);
-    _token = TextEditingController(text: room.serverToken);
   }
 
   @override
   void dispose() {
     _addr.dispose();
-    _token.dispose();
     super.dispose();
   }
 
@@ -983,14 +980,6 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
             keyboardType: TextInputType.url,
             onChanged: room.setServerAddress,
             semantic: 'URL del servidor',
-          ),
-          const SizedBox(height: 8),
-          VeInput(
-            controller: _token,
-            label: 'Token (opcional)',
-            placeholder: 'Token (opcional)',
-            onChanged: room.setServerToken,
-            semantic: 'Token del servidor',
           ),
           const SizedBox(height: 12),
           Wrap(
