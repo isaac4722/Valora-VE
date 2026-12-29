@@ -104,8 +104,8 @@ viejos con esas claves cargan igual.)
 ### I.8 · Verificación de cada ciclo
 
 - `flutter analyze` 0 (SDK pineado 3.47.5, §4.16 de la Parte II).
-- Suite completa verde (661 tests hasta la ronda v72 · desglose armonizado
-  en v68, GF-C10 · v72 completa la cadena).
+- Suite completa verde (666 tests al cierre de la Fase 4 · 24 archivos en
+  test/ + integration_test/ · desglose armonizado en v68, GF-C10).
 - Gate visual: goldens 390×844 regenerados y auditados (`scripts/visual_gate`
   — 19 desde v72: /respaldo y /actualizaciones entraron al gate, GF-B23).
 - CI (analyze+tests+auditoría de prohibiciones) y Build (APKs) en GitHub

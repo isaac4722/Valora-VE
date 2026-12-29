@@ -1,9 +1,8 @@
 /// ─── ValoraVE · Store central (§2 · todas las acciones) ────────────────────
 /// Offline-first con Hive: 3 cajas de JSON (data · snapshots · notifs).
-/// Persistencia atómica por clave, migraciones por
-/// DATA_VERSION y semilla offline con tasas públicas REALES (BCV 234,89 del
-/// 12-sep-2025… tomadas del respaldo histórico del web v15 — prohibido
-/// inventar cifras).
+/// Persistencia atómica por clave y migraciones por DATA_VERSION. SIN
+/// semilla de tasas: primer arranque → `const AppData()` vacío — las tasas
+/// llegan de la red en la primera consulta (prohibido inventar cifras).
 ///
 /// v55 (orden del dueño): el OUTBOX de sala se retiró — la cola offline no
 /// hacía nada en la práctica (los cambios se difieren, no se encolan: sin

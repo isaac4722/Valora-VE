@@ -501,7 +501,7 @@ class _ModeSheetPicker extends StatelessWidget {
   }
 }
 
-/// Cuerpo público de la hoja de modos (comparte filas con mode_sheet.dart).
+/// Cuerpo público de la hoja de modos (modo de conexión de la sala).
 class _ModeSheetBodyPublic extends StatelessWidget {
   const _ModeSheetBodyPublic({required this.onChanged});
 

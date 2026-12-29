@@ -58,8 +58,10 @@ código de 8 o el QR del anfitrión.
    la sala se resuelve por `codeHash` (§6) y el hello viaja con prueba.
 3. El anfitrión recalcula la prueba con sus secretos y valida cupo/estado.
 4. Si falla, responde `room_error {reason: not_found | bad_pin | full}`.
-5. Si pasa, responde `welcome {roomName, you, yourRole, members, items}`.
-   El `welcome` **no** devuelve el código.
+5. Si pasa, responde `welcome {roomName, roomId, isPublic, you, yourRole,
+   members, items}` (v42/Goldfish M-6: el invitado necesita `roomId` e
+   `isPublic` para volver a compartir el QR). El `welcome` **no** devuelve
+   el código.
 6. En el modo Servidor, `create_room`/`join_room` usan `roomId` como clave
    de sala (el anfitrión registra además el `codeHash` para uniones
    manuales); el relay ve la identidad pública y la prueba HMAC, no el

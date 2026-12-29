@@ -1116,8 +1116,8 @@ class _VueltoState extends ConsumerState<_Vuelto> {
 /// incluida en el total» (simple: sobre el total con impuesto ya dentro) ·
 /// resultado por persona en la moneda del cálculo · copiar texto.
 ///
-/// Vive dentro del checkout y también en su propio sheet desde la barra
-/// inferior de la Lista (showVeSheet «Dividir la cuenta»).
+/// Vive dentro del checkout (desde v39 su entrada suelta desde la barra
+/// inferior de la Lista se retiró junto a la barra — solo «Cerrar compra»).
 class DividirCuentaPanel extends ConsumerStatefulWidget {
   const DividirCuentaPanel({
     super.key,

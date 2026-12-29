@@ -34,7 +34,7 @@ build/symbols/
 .DS_Store
 Thumbs.db
 
-# Keystore y secretos: PROHIBIDO commitearlos (AGENT.md §5)
+# Keystore y secretos: PROHIBIDO commitearlos (AGENTS.md §5)
 *.pem
 *.p12
 *.pfx

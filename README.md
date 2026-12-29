@@ -72,7 +72,6 @@ con el keystore de secrets y ofuscados; sin AAB desde v31.
 | `VIBRATE` | háptica del escáner |
 | `POST_NOTIFICATIONS` | alertas locales de picos/metas/brecha (API 33+) |
 | `BLUETOOTH_SCAN/ADVERTISE/CONNECT` | sala P2P sin internet (API 31+) |
-| `BLUETOOTH` + `BLUETOOTH_ADMIN` (legados, API <31) | sala Bluetooth clásica en Androides antiguos |
 | `ACCESS_FINE_LOCATION` (API <31) | descubrimiento Nearby en dispositivos Android antiguos |
 | `NEARBY_WIFI_DEVICES` | transporte «Cerca» (Nearby) en API 33+ |
 | `SCHEDULE_EXACT_ALARM` + `RECEIVE_BOOT_COMPLETED` | alarmas exactas de alertas/recordatorio que sobreviven al reinicio (ver NOTIFICACIONES §3) |
