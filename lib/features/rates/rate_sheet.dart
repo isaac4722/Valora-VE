@@ -260,7 +260,6 @@ class RateTile extends ConsumerWidget {
     required this.onTap,
     this.onEdit,
     this.freshness,
-    this.showFlag = true,
     this.precision,
     this.statusHint,
     this.plain = false,
@@ -278,7 +277,6 @@ class RateTile extends ConsumerWidget {
 
   /// Texto de frescura («hace 5 min») — opcional.
   final String? freshness;
-  final bool showFlag;
 
   /// Decimales de la tasa (v27 · precisión elegida por el usuario).
   final int? precision;
@@ -346,10 +344,8 @@ class RateTile extends ConsumerWidget {
                   : null,
               child: Row(
                 children: <Widget>[
-                  if (showFlag) ...<Widget>[
-                    Flag(s.currency, size: 22),
-                    const SizedBox(width: 10),
-                  ],
+                  Flag(s.currency, size: 22),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -850,23 +850,3 @@ class _DetailBody extends ConsumerWidget {
     );
   }
 }
-
-/// Texto plano de la compra (compartir sin foto). Se mantiene como utilidad
-/// pública: la usan accesibilidad y compartir en texto.
-String purchaseDetailText(Purchase p, BuildContext context) {
-  final lines = <String>[
-    'Compra · ${fmtDate(p.date)}',
-    if (p.store != null) p.store!,
-    '',
-    for (final i in p.items)
-      '${i.quantity} × ${i.name}'
-          '${(i.size ?? 0) > 0 ? ' · ${fmtNum(i.size!, decimals: i.size! % 1 == 0 ? 0 : 2)} ${i.sizeUnit ?? ''}' : ''}'
-          '${(i.store ?? '').trim().isNotEmpty && p.store == null ? ' · ${i.store!.trim()}' : ''}'
-          ' — ${fmtUSD(i.priceUSD * i.quantity)}',
-    '',
-    'Total: ${fmtUSD(p.totalUSD)}',
-    if (p.totalBS > 0) 'Total Bs: ${fmtNum(p.totalBS)}',
-    if (p.notes != null) 'Notas: ${p.notes}',
-  ];
-  return lines.join('\n');
-}

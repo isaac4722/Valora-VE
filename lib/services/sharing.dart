@@ -19,36 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../core/currencies.dart';
-import '../core/fmt.dart';
-import '../data/store.dart';
-import '../widgets/ui.dart';
 import 'sharing_io.dart'
     if (dart.library.html) 'sharing_io_stub.dart' as io_impl;
-
-/// Copia el texto de totales de la Lista al PORTAPAPELES (v28 · regla del
-/// dueño: el texto se COPIA, nunca se comparte; Compartir es solo para
-/// imágenes — ver export_sheet.dart).
-void copyTotalsText(
-  BuildContext context,
-  AppStore store,
-  ({double usd, Map<Currency, double> byCurrency, int units}) totals, {
-  RateContext? ctx,
-}) {
-  final lines = <String>['Mi lista de compras — ValoraVE', ''];
-  for (final item in store.cart) {
-    lines.add(
-      '• ${item.quantity} × ${item.name} · ${fmtCurrency(item.price, CurrencyX.from(item.currency))}'
-      '${item.checked ? ' ✓' : ''}',
-    );
-  }
-  lines.add('');
-  for (final e in totals.byCurrency.entries) {
-    lines.add('Subtotal ${e.key.code}: ${fmtMoney(e.value, e.key)}');
-  }
-  lines.add('Total USD: ${fmtUSD(totals.usd)}');
-  copiarAlPortapapeles(context, lines.join('\n'), 'Lista copiada');
-}
 
 /// Busca el RenderRepaintBoundary SUBIENDO por el árbol (v19.4): el key
 /// puede vivir sobre un widget compuesto cuyo render directo no es un

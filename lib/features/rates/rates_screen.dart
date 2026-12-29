@@ -190,7 +190,6 @@ class _PairHeroState extends ConsumerState<_PairHero> {
                     variant: VeBtnVariant.secondary,
                     size: VeBtnSize.sm,
                     icon: LucideIcons.pencil,
-                    enabled: _from != _to,
                     onPressed: () => showManualPairEditor(
                       context,
                       ref: ref,

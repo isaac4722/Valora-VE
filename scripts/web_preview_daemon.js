@@ -10,8 +10,6 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const NET = require('net');
 
-const MARKER = '/tmp/.web_preview_up';
-
 // ¿Ya hay algo vivo en :3000? Si responde, no duplicar.
 function alive() {
   return new Promise((res) => {

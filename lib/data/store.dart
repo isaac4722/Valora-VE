@@ -370,10 +370,6 @@ class AppStore extends ChangeNotifier {
   /// Cada cuánto consulta la app las APIs de tasas, en minutos (1..60).
   void setPollMinutes(int m) => _patchSettings(pollMinutes: m.clamp(1, 60));
 
-  /// Modo de vista del resultado del conversor (v23 · GUI simple):
-  /// 'decimales' (fiel) o 'redondeo' (entero; la ruta conserva la cifra).
-  void setNumMode(String v) => _patchSettings(numMode: v);
-
   /// Precisión decimal visible (v27 · REA CalculaYa; v29 · H-26 escala
   /// única): 2, 3, 4 o 6 («Completo», sin ceros de relleno). v59: este
   /// valor solo se aplica a TODA la app cuando el usuario enciende el
@@ -482,8 +478,6 @@ class AppStore extends ChangeNotifier {
         );
       case 'sseUrl':
         patched = s.copyWith(sseUrl: '$value'.trim());
-      case 'onboarded':
-        patched = s.copyWith(onboarded: value == true);
       case 'calcCurrency':
         patched = s.copyWith(calcCurrency: '$value');
       case 'spikeAlerts':
@@ -1020,12 +1014,6 @@ class AppStore extends ChangeNotifier {
         list.add(BasketItem(productId: productId, quantity: qty));
       }
     }
-    _data = _data.copyWith(basket: list);
-    _persist();
-  }
-
-  void removeFromBasket(String productId) {
-    final list = _data.basket.where((b) => b.productId != productId).toList();
     _data = _data.copyWith(basket: list);
     _persist();
   }
