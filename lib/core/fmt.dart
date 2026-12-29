@@ -71,9 +71,6 @@ String fmtMoney(double v, Currency c) =>
 /// USD explícito.
 String fmtUSD(double v) => fmtCurrency(v, Currency.usd);
 
-/// Bs explícito.
-String fmtBS(double v) => fmtCurrency(v, Currency.ves);
-
 /// Tasa: ≥100 → 2 dec · ≥1 → 4 dec · <1 → 6 dec.
 String fmtRate(double v) {
   if (v.isNaN || v.isInfinite) return '—';
@@ -206,16 +203,6 @@ String saludo(DateTime d) {
   return 'Buenas noches';
 }
 
-/// Días completos desde [then].
-int daysSince(DateTime then, [DateTime? now]) {
-  now ??= DateTime.now();
-  return DateTime(
-    now.year,
-    now.month,
-    now.day,
-  ).difference(DateTime(then.year, then.month, then.day)).inDays;
-}
-
 /// «hace instantes / hace X min / hace X h / hace X d» (por fetchedAt).
 String timeAgo(DateTime then, [DateTime? now]) {
   now ??= DateTime.now();
@@ -226,10 +213,6 @@ String timeAgo(DateTime then, [DateTime? now]) {
   if (diff.inDays < 30) return 'hace ${diff.inDays} d';
   return fmtDate(then);
 }
-
-/// Texto de arista: «1 USD = 915,38 VES».
-String sourceEdgeText(RateSource s, double rate) =>
-    '1 ${s.base.code} = ${s.currency == Currency.eur ? fmtEurRate(rate) : fmtRate(rate)} ${s.quote.code}';
 
 /// Etiqueta de presentación + tamaño: «1 kg» · «2 L» · «Paquete 4 pzas».
 String presentationLabel(Product p) {
@@ -413,13 +396,3 @@ String fold(String s) {
   }
   return sb.toString();
 }
-
-// ─── Fechas ISO locales ────────────────────────────────────────────────────
-
-/// ISO local sin zona (YYYY-MM-DD) — la clave de los snapshots.
-String isoDay(DateTime d) => SnapshotPoint.dayKey(d);
-
-/// Rótulo «DD/MM/YYYY» para campos de fecha.
-String fmtFechaCampo(DateTime? d) => d == null
-    ? ''
-    : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';

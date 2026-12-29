@@ -141,23 +141,6 @@ double? predictPrice(List<PriceRecord> records, {int days = 7}) {
   return records.last.price * (1 + daily * days);
 }
 
-/// Inflación personal (§3.2): en USD y su equivalente en Bs con [rateUSD].
-({double usd, double? bs}) personalInflation(
-  List<Product> products, {
-  double? rateUSD,
-}) {
-  var usd = 0.0;
-  var count = 0;
-  for (final p in products) {
-    if (p.records.length < 2) continue;
-    usd += totalVariation(p.records);
-    count++;
-  }
-  final usdAvg = count > 0 ? usd / count : 0.0;
-  final bs = rateUSD != null && rateUSD > 0 ? usdAvg * rateUSD : null;
-  return (usd: usdAvg, bs: bs);
-}
-
 /// Timeline de VES por día (dedupe día — la última gana, §3.2).
 List<PriceRecord> vesRateTimeline(List<PriceRecord> records) {
   final byDay = <String, PriceRecord>{};
@@ -258,39 +241,6 @@ List<({String store, double totalUSD, int count, DateTime? last})> storeStats(
   return out;
 }
 
-/// Detalle de una tienda (match trim exacto sobre compras, orden fecha↓).
-List<Purchase> storeDetail(List<Purchase> purchases, String store) {
-  final key = store.trim();
-  final out = purchases.where((p) => (p.store ?? '').trim() == key).toList()
-    ..sort((a, b) => b.date.compareTo(a.date));
-  return out;
-}
-
-/// Último precio del producto por tienda (descarta quantity>1, barato primero).
-List<({String store, double priceUSD, DateTime date})> productStorePrices(
-  Product p,
-) {
-  final byStore = <String, PriceRecord>{};
-  for (final r in p.records) {
-    if (r.quantity > 1) continue;
-    final s = r.store ?? '';
-    final cur = byStore[s];
-    if (cur == null || r.date.isAfter(cur.date)) byStore[s] = r;
-  }
-  final out =
-      byStore.entries
-          .map(
-            (e) => (
-              store: e.key.isEmpty ? 'Sin tienda' : e.key,
-              priceUSD: e.value.price,
-              date: e.value.date,
-            ),
-          )
-          .toList()
-        ..sort((a, b) => a.priceUSD.compareTo(b.priceUSD));
-  return out;
-}
-
 /// Sugerencia pasiva de tienda similar (q<3 → [], nunca bloquea).
 String? findSimilarStore(String query, List<String> stores) {
   final q = normalizeStoreKey(query);
@@ -299,18 +249,4 @@ String? findSimilarStore(String query, List<String> stores) {
     if (normalizeStoreKey(s) == q) return s;
   }
   return null;
-}
-
-/// Tiendas presentes en catálogo + compras (para chips y sheet).
-List<String> storesInUse(List<Product> products, List<Purchase> purchases) {
-  final set = <String>{};
-  for (final p in products) {
-    for (final r in p.records) {
-      if ((r.store ?? '').trim().isNotEmpty) set.add(r.store!.trim());
-    }
-  }
-  for (final p in purchases) {
-    if ((p.store ?? '').trim().isNotEmpty) set.add(p.store!.trim());
-  }
-  return set.toList()..sort();
 }

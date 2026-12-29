@@ -76,11 +76,6 @@ const Map<String, int> kBankBadgeColors = <String, int>{
   'Sofitasa': 0xFF2E7D32,
 };
 
-/// Color de marca de Zelle para su monograma de Pago Móvil (v41 · VIS-28:
-/// el púrpura crudo vivía suelto en la pantalla — ahora es token del
-/// catálogo, junto a [kBankBadgeColors]).
-const int kZelleBrand = 0xFF6D1EDB;
-
 /// ─── Código universal de cada banco en la red de Pago Móvil (v50) ────────
 /// El Pago Móvil venezolano identifica al banco por su código SUDEBAN de
 /// 4 dígitos (el «id de la red bancaria» que pide cualquier operación):

@@ -694,8 +694,6 @@ enum FinanceCategory {
 }
 
 extension FinanceCategoryX on FinanceCategory {
-  bool get isIncome =>
-      this == FinanceCategory.salario || this == FinanceCategory.otrosIngresos;
   String get label => switch (this) {
     FinanceCategory.salario => 'Salario',
     FinanceCategory.otrosIngresos => 'Otros ingresos',
@@ -1230,36 +1228,6 @@ class Settings {
     this.precisionGlobal = false,
     this.topeAlertPct = 90,
   });
-
-  const Settings.defaults() : this._defaultC();
-
-  const Settings._defaultC()
-    : country = 'VE',
-      autoRefresh = true,
-      offlineMode = false,
-      pollMinutes = 1,
-      sseUrl = '',
-      onboarded = false,
-      calcCurrency = 'VES',
-      spikeAlerts = false,
-      spikeThreshold = 2,
-      spikeWatch = const ['ves-bcv'],
-      rateSourcesByModule = const {},
-      targetBcv = null,
-      avgPoints = const ['ves-bcv', 'usdt-ves'],
-      salaryAmount = null,
-      salaryCurrency = 'USD',
-      salaryMode = 'fijo',
-      salaryBase = null,
-      salaryVariable = null,
-      salaryMin = null,
-      salaryMax = null,
-      currencyOrder = const [],
-      numMode = 'decimales',
-      precision = 4,
-      homeCard = 'tasa',
-      precisionGlobal = false,
-      topeAlertPct = 90;
 
   Settings copyWith({
     String? country,
