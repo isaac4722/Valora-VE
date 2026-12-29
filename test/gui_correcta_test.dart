@@ -1246,6 +1246,40 @@ Future<void> main() async {
     });
   });
 
+  // D4 (Sprint 2): la frescura de la fuente de la Lista sigue la regla
+  // única rateStampDate — una copia servida del libro (isSnapshotFallback)
+  // sella la fecha REAL del dato, no la de la ingesta (fetchedAt).
+  group('D4 · Lista: frescura honesta en snapshot fallback', () {
+    testWidgets(
+      'copia del libro con ingesta reciente sella la fecha del DATO',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final store = AppStore.withData(const AppData());
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              // Copia del libro: la ingesta es HOY (fetchedAt=now), pero el
+              // dato es de hace 5 días — el sello debe decir el dato.
+              'ves-bcv': RateEntry(
+                rate: 40,
+                updatedAt: DateTime.now().subtract(const Duration(days: 5)),
+                isSnapshotFallback: true,
+              ),
+            },
+          ),
+        );
+        await tester.pumpWidget(_hostV69(const ListaScreen(), store));
+        await tester.pumpAndSettle();
+        // La fecha REAL del dato (hace 5 d), no la de la ingesta reciente
+        // («hace instantes»/«hace X min» por fetchedAt).
+        expect(find.textContaining('hace 5 d'), findsOneWidget);
+        expect(find.text('hace instantes'), findsNothing);
+      },
+    );
+  });
+
   group('v69 · Headers unificados: el mismo tamaño y el mismo tope', () {
     testWidgets('Lista · Productos · Historial · Ajustes nacen al ras', (
       tester,

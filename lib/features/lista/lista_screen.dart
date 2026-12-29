@@ -1213,13 +1213,17 @@ class _FuenteCalculo extends ConsumerWidget {
     final ctx = store.contextOf(module: RateModule.calculator);
     final rate = ctx.unitsPerUSD(currency) ?? 0;
     final entry = store.board.sources[currentId];
-    // v36 (F7 + Goldfish M1): la frescura es la de la ÚLTIMA CONSULTA del
-    // tablero (fetchedAt), no la fecha de publicación de la API — BCV
-    // publica 1×/día y el sello quedaba clavado en «hace 9 h» aunque se
-    // refrescara a mano. La manual conserva su reloj.
-    final when = current?.category == SourceCategory.manual
-        ? (entry?.updatedAt ?? store.board.fetchedAt)
-        : (store.board.fetchedAt ?? entry?.updatedAt);
+    // Fase 2/D4 · regla de frescura única (rateStampDate, la misma del
+    // Inicio y el Conversor): la manual sella SU reloj, la copia servida
+    // del libro (isSnapshotFallback) sella la fecha REAL del dato y la
+    // viva la ÚLTIMA CONSULTA (fetchedAt, v36/F7+Goldfish M1). Antes la
+    // copia del libro con ingesta reciente decía «hace instantes» sobre
+    // el dato del viernes.
+    final when = rateStampDate(
+      category: current?.category,
+      entry: entry,
+      fetchedAt: store.board.fetchedAt,
+    );
     final frescura = current?.category == SourceCategory.manual
         ? 'tu tasa manual'
         : (when != null ? timeAgo(when) : 'sin fecha aún');
