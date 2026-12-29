@@ -952,7 +952,11 @@ class _VueltoState extends ConsumerState<_Vuelto> {
         missing: false,
       ));
     }
-    final bool hasInput = rows.isNotEmpty;
+    // E3: solo las filas CONVERTIBLES encienden la calculadora — una fila
+    // sin tasa viva no fabrica «Vuelto: −total» (su aviso «Sin tasa»
+    // sigue a la vista abajo); el comportamiento con filas convertibles
+    // queda intacto.
+    final bool hasInput = rows.any((r) => !r.missing);
     final double change = delivered - widget.totalInCalc;
     // v62 (GF-A1): la divisa de cálculo sin tasa viva deja el total en 0 —
     // mostrar «Vuelto: 0,00» verde o «todo lo entregado» miente (§1.2).
@@ -1034,28 +1038,35 @@ class _VueltoState extends ConsumerState<_Vuelto> {
                   onPressed: _addRow,
                   child: const Text('Pagar en otra divisa'),
                 ),
-                // Resultado: vuelto o falta, en la moneda del cálculo.
-                if (hasInput) ...[
+                // E3: el aviso de fila no convertible vive FUERA de hasInput
+                // (sigue visible aunque NINGUNA fila sea convertible); la
+                // calculadora solo con filas convertibles.
+                if (missing.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  if (missing.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      // v67 (GF-B9): el aviso de pago no convertible entra con
-                      // la escritura — liveRegion (patrón G5/v62; el aviso mayor
-                      // de la calculadora y el resultado ya lo llevan).
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
-                          'no puedo convertir ese pago — revisa su fuente en Ajustes.',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: sem.warn,
-                          ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    // v67 (GF-B9): el aviso de pago no convertible entra con
+                    // la escritura — liveRegion (patrón G5/v62; el aviso mayor
+                    // de la calculadora y el resultado ya lo llevan).
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Sin tasa viva para ${missing.map((m) => m.code).join(', ')}: '
+                        'no puedo convertir ese pago — revisa su fuente en Ajustes.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: sem.warn,
                         ),
                       ),
                     ),
+                  ),
+                ],
+                // Resultado: vuelto o falta, en la moneda del cálculo — SOLO
+                // con filas convertibles (E3): sin tasas no hay calculadora
+                // y no se fabrica «Vuelto: −total» en rojo.
+                if (hasInput) ...[
+                  const SizedBox(height: 6),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,

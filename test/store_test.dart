@@ -1082,6 +1082,77 @@ Future<void> main() async {
     },
   );
 
+  // E3 (Sprint 2 · Informe 2): un pago SOLO en divisa sin tasa viva
+  // muestra el aviso honesto «Sin tasa» SIN fabricar «Vuelto: −total» en
+  // rojo (Informe 1 §5.4).
+  testWidgets(
+    'E3: pago solo en divisa sin tasa → «Sin tasa», sin «Faltan/Vuelto»',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final store = _storeV62();
+      store.setRateBoard(
+        RateBoard(
+          sources: {
+            'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 20)),
+          },
+        ),
+      );
+      // Carrito en VES (divisa de cálculo viva): total 400 Bs = 10 USD.
+      store.addToCart(
+        const CartItem(
+          id: 'e3',
+          name: 'Café',
+          quantity: 1,
+          price: 400,
+          currency: 'VES',
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const Scaffold(
+              body: SingleChildScrollView(child: CheckoutModal()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Entrega 10 EUR — sin tasa viva de EUR en el tablero: fila missing.
+      await tester.enterText(
+        find.descendant(
+          of: find.bySemanticsLabel('Monto entregado'),
+          matching: find.byType(EditableText),
+        ),
+        '10',
+      );
+      await tester.pump();
+      // El 2º selector del modal es el de la FILA de la calculadora de
+      // vuelto (el 1º es el «Monto pagado» del atajo).
+      await tester.tap(find.byType(CurrencySelect).at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Euro'));
+      await tester.pumpAndSettle();
+
+      // El aviso honesto de la fila no convertible sigue A LA VISTA…
+      expect(find.textContaining('Sin tasa viva para EUR'), findsOneWidget);
+      // …pero NADA de «Vuelto: −total» / «Faltan»: sin filas convertibles
+      // no hay calculadora — no se fabrica un saldo falso.
+      expect(find.textContaining('Vuelto:'), findsNothing);
+      expect(find.textContaining('Faltan:'), findsNothing);
+    },
+  );
+
   // ── Migrado de v63_test.dart (ronda v63 · Fase 4) ──
   group('v63 · GF-A5 · usdDerivedRate muere con su pata', () {
     test('copyWith(clearUsdDerivedRate: true) limpia de verdad', () {
