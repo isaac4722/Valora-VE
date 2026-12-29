@@ -1602,7 +1602,12 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
     final budgetUsd = u > 0 ? budget.amount / u : 0.0;
     final pct = budgetUsd > 0 ? (widget.totalUsd / budgetUsd * 100) : 0.0;
     final over = budgetUsd > 0 && widget.totalUsd > budgetUsd;
-    final fill = over ? ink.neg : (pct > 80 ? ink.warn : scheme.foreground);
+    // E1: la tinta de aviso sigue el UMBRAL configurable (topeAlertPct,
+    // v59) — antes un 80 % fijo avisaba hasta 15 puntos antes (Informe 1
+    // §5.2). El ancho dinámico de la barra sigue siendo el pct real.
+    final fill = over
+        ? ink.neg
+        : (pct >= alertPct ? ink.warn : scheme.foreground);
     final hasTope = budget.amount > 0;
 
     // «Marcados» (v53): solo los ítems tachados — antes «En lista: 2

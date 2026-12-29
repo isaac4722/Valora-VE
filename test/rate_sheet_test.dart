@@ -22,7 +22,6 @@ import 'package:valorave/providers/providers.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
 import 'package:valorave/widgets/ui.dart';
 import 'package:valorave/data/history_api.dart';
-import 'package:valorave/core/theme.dart' show AppTheme;
 import 'package:valorave/data/backup.dart';
 import 'package:valorave/features/lista/lista_screen.dart';
 import 'package:valorave/features/shell/main_shell.dart' show tabEfectiva;
@@ -920,6 +919,94 @@ void main() {
       await tester.tap(find.text('Agregar igual'));
       await tester.pumpAndSettle();
       expect(store.cart, hasLength(1), reason: 'aceptar agrega igual');
+    });
+  });
+
+  // E1 (Sprint 2 · Informe 2): la tinta de ADVERTENCIA de la barra del
+  // tope sigue el umbral configurable topeAlertPct — antes era un 80 % fijo
+  // y con umbral 95 avisaba 15 puntos antes (Informe 1 §5.2).
+  group('E1 · barra del tope alineada con topeAlertPct', () {
+    /// Pump de la Lista con un ítem de [precio] Bs en el carrito y vuelve
+    /// (color, widthFactor) del FILL de la barra del tope.
+    Future<(Color, double)> fillDeLaBarra(
+      WidgetTester tester,
+      AppStore store, {
+      required double precio,
+    }) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      store.addToCart(
+        CartItem(
+          id: 'e1-$precio',
+          name: 'Ítem del tope',
+          quantity: 1,
+          price: precio,
+          currency: 'VES',
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appStoreProvider.overrideWith(
+              (ref) => store,
+              disposeNotifier: false,
+            ),
+            themeControllerProvider.overrideWith(
+              (ref) => ThemeController(),
+              disposeNotifier: false,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const ListaScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fsb = tester.widget<FractionallySizedBox>(
+        find.byWidgetPredicate(
+          (w) => w is FractionallySizedBox && w.child is Container,
+        ),
+      );
+      return ((fsb.child! as Container).color!, fsb.widthFactor!);
+    }
+
+    testWidgets('85 % con umbral 95: SIN tinta de aviso (nada de 80 fijo)', (
+      tester,
+    ) async {
+      final store = storeConTablero(); // VES 40
+      store.setTopeAlertPct(95);
+      store.setBudget(400, 'VES'); // 400 Bs = 10 USD
+      final (fill, ancho) = await fillDeLaBarra(
+        tester,
+        store,
+        precio: 340,
+      ); // 8,5 USD = 85 %
+      final ctx = tester.element(find.text('TOPE DE GASTO DEL MES'));
+      final ink = Theme.of(ctx).extension<VeInk>()!;
+      final scheme = ctx.ve.colorScheme;
+      expect(fill, isNot(ink.warn), reason: '85 % < umbral 95: no es aviso');
+      expect(fill, scheme.foreground);
+      // El ancho dinámico de la barra sigue siendo el porcentaje real.
+      expect(ancho, closeTo(0.85, 0.0001));
+    });
+
+    testWidgets('95 % con umbral 95, SIN exceder: SÍ tinta de aviso', (
+      tester,
+    ) async {
+      final store = storeConTablero();
+      store.setTopeAlertPct(95);
+      store.setBudget(400, 'VES');
+      final (fill, ancho) = await fillDeLaBarra(
+        tester,
+        store,
+        precio: 380,
+      ); // 9,5 USD = 95 % (9,5 < 10: sin exceder)
+      final ctx = tester.element(find.text('TOPE DE GASTO DEL MES'));
+      final ink = Theme.of(ctx).extension<VeInk>()!;
+      expect(fill, ink.warn);
+      expect(ancho, closeTo(0.95, 0.0001));
     });
   });
 
