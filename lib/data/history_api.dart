@@ -8,6 +8,7 @@
 library;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/version.dart' show kValoraUserAgent;
 import 'provider_rules.dart'
@@ -27,15 +28,38 @@ final Dio _dio = Dio(
   ),
 );
 
+/// Seam de tests (contrato AGENTS.md §5: los fakes viven en test/, detrás
+/// de seams — patrón InstaladorApk(dio:)): expone el transporte real del
+/// histórico para que los tests sustituyan el adaptador y prueben la
+/// cancelación del timeout (E5) sin red. La app nunca lo toca.
+@visibleForTesting
+Dio get historyDio => _dio;
+
 Future<dynamic> _fetch(
   Uri uri, {
   Duration timeout = const Duration(seconds: 7),
 }) async {
-  final res = await _dio
-      .getUri<dynamic>(uri)
-      .timeout(timeout);
-  if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
-  return res.data;
+  // E5 (patrón board.dart · v23.3 P2-1 / v72 GF-A13): al vencer el
+  // timeout se CANCELA la petición subyacente (CancelToken) — antes el
+  // `.timeout` pelado la dejaba viva en segundo plano y la consulta de 180
+  // días seguía corriendo tras la degradación a «sin dato».
+  final ct = CancelToken();
+  try {
+    final res = await _dio
+        .getUri<dynamic>(uri, cancelToken: ct)
+        .timeout(
+          timeout,
+          onTimeout: () {
+            ct.cancel('timeout');
+            throw Exception('timeout ${uri.host}');
+          },
+        );
+    if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+    return res.data;
+  } on DioException {
+    if (ct.isCancelled) throw Exception('timeout ${uri.host}');
+    rethrow;
+  }
 }
 
 bool _ok(num? r) => r != null && r.isFinite && r > 0;

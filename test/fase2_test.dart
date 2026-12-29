@@ -7,6 +7,10 @@
 /// 1/2/4) siguen blindados en currencies_test / v2_rates_test.
 library;
 
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:valorave/core/currencies.dart';
@@ -237,4 +241,76 @@ void main() {
       expect(vieja.notice, 'fecha poco fresca');
     });
   });
+
+  // E5 (Sprint 2 · Informe 2): el histórico cancela la petición HTTP al
+  // vencer el timeout (patrón board.dart v23.3 P2-1 / v72 GF-A13) — antes
+  // el `.timeout` pelado dejaba la consulta viva en segundo plano.
+  group('E5 · histórico: la petición de fondo se CANCELA al timeout', () {
+    test(
+      'timeout vencido → CancelToken cancelado y error controlado (sin dato)',
+      () async {
+        final original = historyDio.httpClientAdapter;
+        final cuelga = _ServidorCuelga();
+        historyDio.httpClientAdapter = cuelga;
+        addTearDown(() => historyDio.httpClientAdapter = original);
+
+        // ve.dolarapi.com colgado: el timeout de la regla (7 s) vence y el
+        // error es controlado («timeout host» — el Conversor cae a «sin
+        // dato» sin excepción no controlada).
+        await expectLater(
+          veHistory(eur: false, paralelo: false, days: 5),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'mensaje',
+              contains('timeout'),
+            ),
+          ),
+        );
+
+        // La petición fantasma MUERE: el transporte vio el CancelToken
+        // cancelarse justo al vencer el timeout (nada vivo en 2º plano).
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(
+          cuelga.cancelado,
+          isTrue,
+          reason:
+              'la petición HTTP debe abortarse al vencer el timeout (E5: '
+              'CancelToken, patrón board.dart)',
+        );
+      },
+    );
+  });
+}
+
+/// Transporte que CUELGA (servidor que jamás responde). Honra la
+/// cancelación como el adaptador real de dio: cuando el CancelToken de la
+/// petición se cancela, `cancelFuture` se resuelve y el transporte corta.
+class _ServidorCuelga implements HttpClientAdapter {
+  bool cancelado = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    final c = Completer<ResponseBody>();
+    cancelFuture?.then((_) {
+      cancelado = true;
+      if (!c.isCompleted) {
+        c.completeError(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.cancel,
+            error: 'petición cancelada',
+          ),
+        );
+      }
+    });
+    return c.future;
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
