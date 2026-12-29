@@ -721,8 +721,11 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
           // competir con la fecha; es un ajuste del conversor completo.
           VeTitle(
             right: _PrecisionPill(
-              rounded: precision == 2,
-              onTap: () => store.setConverterPrecision(precision == 2 ? 6 : 2),
+              // E4: toggle binario real — umbral «redondeo» = <= 2 (un 4
+              // heredado de respaldo muestra «Preciso» y el toque cae en
+              // el binario contrario: 2 ↔ 6, primer toque visible).
+              rounded: precision <= 2,
+              onTap: () => store.setConverterPrecision(precision <= 2 ? 6 : 2),
             ),
             child: const Text('Conversor'),
           ),

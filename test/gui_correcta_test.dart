@@ -692,13 +692,18 @@ Future<void> main() async {
         final store = _pumpedStoreV29();
         await _initServicesV29(store);
         await _pumpConverterV29(tester, store);
-        // 1 USD = 40 Bs → swap → origen «40,00» Bs y pasivo «1,00» USD
-        // (v59: la precisión por defecto del conversor es REDONDEO).
+        // 1 USD = 40 Bs → swap → origen «40,00» Bs (formateo smartDecimals
+        // del swap) y pasivo «1» USD con la precisión por defecto del
+        // conversor — E4: PRECISO (6) sin ceros de relleno (v59: «1,00»).
         await tester.tap(find.byIcon(Icons.swap_vert));
         await tester.pumpAndSettle();
         expect(store.data.converter.from, 'VES');
-        expect(find.text('40,00'), findsOneWidget);
-        expect(find.text('1,00'), findsOneWidget);
+        // R-29e: por CONTROLLERS — find.text('1') pilla la tecla «1».
+        final fields = find.byType(MoneyField);
+        final desde = tester.widget<MoneyField>(fields.first).controller!;
+        final hasta = tester.widget<MoneyField>(fields.at(1)).controller!;
+        expect(desde.text, '40,00');
+        expect(hasta.text, '1');
         // R-29b: el guard no salta la limpieza — el pasivo (USD) muestra SOLO
         // el cálculo nuevo, nunca texto heredado del lado viejo.
         expect(find.text('40.000,00'), findsNothing);
@@ -728,9 +733,11 @@ Future<void> main() async {
         find.byWidgetPredicate((w) => w is VeSegmented && w.height == 44),
         findsOneWidget,
       );
-      // «Hoy» es la tasa viva del tablero (resultado «40,00» con el
-      // redondeo por defecto del conversor, v59).
-      expect(find.text('40,00'), findsOneWidget);
+      // «Hoy» es la tasa viva del tablero: el pasivo VES muestra 40 Bs —
+      // E4: con la precisión por defecto del conversor PRECISO (6, sin
+      // ceros de relleno) el texto es «40» (v59/redondeo: «40,00»).
+      final fields = find.byType(MoneyField);
+      expect(tester.widget<MoneyField>(fields.at(1)).controller!.text, '40');
     });
   });
 

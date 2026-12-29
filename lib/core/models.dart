@@ -1449,13 +1449,15 @@ class ConverterState {
 
   /// v59 (orden del dueño · precisión local): la precisión del CONVERSOR
   /// vive aquí — píldora Redondeo/Preciso del módulo, sin tocar el resto
-  /// de la app. Default: redondeo (2).
+  /// de la app. E4 (Sprint 2): toggle binario REAL — default preciso (6),
+  /// umbral «redondeo» = precision <= 2; un 4 heredado de respaldos viejos
+  /// deserializa igual y se canónica al primer toque.
   final int precision;
 
   const ConverterState({
     this.from = 'USD',
     this.to = 'VES',
-    this.precision = 2,
+    this.precision = 6,
   });
 
   ConverterState copyWith({String? from, String? to, int? precision}) =>

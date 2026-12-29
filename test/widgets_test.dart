@@ -547,6 +547,71 @@ Future<void> main() async {
     });
 
     testWidgets(
+      'E4: píldora de precisión — toggle binario real, primer toque visible', (
+      tester,
+    ) async {
+      final store = _pumpedStore(tester, dir: 'w3e4');
+      await _initServices(store);
+      store.setRateBoard(
+        RateBoard(
+          sources: {
+            'ves-bcv': RateEntry(rate: 43.2563, updatedAt: DateTime.now()),
+          },
+        ),
+      );
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_wrap(const ConverterScreen(), store: store));
+      await tester.pumpAndSettle();
+
+      // El default es preciso canónico (6): la píldora abre en «Preciso».
+      expect(store.data.converter.precision, 6);
+      expect(find.text('Preciso'), findsOneWidget);
+      // PRIMER TOQUE: cambia la etiqueta visible y cae en el binario 2.
+      await tester.tap(find.text('Preciso'));
+      await tester.pumpAndSettle();
+      expect(find.text('Redondeo'), findsOneWidget);
+      expect(store.data.converter.precision, 2);
+      // Segundo toque: vuelve al preciso canónico.
+      await tester.tap(find.text('Redondeo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preciso'), findsOneWidget);
+      expect(store.data.converter.precision, 6);
+    });
+
+    testWidgets(
+      'E4: 4 heredado de respaldo → «Preciso», el toque lo canónica a 2', (
+      tester,
+    ) async {
+      final store = _pumpedStore(tester, dir: 'w3e4b');
+      await _initServices(store);
+      store.setRateBoard(
+        RateBoard(
+          sources: {
+            'ves-bcv': RateEntry(rate: 43.2563, updatedAt: DateTime.now()),
+          },
+        ),
+      );
+      // Un respaldo viejo con precision: 4 deserializa IGUAL (clamp 2..6)
+      // y la píldora lo muestra como «Preciso» (umbral <= 2).
+      store.setConverterPrecision(4);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_wrap(const ConverterScreen(), store: store));
+      await tester.pumpAndSettle();
+      expect(find.text('Preciso'), findsOneWidget);
+      // El primer toque desde el 4 heredado CAMBIA la etiqueta y cae en 2.
+      await tester.tap(find.text('Preciso'));
+      await tester.pumpAndSettle();
+      expect(find.text('Redondeo'), findsOneWidget);
+      expect(store.data.converter.precision, 2);
+      // La deserialización del heredado no se rompió: sigue en el rango.
+      expect(store.data.converter.precision, inInclusiveRange(2, 6));
+    });
+
+    testWidgets(
       'Conversor BIDIRECCIONAL: escribir abajo calcula arriba + sin misma moneda',
       (tester) async {
         final store = _pumpedStore(tester, dir: 'w3b');
@@ -591,14 +656,15 @@ Future<void> main() async {
         await tester.pump();
         await escribir(tester, fields.first, '1000');
         await tester.pump();
-        // v59: la precisión por defecto del conversor es REDONDEO (2).
+        // E4: la precisión por defecto del conversor es PRECISO (6, sin
+        // ceros de relleno) — v59 abría en redondeo (2).
         expect(find.text('1.000'), findsOneWidget);
-        expect(find.text('40.000,00'), findsOneWidget);
+        expect(find.text('40.000'), findsOneWidget);
         // BIDIRECCIONAL: tocar ABAJO y escribir 80.000 → arriba 2.000.
         await escribir(tester, fields.at(1), '80000');
         await tester.pump();
         expect(find.text('80.000'), findsOneWidget);
-        expect(find.text('2.000,00'), findsOneWidget);
+        expect(find.text('2.000'), findsOneWidget);
         // Elegir la divisa del OTRO lado INTERCAMBIA (jamás USD → USD).
         final fromCode = store.data.converter.from;
         final toCode = store.data.converter.to;

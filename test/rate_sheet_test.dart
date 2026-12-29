@@ -729,9 +729,11 @@ void main() {
   });
 
   group('v59 · Precisión local del Conversor + efectiva global', () {
-    test('default: conversor en redondeo (2) y app en redondeo (2)', () {
+    test('default: conversor en preciso (6) y app en redondeo (2)', () {
       final s = AppStore.withData(const AppData());
-      expect(s.data.converter.precision, 2);
+      // E4: el toggle del conversor es binario real — default 6; la
+      // escala global de Ajustes sigue abriendo en redondeo (2).
+      expect(s.data.converter.precision, 6);
       expect(s.settings.effectivePrecision, 2);
     });
 
