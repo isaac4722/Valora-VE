@@ -246,11 +246,14 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     final to = CurrencyX.from(store.data.converter.to);
     final planIds = base.plan(from, to)?.sourceIds ?? const <String>[];
     final ids = <String>{
-      'ves-bcv',
-      'eur-ves-oficial',
-      'cop-trm',
-      'brl-br',
-      'mxn-banxico',
+      // E8: los cinco oficiales que el histórico SIEMPRE consulta vienen
+      // del catálogo (RateSource.defaultSource), no de literales sueltos —
+      // mismas fuentes, mismo orden.
+      RateSource.defaultSource[Currency.ves]!,
+      RateSource.defaultSource[Currency.eur]!,
+      RateSource.defaultSource[Currency.cop]!,
+      RateSource.defaultSource[Currency.brl]!,
+      RateSource.defaultSource[Currency.mxn]!,
       ...planIds,
       base.sel(from),
       base.sel(to),

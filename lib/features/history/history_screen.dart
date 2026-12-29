@@ -88,9 +88,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final store = ref.watch(appStoreProvider);
     final filtered = _filtered(store);
-    final pages = (filtered.length / 20).ceil().clamp(1, 9999);
+    // E7: la página de las listas de datos es kPageSize (core), no un 20
+    // duplicado — misma cifra que Productos.
+    final pages = (filtered.length / kPageSize).ceil().clamp(1, 9999);
     final cur = _page.clamp(0, pages - 1);
-    final items = filtered.skip(cur * 20).take(20).toList();
+    final items = filtered.skip(cur * kPageSize).take(kPageSize).toList();
     final storesInPurchases = <String>{
       for (final p in store.purchases) ...[
         if ((p.store ?? '').trim().isNotEmpty) p.store!.trim(),

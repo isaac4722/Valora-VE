@@ -29,8 +29,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const int kPageSize = 20;
-
 /// Fecha tolerante del CSV: ISO ('2026-02-02'), '02/02/2026' o el formato
 /// propio de export '02-feb-2026'. Null honesto si no parsea.
 DateTime? parseCsvDate(String raw) {

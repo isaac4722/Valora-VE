@@ -12,6 +12,11 @@ const int kDataVersion = 12;
 /// Límite duro de listas importadas (mergeBackupData del web §4).
 const int kMaxPerList = 10000;
 
+/// E7 (Sprint 2): tamaño de página ÚNICO de las listas paginadas de datos
+/// (Productos e Historial) — antes un 20 duplicado como literal en cada
+/// pantalla; vive en el core porque ambas pantallas ya lo importan.
+const int kPageSize = 20;
+
 // ─── Utilidades de parsing tolerante ───────────────────────────────────────
 
 double dOf(dynamic v, [double fallback = 0]) {
