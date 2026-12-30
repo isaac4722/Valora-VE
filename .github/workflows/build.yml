@@ -36,11 +36,6 @@
 # 17 + Flutter estable fijado (3.47.5, v41/CONF-1).
 name: Build
 
-# G4: rama del canal dev-latest — CÁMBIALA AQUÍ (y en el trigger de abajo:
-# `on.push.branches` no puede leer env de workflow, viven en pares).
-env:
-  DEV_LATEST_BRANCH: 'v1.1.0-dp4-paridad'
-
 on:
   push:
     # v41/CONF-5: 'safe/…' ya no existe. La rama del canal dev-latest es
@@ -50,6 +45,11 @@ on:
     # dev-latest ya no se desincroniza solo.
     branches: [main, 'v1.1.0-dp4-paridad']
     tags: ['v*']
+
+# G4: rama del canal dev-latest — CÁMBIALA AQUÍ (y en el trigger de abajo:
+# `on.push.branches` no puede leer env de workflow, viven en pares).
+env:
+  DEV_LATEST_BRANCH: 'v1.1.0-dp4-paridad'
 
 # Privilegio mínimo: solo escritura de contenidos (crear Release y subir
 # assets). Sin esto, github.token por defecto es read-only y el paso de
