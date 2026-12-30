@@ -120,14 +120,18 @@ String fmtNumFull(double v) {
   final intDigits = dot < 0 ? raw : raw.substring(0, dot);
   var decDigits = dot < 0 ? '' : raw.substring(dot + 1);
   decDigits = decDigits.replaceFirst(RegExp(r'0+$'), '');
-  final grouped = _groupThousands(intDigits);
+  final grouped = groupThousands(intDigits);
   final body = decDigits.isEmpty ? grouped : '$grouped,$decDigits';
   return v < 0 ? '−$body' : body;
 }
 
 /// Miles con punto para la parte entera de una cadena de dígitos:
 /// «1234567» → «1.234.567» (el vestido es-VE de [fmtNumFull]).
-String _groupThousands(String digits) {
+///
+/// D1 (Fase 3): única copia del agrupado de miles — antes tres gemelas
+/// (la privada de models.dart y el bucle inline de fmtDocVe); documentos
+/// y cédulas de los demás países (CO/BR) visten el mismo separador.
+String groupThousands(String digits) {
   final sb = StringBuffer();
   final n = digits.length;
   for (var i = 0; i < n; i++) {

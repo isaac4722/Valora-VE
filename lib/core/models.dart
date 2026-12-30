@@ -6,6 +6,10 @@ library;
 
 import 'banks_ve.dart';
 import 'currencies.dart';
+// D1 (Fase 3): el agrupado de miles vive en fmt.dart — mismo patrón de
+// import acotado que currencies.dart usa con models.dart (el ciclo ya
+// existía y el analyzer lo tolera).
+import 'fmt.dart' show groupThousands;
 
 const int kDataVersion = 12;
 
@@ -1672,12 +1676,10 @@ String fmtDocVe(String s) {
   final tieneTipo = 'VEJGP'.contains(tipo) && raw.length > 1;
   final digitos = soloDigitos(tieneTipo ? raw.substring(1) : raw);
   if (digitos.isEmpty) return tieneTipo ? '$tipo-' : '';
-  final millares = StringBuffer();
-  for (var i = 0; i < digitos.length; i++) {
-    if (i > 0 && (digitos.length - i) % 3 == 0) millares.write('.');
-    millares.write(digitos[i]);
-  }
-  return tieneTipo ? '$tipo-$millares' : '$millares';
+  // D1 (Fase 3): el bucle inline de agrupado de miles se delega al helper
+  // único de fmt.dart (misma salida: «V-12.345.678»).
+  final millares = groupThousands(digitos);
+  return tieneTipo ? '$tipo-$millares' : millares;
 }
 
 /// Teléfono móvil venezolano legible: «04141234567» → «0414-123 4567»
@@ -1753,7 +1755,7 @@ String docDisplay(String country, String docType, String docId) {
     return fmtDocVe(docId);
   }
   if (country == 'CO') {
-    final dots = digits.isEmpty ? docId.trim() : _groupThousands(digits);
+    final dots = digits.isEmpty ? docId.trim() : groupThousands(digits);
     return docType.isEmpty ? dots : '$docType $dots';
   }
   if (country == 'BR') {
@@ -1768,19 +1770,10 @@ String docDisplay(String country, String docType, String docId) {
           '${digits.substring(5, 8)}/${digits.substring(8, 12)}-'
           '${digits.substring(12)}';
     }
-    final grouped = digits.isEmpty ? docId.trim() : _groupThousands(digits);
+    final grouped = digits.isEmpty ? docId.trim() : groupThousands(digits);
     return docType.isEmpty ? grouped : '$docType $grouped';
   }
   return docId.trim();
-}
-
-String _groupThousands(String digits) {
-  final sb = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) sb.write('.');
-    sb.write(digits[i]);
-  }
-  return sb.toString();
 }
 
 /// Tipo de cuenta de cobro (v30 · H-43): el tipo DECIDE los datos —
