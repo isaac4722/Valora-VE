@@ -636,6 +636,50 @@ Future<void> showRateSheet(
   if (picked != null) onPick(picked);
 }
 
+/// D3 (Fase 3 · Informe 2): abre la hoja de fuentes de un MÓDULO contra el
+/// store — Conversor y Lista duplicaban la detección del override del
+/// módulo y el cableado de onPick/onClearOverride (~50 líneas gemelas).
+/// Reglas que viven AQUÍ (las mismas que cada pantalla aplicaba):
+/// · onPick (v60): elegir la fuente GLOBAL limpia el override del módulo —
+///   no deja un override fantasma con el mismo valor.
+/// · La salida «Seguir usando la global» (v60) solo se ofrece si el módulo
+///   TIENE override, y retira el override.
+/// Cada pantalla conserva lo SUYO: currentId (el Conversor pasa su fuente
+/// activa del plan; la Lista, su sourceFor del módulo), title y
+/// sourceIds (el par directo del Conversor).
+Future<void> openModuleRateSheet(
+  BuildContext context, {
+  required WidgetRef ref,
+  required AppStore store,
+  required RateModule module,
+  required Currency currency,
+  required RateContext ctx,
+  required String currentId,
+  String? title,
+  List<String>? sourceIds,
+}) async {
+  final bool hayOverride = store.data.settings.rateSourcesByModule
+      .containsKey(moduleRateKey(module.code, currency.code));
+  await showRateSheet(
+    context,
+    ref: ref,
+    currency: currency,
+    ctx: ctx,
+    currentId: currentId,
+    title: title,
+    sourceIds: sourceIds,
+    onPick: (id) {
+      // Elegir la fuente GLOBAL limpia el override del módulo (no deja
+      // un override fantasma con el mismo valor).
+      final global = store.sourceFor(currency);
+      store.setModuleRateSource(module, currency, id == global ? null : id);
+    },
+    onClearOverride: hayOverride
+        ? () => store.setModuleRateSource(module, currency, null)
+        : null,
+  );
+}
+
 /// v60 (orden del dueño · opción global integrada): fila de acción del
 /// selector que devuelve el módulo a la fuente GLOBAL de la divisa. Es
 /// una ACCIÓN (no una tasa): icono restaurar + texto — sin bandera que

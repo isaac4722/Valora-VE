@@ -432,16 +432,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     });
   }
 
-  void _pickSource(Currency c, String id) {
-    final store = ref.read(appStoreProvider);
-    final global = store.sourceFor(c);
-    if (id == global) {
-      store.setModuleRateSource(RateModule.converter, c, null);
-    } else {
-      store.setModuleRateSource(RateModule.converter, c, id);
-    }
-  }
-
   Future<Set<String>> _diasRemotos(List<String> ids) async {
     // v63 (GF-A2): guarda doble — opción ELEGIDA o red caída (misma regla
     // que el poller y el SSE).
@@ -788,7 +778,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
               onTo: (c) => c == from
                   ? _swapSides(store, from, to, plan, result)
                   : store.setConverterPair(from.code, c.code),
-              onPickSource: _pickSource,
             ),
           ),
         ],
@@ -1180,7 +1169,6 @@ class _DualInput extends ConsumerWidget {
     required this.onSwap,
     required this.onFrom,
     required this.onTo,
-    required this.onPickSource,
   });
   final TextEditingController fromCtrl, toCtrl;
   final Currency from, to;
@@ -1195,7 +1183,6 @@ class _DualInput extends ConsumerWidget {
   final ValueChanged<String> onDriverTap;
   final VoidCallback onSwap;
   final ValueChanged<Currency> onFrom, onTo;
-  final void Function(Currency c, String id) onPickSource;
 
   /// v36 (F6) · v59 (orden del dueño · tasas del par): el nombre que ve el
   /// selector. Par DIRECTO → la fuente activa. Par SIN conversión directa
@@ -1276,23 +1263,21 @@ class _DualInput extends ConsumerWidget {
       return;
     }
     final c = _fuenteCurrency;
-    // v60 (opción global integrada): igual en la hoja de fuentes del par —
-    // la fila «Seguir usando la global» vive dentro del menú, no como botón
-    // suelto fuera del selector.
-    final bool hayOverride = store.data.settings.rateSourcesByModule
-        .containsKey(moduleRateKey(RateModule.converter.code, c.code));
-    await showRateSheet(
+    // D3 (Fase 3): la hoja de fuentes del módulo vive en rate_sheet
+    // (openModuleRateSheet) — detección del override y regla de onPick
+    // compartidas con la Lista (la que _pickSource ya aplicaba, v60); el
+    // Conversor conserva SU currentId (fuente activa del plan), título y
+    // las fuentes del par directo.
+    await openModuleRateSheet(
       context,
       ref: ref,
+      store: store,
+      module: RateModule.converter,
       currency: c,
       ctx: ctx,
       currentId: activeSourceId,
       title: 'Fuentes de ${from.code} → ${to.code}',
       sourceIds: _sourcesForPairDirectos().map((s) => s.id).toList(),
-      onPick: (id) => onPickSource(c, id),
-      onClearOverride: hayOverride
-          ? () => store.setModuleRateSource(RateModule.converter, c, null)
-          : null,
     );
   }
 

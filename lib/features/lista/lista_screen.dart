@@ -1129,32 +1129,19 @@ class _FuenteCalculo extends ConsumerWidget {
 
   Future<void> _openSourcesSheet(BuildContext context, WidgetRef ref) async {
     final store = ref.read(appStoreProvider);
-    final currentId = store.sourceFor(currency, module: RateModule.calculator);
-    // v60 (opción global integrada): la salida «seguir usando la global»
-    // vive DENTRO del menú del selector — no como botón suelto fuera.
-    final bool hayOverride = store.data.settings.rateSourcesByModule
-        .containsKey(moduleRateKey(RateModule.calculator.code, currency.code));
-    await showRateSheet(
+    // D3 (Fase 3): la hoja de fuentes del módulo vive en rate_sheet
+    // (openModuleRateSheet) — detección del override y regla de onPick
+    // compartidas con el Conversor; la Lista conserva SU currentId, ctx
+    // y título.
+    await openModuleRateSheet(
       context,
       ref: ref,
+      store: store,
+      module: RateModule.calculator,
       currency: currency,
       ctx: store.contextOf(module: RateModule.calculator),
-      currentId: currentId,
+      currentId: store.sourceFor(currency, module: RateModule.calculator),
       title: 'Tasa del módulo Lista · ${currency.label}',
-      onPick: (id) {
-        // Elegir la fuente GLOBAL limpia el override del módulo (no deja
-        // un override fantasma con el mismo valor).
-        final global = store.sourceFor(currency);
-        store.setModuleRateSource(
-          RateModule.calculator,
-          currency,
-          id == global ? null : id,
-        );
-      },
-      onClearOverride: hayOverride
-          ? () =>
-                store.setModuleRateSource(RateModule.calculator, currency, null)
-          : null,
     );
   }
 
