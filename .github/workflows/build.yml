@@ -1,11 +1,14 @@
 # Build release: APK firmados por ABI en MATRIZ paralela (anti-SIGTERM v17.6)
 # → PAQUETE ÚNICO: un solo ZIP con los 4 APK.
 #
-# G4 (Fase 6 · Informe 2): la rama del canal dev-latest se declara UNA vez
-# en DEV_LATEST_BRANCH (env del workflow, abajo) y el job dev-latest la lee
-# desde SU guard — si se renombra la rama se cambian DOS líneas juntas
-# (env + trigger, documentadas en cada sitio); antes el literal vivía
-# suelto en el guard y un rename dejaba el canal skipped EN SILENCIO.
+# G4 (Fase 6 · Informe 2): la rama del canal dev-latest vive en la
+# VARIABLE DE REPO DEV_LATEST_BRANCH (Actions variables del repo) — el
+# guard del job dev-latest lee vars.DEV_LATEST_BRANCH, sin literal suelto.
+# El trigger on.push.branches mantiene SU literal en PARES con la variable
+# (GitHub Actions no interpola nada en los triggers): al renombrar la
+# rama, cambiar la variable del repo y el trigger JUNTOS — antes el
+# literal estaba repetido en trigger y guard, y un rename dejaba el canal
+# skipped EN SILENCIO.
 #
 # v31 (orden del dueño): SOLO APKs — 1 universal + las variantes por ABI.
 # El AAB (job `aab`) se RETIRÓ: no se genera ningún binario que no sea
@@ -39,17 +42,11 @@ name: Build
 on:
   push:
     # v41/CONF-5: 'safe/…' ya no existe. La rama del canal dev-latest es
-    # $DEV_LATEST_BRANCH (env de arriba) — el trigger de GitHub Actions no
-    # admite interpolación de env, así que se declara en PARES (aquí y en
-    # el env): al renombrar, cambiarlas JUNTAS y el guard del job
-    # dev-latest ya no se desincroniza solo.
+    # la variable de repo DEV_LATEST_BRANCH (G4) — el trigger de GitHub
+    # Actions no interpola nada, así que vive en PARES: cambiar la
+    # variable del repo y este literal JUNTOS al renombrar la rama.
     branches: [main, 'v1.1.0-dp4-paridad']
     tags: ['v*']
-
-# G4: rama del canal dev-latest — CÁMBIALA AQUÍ (y en el trigger de abajo:
-# `on.push.branches` no puede leer env de workflow, viven en pares).
-env:
-  DEV_LATEST_BRANCH: 'v1.1.0-dp4-paridad'
 
 # Privilegio mínimo: solo escritura de contenidos (crear Release y subir
 # assets). Sin esto, github.token por defecto es read-only y el paso de
@@ -294,9 +291,10 @@ jobs:
     # v71 (GF-C19): SOLO la rama activa alimenta el canal dev — el
     # workflow también dispara en main, y un push/merge ahí re-publicaba
     # el canal con el build de main (no de la rama que el dueño prueba).
-    # G4: la rama se lee de DEV_LATEST_BRANCH (env del workflow) — al
-    # renombrar la rama ya NO queda un tercer literal suelto aquí.
-    if: github.event_name == 'push' && github.ref_name == env.DEV_LATEST_BRANCH
+    # G4: la rama se lee de la VARIABLE DE REPO DEV_LATEST_BRANCH (el
+    # contexto env NO está disponible en un if de job — runner#1661), así
+    # que al renombrar la rama ya NO queda un tercer literal suelto aquí.
+    if: github.event_name == 'push' && github.ref_name == vars.DEV_LATEST_BRANCH
     needs: paquete
     runs-on: ubuntu-latest
     timeout-minutes: 10
