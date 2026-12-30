@@ -1,9 +1,10 @@
 /// ─── Constancia mensual (§9.9 monthly-statement) ────────────────────────────
-/// Scopes Mensual | Trimestral | Anual (flechas ciclan). v17.8: la
-/// constancia es de COMPRAS (la rama «finanzas» se retiró con el módulo):
-/// nº compras + total USD + total Bs ponderado + asiento por tienda.
-/// Anexos trim/anual (tienda, top 6). Tres caminos NUNCA auto-print:
-/// PNG 1080×1350 (4:5 real desde v31: 360×450 lógicos ×3) · Compartir · PDF.
+/// Scopes Mensual | Últimos 3 meses (rango móvil, no trimestre calendario)
+/// | Anual (flechas ciclan). v17.8: la constancia es de COMPRAS (la rama
+/// «finanzas» se retiró con el módulo): nº compras + total USD + total Bs
+/// ponderado + asiento por tienda. Anexos trim/anual (tienda, top 6). Tres
+/// caminos NUNCA auto-print: PNG 1080×1350 (4:5 real desde v31: 360×450
+/// lógicos ×3) · Compartir · PDF.
 library;
 
 import 'dart:async';
@@ -47,9 +48,13 @@ class _StatementScreenState extends ConsumerState<StatementScreen> {
   /// RepaintBoundary del documento: fuente REAL del PNG 1080×1350.
   final GlobalKey _docKey = GlobalKey();
 
+  /// E9/§12 (Fase 4 · Informe 2): etiqueta honesta del alcance — el
+  /// «Trimestral» clásico es en realidad un rango MÓVIL de 3 meses hacia
+  /// atrás (no el trimestre calendario); se nombra lo que es y el rango
+  /// de fechas exacto lo dice el [label] del documento (inicio–fin).
   String get _scopeLabel => switch (_scope) {
     0 => 'Mensual',
-    1 => 'Trimestral',
+    1 => 'Últimos 3 meses',
     _ => 'Anual',
   };
 

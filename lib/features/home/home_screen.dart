@@ -607,6 +607,9 @@ class _QuickActionButton extends ConsumerWidget {
 
 /// Resumen del mes: una cifra, cuántas compras y dónde se gastó. Si hay
 /// presupuesto, la barra dice cuánto queda sin convertirse en otro gráfico.
+/// E9 (Fase 4 · Informe 1 §3.1): la cifra suma paidUSD — el monto PAGADO
+/// real que el usuario declaró en cada compra (decisión de producto), no
+/// el total teórico de la lista.
 class _MonthSummary extends ConsumerWidget {
   const _MonthSummary();
 
