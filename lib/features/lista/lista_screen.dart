@@ -355,12 +355,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     final item = res?.item;
     if (res == null || item == null || res.remove) return;
     if (!mounted) return;
-    if (item.name.trim().isEmpty || item.price <= 0) {
-      showToast(
-        context,
-        'Escribe nombre y precio válidos (> 0)',
-        kind: ToastKind.warn,
-      );
+    if (!itemInputValid(item.name, item.price)) {
+      showToast(context, kItemValidMsg, kind: ToastKind.warn);
       return;
     }
     // v59 (presupuesto como guía): si el ítem SOBREPASA el tope, decide
@@ -390,7 +386,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     final name = _nameCtrl.text.trim();
     final price = parseLocaleNum(_priceCtrl.text) ?? 0;
     final qty = int.tryParse(_qtyCtrl.text) ?? 1;
-    if (name.isEmpty || price <= 0) {
+    if (!itemInputValid(name, price)) {
       final node = name.isEmpty ? _fnNombre : _fnPrecio;
       final ctx = node.context;
       if (ctx != null) {
@@ -401,11 +397,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
         );
       }
       node.requestFocus();
-      showToast(
-        context,
-        'Escribe nombre y precio válidos (> 0)',
-        kind: ToastKind.warn,
-      );
+      showToast(context, kItemValidMsg, kind: ToastKind.warn);
       return;
     }
     final candidato = CartItem(
@@ -1108,12 +1100,8 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     }
     final edited = res.item;
     if (edited == null) return;
-    if (edited.name.trim().isEmpty || edited.price <= 0) {
-      showToast(
-        context,
-        'Escribe nombre y precio válidos (> 0)',
-        kind: ToastKind.warn,
-      );
+    if (!itemInputValid(edited.name, edited.price)) {
+      showToast(context, kItemValidMsg, kind: ToastKind.warn);
       return;
     }
     store.updateCartItem(item.id, edited);

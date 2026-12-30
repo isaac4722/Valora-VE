@@ -38,6 +38,17 @@ class ItemEditorResult {
   final bool remove;
 }
 
+/// D5 (Fase 3): mensaje ÚNICO del guardia de captura de ítems — antes el
+/// literal «Escribe nombre y precio válidos (> 0)» vivía repetido en
+/// cuatro sitios entre Lista y este editor.
+const String kItemValidMsg = 'Escribe nombre y precio válidos (> 0)';
+
+/// D5 (Fase 3): guardia compartido de captura — nombre con contenido y
+/// precio positivo. El foco y el ensureVisible quedan en cada call-site
+/// (viven atados a sus propios FocusNodes).
+bool itemInputValid(String name, double price) =>
+    name.trim().isNotEmpty && price > 0;
+
 /// Abre el editor; [initial] presente = editar (con acción «Quitar» si
 /// [removable]), ausente = agregar (se puede prellenar con [presetName] /
 /// [presetBarcode] desde el escáner o el alta rápida por nombre).
@@ -367,7 +378,7 @@ class _ItemEditorState extends State<_ItemEditor> {
   void save() {
     final name = _nameCtrl.text.trim();
     final qty = _qty.clamp(1, 999);
-    if (name.isEmpty || _price <= 0) {
+    if (!itemInputValid(name, _price)) {
       final node = name.isEmpty ? _fnNombre : _fnPrecio;
       final ctx = node.context;
       if (ctx != null) {
@@ -378,11 +389,7 @@ class _ItemEditorState extends State<_ItemEditor> {
         );
       }
       node.requestFocus();
-      showToast(
-        context,
-        'Escribe nombre y precio válidos (> 0)',
-        kind: ToastKind.warn,
-      );
+      showToast(context, kItemValidMsg, kind: ToastKind.warn);
       return;
     }
     final base = widget.initial;
