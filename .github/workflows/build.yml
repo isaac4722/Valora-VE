@@ -1,6 +1,12 @@
 # Build release: APK firmados por ABI en MATRIZ paralela (anti-SIGTERM v17.6)
 # → PAQUETE ÚNICO: un solo ZIP con los 4 APK.
 #
+# G4 (Fase 6 · Informe 2): la rama del canal dev-latest se declara UNA vez
+# en DEV_LATEST_BRANCH (env del workflow, abajo) y el job dev-latest la lee
+# desde SU guard — si se renombra la rama se cambian DOS líneas juntas
+# (env + trigger, documentadas en cada sitio); antes el literal vivía
+# suelto en el guard y un rename dejaba el canal skipped EN SILENCIO.
+#
 # v31 (orden del dueño): SOLO APKs — 1 universal + las variantes por ABI.
 # El AAB (job `aab`) se RETIRÓ: no se genera ningún binario que no sea
 # instalable directamente en el teléfono. Google Play no está en el canal
@@ -30,9 +36,19 @@
 # 17 + Flutter estable fijado (3.47.5, v41/CONF-1).
 name: Build
 
+# G4: rama del canal dev-latest — CÁMBIALA AQUÍ (y en el trigger de abajo:
+# `on.push.branches` no puede leer env de workflow, viven en pares).
+env:
+  DEV_LATEST_BRANCH: 'v1.1.0-dp4-paridad'
+
 on:
   push:
-    branches: [main, 'v1.1.0-dp4-paridad'] # v41/CONF-5: 'safe/…' ya no existe
+    # v41/CONF-5: 'safe/…' ya no existe. La rama del canal dev-latest es
+    # $DEV_LATEST_BRANCH (env de arriba) — el trigger de GitHub Actions no
+    # admite interpolación de env, así que se declara en PARES (aquí y en
+    # el env): al renombrar, cambiarlas JUNTAS y el guard del job
+    # dev-latest ya no se desincroniza solo.
+    branches: [main, 'v1.1.0-dp4-paridad']
     tags: ['v*']
 
 # Privilegio mínimo: solo escritura de contenidos (crear Release y subir
@@ -278,7 +294,9 @@ jobs:
     # v71 (GF-C19): SOLO la rama activa alimenta el canal dev — el
     # workflow también dispara en main, y un push/merge ahí re-publicaba
     # el canal con el build de main (no de la rama que el dueño prueba).
-    if: github.event_name == 'push' && github.ref_name == 'v1.1.0-dp4-paridad'
+    # G4: la rama se lee de DEV_LATEST_BRANCH (env del workflow) — al
+    # renombrar la rama ya NO queda un tercer literal suelto aquí.
+    if: github.event_name == 'push' && github.ref_name == env.DEV_LATEST_BRANCH
     needs: paquete
     runs-on: ubuntu-latest
     timeout-minutes: 10
