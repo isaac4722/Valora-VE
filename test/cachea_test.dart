@@ -38,6 +38,24 @@ void main() {
       expect(kCacheaLevels.map((l) => l.initialPct), [60, 50, 40, 40, 40, 40]);
       expect(kCacheaQuotas, [3, 6, 9, 12]);
     });
+
+    test('C6: schedule = el calendario quincenal completo del plan', () {
+      final q = cacheaQuote(total: 100, initialPct: 40, quotas: 3)!;
+      final s = q.schedule;
+      // Pago inicial (día 0) + una cuota cada 14 días, en orden.
+      expect(s.length, 4);
+      expect(s[0].label, 'Pago inicial');
+      expect(s[0].amount, closeTo(40, 1e-9));
+      expect(s[0].daysFromNow, 0);
+      for (var i = 1; i <= 3; i++) {
+        expect(s[i].label, 'Cuota $i');
+        expect(s[i].amount, closeTo(20, 1e-9));
+        expect(s[i].daysFromNow, i * 14);
+      }
+      // La suma del calendario conserva el total (inicial + Σ cuotas).
+      final sum = s.fold<double>(0, (a, p) => a + p.amount);
+      expect(sum, closeTo(q.total, 1e-9));
+    });
   });
 
   // ── Migrado de v46_test.dart (ronda v46 · Fase 4) ──

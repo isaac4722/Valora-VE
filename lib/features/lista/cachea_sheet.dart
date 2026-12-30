@@ -94,8 +94,6 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
         .toDecimal(scaleOnInfinitePrecision: 6);
     final double initialUsd = initialD.toDouble();
     final double quotaUsd = quotaD.toDouble();
-    final double initialCalc = initialUsd * uCalc;
-    final double quotaCalc = quotaUsd * uCalc;
     final double totalBs = widget.totalUsd * uVes;
     final bool hasCalc = uCalc > 0;
     final bool hasBs = uVes > 0;
@@ -223,22 +221,21 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
                 // «Inicial + Cuota i» con la cifra de cada pago (0 % de
                 // interés → todas iguales), grid del kit en tokens del
                 // app. La hoja scrollea: 12 cuotas caben.
+                // C6/A20 (Fase 4): las filas salen del CALENDARIO de
+                // CacheaQuote.schedule — UNA fuente de verdad del plan
+                // (label + amount). El quote ya vive en la divisa base de
+                // la hoja (totalInCalc si la tasa está viva; USD si no):
+                // el amount se pinta tal cual en esa divisa.
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _CacheaTile(
-                      caption: 'Inicial',
-                      value: hasCalc
-                          ? fmtMoney(initialCalc, widget.calcCur)
-                          : fmtUSD(initialUsd),
-                    ),
-                    for (var i = 1; i <= _quotas; i++)
+                    for (final pago in quote.schedule)
                       _CacheaTile(
-                        caption: 'Cuota $i',
-                        value: hasCalc
-                            ? fmtMoney(quotaCalc, widget.calcCur)
-                            : fmtUSD(quotaUsd),
+                        caption: pago.label,
+                        value: quoteBasis == widget.totalUsd
+                            ? fmtUSD(pago.amount)
+                            : fmtMoney(pago.amount, widget.calcCur),
                       ),
                   ],
                 ),
