@@ -3,7 +3,11 @@
 /// y acceso a la tasa manual SIN ir a Ajustes (encargo del dueño).
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -426,6 +430,190 @@ void main() {
         expect(p, isNull);
       },
     );
+  });
+
+  // ── UNIDAD 3 (evolución del histórico): consulta PUNTUAL por fecha para
+  // días más allá de la ventana local de 365 — sin expandir la ventana ni
+  // descargar días intermedios. Soporte: Frankfurter /{yyyy-MM-dd} y
+  // Superfinanciera (datos.gov.co · vigencia de la TRM). Caché LRU aparte
+  // (máx 30 fechas) que la poda de 365 NUNCA toca. Los demás proveedores
+  // degradan honesto a «sin dato».
+  group('UNIDAD 3 · rateOn puntual para fechas > 365 días', () {
+    late _PuntualFake fake;
+
+    /// Lunes determinista ~400 días atrás (día hábil: la referencia del
+    /// finde de los oficiales no interviene por azar del día de la corrida).
+    String lunesHace400() {
+      final base = DateTime.now().subtract(const Duration(days: 400));
+      final lunes = base.add(Duration(days: (8 - base.weekday) % 7));
+      return SnapshotPoint.dayKey(lunes);
+    }
+
+    setUp(() {
+      clearHistoryCache();
+      clearPointCache();
+      fake = _PuntualFake();
+      final original = historyDio.httpClientAdapter;
+      historyDio.httpClientAdapter = fake;
+      addTearDown(() => historyDio.httpClientAdapter = original);
+    });
+
+    test('Frankfurter: UNA sola consulta de esa fecha (sin serie intermedia)', () async {
+      final vieja = lunesHace400();
+      fake.resolver = (uri) {
+        if (uri.host == 'api.frankfurter.dev') {
+          return {
+            'amount': 1,
+            'base': 'USD',
+            'date': vieja,
+            'rates': {'BRL': 5.69},
+          };
+        }
+        return null;
+      };
+      final p = await rateOn('brl-br', vieja, localFallback: (_, _) => null);
+      expect(p, isNotNull);
+      expect(p!.rate, 5.69);
+      expect(p.date, vieja);
+      // Ni ventana expandida ni días intermedios: UNA petición, la del
+      // endpoint puntual de ESA fecha.
+      expect(fake.pedidos.length, 1);
+      expect(fake.pedidos.single.path, '/v1/$vieja');
+      expect(fake.pedidos.single.queryParameters['symbols'], 'BRL');
+    });
+
+    test('la repetida sale de la caché LRU puntual (cero red)', () async {
+      final vieja = lunesHace400();
+      fake.resolver = (uri) => {
+        'amount': 1,
+        'base': 'USD',
+        'date': vieja,
+        'rates': {'BRL': 5.7},
+      };
+      await rateOn('brl-br', vieja, localFallback: (_, _) => null);
+      await rateOn('brl-br', vieja, localFallback: (_, _) => null);
+      expect(fake.pedidos.length, 1, reason: 'la 2ª consulta sale de la caché');
+    });
+
+    test('finde: ventana mínima hacia atrás (≤5 días) con fecha efectiva honesta', () async {
+      // Sábado real ~400 días atrás: el oficial (brl-br · BCE) se consulta
+      // por su día de referencia (viernes) — y si ese viernes no tiene tasa,
+      // la ventana mínima cae al hábil anterior y la tasa se sella con SU
+      // fecha real, nunca como «dato del sábado».
+      final base = DateTime.now().subtract(const Duration(days: 400));
+      final sabadoDt = base.add(Duration(days: (6 - base.weekday) % 7));
+      final sabado = SnapshotPoint.dayKey(sabadoDt);
+      final viernes = SnapshotPoint.dayKey(
+        sabadoDt.subtract(const Duration(days: 1)),
+      );
+      final jueves = SnapshotPoint.dayKey(
+        sabadoDt.subtract(const Duration(days: 2)),
+      );
+      fake.resolver = (uri) {
+        if (uri.host != 'api.frankfurter.dev') return null;
+        final fecha = uri.path.replaceAll('/v1/', '');
+        if (fecha == viernes) {
+          return {'amount': 1, 'base': 'USD', 'date': viernes, 'rates': <String, double>{}}; // feriado/huérfano
+        }
+        if (fecha == jueves) {
+          return {
+            'amount': 1,
+            'base': 'USD',
+            'date': jueves,
+            'rates': {'BRL': 5.8},
+          };
+        }
+        return null;
+      };
+      final p = await rateOn('brl-br', sabado, localFallback: (_, _) => null);
+      expect(p, isNotNull);
+      expect(p!.rate, 5.8);
+      expect(p.date, jueves, reason: 'la tasa del finde ES la del último hábil');
+      // Sábado→referencia viernes; viernes sin tasa→jueves: DOS pasos de
+      // la ventana mínima y NADA más.
+      expect(fake.pedidos.length, 2);
+    });
+
+    test('TRM (datos.gov.co): consulta puntual por vigencia', () async {
+      final vieja = lunesHace400();
+      fake.resolver = (uri) {
+        if (uri.host != 'www.datos.gov.co') return null;
+        expect(uri.path, '/resource/32sa-8pi3.json');
+        final where = uri.queryParameters['\$where'] ?? '';
+        // La vigencia de la TRM cubre el día pedido (la del viernes cubre
+        // el finde — mismo criterio del día de referencia).
+        expect(where, contains(vieja));
+        return [
+          {'valor': 4200, 'vigenciadesde': '${vieja}T00:00:00.000'},
+        ];
+      };
+      final p = await rateOn('cop-trm', vieja, localFallback: (_, _) => null);
+      expect(p, isNotNull);
+      expect(p!.rate, 4200);
+      expect(p.date, vieja);
+      expect(fake.pedidos.length, 1);
+    });
+
+    test('proveedor SIN soporte puntual (DolarAPI/AwesomeAPI/P2P): «sin dato» honesto', () async {
+      final vieja = lunesHace400();
+      // Ves oficial (DolarAPI), COP mercado (AwesomeAPI) y P2P usdt-ves:
+      // sin endpoint puntual → CERO red (ni serie de 180/365 días se baja)
+      // y null honesto vía el libro (que ya no tiene esa fecha).
+      fake.resolver = (_) => throw Exception('no debe consultarse nada');
+      for (final id in ['ves-bcv', 'eur-ves-oficial', 'cop-market', 'usdt-ves']) {
+        final p = await rateOn(id, vieja, localFallback: (_, _) => null);
+        expect(p, isNull, reason: '$id sin soporte puntual degrada sin dato');
+      }
+      expect(fake.pedidos, isEmpty);
+    });
+
+    test('dentro de la ventana (≤365 días) NO consulta puntual: el camino de siempre', () async {
+      final reciente = SnapshotPoint.dayKey(
+        DateTime.now().subtract(const Duration(days: 30)),
+      );
+      fake.resolver = (_) => throw Exception('no debe consultarse nada');
+      final local = HistPoint(date: reciente, rate: 6.1);
+      final p = await rateOn(
+        'brl-br',
+        reciente,
+        preferLocal: true,
+        localFallback: (_, _) => local,
+      );
+      expect(p, isNotNull); // respondió el libro local como siempre
+      expect(p!.rate, 6.1);
+      expect(fake.pedidos, isEmpty);
+    });
+
+    test('la caché puntual queda acotada a 30 fechas (LRU desaloja)', () async {
+      fake.resolver = (uri) {
+        final fecha = uri.path.replaceAll('/v1/', '');
+        return {
+          'amount': 1,
+          'base': 'USD',
+          'date': fecha,
+          'rates': {'BRL': 5.9},
+        };
+      };
+      // 45 días corridos desde un lunes ~450 días atrás (>30 días HÁBILES,
+      // todos >365): los findes de los oficiales caen a su viernes de
+      // referencia — la LRU guarda solo claves hábiles, y con >30 desaloja
+      // a la más vieja.
+      final base = DateTime.now().subtract(const Duration(days: 450));
+      final lunes = base.add(Duration(days: (8 - base.weekday) % 7));
+      final primera = SnapshotPoint.dayKey(lunes);
+      for (var i = 0; i < 45; i++) {
+        final d = SnapshotPoint.dayKey(lunes.add(Duration(days: i)));
+        final p = await rateOn('brl-br', d, localFallback: (_, _) => null);
+        expect(p, isNotNull);
+      }
+      // La más vieja (la primera) fue desalojada por el LRU: re-consulta.
+      await rateOn('brl-br', primera, localFallback: (_, _) => null);
+      expect(
+        fake.pedidos.where((u) => u.path == '/v1/$primera').length,
+        2,
+        reason: 'desalojada por el LRU de 30 → vuelve a consultar',
+      );
+    });
   });
 
   group('B-3 · el lápiz anuncia lo que abre', () {
@@ -1667,3 +1855,40 @@ const RateContext ctxDemoV51 = RateContext(
 // ── Helpers de la ronda v60 (migrados de v60_test.dart) ──
 
 void _noopV60() {}
+
+// ── UNIDAD 3 · fake del transporte del histórico puntual (patrón E5) ──
+
+/// Transporte falso con resolución por URI y registro de TODO lo pedido
+/// (mismo molde que los fakes E5/_AdaptadorFijo: el contrato es el
+/// HttpClientAdapter de dio detrás del seam historyDio).
+class _PuntualFake implements HttpClientAdapter {
+  Object? Function(Uri)? resolver;
+  final pedidos = <Uri>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelReceiveProgress,
+  ) async {
+    final uri = options.uri;
+    pedidos.add(uri);
+    final cuerpo = resolver?.call(uri);
+    if (cuerpo == null) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return ResponseBody(
+      Stream.value(utf8.encode(jsonEncode(cuerpo))),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}

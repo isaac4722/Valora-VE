@@ -7,12 +7,16 @@
 /// locales (RateHistory) — el gráfico nunca queda vacío, solo degradado.
 library;
 
+import 'dart:collection';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../core/models.dart' show SnapshotPoint;
 import '../core/version.dart' show kValoraUserAgent;
 import 'provider_rules.dart'
     show isOfficialSource, providerTimeout, referenceRateDay;
+import 'rate_history.dart' show kMaxDays;
 
 // (independiente del store: solo dio)
 
@@ -98,6 +102,131 @@ void _store(String key, HistoryResult r) => _cache[key] = (DateTime.now(), r);
 /// envenenaría la siguiente.
 @visibleForTesting
 void clearHistoryCache() => _cache.clear();
+
+// ─── UNIDAD 3 · consulta PUNTUAL por fecha (> 365 días) ─────────────────────
+// Caché LRU aparte y acotada (máx 30 fechas puntuales por fuente|fecha):
+// VIVE SEPARADA del libro de snapshots — la poda de la ventana de 365 días
+// NUNCA la toca (los puntos puntuales no entran al libro).
+
+/// Máx fechas puntuales en la LRU de la consulta por fecha.
+const _kPointCacheMax = 30;
+
+final LinkedHashMap<String, HistPoint> _pointCache = LinkedHashMap();
+
+HistPoint? _pointCacheGet(String key) {
+  final hit = _pointCache.remove(key);
+  if (hit != null) _pointCache[key] = hit; // LRU: el uso re-vive la clave
+  return hit;
+}
+
+void _pointCachePut(String key, HistPoint p) {
+  _pointCache
+    ..remove(key)
+    ..[key] = p;
+  while (_pointCache.length > _kPointCacheMax) {
+    _pointCache.remove(_pointCache.keys.first); // desaloja la más vieja
+  }
+}
+
+/// Seam de tests (UNIDAD 3): vacía la LRU puntual entre pruebas.
+@visibleForTesting
+void clearPointCache() => _pointCache.clear();
+
+/// ¿La fecha cayó ANTES de la ventana local (365 días)? La consulta de esa
+/// fecha no puede salir del libro (podado) ni de la serie de los últimos
+/// días: es puntual o es «sin dato».
+bool _isBeyondWindow(String date) {
+  final cutoff = SnapshotPoint.dayKey(
+    DateTime.now().subtract(const Duration(days: kMaxDays)),
+  );
+  return date.compareTo(cutoff) < 0;
+}
+
+/// La fecha [back] días atrás (o null si no se puede parsear).
+String? _dayMinus(String date, int back) {
+  final d = DateTime.tryParse('${date}T00:00:00');
+  if (d == null) return null;
+  return SnapshotPoint.dayKey(d.subtract(Duration(days: back)));
+}
+
+/// Consulta PUNTUAL de una fecha (UNIDAD 3): SOLO esa fecha — o una
+/// ventana MÍNIMA de hasta 5 días hacia atrás por finde/feriado (los pares
+/// del BCE publican hábiles; los oficiales ya llegan sellados a su día de
+/// referencia por [_referenceDay] en [rateOn]) — en los proveedores con
+/// endpoint de fecha:
+/// · Frankfurter (BCE): `GET /v1/{yyyy-MM-dd}?base=USD&symbols=PAR` para
+///   brl-br · mxn-banxico · eur-usd.
+/// · Superfinanciera (datos.gov.co · TRM): vigencia [vigenciadesde,
+///   vigenciahasta] que CUBRE el día pedido (la del viernes cubre el finde).
+/// Todo lo demás (DolarAPI histórico, AwesomeAPI — también COP mercado —,
+/// Binance P2P, CoinGecko, CalculaYa) NO tiene soporte puntual → null
+/// honesto: la pantalla dice «sin dato», no inventa. El resultado entra a
+/// la LRU puntual (máx 30) — nunca al libro de 365.
+Future<HistPoint?> _pointQuery(String sourceId, String date) async {
+  final key = '$sourceId|$date';
+  final cached = _pointCacheGet(key);
+  if (cached != null) return cached;
+  final HistPoint? p = switch (sourceId) {
+    'brl-br' => await _frankfurterPoint('BRL', date),
+    'mxn-banxico' => await _frankfurterPoint('MXN', date),
+    'eur-usd' => await _frankfurterPoint('EUR', date),
+    'cop-trm' => await _trmPoint(date),
+    _ => null, // sin soporte puntual — «sin dato» honesto
+  };
+  if (p != null) _pointCachePut(key, p);
+  return p;
+}
+
+/// Punto del BCE por fecha (Frankfurter): ventana mínima de hasta 5 días
+/// atrás — el BCE no publica finde/feriado y la tasa se sella con SU
+/// fecha real (la del día hábil), nunca como «dato del sábado».
+Future<HistPoint?> _frankfurterPoint(String pair, String date) async {
+  for (var back = 0; back <= 5; back++) {
+    final d = _dayMinus(date, back);
+    if (d == null) break;
+    try {
+      final data = await _fetch(
+        Uri.parse('https://api.frankfurter.dev/v1/$d?base=USD&symbols=$pair'),
+        timeout: providerTimeout('frankfurter.dev'),
+      );
+      if (data is! Map) continue;
+      final rates = data['rates'];
+      final raw = rates is Map ? rates[pair] : null;
+      final rate = raw is num
+          ? raw.toDouble()
+          : double.tryParse('${raw ?? ''}');
+      final fecha = '${data['date'] ?? ''}';
+      if (_ok(rate) && _isIsoDate(fecha)) {
+        return HistPoint(date: fecha, rate: rate!);
+      }
+    } catch (_) {
+      // Ese día no contestó (o no existe): sigue la ventana mínima atrás.
+    }
+  }
+  return null;
+}
+
+/// TRM de la Superfinanciera por fecha (datos.gov.co): la vigencia de la
+/// TRM CUBRE el día pedido — la del viernes cubre el finde (mismo criterio
+/// del día de referencia para oficiales). El punto se sella con el día de
+/// vigencia real, no con el pedido.
+Future<HistPoint?> _trmPoint(String date) async {
+  final t = '${date}T00:00:00.000';
+  final data = await _fetch(
+    Uri.https('www.datos.gov.co', '/resource/32sa-8pi3.json', {
+      '\$where': "vigenciadesde<='$t' AND vigenciahasta>='$t'",
+      '\$limit': '1',
+    }),
+    timeout: providerTimeout('datos.gov.co'),
+  );
+  if (data is! List || data.isEmpty) return null;
+  final row = data.first;
+  if (row is! Map) return null;
+  final rate = num.tryParse('${row['valor']}');
+  final vigente = '${row['vigenciadesde'] ?? ''}';
+  if (!_ok(rate) || vigente.length < 10) return null;
+  return HistPoint(date: vigente.substring(0, 10), rate: rate!.toDouble());
+}
 
 /// Venezuela: USD oficial o EUR oficial (v50: las series «paralelo» se
 /// retiraron junto a sus fuentes — nadie las pide ya; C5 (Fase 4): el
@@ -260,6 +389,10 @@ Future<HistoryResult> seriesForSource(String sourceId, int days) async {
 /// v19 [preferLocal]: sin red se pregunta PRIMERO al libro local — cero
 /// esperas de 9 s fingiendo búsqueda (la tasa manual/personalizada no se
 /// trata como «offline»).
+/// UNIDAD 3: fecha MÁS VIEJA que la ventana local de 365 → consulta PUNTUAL
+/// por fecha (Frankfurter · datos.gov.co) sin expandir ventana ni descargar
+/// días intermedios; caché LRU aparte (máx 30) que la poda nunca toca; sin
+/// soporte puntual → «sin dato» honesto.
 Future<HistPoint?> rateOn(
   String sourceId,
   String date, {
@@ -281,6 +414,24 @@ Future<HistPoint?> rateOn(
     if (local != null) return local;
   }
   if (localOnly) return localFallback?.call(sourceId, ref);
+  // UNIDAD 3 · fecha FUERA de la ventana local (> 365 días): el libro ya
+  // no la tiene (poda) y bajar la serie de los últimos días sería expandir
+  // la ventana para descargar días intermedios que nada tienen que ver —
+  // se consulta PUNTUAL solo esa fecha (ventana mínima ≤5 días atrás por
+  // finde/feriado, ya sellada a su día de referencia arriba) en los
+  // proveedores que la soportan, y el resultado vive en la LRU puntual
+  // aparte (nunca en el libro de 365). Sin soporte puntual o sin conexión
+  // → null honesto («sin dato», no cifras inventadas).
+  if (_isBeyondWindow(ref)) {
+    try {
+      final point = await _pointQuery(sourceId, ref);
+      if (point != null) return point;
+    } catch (_) {
+      // Sin conexión/proveedor caído: cae al libro — que tampoco la
+      // tiene — y responde null honesto.
+    }
+    return localFallback?.call(sourceId, ref);
+  }
   // v51 (GF-A1): la serie remota puede NO existir para la fuente
   // (usdt-ves no tiene serie — su verdad es el libro local) o fallar la
   // red; la excepción no puede saltarse el respaldo de snapshots: se
