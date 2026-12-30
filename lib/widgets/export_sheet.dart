@@ -83,6 +83,20 @@ class ExportSpec {
 
 /// Fuentes comunes → formato listo para el spec.
 
+/// D7 (Fase 3 · Informe 2): constructor común de filas CSV — columnas
+/// declaradas + filas por ítem (un ítem puede aportar varias: el catálogo
+/// emite una fila por registro de precio, los movimientos una por producto
+/// de cada compra). Los tres exportadores comparten UNA pieza sobre
+/// [toCSV] (RFC 4180 CRLF) en vez de armar encabezado y filas a mano.
+List<List<String>> buildCsvRows<T>({
+  required List<String> columns,
+  required Iterable<T> items,
+  required List<List<String>> Function(T item) rowsOf,
+}) => [
+  columns,
+  for (final item in items) ...rowsOf(item),
+];
+
 /// CSV de filas (delimitador es-VE: «;») — TEXTO: se copia o se guarda.
 ExportFormat csvFormat({
   required String hint,

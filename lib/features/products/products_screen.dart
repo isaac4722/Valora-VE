@@ -411,8 +411,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   }
 
   Future<void> _exportCsv(BuildContext context, AppStore store) async {
-    final rows = <List<String>>[
-      [
+    // D7 (Fase 3): filas del constructor común — columnas declaradas y una
+    // fila por registro de precio (mismos encabezado, orden y formato).
+    final rows = buildCsvRows(
+      columns: const [
         'Producto',
         'Código',
         'Categoría',
@@ -424,23 +426,23 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         'Fuente',
         'Fecha',
       ],
-    ];
-    for (final p in store.products) {
-      for (final r in p.records) {
-        rows.add([
-          p.name,
-          p.barcode ?? '',
-          p.category.label,
-          r.price.toStringAsFixed(4),
-          r.originalPrice.toStringAsFixed(2),
-          r.currency,
-          r.store ?? '',
-          r.rate.toStringAsFixed(4),
-          r.sourceId,
-          fmtDate(r.date),
-        ]);
-      }
-    }
+      items: store.products,
+      rowsOf: (p) => [
+        for (final r in p.records)
+          [
+            p.name,
+            p.barcode ?? '',
+            p.category.label,
+            r.price.toStringAsFixed(4),
+            r.originalPrice.toStringAsFixed(2),
+            r.currency,
+            r.store ?? '',
+            r.rate.toStringAsFixed(4),
+            r.sourceId,
+            fmtDate(r.date),
+          ],
+      ],
+    );
     await showExportSheet(
       context,
       ExportSpec(

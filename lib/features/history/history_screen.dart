@@ -495,8 +495,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     BuildContext context,
     List<Purchase> list,
   ) async {
-    List<List<String>> rows() => [
-      [
+    // D7 (Fase 3): filas del constructor común — una fila por compra
+    // (mismos encabezado, orden y formato de columnas).
+    List<List<String>> rows() => buildCsvRows(
+      columns: const [
         'Fecha',
         'Tienda',
         'TotalUSD',
@@ -506,7 +508,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         'Pagado',
         'Ítems',
       ],
-      for (final p in list)
+      items: list,
+      rowsOf: (p) => [
         [
           fmtDate(p.date),
           p.store ?? '',
@@ -519,7 +522,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           p.paidUSD.toStringAsFixed(2),
           '${p.items.length}',
         ],
-    ];
+      ],
+    );
     await showExportSheet(
       context,
       ExportSpec(
@@ -538,8 +542,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _exportMovements(BuildContext context, AppStore store) async {
-    List<List<String>> rows() => [
-      [
+    // D7 (Fase 3): filas del constructor común — una fila por producto de
+    // cada compra (mismos encabezado, orden y formato de columnas).
+    List<List<String>> rows() => buildCsvRows(
+      columns: const [
         'Fecha',
         'Producto',
         'Cantidad',
@@ -548,7 +554,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         'Moneda',
         'Tienda',
       ],
-      for (final p in store.purchases)
+      items: store.purchases,
+      rowsOf: (p) => [
         for (final i in p.items)
           [
             fmtDate(p.date),
@@ -561,7 +568,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             // cae a la de la compra — igual que la ficha en pantalla.
             i.store ?? p.store ?? '',
           ],
-    ];
+      ],
+    );
     await showExportSheet(
       context,
       ExportSpec(
