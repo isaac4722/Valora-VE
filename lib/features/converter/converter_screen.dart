@@ -1577,8 +1577,11 @@ class _DualInput extends ConsumerWidget {
                 _ => scheme.onSurfaceVariant,
               };
               return Semantics(
+                // D10 (Fase 3 · B7): la etiqueta del cruce sale del modelo
+                // (ReferentialCross.label — Regla 2.1: nunca «Oficial» solo),
+                // no de un literal gemelo en la UI.
                 label:
-                    'Cruce oficial referencial por puente USD: '
+                    'Cruce ${ref.label}: '
                     '1 ${from.code} = ${fmtRate(ref.rate)} ${to.code}',
                 child: Padding(
                   padding: const EdgeInsets.only(left: 4),
@@ -1588,7 +1591,10 @@ class _DualInput extends ConsumerWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Oficial referencial · puente USD: '
+                          // D10 (Fase 3 · B7): mismo molde — el nombre del
+                          // cruce vive en el modelo; aquí solo se compone
+                          // con la cifra y el estatus.
+                          '${ref.label}: '
                           '1 ${from.code} = ${fmtRate(ref.rate)} ${to.code}'
                           '${ref.status == RateStatus.ok ? '' : ' · ${ref.status.label.toLowerCase()}'}',
                           maxLines: 1,
