@@ -244,6 +244,12 @@ void main() {
       // retiraron con el transporte — un reason desconocido cae al
       // prefijo honesto, jamás a un mensaje que mienta el origen.
       expect(RoomProtocol.errorMessage('reason_nuevo'), 'Error: reason_nuevo');
+      // C1-b: el relay con RELAY_TOKEN rechaza el create sin API key —
+      // el reason llega traducido a humano (no al prefijo crudo).
+      expect(
+        RoomProtocol.errorMessage('unauthorized'),
+        contains('API key'),
+      );
     });
 
     test('RoomMember: rol con round-trip y default editor', () {

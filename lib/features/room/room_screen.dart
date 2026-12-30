@@ -913,8 +913,10 @@ class _AdTile extends StatelessWidget {
 }
 
 // ─── Servidor propio (v19 · devuelto por orden del dueño) ───────────────────
-/// Config del relay socket.io del usuario: URL host:puerto, probar
-/// conexión y guía mínima del server.js de referencia.
+/// Config del relay socket.io del usuario: URL host:puerto + API key
+/// opcional del relay (C1-b: solo create_room la usa, si el servidor
+/// define RELAY_TOKEN), probar conexión y guía mínima del server.js de
+/// referencia.
 class _SeccionServidor extends ConsumerStatefulWidget {
   const _SeccionServidor();
 
@@ -924,6 +926,7 @@ class _SeccionServidor extends ConsumerStatefulWidget {
 
 class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
   late final TextEditingController _addr;
+  late final TextEditingController _token;
   String? _probeMsg;
   bool _probing = false;
   bool _guide = false;
@@ -933,11 +936,13 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
     super.initState();
     final room = ref.read(roomControllerProvider);
     _addr = TextEditingController(text: room.serverAddress);
+    _token = TextEditingController(text: room.serverToken);
   }
 
   @override
   void dispose() {
     _addr.dispose();
+    _token.dispose();
     super.dispose();
   }
 
@@ -980,6 +985,17 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
             keyboardType: TextInputType.url,
             onChanged: room.setServerAddress,
             semantic: 'URL del servidor',
+          ),
+          const SizedBox(height: 8),
+          // C1-b: API key opcional ENTRE el dueño del servidor y el relay
+          // (env RELAY_TOKEN) — solo la creación de la sala la usa; los
+          // invitados nunca la necesitan (entran con código|PIN).
+          VeInput(
+            controller: _token,
+            label: 'API key del servidor (solo crear sala, opcional)',
+            placeholder: 'Solo si tu relay define RELAY_TOKEN',
+            onChanged: room.setServerToken,
+            semantic: 'API key del servidor (opcional)',
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -1050,7 +1066,10 @@ class _SeccionServidorState extends ConsumerState<_SeccionServidor> {
               '{ok: true, id: socket.id}; reenvía `room_event` a los demás '
               'del room (añadiendo from: socket.id) y `room_event_to` solo '
               'al destino.\n'
-              '3. Abre la URL aquí y prueba la conexión.',
+              '3. ¿API key? Define la env RELAY_TOKEN al arrancarlo y ponla '
+              'arriba: solo CREAR la sala la exige; tus invitados entran '
+              'con el código y el PIN como siempre.\n'
+              '4. Abre la URL aquí y prueba la conexión.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,

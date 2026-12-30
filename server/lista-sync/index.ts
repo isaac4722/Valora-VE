@@ -35,13 +35,15 @@
  *   · `leave_room` → sale (GC inmediato si la sala queda vacía).
  *
  * Todo vive EN MEMORIA: sala vacía → GC inmediato. Sin persistencia, sin
- * cuentas, sin auth (la credencial real es el HMAC código|PIN que el
- * anfitrión recalcula en su teléfono — el relay jamás la ve; el cliente
- * ya no envía `token`: el campo «Token (opcional)» de la UI se retiró
- * porque el relay lo ignoraba — credencial ilusoria).
+ * cuentas. La credencial dentro de la app es el HMAC código|PIN que el
+ * anfitrión recalcula en su teléfono (el relay jamás la ve). C1-b: con
+ * la env RELAY_TOKEN configurada, create_room exige además esa API key
+ * del PROPIETARIO del servidor (timingSafeEqual); sin la env, el relay
+ * queda abierto como siempre — join_room jamás pide la API key (los
+ * invitados siguen entrando por roomId/codeHash + HMAC código|PIN).
  */
 import { createServer } from 'http'
-import { createHash } from 'crypto'
+import { createHash, timingSafeEqual } from 'crypto'
 import { Server, type Socket } from 'socket.io'
 
 const PORT = Number(process.env.PORT ?? 3030)
@@ -110,6 +112,35 @@ const MAX_MEMBERS = 11
 /** Tope de payload 16 KB (§6): el cliente ya lo valida; esto es red de
  * seguridad contra un cliente bugueado o malintencionado. */
 const MAX_PAYLOAD = 16 * 1024
+
+/**
+ * C1-b (Fase 4): API key opcional ENTRE EL PROPIETARIO Y EL RELAY.
+ * Si la variable de entorno RELAY_TOKEN está definida, create_room la
+ * EXIGE (comparación en tiempo constante — nada de timing oracles) y
+ * rechaza con `unauthorized` si falta o no coincide. Sin la variable el
+ * relay queda ABIERTO como siempre (compatibilidad con despliegues
+ * existentes). Los INVITADOS no la necesitan jamás: entran por
+ * roomId/codeHash y su credencial es el HMAC código|PIN que el anfitrión
+ * recalcula en su teléfono — el relay jamás la ve.
+ */
+const RELAY_TOKEN = process.env.RELAY_TOKEN
+
+/** timingSafeEqual exige buffers de la misma longitud: se comparan los
+ * SHA-256 de ambos lados (longitud fija 32 bytes) — sin fuga de longitud
+ * ni de tiempo. */
+function tokenValido(recibido: unknown): boolean {
+  if (!RELAY_TOKEN) return true // relay abierto (sin la env)
+  if (typeof recibido !== 'string' || !recibido) return false
+  const a = createHash('sha256').update(String(recibido), 'utf8').digest()
+  const b = createHash('sha256').update(RELAY_TOKEN, 'utf8').digest()
+  return createTimingSafeEqualSafe(a, b)
+}
+
+/** Envoltura de crypto.timingSafeEqual que jamás lanza (mismas longitudes
+ * garantizadas por el SHA-256 de ambos lados). */
+function createTimingSafeEqualSafe(a: Buffer, b: Buffer): boolean {
+  return timingSafeEqual(a, b)
+}
 
 function sha256Hex(s: string): string {
   return createHash('sha256').update(s.toUpperCase(), 'utf8').digest('hex')
@@ -203,9 +234,12 @@ io.on('connection', (socket) => {
   }
 
   // ── Anfitrión: crea la sala (identidad pública + huella del código) ──
+  // C1-b: con RELAY_TOKEN configurada, SOLO create_room exige la API key
+  // (el propietario del servidor crea la sala); join_room nunca la pide.
   socket.on('create_room', (data, ack) => {
     if (tooLarge(data)) return ackError(ack, 'too_large')
-    const d = (data ?? {}) as { name?: unknown; room?: unknown; codeHash?: unknown }
+    const d = (data ?? {}) as { name?: unknown; room?: unknown; codeHash?: unknown; token?: unknown }
+    if (!tokenValido(d.token)) return ackError(ack, 'unauthorized')
     const roomId =
       typeof d.room === 'string' && d.room.trim() ? d.room.trim().toUpperCase() : ''
     if (!roomId) return ackError(ack, 'bad_room')
@@ -229,6 +263,9 @@ io.on('connection', (socket) => {
   })
 
   // ── Invitado: entra por identidad pública (QR) o por huella del código ──
+  // C1-b: los invitados NO necesitan la API key del servidor — entran por
+  // roomId/codeHash y su credencial es el HMAC código|PIN que el anfitrión
+  // valida en su teléfono (el relay jamás la ve).
   socket.on('join_room', (data, ack) => {
     if (tooLarge(data)) return ackError(ack, 'too_large')
     const d = (data ?? {}) as { room?: unknown; codeHash?: unknown; name?: unknown }

@@ -72,6 +72,8 @@ try {
   await Promise.all([conectado(A), conectado(B), conectado(C)])
   check(true, 'handshake socket.io 2.x (engine.io v3) contra server 4.x — allowEIO3 funciona')
 
+  // C1-b: relay ABIERTO (sin RELAY_TOKEN) — create sin token pasa (la
+  // compatibilidad de los despliegues existentes sigue intacta).
   const crea = await ack(A, 'create_room', { name: 'Isa', room: 'SMOKETEST', codeHash: 'abc' })
   check(crea && crea.ok, `create_room ok (id ${crea && crea.id})`)
 
@@ -123,5 +125,49 @@ try {
 } finally {
   A.close(); B.close(); C.close()
   server.kill('SIGTERM')
+  await new Promise((r) => setTimeout(r, 200))
+  // ── C1-b (Fase 4): relay CON RELAY_TOKEN — la API key solo en create ──
+  // Segundo relay en otro puerto con la env configurada: create sin token
+  // falla (unauthorized) · create con token válido pasa · join SIN token
+  // pasa (los invitados jamás necesitan la API key).
+  const PORT_T = 3998
+  const URL_T = `http://127.0.0.1:${PORT_T}/`
+  const API_KEY = 'smoke-clave-secreta'
+  const serverT = spawn('node', ['index.ts'], {
+    env: { ...process.env, PORT: String(PORT_T), RELAY_TOKEN: API_KEY },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  serverT.stderr.on('data', (d) => process.stderr.write(`[serverT] ${d}`))
+  await new Promise((resolve) => {
+    serverT.stdout.on('data', (d) => {
+      if (String(d).includes('socket.io')) resolve()
+    })
+    setTimeout(resolve, 4000) // red de seguridad
+  })
+  await new Promise((r) => setTimeout(r, 300))
+  const X = io(URL_T, opts) // dueño del relay (anfitrión)
+  const Y = io(URL_T, opts) // invitado
+  try {
+    await Promise.all([conectado(X), conectado(Y)])
+
+    const sinKey = await ack(X, 'create_room', { name: 'Dueño', room: 'TOKENTEST' })
+    check(sinKey && sinKey.ok === false && sinKey.reason === 'unauthorized',
+      'C1-b: create SIN token → unauthorized (relay con RELAY_TOKEN)')
+
+    const claveMala = await ack(X, 'create_room', { name: 'Dueño', room: 'TOKENTEST', token: 'incorrecta' })
+    check(claveMala && claveMala.ok === false && claveMala.reason === 'unauthorized',
+      'C1-b: create con token INCORRECTO → unauthorized')
+
+    const conKey = await ack(X, 'create_room', { name: 'Dueño', room: 'TOKENTEST', token: API_KEY })
+    check(conKey && conKey.ok, 'C1-b: create con token VÁLIDO pasa')
+
+    const joinY = await ack(Y, 'join_room', { name: 'Invitado', room: 'TOKENTEST' })
+    check(joinY && joinY.ok, 'C1-b: join SIN token pasa (el invitado no necesita la API key)')
+  } catch (e) {
+    check(false, `excepción C1-b: ${e.message}`)
+  } finally {
+    X.close(); Y.close()
+    serverT.kill('SIGTERM')
+  }
   process.exit(fallos === 0 ? 0 : 1)
 }

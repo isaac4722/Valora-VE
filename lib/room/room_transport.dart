@@ -410,6 +410,10 @@ class RoomProtocol {
     'exists' => 'Esa sala ya está activa en el servidor',
     'bad_room' => 'Identificador de sala inválido',
     'too_large' => 'El mensaje pesa más de 16 KB',
+    // C1-b: el relay con RELAY_TOKEN rechazó el create sin API key válida.
+    'unauthorized' =>
+      'El servidor exige su API key (Token) para crear la sala — '
+          'configúrala en el campo de abajo',
     'bad_item' => 'Ítem inválido',
     'bad_update' => 'Cambio inválido',
     'bad_remove' => 'No se puede quitar ese ítem',
@@ -583,7 +587,10 @@ class SalaInvite {
 ///   legítimo, que además entrega la titularidad del relay al `newHost`);
 /// · `room_event` recibido entra al stream [events] con fromId = from.
 class ServerLink implements RoomLink {
-  ServerLink({required this.serverUrl});
+  /// C1-b (Fase 4): API key opcional del relay — SOLO viaja en el
+  /// create_room del anfitrión (propietario ↔ servidor). El join del
+  /// invitado jamás la manda: su credencial es el HMAC código|PIN.
+  ServerLink({required this.serverUrl, this.token = ''});
 
   /// v65 (GF-A2): identidad pública que el relay entregó en el ack del
   /// join_room (index.ts devuelve `room: roomId`). La unión MANUAL por
@@ -595,6 +602,10 @@ class ServerLink implements RoomLink {
 
   /// URL base del socket.io del usuario (http://host:puerto).
   final String serverUrl;
+
+  /// C1-b: API key del relay (opcional). Si el servidor configura
+  /// RELAY_TOKEN, el create del anfitrión la necesita.
+  final String token;
 
   sio.Socket? _socket;
   RoomStatus _status = RoomStatus.disconnected;
@@ -682,6 +693,9 @@ class ServerLink implements RoomLink {
       // v40: la HUELLA del código (SHA-256) indexa la sala en el relay para
       // uniones manuales — el código NUNCA viaja al servidor.
       if (host) 'codeHash': RoomProtocol.codeHash(roomCode),
+      // C1-b: la API key SOLO en el create del anfitrión (si el relay la
+      // exige); el invitado jamás la envía.
+      if (host && token.trim().isNotEmpty) 'token': token.trim(),
       if (!host)
         if (roomId.trim().isNotEmpty)
           'room': roomId.trim()

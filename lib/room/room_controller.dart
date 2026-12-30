@@ -125,16 +125,28 @@ class RoomController extends ChangeNotifier {
   RoomLink _defaultLink(RoomMode m) => switch (m) {
     RoomMode.cerca => NearbyLink(),
     // Modo Servidor (v19 · devuelto por orden del dueño): el relay
-    // socket.io del propio usuario.
-    RoomMode.servidor => ServerLink(serverUrl: _serverUrl(_store)),
+    // socket.io del propio usuario. C1-b: con la API key opcional si el
+    // dueño la configuró (solo el create del anfitrión la usa).
+    RoomMode.servidor => ServerLink(
+      serverUrl: _serverUrl(_store),
+      token: _serverToken(_store),
+    ),
   };
 
   /// URL del servidor socket.io del usuario (vive en los prefs del store).
   static String _serverUrl(AppStore store) =>
       store.prefs?.getString('valorave.liveServerAddr') ?? '';
 
+  /// C1-b (Fase 4): API key opcional del relay (RELAY_TOKEN en el
+  /// servidor) — solo create_room la pide. Vive en prefs como la URL.
+  static String _serverToken(AppStore store) =>
+      store.prefs?.getString('valorave.liveServerToken') ?? '';
+
   String get serverAddress =>
       _store.prefs?.getString('valorave.liveServerAddr') ?? '';
+
+  String get serverToken =>
+      _store.prefs?.getString('valorave.liveServerToken') ?? '';
 
   /// Fija la URL del servidor (vacía = sin servidor). Tolerante sin prefs.
   void setServerAddress(String v) {
@@ -142,11 +154,17 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fija la API key del relay (vacía = relay abierto). Tolerante sin prefs.
+  void setServerToken(String v) {
+    _store.prefs?.setString('valorave.liveServerToken', v.trim());
+    notifyListeners();
+  }
+
   /// Prueba el servidor del usuario (ServerLink.probe): null = OK.
   Future<String?> probeServer() async {
     final url = serverAddress.trim();
     if (url.isEmpty) return 'Pega la URL de tu servidor (host:puerto)';
-    final link = ServerLink(serverUrl: url);
+    final link = ServerLink(serverUrl: url, token: serverToken);
     return link.probe();
   }
 
