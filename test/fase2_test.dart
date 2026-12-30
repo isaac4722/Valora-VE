@@ -258,7 +258,7 @@ void main() {
         // error es controlado («timeout host» — el Conversor cae a «sin
         // dato» sin excepción no controlada).
         await expectLater(
-          veHistory(eur: false, paralelo: false, days: 5),
+          veHistory(eur: false, days: 5),
           throwsA(
             isA<Exception>().having(
               (e) => e.toString(),

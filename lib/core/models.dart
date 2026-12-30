@@ -1507,13 +1507,15 @@ enum NotifKind {
   gap,
   daily,
   reminder,
-  bcv,
   test,
   info,
 }
 
 extension NotifKindX on NotifKind {
   String get code => enumCode(this);
+  // C4 (Fase 4): 'bcv' se retiró del enum (sin emisor real); las
+  // notificaciones VIEJAS guardadas en valorave.notifs con kind 'bcv'
+  // deserializan al fallback 'info' — jamás lanzan ni se pierden.
   static NotifKind from(String? s) {
     for (final k in NotifKind.values) {
       if (enumCode(k) == s) return k;

@@ -124,7 +124,6 @@ class _NotifRow extends ConsumerWidget {
     NotifKind.gap => (LucideIcons.arrowLeftRight, VeTone.warn),
     NotifKind.daily => (LucideIcons.calendarDays, VeTone.pos),
     NotifKind.reminder => (LucideIcons.alarmClock, VeTone.neutral),
-    NotifKind.bcv => (LucideIcons.landmark, VeTone.pos),
     NotifKind.test => (LucideIcons.flaskConical, VeTone.info),
     NotifKind.info => (LucideIcons.info, VeTone.neutral),
   };
@@ -136,7 +135,6 @@ class _NotifRow extends ConsumerWidget {
     NotifKind.gap => 'brecha',
     NotifKind.daily => 'cambio diario',
     NotifKind.reminder => 'recordatorio',
-    NotifKind.bcv => 'Dólar BCV',
     NotifKind.test => 'prueba',
     NotifKind.info => 'aviso',
   };

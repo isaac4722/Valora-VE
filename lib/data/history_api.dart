@@ -94,15 +94,15 @@ HistoryResult? _cached(String key) {
 void _store(String key, HistoryResult r) => _cache[key] = (DateTime.now(), r);
 
 /// Venezuela: USD oficial o EUR oficial (v50: las series «paralelo» se
-/// retiraron junto a sus fuentes — nadie las pide ya; el parámetro se
-/// conserva porque describe el filtro real del endpoint de DolarAPI).
+/// retiraron junto a sus fuentes — nadie las pide ya; C5 (Fase 4): el
+/// parámetro `paralelo:` también se retira — SIEMPRE se filtra por la
+/// fuente «oficial» del endpoint de DolarAPI).
 Future<HistoryResult> veHistory({
   required bool eur,
-  required bool paralelo,
   int days = 90,
 }) async {
   final kind = eur ? 'euros' : 'dolares';
-  final key = 've-$kind-${paralelo ? 'par' : 'of'}-$days';
+  final key = 've-$kind-of-$days';
   final cached = _cached(key);
   if (cached != null) return cached;
   final rows = await _fetch(
@@ -110,7 +110,7 @@ Future<HistoryResult> veHistory({
     timeout: providerTimeout('dolarapi.com'),
   );
   if (rows is! List) throw Exception('formato inesperado');
-  final fuente = paralelo ? 'paralelo' : 'oficial';
+  const fuente = 'oficial';
   final points = <HistPoint>[];
   for (final row in rows.whereType<Map>()) {
     final f = '${row['fuente'] ?? ''}';
@@ -238,8 +238,8 @@ Future<HistoryResult> dailyHistory(String pair, int days) async {
 /// remota — su verdad es el libro local de snapshots (Regla 4).
 Future<HistoryResult> seriesForSource(String sourceId, int days) async {
   return switch (sourceId) {
-    'ves-bcv' => veHistory(eur: false, paralelo: false, days: days),
-    'eur-ves-oficial' => veHistory(eur: true, paralelo: false, days: days),
+    'ves-bcv' => veHistory(eur: false, days: days),
+    'eur-ves-oficial' => veHistory(eur: true, days: days),
     'cop-trm' => copHistory(days),
     'cop-market' => dailyHistory('COP', days),
     'brl-br' => dailyHistory('BRL', days),

@@ -854,6 +854,30 @@ void main() {
       expect(find.text('Ajustes'), findsOneWidget);
     });
   });
+
+  // C4 (Fase 4): NotifKind.bcv se retiró del enum (sin emisor real) —
+  // las notificaciones VIEJAS guardadas en valorave.notifs con kind 'bcv'
+  // deserializan al fallback 'info': nunca lanzan ni se pierden.
+  group('C4 · tolerancia de NotifKind.bcv retirado', () {
+    test('kind "bcv" guardado → deserializa como info (fallback)', () {
+      final n = NotificationItem.fromJson(const {
+        'id': 'n1',
+        'kind': 'bcv',
+        'title': 'Dólar BCV',
+        'body': 'vieja notificación del canal retirado',
+        'at': '2026-12-01T10:00:00.000',
+        'read': false,
+      });
+      expect(n.kind, NotifKind.info);
+      expect(n.title, 'Dólar BCV');
+    });
+
+    test('kinds vivos siguen deserializando tal cual', () {
+      expect(NotifKindX.from('spike'), NotifKind.spike);
+      expect(NotifKindX.from('reminder'), NotifKind.reminder);
+      expect(NotifKindX.from(null), NotifKind.info);
+    });
+  });
 }
 
 PriceRecord _record(DateTime d, double usd) => PriceRecord(
