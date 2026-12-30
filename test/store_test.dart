@@ -1547,6 +1547,95 @@ Future<void> main() async {
     );
   });
 
+  // ── C3 (Fase 4): el vuelto calcula con Decimal — centavos exactos ──────
+  group('C3 · calculadora de vuelto con Decimal (centavos exactos)', () {
+    testWidgets(
+      'pagos 0,1 + 0,7 USD contra total 0,8 USD (tasa manual 3,3): vuelto EXACTO 0,00',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        // Divisa de cálculo VES (default) con tasa MANUAL 3,3 — la tasa
+        // del usuario manda sobre el tablero (regla §6).
+        final store = _storeV62();
+        store.setRateSource(Currency.ves, 'ves-manual');
+        store.setManualRate('ves-manual', 3.3);
+        // Total 2,64 Bs = 0,8 USD exacto (0,8 × 3,3).
+        store.addToCart(
+          const CartItem(
+            id: 'c3a',
+            name: 'Café',
+            quantity: 1,
+            price: 2.64,
+            currency: 'VES',
+          ),
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appStoreProvider.overrideWith(
+                (ref) => store,
+                disposeNotifier: false,
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(
+                body: SingleChildScrollView(child: CheckoutModal()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Se entregan 0,1 + 0,7 USD (0,8 USD = 2,64 Bs EXACTO con Decimal).
+        // En double: (0,1 + 0,7) × 3,3 = 2,6399999999999997 contra el
+        // total 2,64 → el vuelto quedaba en −4,44e-16 y la UI pintaba
+        // «Faltan: −0,00» (signo absurdo sobre cero).
+        final monto = find.descendant(
+          of: find.bySemanticsLabel('Monto entregado'),
+          matching: find.byType(EditableText),
+        );
+        // La fila 0 de la calculadora nace en VES: se pasa a USD (el
+        // 2º selector del modal es el de la fila de la calculadora).
+        await tester.scrollUntilVisible(
+          find.text('Pagar en otra divisa'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byType(CurrencySelect).at(1));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Dólar').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(monto, '0,1');
+        await tester.pump();
+        await tester.tap(find.text('Pagar en otra divisa'));
+        await tester.pumpAndSettle();
+        // La fila nueva nace en USD (default de _addRow): 0,7 USD.
+        await tester.enterText(monto.at(1), '0,7');
+        await tester.pumpAndSettle();
+
+        // Decimal: entregado 2,64 Bs exacto → Vuelto: 0,00 (sin «−0,00»).
+        expect(find.text('Vuelto: 0,00 Bs'), findsOneWidget);
+        expect(find.textContaining('Faltan:'), findsNothing);
+      },
+    );
+
+    test('computeChange Decimal: 0,1 + 0,7 USD contra 2,64 Bs (tasa 3,3) → diff 0', () {
+      final r = an.computeChange(
+        totalBS: 2.64,
+        paidUSD: 0.8,
+        paidBS: 0,
+        rate: 3.3,
+      );
+      expect(r.diff, 0, reason: 'Decimal: 0,8 × 3,3 = 2,64 exacto');
+      expect(r.change, 0);
+      // El contrapunto double: (0,1 + 0,7) × 3,3 NO es 2,64.
+      expect((0.1 + 0.7) * 3.3, isNot(2.64));
+    });
+  });
+
   // ── Migrado de v67_test.dart (ronda v67 · Fase 4) ──
   TestWidgetsFlutterBinding.ensureInitialized();
 

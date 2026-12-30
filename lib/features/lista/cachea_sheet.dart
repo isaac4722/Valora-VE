@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:decimal/decimal.dart';
 
 import '../../core/cachea.dart';
 import '../../core/currencies.dart';
@@ -81,8 +82,18 @@ class _CacheaSheetState extends ConsumerState<_CacheaSheet> {
 
     final double uCalc = widget.ctx.unitsPerUSD(widget.calcCur) ?? 0;
     final double uVes = widget.ctx.unitsPerUSD(Currency.ves) ?? 0;
-    final double initialUsd = widget.totalUsd * _initialPct / 100;
-    final double quotaUsd = (widget.totalUsd - initialUsd) / _quotas;
+    // C3 (Fase 4): la inicial y la cuota de Cashea en Decimal — el
+    // reparto del total entre cuotas partía residuos binarios por pago
+    // (misma exactitud del vuelto y de cartTotals v65); la conversión a la
+    // moneda de cálculo solo al salir.
+    final totalD = Decimal.parse(widget.totalUsd.toString());
+    final initialD =
+        (totalD * Decimal.fromInt(_initialPct) / Decimal.fromInt(100))
+            .toDecimal();
+    final quotaD = ((totalD - initialD) / Decimal.fromInt(_quotas))
+        .toDecimal(scaleOnInfinitePrecision: 6);
+    final double initialUsd = initialD.toDouble();
+    final double quotaUsd = quotaD.toDouble();
     final double initialCalc = initialUsd * uCalc;
     final double quotaCalc = quotaUsd * uCalc;
     final double totalBs = widget.totalUsd * uVes;

@@ -30,6 +30,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
+import 'package:decimal/decimal.dart';
+
 import '../../core/analytics.dart' as an;
 import '../../core/theme.dart';
 import '../../data/store.dart';
@@ -929,7 +931,6 @@ class _VueltoState extends ConsumerState<_Vuelto> {
     final sem = VeColors.of(context);
     final calcCur = widget.calcCur;
 
-    var delivered = 0.0;
     final missing = <Currency>{};
     final rows =
         <({Currency cur, double amount, double converted, bool missing})>[];
@@ -943,12 +944,14 @@ class _VueltoState extends ConsumerState<_Vuelto> {
         rows.add((cur: cur, amount: amount, converted: 0, missing: true));
         continue;
       }
-      final converted = amount * p.rate;
-      delivered += converted;
+      // C3: la conversión por fila también en Decimal (misma exactitud de
+      // cartTotals v65): amount × rate sin residuo binario.
+      final convertedD =
+          Decimal.parse(amount.toString()) * Decimal.parse(p.rate.toString());
       rows.add((
         cur: cur,
         amount: amount,
-        converted: converted,
+        converted: convertedD.toDouble(),
         missing: false,
       ));
     }
@@ -957,7 +960,19 @@ class _VueltoState extends ConsumerState<_Vuelto> {
     // sigue a la vista abajo); el comportamiento con filas convertibles
     // queda intacto.
     final bool hasInput = rows.any((r) => !r.missing);
-    final double change = delivered - widget.totalInCalc;
+    // C3 (Fase 4): el vuelto se calcula con Decimal — la resta double
+    // inline dejaba residuos binarios (0,1 + 0,7 USD contra 2,64 Bs con
+    // tasa 3,3 pintaba «Faltan: 0,0000» sobre un −4,44e-16). La división
+    // de cada fila por la tasa del plan ya es exacta en Decimal; aquí se
+    // suman los entregados convertidos y se restan del total.
+    final Decimal deliveredD = rows
+      .where((r) => !r.missing)
+      .fold(Decimal.zero, (acc, r) => acc + Decimal.parse(r.converted.toString()));
+    final Decimal totalD = Decimal.parse(widget.totalInCalc.toString());
+    final Decimal diffD = deliveredD - totalD;
+    final double change = diffD.toDouble();
+    // El entregado mostrado bajo el resultado: el mismo Decimal exacto.
+    final double delivered = deliveredD.toDouble();
     // v62 (GF-A1): la divisa de cálculo sin tasa viva deja el total en 0 —
     // mostrar «Vuelto: 0,00» verde o «todo lo entregado» miente (§1.2).
     // Aviso honesto en vez de la calculadora (mismo espíritu v54 del
@@ -1162,14 +1177,31 @@ class _DividirCuentaPanelState extends ConsumerState<DividirCuentaPanel> {
     final scheme = Theme.of(context).colorScheme;
     final sem = VeColors.of(context);
     final people = _people.clamp(1, 50);
-    final factor = _tipIncluded ? 1.0 : 1 + _tipPct / 100;
     // v62 (GF-A1): divisa de cálculo sin tasa viva → el reparto RESPIRA en
     // USD (patrón v54 de cachea_sheet): «Cada quien: 0,00 Bs» mentía.
     final bool calcViva = widget.calcViva;
-    final double basis = calcViva ? widget.totalInCalc : widget.totalUsd;
-    final perPerson = basis * factor / people;
-    final perPersonUsd = widget.totalUsd * factor / people;
-    final tipAmount = basis * _tipPct / 100;
+    // C3 (Fase 4): el REPARTO también con Decimal — el «cada quien» de un
+    // total con centavos partía un residuo binario por persona (misma
+    // exactitud del vuelto y de cartTotals v65).
+    final factorD = _tipIncluded
+        ? Decimal.one
+        : Decimal.one +
+              (Decimal.fromInt(_tipPct) / Decimal.fromInt(100)).toDecimal();
+    final Decimal basisD = Decimal.parse(
+      (calcViva ? widget.totalInCalc : widget.totalUsd).toString(),
+    );
+    final peopleD = Decimal.fromInt(people);
+    final perPersonD = (basisD * factorD / peopleD).toDecimal();
+    final perPersonUsdD = (Decimal.parse(widget.totalUsd.toString()) *
+            factorD /
+            peopleD)
+        .toDecimal();
+    final tipAmountD =
+        (basisD * Decimal.fromInt(_tipPct) / Decimal.fromInt(100))
+            .toDecimal();
+    final perPerson = perPersonD.toDouble();
+    final perPersonUsd = perPersonUsdD.toDouble();
+    final tipAmount = tipAmountD.toDouble();
 
     final copyText =
         'Reparto ValoraVE · ${fmtDate(DateTime.now())}\n'
