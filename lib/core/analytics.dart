@@ -116,55 +116,10 @@ double totalVariation(List<PriceRecord> records) {
   return priceVariation(records.first.price, records.last.price);
 }
 
-/// Proyección (§3.2 predictPrice): subida media diaria; <2 records o <4 días
-/// → estable (null). Devuelve precio proyectado a [days] días.
-/// DAMP_PHI=0.85 amortigua el momentum (§9.7).
-const double dampPhi = 0.85;
-
-double? predictPrice(List<PriceRecord> records, {int days = 7}) {
-  if (records.length < 2) return null;
-  final last = records.last.date;
-  final first = records.first.date;
-  if (last.difference(first).inDays < 4) return null;
-  // Media diaria por tramos entre registros consecutivos.
-  var sumDaily = 0.0;
-  var daysCount = 0;
-  for (var i = 1; i < records.length; i++) {
-    final gap = records[i].date.difference(records[i - 1].date).inDays;
-    if (gap <= 0) continue;
-    final pct = priceVariation(records[i - 1].price, records[i].price) / 100;
-    sumDaily += pct * dampPhi; // amortigua
-    daysCount++;
-  }
-  if (daysCount == 0) return null;
-  final daily = sumDaily / daysCount;
-  return records.last.price * (1 + daily * days);
-}
-
-/// Timeline de VES por día (dedupe día — la última gana, §3.2).
-List<PriceRecord> vesRateTimeline(List<PriceRecord> records) {
-  final byDay = <String, PriceRecord>{};
-  for (final r in records) {
-    byDay[SnapshotPoint.dayKey(r.date)] = r; // última gana
-  }
-  final out = byDay.values.toList()..sort((a, b) => a.date.compareTo(b.date));
-  return out;
-}
-
-/// Devaluación VES: % entre primer y último punto + fechas.
-({double pct, double from, double to, DateTime fromAt, DateTime toAt})?
-vesDevaluation(List<PriceRecord> timeline) {
-  if (timeline.length < 2) return null;
-  final first = timeline.first, last = timeline.last;
-  if (first.price <= 0) return null;
-  return (
-    pct: (last.price / first.price - 1) * 100,
-    from: first.price,
-    to: last.price,
-    fromAt: first.date,
-    toAt: last.date,
-  );
-}
+// B3 (Fase 5 · Informe 2): predictPrice (+dampPhi), vesRateTimeline,
+// vesDevaluation, storeStats y findSimilarStore se retiraron — sin
+// consumidor en lib/ (solo sus tests propios). priceVariation y
+// totalVariación SIGUEN VIVOS (ficha de producto).
 
 /// Precio en Bs del record con la tasa que usó al registrarse.
 double recordPriceBS(PriceRecord r) =>
@@ -203,44 +158,6 @@ String storeInitials(String name) {
   return words.isEmpty ? 'TI' : words;
 }
 
-/// Estadísticas por tienda: total USD, nº compras, última fecha.
-/// Bucket '' = «Sin tienda». Orden: total↓, compras↓, fecha↓.
-List<({String store, double totalUSD, int count, DateTime? last})> storeStats(
-  List<Purchase> purchases,
-) {
-  final map = <String, ({double total, int count, DateTime? last})>{};
-  for (final p in purchases) {
-    final key = p.store ?? '';
-    final cur = map[key];
-    map[key] = (
-      total: (cur?.total ?? 0) + p.totalUSD,
-      count: (cur?.count ?? 0) + 1,
-      last: (cur?.last == null || (p.date.isAfter(cur!.last!)))
-          ? p.date
-          : cur.last,
-    );
-  }
-  final out =
-      map.entries
-          .map(
-            (e) => (
-              store: e.key,
-              totalUSD: e.value.total,
-              count: e.value.count,
-              last: e.value.last,
-            ),
-          )
-          .toList()
-        ..sort((a, b) {
-          final byTotal = b.totalUSD.compareTo(a.totalUSD);
-          if (byTotal != 0) return byTotal;
-          final byCount = b.count.compareTo(a.count);
-          if (byCount != 0) return byCount;
-          return (b.last ?? DateTime(0)).compareTo(a.last ?? DateTime(0));
-        });
-  return out;
-}
-
 /// Clave de tienda para agrupados y comparadores: recorte de espacios y
 /// vacío → «Sin tienda» (D6 · Fase 3 — la métrica con la que ya agrupaban
 /// el resumen mensual de Inicio y el comparador de precios de Productos).
@@ -268,14 +185,4 @@ List<MapEntry<String, double>> groupPurchasesByStore(
   }
   return byStore.entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
-}
-
-/// Sugerencia pasiva de tienda similar (q<3 → [], nunca bloquea).
-String? findSimilarStore(String query, List<String> stores) {
-  final q = normalizeStoreKey(query);
-  if (q.length < 3) return null;
-  for (final s in stores) {
-    if (normalizeStoreKey(s) == q) return s;
-  }
-  return null;
 }

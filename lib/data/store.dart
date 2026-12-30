@@ -1097,69 +1097,10 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ─── quick-tools: recientes y notas del conversor ────────────────────────
-
-  /// pushRecentConversion (10 · dedupe mismo día). v20 (orden del dueño):
-  /// una conversión con el MISMO par y el MISMO monto el MISMO día es el
-  /// mismo dato — no se duplica. Cambia el día (o el monto/par) → se
-  /// registra como nueva (antes la ventana era de 60 s y llenaba la lista
-  /// de copias).
-  void pushRecentConversion(double amount, Currency from, Currency to) {
-    final sp = prefs;
-    if (sp == null) return;
-    final now = DateTime.now();
-    final list = (sp.getStringList('valorave.recents') ?? [])
-        .map(
-          (e) => RecentConversion.fromJson(
-            Map<String, dynamic>.from(jsonDecode(e)),
-          ),
-        )
-        .toList();
-    final dup = list.any(
-      (r) =>
-          r.from == from.code &&
-          r.to == to.code &&
-          r.amount == amount &&
-          r.at.year == now.year &&
-          r.at.month == now.month &&
-          r.at.day == now.day,
-    );
-    if (dup) return;
-    list.insert(
-      0,
-      RecentConversion(amount: amount, from: from.code, to: to.code, at: now),
-    );
-    sp.setStringList(
-      'valorave.recents',
-      list.take(10).map((e) => jsonEncode(e.toJson())).toList(),
-    );
-    notifyListeners();
-  }
-
-  List<RecentConversion> readRecentConversions() {
-    final sp = prefs;
-    if (sp == null) return const [];
-    return (sp.getStringList('valorave.recents') ?? const [])
-        .map(
-          (e) => RecentConversion.fromJson(
-            Map<String, dynamic>.from(jsonDecode(e)),
-          ),
-        )
-        .toList();
-  }
-
-  void clearRecentConversions() {
-    prefs?.remove('valorave.recents');
-    notifyListeners();
-  }
-
-  String readConversionNotes() => prefs?.getString('valorave.conv-notes') ?? '';
-  void writeConversionNotes(String text) {
-    prefs?.setString(
-      'valorave.conv-notes',
-      text.length > 5000 ? text.substring(0, 5000) : text,
-    );
-  }
+  // B1+A9+A10 (Fase 5): los quick-tools de recientes/notas del conversor
+  // se retiraron — sin consumidor de UI (prefs 'valorave.recents' y
+  // 'valorave.conv-notes' quedan como claves huérfanas toleradas por el
+  // propio SharedPreferences; store.prefs NO se toca: Sala sí lo usa).
 
   /// replaceAll: sustituye el estado completo (import replace/merge de
   /// respaldos) — usado por settings tras importBackup.

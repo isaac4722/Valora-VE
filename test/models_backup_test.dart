@@ -524,7 +524,6 @@ void main() {
       final merged = mergeSeries(remote, local);
       expect(merged.length, 2);
       expect(merged.firstWhere((p) => p.day == '2026-01-01').rate, 42);
-      expect(snapshotDepth(merged), 2);
     });
 
     test('poda a 180 días', () {
@@ -595,21 +594,6 @@ void main() {
       expect(r2.missing, closeTo(2.5, 0.001)); // faltante en USD (100 Bs)
     });
 
-    test('predictPrice estable con <2 records', () {
-      expect(an.predictPrice(const []), isNull);
-    });
-
-    test('vesRateTimeline dedupe día + devaluación', () {
-      final tl = an.vesRateTimeline([
-        _record(DateTime(2026, 1, 1), 40),
-        _record(DateTime(2026, 1, 1, 15), 41), // mismo día: gana
-        _record(DateTime(2026, 1, 2), 44),
-      ]);
-      expect(tl.length, 2);
-      final deval = an.vesDevaluation(tl)!;
-      expect(deval.pct, closeTo((44 / 41 - 1) * 100, 0.01));
-    });
-
     test('metas: TARGET_EPS y metSince (§9.4)', () {
       final p = Product(
         id: 'p',
@@ -637,23 +621,13 @@ void main() {
       expect(an.computeTargetInfo(p2).met, isFalse);
     });
 
-    test('tiendas: normalización, stats y sugerencia pasiva', () {
+    test('tiendas: normalización de clave e iniciales del avatar', () {
+      // B3 (Fase 5): storeStats/findSimilarStore se retiraron (test-only);
+      // normalizeStoreKey y storeInitials siguen siendo la base del avatar
+      // y del agrupado (D6) — se blindan igual.
       expect(an.normalizeStoreKey('  Café  Central-01!'), 'cafe  central 01');
       expect(an.storeInitials('Bicentenario'), 'B');
       expect(an.storeInitials('La Bodega Central'), 'LB');
-      final purchases = [
-        _purchase('A', 100, DateTime(2026, 1, 1)),
-        _purchase('A', 50, DateTime(2026, 2, 1)),
-        _purchase('', 30, DateTime(2026, 3, 1)),
-      ];
-      final stats = an.storeStats(purchases);
-      expect(stats.first.store, 'A'); // mayor total
-      expect(stats.first.totalUSD, 150.0);
-      expect(
-        an.findSimilarStore('cafe central', ['Café Central']),
-        'Café Central',
-      );
-      expect(an.findSimilarStore('ca', ['Café Central']), isNull); // q<3 → []
     });
   });
 
@@ -889,16 +863,6 @@ PriceRecord _record(DateTime d, double usd) => PriceRecord(
   rate: 40,
   sourceId: 'ves-bcv',
   date: d,
-);
-
-Purchase _purchase(String store, double usd, DateTime d) => Purchase(
-  id: 'c${d.millisecondsSinceEpoch}',
-  date: d,
-  store: store.isEmpty ? null : store,
-  items: const [],
-  totalUSD: usd,
-  totalBS: usd * 40.0,
-  rate: 40.0,
 );
 
 // ── Helpers de la ronda v61 (migrados de v61_test.dart) ──

@@ -1718,18 +1718,11 @@ void main() {
     });
   });
 
-  // ── Migrado de v47_test.dart (ronda v47 · Fase 4) ──
-  group('Tope de recepción P2P (v47 COD-7)', () {
-    test('RoomProtocol.maxRxBuffer ≥ 16 mensajes legítimos al máximo', () {
-      expect(
-        RoomProtocol.maxRxBuffer,
-        greaterThanOrEqualTo(16 * 1024),
-        reason:
-            'el límite de ENVÍO es 16 KB: el buffer de RECEPCIÓN '
-            'necesita margen para líneas legítimas en vuelo',
-      );
-    });
-  });
+  // B6 (Fase 5): maxRxBuffer se retiró — era test-only: la constante
+  // documentaba un tope de recepción que ningún buffer aplicaba (la
+  // protección de v47 COD-7 vivía solo en el comentario; con los
+  // transportes 4→2 de la Fase 4, el receptor stream de socket.io/BT ya
+  // impone su propio backpressure).
 
   // ── Migrado de v48_test.dart (ronda v48 · Fase 4) ──
   group('Cerca decodifica UTF-8 (v48 COD-2)', () {

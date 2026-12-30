@@ -1,7 +1,7 @@
 /// ─── Snapshots diarios de tasas (§4 rate-history.ts) ────────────────────────
 /// Máx 180 días por fuente. appendSnapshots tras cada fetch OK (dedupe día:
 /// la última gana), snapshotSeries(sourceId, days), mergeSeries (día gana
-/// remoto), snapshotDepth (len bcv ?? parallel).
+/// remoto).
 library;
 
 import '../core/models.dart';
@@ -103,13 +103,7 @@ List<SnapshotPoint> mergeSeries(
   return byKey.values.toList()..sort((a, b) => a.day.compareTo(b.day));
 }
 
-/// Profundidad de historial disponible (len bcv ?? usdt, §4 · v50: la
-/// segunda serie es la referencia USDT — la «Paralelo» se retiró).
-int snapshotDepth(List<SnapshotPoint> store) {
-  final bcv = store.where((p) => p.sourceId == 'ves-bcv').length;
-  if (bcv > 0) return bcv;
-  return store.where((p) => p.sourceId == 'usdt-ves').length;
-}
+// B2 (Fase 5): snapshotDepth se retiró — sin consumidor (solo su test).
 
 /// Respaldo de EMERGENCIA (v2.0 · §5.2): la última tasa guardada de una
 /// fuente en el libro local, como `RateEntry` sellada `stale_snapshot`

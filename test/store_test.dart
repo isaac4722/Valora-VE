@@ -459,20 +459,6 @@ Future<void> main() async {
       );
       expect(store.notifs.length, before); // dedupe
     });
-
-    test('pushRecentConversion: dedupe mismo día y máx 10 (v20)', () {
-      for (int i = 0; i < 15; i++) {
-        store.pushRecentConversion(i.toDouble(), Currency.usd, Currency.ves);
-      }
-      expect(store.readRecentConversions().length, 10);
-      final before = store.readRecentConversions().length;
-      store.pushRecentConversion(
-        14,
-        Currency.usd,
-        Currency.ves,
-      ); // dup inmediato
-      expect(store.readRecentConversions().length, before);
-    });
   });
 
   group('Sala · eventos remotos (guard de supresión)', () {

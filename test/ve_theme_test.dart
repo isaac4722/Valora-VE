@@ -60,9 +60,8 @@ void main() {
   });
 
   group('Radii firma Linear/Vercel', () {
-    test('tarjetas 10 · controles 8', () {
+    test('tarjetas 10 (kVeRadius vivo en el kit)', () {
       expect(kVeRadius, 10);
-      expect(kVeControlRadius, 8);
     });
   });
 

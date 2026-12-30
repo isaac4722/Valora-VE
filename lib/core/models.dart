@@ -1569,35 +1569,6 @@ class NotificationItem {
   );
 }
 
-/// Conversión reciente del conversor (quick-tools, máx 10).
-class RecentConversion {
-  final double amount;
-  final String from;
-  final String to;
-  final DateTime at;
-
-  const RecentConversion({
-    required this.amount,
-    required this.from,
-    required this.to,
-    required this.at,
-  });
-
-  Map<String, dynamic> toJson() => {
-    'amount': amount,
-    'from': from,
-    'to': to,
-    'at': at.toIso8601String(),
-  };
-
-  static RecentConversion fromJson(Map<String, dynamic> j) => RecentConversion(
-    amount: dOf(j['amount']),
-    from: sOf(j['from'], 'USD'),
-    to: sOf(j['to'], 'VES'),
-    at: dtOf(j['at']) ?? DateTime.now(),
-  );
-}
-
 /// Snapshot diario de una fuente (rate-history, 180 días).
 class SnapshotPoint {
   final String sourceId;

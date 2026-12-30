@@ -677,8 +677,9 @@ abstract final class VeText {
 
 /// Radio firma (Linear/Vercel): tarjetas y popovers 10, controles 8.
 /// Antes kVeRadius/kVeControlRadius — mismos números, dueño nuevo.
+/// B5 (Fase 5): kVeControlRadius se retiró (solo su test); kVeRadius
+/// sigue vivo en el kit.
 const double kVeRadius = 10;
-const double kVeControlRadius = 8;
 
 /// Esquema de la fachada: los mismos roles que el ShadColorScheme de la
 /// era shadcn, con los tokens EXACTOS de VeColors por brillo.
