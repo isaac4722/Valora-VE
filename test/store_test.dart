@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/core/theme.dart';
 import 'package:valorave/features/lista/checkout_modal.dart'
-    show showCheckoutSheet;
+    show cartTotals, showCheckoutSheet;
 import 'package:valorave/providers/providers.dart';
 import 'package:valorave/room/room_controller.dart';
 import 'package:valorave/providers/app_state.dart'
@@ -31,7 +31,6 @@ import 'package:valorave/features/lista/checkout_modal.dart'
 import 'package:valorave/data/board.dart';
 import 'package:valorave/widgets/ui.dart';
 import 'package:valorave/core/analytics.dart' as an;
-import 'package:valorave/features/lista/checkout_modal.dart' show cartTotals;
 import 'package:valorave/features/products/product_sheet.dart';
 import 'package:flutter/services.dart' show rootBundle, FontLoader, ByteData;
 import 'package:valorave/widgets/app_router.dart' show buildRouter, kNavBarKey;
@@ -1634,6 +1633,108 @@ Future<void> main() async {
       // El contrapunto double: (0,1 + 0,7) × 3,3 NO es 2,64.
       expect((0.1 + 0.7) * 3.3, isNot(2.64));
     });
+  });
+
+  // ── E2 (Fase 4 · Informe 1 §5.4, Informe 2 E2): el LIBRO de precios ──
+  // se siembra con la MISMA configuración de tasa por donde se entre —
+  // el checkout nuevo usaba calculator mientras «Vincular» (store) y la
+  // ficha usaban finance. Fuente única: RateModule.finance.
+  group('E2 · el libro de precios siembra con RateModule.finance', () {
+    testWidgets(
+      'calculator ≠ finance → el asiento del checkout siembra la de finance',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+
+        // Calculator con el Promedio (42), finance con el Dólar BCV (40):
+        // configuraciones distintas por diseño — el ASIENTO y el libro
+        // del checkout deben medir con finance (fuente única del libro).
+        final store = AppStore.withData(const AppData());
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 12, 20)),
+              'ves-avg': RateEntry(rate: 42, updatedAt: DateTime(2026, 12, 20)),
+            },
+          ),
+        );
+        store.setModuleRateSource(
+          RateModule.calculator,
+          Currency.ves,
+          'ves-avg',
+        );
+        store.setModuleRateSource(RateModule.finance, Currency.ves, 'ves-bcv');
+        store.addToCart(
+          const CartItem(
+            id: 'e2',
+            name: 'Café',
+            quantity: 1,
+            price: 40,
+            currency: 'VES',
+          ),
+        );
+        final prefs = await SharedPreferences.getInstance();
+        final poller = RatesPoller(
+          store,
+          NotificationsService(),
+          AlertEngine(prefs),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appStoreProvider.overrideWith(
+                (ref) => store,
+                disposeNotifier: false,
+              ),
+              themeControllerProvider.overrideWith(
+                (ref) => ThemeController(),
+                disposeNotifier: false,
+              ),
+              ratesPollerProvider.overrideWith(
+                (ref) => poller,
+                disposeNotifier: false,
+              ),
+              alertsProvider.overrideWith((ref) => AlertEngine(prefs)),
+              notificationsProvider.overrideWith(
+                (ref) => NotificationsService(),
+              ),
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              roomControllerProvider.overrideWith(
+                (ref) => RoomController(store),
+                disposeNotifier: false,
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => Center(
+                    child: ElevatedButton(
+                      onPressed: () => showCheckoutSheet(context),
+                      child: const Text('abrir'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('abrir'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Guardar compra'));
+        await tester.pumpAndSettle();
+
+        // El asiento de la compra: tasa y fuente de FINANCE (40 · BCV),
+        // no las de calculator (42 · Promedio) que usaba antes.
+        expect(store.purchases.length, 1);
+        expect(store.purchases.first.rate, 40);
+        expect(store.purchases.first.rateSourceId, 'ves-bcv');
+        poller.dispose();
+      },
+    );
   });
 
   // ── Migrado de v67_test.dart (ronda v67 · Fase 4) ──

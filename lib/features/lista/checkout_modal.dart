@@ -197,7 +197,12 @@ class CheckoutModalState extends ConsumerState<CheckoutModal> {
     super.initState();
     _store = ref.read(appStoreProvider);
     _cart = List<CartItem>.from(_store.cart);
-    _ctx = _store.contextOf(module: RateModule.calculator);
+    // E2 (Fase 4 · Informe 1 §5.4): el LIBRO de precios se siembra con la
+    // configuración de FINANCE — la misma de «Vincular» (store) y de la
+    // ficha del producto. Antes usaba calculator: con módulos distintos
+    // configurados, el registro nacía con otra tasa/fuente según por dónde
+    // se entrara (consistencia contable del libro).
+    _ctx = _store.contextOf(module: RateModule.finance);
     // Default multitienda ON si algún ítem ya trae tienda asignada.
     _multiStore = _cart.any((c) => (c.store ?? '').trim().isNotEmpty);
     _paidCurrency = CurrencyX.from(
