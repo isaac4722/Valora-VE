@@ -29,6 +29,7 @@ import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../data/board.dart';
+import '../../data/history_sync.dart' show completeHistoryBackfill;
 import '../../data/store.dart';
 import '../../services/sharing.dart';
 
@@ -604,6 +605,12 @@ class _DatosConexion extends ConsumerWidget {
             color: scheme.onSurfaceVariant,
           ),
         ),
+        const SizedBox(height: 10),
+        // UNIDAD 2 · botón manual del backfill masivo: completa el libro
+        // hasta 365 días (solo días que falten) para que el calendario
+        // histórico del Conversor funcione sin conexión. El mismo trabajo
+        // corre solo cada semana con la app cerrada (kBackfillTask).
+        _FilaBackfillHistorico(store: store),
       ],
     );
   }
@@ -661,5 +668,131 @@ class _DatosConexion extends ConsumerWidget {
     if (url != null) store.setSseUrl(url);
     // v68 (GF-A6): sin dispose aquí — el future resuelve en el pop y la
     // ruta aún no se desmonta; el controller lo dispone VeDisposeOwner.
+  }
+}
+
+/// UNIDAD 2 · «Completar histórico offline» (Ajustes · Datos y conexión):
+/// corre el backfill masivo A MANO — descarga las series remotas hasta 365
+/// días insertando SOLO los días que falten (lo mismo que el cron semanal
+/// kBackfillTask con la app cerrada). Sin notificaciones: el aviso del
+/// resultado sale por el toast, honesto («X días añadidos» o «ya
+/// completo»), incluida la degradación sin red o proveedores caídos.
+class _FilaBackfillHistorico extends StatefulWidget {
+  const _FilaBackfillHistorico({required this.store});
+  final AppStore store;
+
+  @override
+  State<_FilaBackfillHistorico> createState() => _FilaBackfillHistoricoState();
+}
+
+class _FilaBackfillHistoricoState extends State<_FilaBackfillHistorico> {
+  bool _busy = false;
+
+  Future<void> _completar() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final agregados = await completeHistoryBackfill(widget.store);
+      if (!mounted) return;
+      final total = agregados.values.fold<int>(0, (a, b) => a + b);
+      if (total > 0) {
+        showToast(context, 'Histórico completado: $total día(s) añadidos');
+      } else if (widget.store.settings.offlineMode) {
+        showToast(
+          context,
+          'Modo offline activo: no se consulta ninguna API',
+          kind: ToastKind.warn,
+        );
+      } else {
+        showToast(
+          context,
+          'Histórico ya completo — sin días nuevos que bajar',
+          kind: ToastKind.warn,
+        );
+      }
+    } catch (_) {
+      // Degradación honesta (disco o proveedores caídos): nada se pierde,
+      // el libro sigue con lo local y el cron semanal reintenta.
+      if (mounted) {
+        showToast(
+          context,
+          'No se pudo completar el histórico — reintenta con conexión',
+          kind: ToastKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final offline = widget.store.settings.offlineMode;
+    return Semantics(
+      button: !offline,
+      label: 'Completar histórico offline',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: offline || _busy ? null : _completar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.history_rounded,
+                size: 18,
+                color: offline ? scheme.outlineVariant : scheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Completar histórico offline',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      offline
+                          ? 'Requiere conexión: apaga el modo offline para '
+                                'bajar las series.'
+                          : 'Baja las series históricas (hasta 365 días) de '
+                                'las fuentes con histórico remoto — solo los '
+                                'días que falten.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Text(
+                  'Completar',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: offline ? scheme.outlineVariant : scheme.primary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

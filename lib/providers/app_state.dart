@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/models.dart';
 import '../data/board.dart';
+import '../data/history_sync.dart';
 import '../data/rate_history.dart';
 import '../data/sse_stream.dart';
 import '../data/store.dart';
@@ -81,6 +82,7 @@ class RatesPoller extends ChangeNotifier {
     this._notifs,
     this._alerts, {
     ConnectivityService? connectivity,
+    this.gapFiller = fillRecentGaps,
   }) {
     _store.addListener(_onStoreChanged);
     _connectivity = connectivity;
@@ -98,6 +100,15 @@ class RatesPoller extends ChangeNotifier {
   final AppStore _store;
   final NotificationsService _notifs;
   final AlertEngine _alerts;
+
+  /// UNIDAD 2 · seam de tests: el relleno del hueco reciente que dispara el
+  /// ciclo rápido tras cada ingesta (default [fillRecentGaps] de
+  /// history_sync). Los tests del ciclo lo sustituyen sin red.
+  final Future<Map<String, int>> Function(
+    List<SnapshotPoint>, {
+    DateTime? now,
+  })
+  gapFiller;
   ConnectivityService? _connectivity;
   StreamSubscription<bool>? _netSub;
 
@@ -107,6 +118,10 @@ class RatesPoller extends ChangeNotifier {
   bool _stale = false;
   bool _networkBlocked = false;
   bool _disposed = false;
+
+  /// UNIDAD 2: ¿el relleno del hueco reciente está en vuelo? (el ciclo y un
+  /// resume pueden solapar; el guard evita descargas duplicadas).
+  bool _gapFillBusy = false;
 
   /// v23.3 (pez 2-b P1-2): stopAuto() disparó — nada re-arma el ciclo (ni
   /// el callback en vuelo, ni un flap de red en background) hasta que
@@ -428,6 +443,11 @@ class RatesPoller extends ChangeNotifier {
       // sobreviven del tablero anterior.
       final result = await fetchBoard(_store.board, _store.snapshots);
       _ingestBoard(result.board, result.changed);
+      // UNIDAD 2 · syncLive: tras la ingesta, relleno del hueco reciente
+      // (lastLocalDay+1..hoy) de las fuentes con serie remota cuyo libro
+      // quedó ≥2 días atrás — SOLO claves que falten, sin notificaciones
+      // (los avisos son del dato VIVO, no del histórico).
+      unawaited(_fillRecentHistoryGaps());
     } catch (_) {
       // Sin red o fuente caída: la UI cae al tablero vivo + manuales,
       // y el banner de salud (rateStale) aparece cuando la última vista
@@ -440,6 +460,21 @@ class RatesPoller extends ChangeNotifier {
     } finally {
       _loading = false;
       notifyListeners();
+    }
+  }
+
+  /// UNIDAD 2 · syncLive: relleno del hueco reciente (una sola vez en vuelo
+  /// — el timer y un resume pueden solaparse). Guard del propio
+  /// [fillRecentGaps]: sin libro local no descarga; fuente al día no
+  /// consulta; caída se reintenta en la próxima vuelta del ciclo.
+  Future<void> _fillRecentHistoryGaps() async {
+    if (_gapFillBusy) return;
+    _gapFillBusy = true;
+    try {
+      final agregados = await gapFiller(_store.snapshots);
+      if (agregados.isNotEmpty) _store.persistSnapshots();
+    } finally {
+      _gapFillBusy = false;
     }
   }
 

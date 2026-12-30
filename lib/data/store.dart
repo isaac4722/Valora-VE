@@ -42,6 +42,12 @@ const _kDataKey = 'store';
 /// las demás cajas.
 const _kLegacySnapshotsKey = 'points';
 
+/// UNIDAD 2 · metadata del histórico en la misma caja: la clave no es
+/// `sourceId|day` (hydrate la ignora como punto — el valor no es JSON con
+/// 'r') y persistSnapshots no la toca: solo la leen/escriben los accesores
+/// de abajo y resetAll la borra con el libro.
+const kSnapMetaLastBackfill = 'meta|lastBackfillAt';
+
 /// Clave de almacenamiento de un punto: `sourceId|day`.
 String _snapshotKey(String sourceId, String day) => '$sourceId|$day';
 
@@ -1160,6 +1166,14 @@ class AppStore extends ChangeNotifier {
     _data = AppData(board: liveBoard);
     snapshots.clear();
     persistSnapshots();
+    // UNIDAD 2: la metadata del backfill también es del histórico —
+    // el libro vuelve a fábrica y la marca de cadencia con él.
+    final snapBox = _boxSnapshots;
+    if (snapBox != null) {
+      unawaited(
+        snapBox.delete(kSnapMetaLastBackfill).catchError((_) {}),
+      );
+    }
     notifs.clear();
     _persist();
     _persistNotifs();
@@ -1476,6 +1490,28 @@ class AppStore extends ChangeNotifier {
   ) async {
     if (puts.isNotEmpty) await box.putAll(puts);
     if (stale.isNotEmpty) await box.deleteAll(stale);
+  }
+
+  /// UNIDAD 2 · última vez que corrió el backfill masivo del histórico
+  /// (ISO 8601 tal cual en caja; null: nunca corrió). La lee el cron
+  /// semanal del worker para respetar la cadencia.
+  Future<String?> lastBackfillAt() async {
+    try {
+      return await _boxSnapshots?.get(kSnapMetaLastBackfill);
+    } catch (_) {
+      return null; // sin caja (host de pruebas): nunca corrió
+    }
+  }
+
+  /// UNIDAD 2 · sella la última corrida del backfill masivo.
+  Future<void> setLastBackfillAt(DateTime t) async {
+    final box = _boxSnapshots;
+    if (box == null) return;
+    try {
+      await box.put(kSnapMetaLastBackfill, t.toIso8601String());
+    } catch (_) {
+      // Disco caído: el cron lo re-sella en la próxima corrida.
+    }
   }
 
   // ─── Aplicación de eventos remotos de sala (guard baseline+suppress) ────

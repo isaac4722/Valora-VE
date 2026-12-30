@@ -64,6 +64,45 @@ void _prune(List<SnapshotPoint> store, DateTime now) {
   store.removeWhere((p) => p.day.compareTo(cutoff) < 0);
 }
 
+/// Poda pública (UNIDAD 2): la usan los rellenos de histórico para mantener
+/// la ventana de 365 tras insertar días viejos (el backfill masivo trae
+/// series de hasta 365 días — lo que caiga fuera de la ventana no entra).
+void pruneSnapshots(List<SnapshotPoint> store, {DateTime? now}) =>
+    _prune(store, now ?? DateTime.now());
+
+/// Último día local de una fuente (máx día del libro; null sin puntos).
+/// UNIDAD 2 · metadata derivada del libro: la(s) clave(s) de metadata que se
+/// persisten aparte es lastBackfillAt (ver store.dart) — el día local se
+/// deriva SIEMPRE del libro, sin drift posible entre libro y metadata.
+String? lastLocalDay(List<SnapshotPoint> store, String sourceId) {
+  String? max;
+  for (final p in store) {
+    if (p.sourceId != sourceId) continue;
+    if (max == null || p.day.compareTo(max) > 0) max = p.day;
+  }
+  return max;
+}
+
+/// Inserta en el libro SOLO las claves que falten (UNIDAD 2 · rellenos):
+/// nada se duplica ni se sobreescribe — la clave existente manda y los
+/// puntos entrantes con día ya presente se descartan. Devuelve los puntos
+/// efectivamente añadidos (multi-fuente). PURA.
+List<SnapshotPoint> addMissingDays(
+  List<SnapshotPoint> store,
+  Iterable<SnapshotPoint> incoming,
+) {
+  final have = <String>{for (final p in store) '${p.sourceId}|${p.day}'};
+  final added = <SnapshotPoint>[];
+  for (final p in incoming) {
+    final k = '${p.sourceId}|${p.day}';
+    if (have.contains(k)) continue; // sin dup ni overwrite
+    have.add(k);
+    added.add(p);
+    store.add(p);
+  }
+  return added;
+}
+
 /// Serie de una fuente a [days] días (asc por día). Recorta a los últimos
 /// [days] días desde hoy: puntos con día < cutoff se descartan (§4).
 List<SnapshotPoint> snapshotSeries(

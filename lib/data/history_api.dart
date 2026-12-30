@@ -93,6 +93,12 @@ HistoryResult? _cached(String key) {
 
 void _store(String key, HistoryResult r) => _cache[key] = (DateTime.now(), r);
 
+/// Seam de tests (UNIDAD 2): vacía la caché en memoria — los tests del
+/// histórico re-fakean el transporte por prueba y la caché de 10 min
+/// envenenaría la siguiente.
+@visibleForTesting
+void clearHistoryCache() => _cache.clear();
+
 /// Venezuela: USD oficial o EUR oficial (v50: las series «paralelo» se
 /// retiraron junto a sus fuentes — nadie las pide ya; C5 (Fase 4): el
 /// parámetro `paralelo:` también se retira — SIEMPRE se filtra por la

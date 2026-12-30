@@ -2,6 +2,8 @@
 /// · refresco horario de tasas (rates-sync del SW web) — escribe widgets y
 ///   dispara metas de precio aunque la app esté cerrada.
 /// · respaldo semanal automático con retención 4 (mejora 7).
+/// · backfill semanal del histórico (UNIDAD 2: 365 días, solo claves que
+///   falten, sin notificaciones).
 library;
 
 import 'dart:convert';
@@ -12,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../data/parsers.dart';
+import '../data/history_sync.dart';
 import '../data/store.dart';
 import 'alerts.dart';
 import 'ticket_files.dart';
@@ -20,6 +23,11 @@ import 'widget_service.dart';
 
 const kFetchTask = 've.valorave.rates-sync';
 const kBackupTask = 've.valorave.backup-weekly';
+
+/// UNIDAD 2 · cron masivo semanal del histórico (365 días, solo claves que
+/// falten). Requiere red (constraint de registro) y respeta la marca
+/// `lastBackfillAt` persistida en Hive.
+const kBackfillTask = 've.valorave.history-backfill';
 
 @pragma('vm:entry-point')
 void callbackDispatcher() {
@@ -93,9 +101,28 @@ void callbackDispatcher() {
       case kBackupTask:
         await autoBackup(store);
         return true;
+      case kBackfillTask:
+        await historyBackfillTask(store);
+        return true;
     }
     return false;
   });
+}
+
+/// Cron masivo semanal del histórico (UNIDAD 2): respeta lastBackfillAt
+/// (≥7 días, persistido en Hive) y el modo offline ELEGIDO del dueño;
+/// recorre las fuentes con serie remota hasta 365 días, inserta SOLO
+/// claves que falten, poda la ventana y sella la marca. SIN notificaciones
+/// — los avisos son del dato VIVO del kFetchTask, jamás del histórico.
+Future<void> historyBackfillTask(AppStore store) async {
+  final last = await store.lastBackfillAt();
+  if (!shouldRunWeeklyBackfill(last, DateTime.now())) return;
+  if (store.settings.offlineMode) return;
+  await completeHistoryBackfill(store);
+  // v61 (Goldfish): el worker DEBE esperar el volcado del búfer antes de
+  // retornar — sin esto el put del libro quedaba en cola y se perdía al
+  // matar el proceso del worker.
+  await store.flushAll();
 }
 
 /// Fetch mínimo en background (evita el árbol completo por tamaño).
@@ -227,6 +254,15 @@ Future<void> initWorkmanager() async {
     kBackupTask,
     kBackupTask,
     frequency: const Duration(days: 7),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+  );
+  // UNIDAD 2 · semanal: backfill masivo del histórico (hasta 365 días, SOLO
+  // claves que falten) — requiere red; respeta lastBackfillAt en Hive.
+  await Workmanager().registerPeriodicTask(
+    kBackfillTask,
+    kBackfillTask,
+    frequency: const Duration(days: 7),
+    constraints: Constraints(networkType: NetworkType.connected),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
   );
 }
