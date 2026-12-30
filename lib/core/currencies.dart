@@ -594,6 +594,17 @@ class PairRateOption {
   });
 }
 
+/// D2 (Fase 3 · Informe 2): promedio de operandos VIVOS — la regla que
+/// comparten `ves-avg` (v50: los PUNTOS que el usuario eligió) y `cop-avg`
+/// (v2.0 Regla 4: TRM + mercado): cuentan SOLO los operandos con valor
+/// > 0; sin operandos vivos devuelve 0 — el promedio no inventa cifras
+/// (v60/GF-A3: la regla cuenta operandos, NO exige ambos).
+double avgOfLiveOperands(List<double> operands) {
+  final vivos = [for (final v in operands) if (v > 0) v];
+  if (vivos.isEmpty) return 0;
+  return vivos.reduce((a, b) => a + b) / vivos.length;
+}
+
 /// Contexto de tasas resuelto (vivas + derivadas + manuales) y el motor de
 /// conversión: arista directa · puente USD · EUR VISIBLE con resolveEur.
 class RateContext {
@@ -655,25 +666,19 @@ class RateContext {
   /// usuario eligió (`avgPoints` — p. ej. Dólar BCV + USDT), contando SOLO
   /// los que tienen valor > 0. Si ningún punto tiene valor, devuelve 0
   /// (el promedio no inventa cifras: sin puntos vivos no hay promedio).
-  double avgVes() {
-    final vivos = <double>[
-      for (final id in avgPoints)
-        if (id != 'ves-avg')
-          if (rate(id) > 0) rate(id),
-    ];
-    if (vivos.isEmpty) return 0;
-    return vivos.reduce((a, b) => a + b) / vivos.length;
-  }
+  /// D2 (Fase 3): la regla de «operandos vivos» vive en
+  /// [avgOfLiveOperands] — la misma pieza del promedio de COP.
+  double avgVes() => avgOfLiveOperands([
+    for (final id in avgPoints)
+      if (id != 'ves-avg') rate(id),
+  ]);
 
   /// `cop-avg` derivado local (v2.0 · Regla 4): (TRM + Mercado) / 2,
   /// contando SOLO los operandos con valor > 0. Si ninguno tiene valor,
   /// devuelve 0 — jamás llega de red (§12.1 reforzada).
-  double avgCop() {
-    final trm = rate('cop-trm'), mkt = rate('cop-market');
-    final vivos = [if (trm > 0) trm, if (mkt > 0) mkt];
-    if (vivos.isEmpty) return 0;
-    return vivos.reduce((a, b) => a + b) / vivos.length;
-  }
+  /// D2 (Fase 3): la regla de «operandos vivos» vive en
+  /// [avgOfLiveOperands] — la misma pieza del promedio de VES.
+  double avgCop() => avgOfLiveOperands([rate('cop-trm'), rate('cop-market')]);
 
   /// Estatus declarado de una fuente (v2.0): el del tablero vivo o `ok`
   /// cuando el contexto no declara (tests, SSE viejo).
