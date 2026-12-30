@@ -40,7 +40,8 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../scanner/scanner_screen.dart';
-import '../lista/item_editor.dart' show StoreAutocompleteField;
+import '../lista/item_editor.dart'
+    show StoreAutocompleteField, showManualCodeDialog;
 import '../../widgets/ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,44 +120,9 @@ Future<String?> scanBarcode(BuildContext context) async {
   var code = await ScannerScreen.scan(context);
   if (!context.mounted) return null;
   if (code == '__manual__') {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Código a mano'),
-        // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
-        // desmonta de verdad (VeDisposeOwner), no en el pop (molde
-        // _RecordEditDialog, v67 GF-A2b).
-        content: VeDisposeOwner(
-          onDispose: ctrl.dispose,
-          child: TextField(
-            controller: ctrl,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'Código de barras'),
-            // v65 (G-B5 · Goldfish): Enter confirma — el teclado físico o
-            // bluetooth del scáner quedaba sin salida por teclado.
-            onSubmitted: (_) => Navigator.pop(ctx, true),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Buscar'),
-          ),
-        ],
-      ),
-    );
-    // FIX 9P·Performance + v68 (GF-A1): el texto se lee aquí — el controller
-    // sigue vivo cuando el future resuelve (la ruta aún no se desmonta);
-    // el dispose corre en VeDisposeOwner al terminar la animación de salida.
-    final typed = ctrl.text.trim();
-    if (ok != true) return null;
-    code = typed;
+    // D8 (Fase 3): diálogo ÚNICO de código a mano (Enter confirma,
+    // v65 G-B5 — salida por teclado del scáner físico/bluetooth).
+    code = await showManualCodeDialog(context, enterConfirms: true);
   }
   if (code == null || code.isEmpty) return null;
   return code;

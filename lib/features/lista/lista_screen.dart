@@ -200,47 +200,13 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
     final code = await RoiScannerScreen.scan(context);
     if (!mounted) return;
     if (code == '__manual__') {
-      final ctrl = TextEditingController();
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setDialog) => AlertDialog(
-            title: const Text('Código a mano'),
-            // v68 (GF-A1 · Goldfish): el dispose corre cuando la RUTA se
-            // desmonta de verdad (VeDisposeOwner), no en el pop (molde
-            // _RecordEditDialog, v67 GF-A2b).
-            content: VeDisposeOwner(
-              onDispose: ctrl.dispose,
-              child: TextField(
-                controller: ctrl,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => setDialog(() {}),
-                decoration: const InputDecoration(hintText: 'Código de barras'),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                // v53: «Buscar» con el campo vacío era un no-op mudo — el
-                // botón nace apagado y se enciende al teclear.
-                onPressed: ctrl.text.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(ctx, true),
-                child: const Text('Buscar'),
-              ),
-            ],
-          ),
-        ),
+      // D8 (Fase 3): diálogo ÚNICO de código a mano (mismas puertas y
+      // validación: «Buscar» nace apagado con el campo vacío, v53).
+      final manual = await showManualCodeDialog(
+        context,
+        gateButtonOnText: true,
       );
-      // El texto se lee antes de que la ruta se desmonte (vivo cuando el
-      // future resuelve); el dispose corre en VeDisposeOwner (v68 GF-A1).
-      final manual = ctrl.text.trim();
-      if (ok != true || !mounted) return;
-      if (manual.isEmpty) return;
+      if (!mounted || manual == null) return;
       await _resolveScannedCode(store, manual);
       return;
     }

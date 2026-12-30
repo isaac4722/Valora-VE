@@ -49,6 +49,61 @@ const String kItemValidMsg = 'Escribe nombre y precio válidos (> 0)';
 bool itemInputValid(String name, double price) =>
     name.trim().isNotEmpty && price > 0;
 
+/// D8 (Fase 3 · Informe 2): diálogo ÚNICO de «Código a mano» — Lista y
+/// Productos lo duplicaban con distinto ciclo de vida del controller.
+/// Molde VeDisposeOwner (v68 GF-A1): el dispose del controller corre
+/// cuando la RUTA se desmonta de verdad (no en el pop) y el texto se lee
+/// vivo cuando el future resuelve. Parámetros que conservan la decisión
+/// de cada llamada:
+/// · [gateButtonOnText] (v53, Lista): «Buscar» nace apagado con el campo
+///   vacío y se enciende al teclear — nada de no-op mudo.
+/// · [enterConfirms] (v65 G-B5, Productos): Enter confirma — salida por
+///   teclado del scáner físico/bluetooth.
+/// Devuelve el código tecleado, o null si se canceló o quedó vacío.
+Future<String?> showManualCodeDialog(
+  BuildContext context, {
+  bool gateButtonOnText = false,
+  bool enterConfirms = false,
+}) async {
+  final ctrl = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Código a mano'),
+        content: VeDisposeOwner(
+          onDispose: ctrl.dispose,
+          child: TextField(
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            onChanged: gateButtonOnText ? (_) => setDialog(() {}) : null,
+            onSubmitted: enterConfirms ? (_) => Navigator.pop(ctx, true) : null,
+            decoration: const InputDecoration(hintText: 'Código de barras'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: (gateButtonOnText && ctrl.text.trim().isEmpty)
+                ? null
+                : () => Navigator.pop(ctx, true),
+            child: const Text('Buscar'),
+          ),
+        ],
+      ),
+    ),
+  );
+  // El texto se lee antes de que la ruta se desmonte (vivo cuando el
+  // future resuelve); el dispose corre en VeDisposeOwner (v68 GF-A1).
+  final typed = ctrl.text.trim();
+  if (ok != true || typed.isEmpty) return null;
+  return typed;
+}
+
 /// Abre el editor; [initial] presente = editar (con acción «Quitar» si
 /// [removable]), ausente = agregar (se puede prellenar con [presetName] /
 /// [presetBarcode] desde el escáner o el alta rápida por nombre).
