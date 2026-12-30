@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics.dart' show groupPurchasesByStore, storeKeyOf;
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
@@ -618,13 +619,13 @@ class _MonthSummary extends ConsumerWidget {
         .where((p) => p.date.year == now.year && p.date.month == now.month)
         .toList();
     final spent = purchases.fold<double>(0, (a, p) => a + p.paidUSD);
-    final byStore = <String, double>{};
-    for (final p in purchases) {
-      final k = (p.store ?? '').trim().isEmpty ? 'Sin tienda' : p.store!.trim();
-      byStore[k] = (byStore[k] ?? 0) + p.paidUSD;
-    }
-    final top = byStore.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    // D6 (Fase 3): agrupado por tienda del helper único (métrica paidUSD de
+    // la vista — decisión E9; clave recortada, vacío → «Sin tienda»).
+    final top = groupPurchasesByStore(
+      purchases,
+      valueOf: (p) => p.paidUSD,
+      keyOf: storeKeyOf,
+    );
     final budgetCurrency = CurrencyX.from(store.data.budget.currency);
     final budget = store.data.budget.amount;
     // v44 (Goldfish COD-3): el gasto es USD y el tope vive en SU moneda

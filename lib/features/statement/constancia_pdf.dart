@@ -17,6 +17,7 @@ library;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../core/analytics.dart' show groupPurchasesByStore;
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/version.dart';
@@ -198,14 +199,13 @@ Future<pw.Document> buildConstanciaPdf({
 }
 
 /// Asientos por tienda (mayor gasto primero) para la tabla del PDF.
+/// D6 (Fase 3): agrupado del helper único — métrica totalUSD de la vista
+/// (decisión E9), clave tal cual con null → «Sin tienda».
 List<List<String>> _storeRows(List<Purchase> purchases) {
-  final byStore = <String, double>{};
-  for (final p in purchases) {
-    final s = p.store ?? 'Sin tienda';
-    byStore[s] = (byStore[s] ?? 0) + p.totalUSD;
-  }
-  final sorted = byStore.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
+  final sorted = groupPurchasesByStore(
+    purchases,
+    valueOf: (p) => p.totalUSD,
+  );
   return [
     for (final e in sorted) [e.key, fmtUSD(e.value)],
   ];

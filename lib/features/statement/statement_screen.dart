@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../core/analytics.dart' show groupPurchasesByStore;
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import 'constancia_pdf.dart';
@@ -294,13 +295,12 @@ class StatementDoc extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final totalBs = purchases.fold<double>(0, (a, p) => a + p.totalBS);
-    final byStore = <String, double>{};
-    for (final p in purchases) {
-      final s = p.store ?? 'Sin tienda';
-      byStore[s] = (byStore[s] ?? 0) + p.totalUSD;
-    }
-    final sorted = byStore.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    // D6 (Fase 3): agrupado por tienda del helper único — métrica totalUSD
+    // de la vista (decisión E9), clave tal cual con null → «Sin tienda».
+    final sorted = groupPurchasesByStore(
+      purchases,
+      valueOf: (p) => p.totalUSD,
+    );
 
     return Container(
       // v31: el documento es RESPONSIVO (se apila en pantalla, se reparte

@@ -241,6 +241,35 @@ List<({String store, double totalUSD, int count, DateTime? last})> storeStats(
   return out;
 }
 
+/// Clave de tienda para agrupados y comparadores: recorte de espacios y
+/// vacío → «Sin tienda» (D6 · Fase 3 — la métrica con la que ya agrupaban
+/// el resumen mensual de Inicio y el comparador de precios de Productos).
+String storeKeyOf(String? store) {
+  final t = (store ?? '').trim();
+  return t.isEmpty ? 'Sin tienda' : t;
+}
+
+/// Agrupado de compras por tienda — UNA pieza para los resúmenes y
+/// reportes (Inicio mensual · Estado de cuenta · Constancia PDF; D6 ·
+/// Fase 3 del Informe 2). [valueOf] conserva la MÉTRICA de cada vista
+/// (paidUSD en Inicio · totalUSD en los documentos — decisión E9) y
+/// [keyOf] su normalización de clave: por defecto la clave tal cual con
+/// null → «Sin tienda» (documentos); Inicio pasa [storeKeyOf].
+/// Devuelve las entradas ORDENADAS por gasto ↓, como todas las vistas.
+List<MapEntry<String, double>> groupPurchasesByStore(
+  Iterable<Purchase> purchases, {
+  required double Function(Purchase p) valueOf,
+  String Function(String? store)? keyOf,
+}) {
+  final byStore = <String, double>{};
+  for (final p in purchases) {
+    final k = keyOf?.call(p.store) ?? (p.store ?? 'Sin tienda');
+    byStore[k] = (byStore[k] ?? 0) + valueOf(p);
+  }
+  return byStore.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+}
+
 /// Sugerencia pasiva de tienda similar (q<3 → [], nunca bloquea).
 String? findSimilarStore(String query, List<String> stores) {
   final q = normalizeStoreKey(query);

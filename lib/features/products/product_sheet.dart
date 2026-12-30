@@ -1205,9 +1205,9 @@ class ProductSheetState extends ConsumerState<ProductSheet> {
     final byStore = <String, PriceRecord>{};
     final count = <String, int>{};
     for (final r in p.records) {
-      final s = (r.store == null || r.store!.trim().isEmpty)
-          ? 'Sin tienda'
-          : r.store!.trim();
+      // D6 (Fase 3): normalización de clave de tienda del helper del core
+      // (misma métrica «Sin tienda» que ya usaba esta vista e Inicio).
+      final s = an.storeKeyOf(r.store);
       count[s] = (count[s] ?? 0) + 1;
       final cur = byStore[s];
       if (cur == null || r.date.isAfter(cur.date)) byStore[s] = r;
