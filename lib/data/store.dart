@@ -33,6 +33,42 @@ const kBoxNotifs = 'valorave.notifs';
 /// Clave del snapshot único de estado (spec web: preciove-store).
 const _kDataKey = 'store';
 
+/// ─── UNIDAD 1 · snapshots indexados por `sourceId|day` ─────────────────────
+/// La caja `valorave.snapshots` pasó de UNA clave legado `'points'` (array con
+/// todo el libro) a una clave por punto con valor JSON compacto: la clave
+/// ya lleva fuente y día, así que el valor solo lleva la tasa (`{"r":…}`).
+/// La migración del legado es de una sola vez, en hydrate, sin perder
+/// historial (ver abajo). Sin TypeAdapter rígido: String + jsonEncode como
+/// las demás cajas.
+const _kLegacySnapshotsKey = 'points';
+
+/// Clave de almacenamiento de un punto: `sourceId|day`.
+String _snapshotKey(String sourceId, String day) => '$sourceId|$day';
+
+/// Valor compacto por punto (ej. `{"r":39.5}`).
+String _encodeSnapshotValue(SnapshotPoint p) => jsonEncode({'r': p.rate});
+
+/// Decodifica la pareja clave `sourceId|day` + valor compacto. Tolerante:
+/// sin tubería, JSON inválido o sin `r` numérica → null (la clave se ignora,
+/// nunca lanza — mismo blindaje del legado corrupto).
+SnapshotPoint? _decodeSnapshotEntry(String key, String raw) {
+  final i = key.lastIndexOf('|');
+  if (i <= 0 || i >= key.length - 1) return null;
+  try {
+    final v = jsonDecode(raw);
+    if (v is! Map) return null;
+    final r = v['r'];
+    if (r is! num) return null;
+    return SnapshotPoint(
+      sourceId: key.substring(0, i),
+      day: key.substring(i + 1),
+      rate: r.toDouble(),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Store observable con todas las acciones del web §2.
 class AppStore extends ChangeNotifier {
   AppData _data = const AppData();
@@ -1136,6 +1172,11 @@ class AppStore extends ChangeNotifier {
   _BoxRef? _boxSnapshots;
   _BoxRef? _boxNotifs;
 
+  /// UNIDAD 1 · sombra de la caja de snapshots: clave `sourceId|day` → valor
+  /// compacto tal como quedó en disco (se llena en hydrate y alimenta el
+  /// diff de persistSnapshots).
+  final Map<String, String> _snapInBox = {};
+
   /// [testDir] habilita hidratación en tests (Hive.init plano, sin plugins).
   ///
   /// v20.4 · hive_ce: abrir la MISMA caja desde dos isolates corrompe las
@@ -1213,18 +1254,57 @@ class AppStore extends ChangeNotifier {
         notifs.clear();
       }
     }
-    // Snapshots.
-    final snapRaw = await _boxSnapshots!.get('points');
-    if (snapRaw != null) {
+    // Snapshots (UNIDAD 1): caja indexada por `sourceId|day` — una clave por
+    // punto, valor compacto. Migración ÚNICA del legado: si sobrevive la
+    // clave vieja `'points'` (todo el libro en un array), cada punto se
+    // vuelca a su clave indexada y `'points` desaparece — sin perder
+    // historial. Si el vuelco falla (disco), la clave legado queda y el
+    // próximo arranque reintenta.
+    final snapBox = _boxSnapshots!;
+    final snapMap = await snapBox.toMap();
+    final byKey = <String, SnapshotPoint>{};
+    final legacyRaw = snapMap[_kLegacySnapshotsKey];
+    if (legacyRaw is String && legacyRaw.isNotEmpty) {
       try {
-        snapshots
-          ..clear()
-          ..addAll(
-            ((jsonDecode(snapRaw) as List?) ?? const []).whereType<Map>().map(
-              (e) => SnapshotPoint.fromJson(Map<String, dynamic>.from(e)),
-            ),
-          );
-      } catch (_) {}
+        for (final e in ((jsonDecode(legacyRaw) as List?) ?? const [])
+            .whereType<Map>()) {
+          final p = SnapshotPoint.fromJson(Map<String, dynamic>.from(e));
+          byKey[_snapshotKey(p.sourceId, p.day)] = p;
+        }
+      } catch (_) {
+        // Libro legado corrupto → se cae a las claves indexadas sanas.
+      }
+    }
+    for (final e in snapMap.entries) {
+      if (e.key == _kLegacySnapshotsKey) continue;
+      final p = _decodeSnapshotEntry('${e.key}', e.value);
+      if (p != null) byKey[_snapshotKey(p.sourceId, p.day)] = p;
+    }
+    snapshots
+      ..clear()
+      ..addAll(
+        byKey.values.toList()
+          ..sort(
+            (a, b) =>
+                a.day.compareTo(b.day) != 0
+                    ? a.day.compareTo(b.day)
+                    : a.sourceId.compareTo(b.sourceId),
+          ),
+      );
+    // Sombra de lo que quedó en caja (para el diff de persistSnapshots).
+    _snapInBox
+      ..clear()
+      ..addAll({
+        for (final p in snapshots)
+          _snapshotKey(p.sourceId, p.day): _encodeSnapshotValue(p),
+      });
+    if (legacyRaw != null) {
+      try {
+        await snapBox.putAll(_snapInBox);
+        await snapBox.delete(_kLegacySnapshotsKey);
+      } catch (_) {
+        // Disco falló: 'points' sobrevive y el próximo hydrate reintenta.
+      }
     }
     _hydrated = true;
     notifyListeners();
@@ -1354,18 +1434,48 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  /// UNIDAD 1 · persist indexado: sincroniza el libro en memoria con la caja
+  /// por claves `sourceId|day` — solo se escriben las claves nuevas o
+  /// cambiadas y solo se borran las que salieron del libro (la poda de
+  /// ventana borra las claves viejas de la CAJA, no solo de RAM). El diff va
+  /// contra la sombra de lo que quedó en caja; si el disco falla, la sombra
+  /// se restaura y el próximo persist reintenta (el dato sigue en memoria).
   void persistSnapshots() {
     final box = _boxSnapshots;
-    if (box != null) {
-      unawaited(
-        box
-            .put(
-              'points',
-              jsonEncode(snapshots.map((e) => e.toJson()).toList()),
-            )
-            .catchError((_) {}),
-      );
+    if (box == null) return;
+    final current = <String, String>{};
+    for (final p in snapshots) {
+      current[_snapshotKey(p.sourceId, p.day)] = _encodeSnapshotValue(p);
     }
+    if (mapEquals(current, _snapInBox)) return; // nada nuevo que escribir
+    final puts = <String, String>{};
+    current.forEach((k, v) {
+      if (_snapInBox[k] != v) puts[k] = v;
+    });
+    final stale = _snapInBox.keys
+        .where((k) => !current.containsKey(k))
+        .toList();
+    final before = Map<String, String>.of(_snapInBox);
+    _snapInBox
+      ..clear()
+      ..addAll(current);
+    if (puts.isEmpty && stale.isEmpty) return;
+    unawaited(
+      _writeSnapshotKeys(box, puts, stale).catchError((_) {
+        _snapInBox
+          ..clear()
+          ..addAll(before); // reintenta en el próximo persist
+      }),
+    );
+  }
+
+  Future<void> _writeSnapshotKeys(
+    _BoxRef box,
+    Map<String, String> puts,
+    List<String> stale,
+  ) async {
+    if (puts.isNotEmpty) await box.putAll(puts);
+    if (stale.isNotEmpty) await box.deleteAll(stale);
   }
 
   // ─── Aplicación de eventos remotos de sala (guard baseline+suppress) ────
@@ -1487,5 +1597,44 @@ class _BoxRef {
       return;
     }
     await _iso?.flush();
+  }
+
+  /// UNIDAD 1 · volcado completo de la caja (hydrate de los snapshots
+  /// indexados): en caja plana es sync disfrazado; en aislada viaja por el
+  /// canal UNA sola vez.
+  Future<Map<dynamic, String>> toMap() async {
+    final b = _box;
+    if (b != null) return b.toMap();
+    return await _iso?.toMap() ?? const <dynamic, String>{};
+  }
+
+  /// UNIDAD 1 · escritura por lotes de claves (persist de snapshots).
+  Future<void> putAll(Map<dynamic, String> entries) async {
+    final b = _box;
+    if (b != null) {
+      await b.putAll(entries);
+      return;
+    }
+    await _iso?.putAll(entries);
+  }
+
+  /// UNIDAD 1 · borrado por lotes (claves que salieron de la ventana).
+  Future<void> deleteAll(Iterable<dynamic> keys) async {
+    final b = _box;
+    if (b != null) {
+      await b.deleteAll(keys);
+      return;
+    }
+    await _iso?.deleteAll(keys);
+  }
+
+  /// UNIDAD 1 · borrado de una clave (la legado `'points'` tras migrar).
+  Future<void> delete(dynamic key) async {
+    final b = _box;
+    if (b != null) {
+      await b.delete(key);
+      return;
+    }
+    await _iso?.delete(key);
   }
 }

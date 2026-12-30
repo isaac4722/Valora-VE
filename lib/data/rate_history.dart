@@ -1,5 +1,5 @@
 /// ─── Snapshots diarios de tasas (§4 rate-history.ts) ────────────────────────
-/// Máx 180 días por fuente. appendSnapshots tras cada fetch OK (dedupe día:
+/// Máx 365 días por fuente. appendSnapshots tras cada fetch OK (dedupe día:
 /// la última gana), snapshotSeries(sourceId, days), mergeSeries (día gana
 /// remoto).
 library;
@@ -8,7 +8,9 @@ import '../core/models.dart';
 import 'provider_rules.dart'
     show isOfficialSource, kSnapshotEmergencyDays, referenceRateDay;
 
-const int kMaxDays = 180;
+/// Ventana móvil local del libro (UNIDAD 1: subió de 180 a 365 días — la
+/// caja vive indexada por `sourceId|day`, ver store.dart).
+const int kMaxDays = 365;
 
 /// Añade snapshots del board. Regla sin-duplicados (v17.2, pedido del dueño):
 /// · mismo (fuente, día) con el MISMO valor → no se toca (nada nuevo);
@@ -52,23 +54,14 @@ void appendSnapshots(
   _prune(store, now);
 }
 
-/// Poda a MAX_DAYS por fuente.
+/// Poda por FECHA (UNIDAD 1): caen ÚNICAMENTE los puntos con `day < hoy -
+/// kMaxDays`. Con un punto por clave `sourceId|day`, la ventana inclusiva
+/// conserva a lo sumo kMaxDays+1 fechas corridas por fuente (365→366 días).
 void _prune(List<SnapshotPoint> store, DateTime now) {
-  final bySource = <String, List<SnapshotPoint>>{};
-  for (final p in store) {
-    (bySource[p.sourceId] ??= []).add(p);
-  }
-  final kept = <SnapshotPoint>[];
-  for (final e in bySource.entries) {
-    final days = e.value.toList()..sort((a, b) => a.day.compareTo(b.day));
-    if (days.length > kMaxDays) {
-      days.removeRange(0, days.length - kMaxDays);
-    }
-    kept.addAll(days);
-  }
-  store
-    ..clear()
-    ..addAll(kept);
+  final cutoff = SnapshotPoint.dayKey(
+    now.subtract(const Duration(days: kMaxDays)),
+  );
+  store.removeWhere((p) => p.day.compareTo(cutoff) < 0);
 }
 
 /// Serie de una fuente a [days] días (asc por día). Recorta a los últimos

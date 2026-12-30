@@ -526,29 +526,36 @@ void main() {
       expect(merged.firstWhere((p) => p.day == '2026-01-01').rate, 42);
     });
 
-    test('poda a 180 días', () {
+    test('poda a 365 días (ventana por fecha: day < hoy-365 cae)', () {
       // Fase 2 (regla del finde): los OFICIALES sellan sábado/domingo bajo
-      // el viernes, así que 200 días corridos ya no producen 200 claves —
+      // el viernes, así que 400 días corridos ya no producen 400 claves —
       // la poda se ejercita con una fuente de MERCADO (publica los 7 días
       // y clava su día real). El keying del finde tiene sus guardianes en
       // test/fase2_test.dart.
+      // UNIDAD 1: la ventana subió a kMaxDays=365 y la poda es por FECHA
+      // (day < hoy-365), no por conteo: con un punto por clave día, quedan
+      // los días dentro de la ventana inclusiva (366 fechas corridas).
+      final inicio = DateTime(2026, 1, 1);
       final store = <SnapshotPoint>[];
-      for (int i = 0; i < 200; i++) {
+      for (int i = 0; i < 400; i++) {
         final b = RateBoard(
           sources: {
             'usdt-ves': RateEntry(
               rate: 40.0 + i,
-              updatedAt: DateTime(2026, 1, 1).add(Duration(days: i)),
+              updatedAt: inicio.add(Duration(days: i)),
             ),
           },
         );
         appendSnapshots(
           store,
           b,
-          now: DateTime(2026, 1, 1).add(Duration(days: i)),
+          now: inicio.add(Duration(days: i)),
         );
       }
-      expect(store.where((p) => p.sourceId == 'usdt-ves').length, 180);
+      final kept = store.where((p) => p.sourceId == 'usdt-ves').toList();
+      expect(kept.length, 366); // 2026-02-04..2027-02-04 inclusive
+      expect(kept.first.day, '2026-02-04');
+      expect(kept.last.day, '2027-02-04');
     });
   });
 
