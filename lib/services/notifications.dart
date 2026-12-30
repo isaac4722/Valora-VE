@@ -1,7 +1,9 @@
 /// ─── Notificaciones locales (sin FCM — decisión cerrada §4.7) ───────────────
-/// flutter_local_notifications con 5 canales: rate_alerts · price_targets ·
-/// reminders · room_activity · default. POST_NOTIFICATIONS se pide en
-/// Ajustes → Alertas (nunca en el arranque).
+/// flutter_local_notifications con 4 canales: rate_alerts · price_targets ·
+/// reminders · default. POST_NOTIFICATIONS se pide en
+/// Ajustes → Alertas (nunca en el arranque). C2 (Fase 4): el canal
+/// room_activity se retiró — quien usa la sala está DENTRO de la app y sus
+/// avisos son in-app (tarjetas/avisos internos), no push del sistema.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -28,12 +30,6 @@ const _kChannels = <AndroidNotificationChannel>[
     'Recordatorios',
     description: 'Registro diario de gastos',
     importance: Importance.defaultImportance,
-  ),
-  AndroidNotificationChannel(
-    'room_activity',
-    'Sala en vivo',
-    description: 'Actividad de la lista compartida',
-    importance: Importance.high,
   ),
   AndroidNotificationChannel(
     'default',

@@ -78,7 +78,8 @@ con el keystore de secrets y ofuscados; sin AAB desde v31.
 | `REQUEST_INSTALL_PACKAGES` | instalar la actualización descargada desde Más → Actualizaciones |
 
 Nada más fuera de la tabla. Sin FCM: las notificaciones son locales (canales
-`rate_alerts`, `price_targets`, `reminders`, `room_activity`, `default`).
+`rate_alerts`, `price_targets`, `reminders`, `default`; los avisos de la
+sala en vivo son in-app).
 
 ## Documentación
 - [CHANGELOG.md](CHANGELOG.md) — historial de versiones

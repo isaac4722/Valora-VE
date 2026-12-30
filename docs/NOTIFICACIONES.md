@@ -11,8 +11,11 @@ centro interno guarda el historial (anillo de 50) y su estado de leído.
 | `rate_alerts` | Picos y metas de tasa del Dólar BCV | high |
 | `price_targets` | Productos que cruzan su meta | high |
 | `reminders` | Recordatorio diario de precios | default |
-| `room_activity` | Actividad de la sala en vivo | high |
 | `default` | Avisos varios y prueba | default |
+
+El canal `room_activity` se retiró (C2, Fase 4): quien usa la sala en vivo
+está dentro de la app — sus avisos son in-app (tarjetas/avisos internos),
+no notificaciones del sistema.
 
 Los canales se crean en `NotificationsService.init()`. En Android 8+ el
 usuario puede silenciarlos desde el sistema.
