@@ -21,7 +21,6 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -32,11 +31,9 @@ import '../../core/theme.dart';
 import '../../data/history_api.dart';
 import '../../data/rate_history.dart';
 import '../../data/store.dart';
-import '../../services/sharing.dart';
 import '../rates/rate_sheet.dart';
-import '../../widgets/share_card.dart';
 import '../../widgets/ui.dart' hide categoryInk;
-import 'pago_movil_sheet.dart';
+import 'enviar_calculo_sheet.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:valorave/providers/providers.dart';
@@ -511,53 +508,39 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     _ => DateTime.now(),
   };
 
-  Future<Uint8List?> _renderCard({
-    ShareFormat format = ShareFormat.chat,
-  }) async {
+  /// P1 (unificación de países): LA puerta — «Enviar cálculo» abre la hoja
+  /// con la conversión resuelta (sola o con la ficha de una cuenta de la
+  /// moneda de cualquiera de los dos lados del par). El render de la
+  /// tarjeta vive ahora en la hoja (que ya tiene todos los datos): el
+  /// _renderCard/_shareCard de aquí se retiró con la puerta vieja.
+  Future<void> _openEnviarCalculo() async {
     final store = ref.read(appStoreProvider);
     final ctx = _context(store);
     final from = CurrencyX.from(store.data.converter.from);
     final to = CurrencyX.from(store.data.converter.to);
     final plan = ctx.plan(from, to);
     final amount = _amountNowFor(ctx, from, to);
-    if (plan == null || amount <= 0) return null;
+    if (plan == null || amount <= 0) return;
     final result = amount * plan.rate;
     final primaryId = plan.sourceIds.isNotEmpty
         ? plan.sourceIds.first
         : ctx.sel(from);
     final src = RateSource.of(primaryId);
     final label = convSourceNames[primaryId] ?? src?.label ?? primaryId;
-    final rateLine =
-        '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.data.converter.precision)} ${to.code}';
-    // v36: sin etiqueta secundaria — la tarjeta dice solo el nombre.
-    // v45 (Goldfish): UNA sola vía — el motor elige maqueta y papel por
-    // el formato (antes feed/post caían al cuadrado en silencio).
-    return renderConversionPng(
+    await showEnviarCalculoSheet(
       context,
+      ref: ref,
       from: from,
       to: to,
       inputAmount: amount,
       resultAmount: result,
-      rateLine: rateLine,
+      rate: plan.rate,
+      rateLine:
+          '1 ${from.code} = ${fmtRatePrecise(plan.rate, store.data.converter.precision)} ${to.code}',
       sourceLabel: label,
       date: _fechaActiva(),
-      format: format,
+      precision: store.data.converter.precision,
     );
-  }
-
-  Future<void> _shareCard() async {
-    // v42 (pedido del dueño): el motor de imágenes elige el FORMATO según
-    // el destino. Chat admite cuadrado; estados/historias recortan el
-    // cuadrado y feed de Instagram pide 4:5. Se pregunta una sola vez.
-    final formato = await showShareFormatSheet(context);
-    if (formato == null || !mounted) return;
-    final png = await _renderCard(format: formato);
-    if (!mounted) return;
-    if (png == null) {
-      showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);
-      return;
-    }
-    await sharePng(png, 'conversion-valorave-${formato.name}.png');
   }
 
   void _copyResult() {
@@ -574,9 +557,20 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         : ctx.sel(from);
     final src = RateSource.of(primaryId);
     final label = convSourceNames[primaryId] ?? src?.label ?? primaryId;
+    // P1: el texto vive en UNA pieza (conversionShareText de la hoja de
+    // Enviar cálculo) — Copiar del Conversor y de la hoja comparten la
+    // MISMA línea (antes el literal estaba duplicado aquí).
     copiarAlPortapapeles(
       context,
-      '${fmtMoneyPrecise(amount, from, store.data.converter.precision)} ${from.code} = ${fmtMoneyPrecise(result, to, store.data.converter.precision)} ${to.code} · 1 ${from.code} = ${fmtRatePrecise(plan.rate, store.data.converter.precision)} ${to.code} ($label) · ValoraVE',
+      conversionShareText(
+        amount: amount,
+        result: result,
+        from: from,
+        to: to,
+        rate: plan.rate,
+        precision: store.data.converter.precision,
+        sourceLabel: label,
+      ),
       'Resultado copiado',
     );
   }
@@ -679,13 +673,11 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
               : (when != null ? timeAgo(when) : 'sin fecha aún'));
     final scheme = Theme.of(context).colorScheme;
 
-    // v29 (H-29): la puerta de Pago Móvil aparece ante CUALQUIER par con
-    // VES — destino VES cobra el RESULTADO; origen VES cobra el MONTO
-    // escrito; jamás con par sin Bs.
-    final bool parConBs = from == Currency.ves || to == Currency.ves;
-    final double montoPago = to == Currency.ves
-        ? result
-        : (from == Currency.ves ? amount : 0);
+    // P1 (unificación de países): la puerta de «Enviar cálculo» vive ante
+    // CUALQUIER par de divisas — antes «Pago Móvil» era exclusiva del par
+    // con Bs; ahora la hoja ofrece la conversión sola o con la ficha de
+    // una cuenta de la moneda de cualquiera de los dos lados del par.
+    final bool calculoListo = plan != null && result > 0;
 
     // v29 (H-24): la divisa cuyas fuentes alimentan el par vive DENTRO del
     // selector (_fuenteCurrency de _DualInput): la de origen si tiene
@@ -796,14 +788,22 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // propio (16) para leerse con el cuerpo.
     final Widget pisoAcciones = Row(
       children: [
-        Semantics(
-          label: 'Compartir resultado',
-          child: VeBtn(
-            size: VeBtnSize.lg,
-            variant: VeBtnVariant.secondary,
-            enabled: plan != null && result > 0,
-            onPressed: _shareCard,
-            child: const Icon(LucideIcons.share2, size: 16),
+        // P1 (unificación de países): UNA puerta — «Enviar cálculo» para
+        // cualquier par (conversión sola o con la ficha de una cuenta de
+        // la moneda de cualquiera de los dos lados). El botón gemelo de
+        // compartir la tarjeta de la conversión se retiró: Enviar cálculo
+        // · Solo cálculo · Enviar hace exactamente eso mismo.
+        Expanded(
+          child: Semantics(
+            label: 'Enviar cálculo',
+            child: VeBtn(
+              size: VeBtnSize.lg,
+              variant: VeBtnVariant.secondary,
+              icon: LucideIcons.send,
+              enabled: calculoListo,
+              onPressed: _openEnviarCalculo,
+              child: const Text('Enviar cálculo'),
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -817,23 +817,6 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
             child: const Icon(LucideIcons.copy, size: 16),
           ),
         ),
-        const SizedBox(width: 8),
-        // v29 (H-29): puerta de Pago Móvil ante CUALQUIER cambio del par
-        // con VES.
-        if (parConBs)
-          Expanded(
-            child: VeBtn(
-              size: VeBtnSize.lg,
-              variant: VeBtnVariant.secondary,
-              icon: LucideIcons.smartphone,
-              enabled: montoPago > 0,
-              onPressed: () =>
-                  showPagoMovilSheet(context, ref: ref, montoBs: montoPago),
-              child: const Text('Pago Móvil'),
-            ),
-          )
-        else
-          const Spacer(),
       ],
     );
     final Widget pisoPad = VeKeypad(onKey: _padKey, onClear: _clearActive);

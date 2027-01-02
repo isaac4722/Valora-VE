@@ -900,14 +900,18 @@ class StoryConversionShareCard extends StatelessWidget {
 class PagoMovilShareCard extends StatelessWidget {
   const PagoMovilShareCard({
     super.key,
-    required this.montoBs,
+    required this.monto,
+    required this.moneda,
     required this.account,
     this.width = 360,
     this.height = 360,
   });
 
-  /// Cifra a cobrar en bolívares.
-  final double montoBs;
+  /// Cifra a cobrar (P1: en la moneda de la ficha — antes `montoBs`).
+  final double monto;
+
+  /// Moneda del cobro (de la ficha elegida en la hoja Enviar cálculo).
+  final Currency moneda;
 
   /// Cuenta de cobro activa.
   final PayAccount account;
@@ -989,31 +993,39 @@ class PagoMovilShareCard extends StatelessWidget {
             // v53: la insignia del banco VIAJA con el cobro — la tarjeta de
             // la cuenta ya la llevaba en su héroe y «la misma Visual de
             // Cuenta» (orden del dueño v50) es bidireccional.
-            if (account.kind == PayAccountKind.zelle)
-              ZelleBadge(size: 34)
-            else if (account.bank.trim().isNotEmpty)
-              BankBadge(bank: account.bank, size: 34),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                account.kind == PayAccountKind.transferencia
-                    ? 'COBRO POR TRANSFERENCIA'
-                    : 'COBRO POR PAGO MÓVIL',
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _muted,
-                  letterSpacing: 1.2,
+            // P1: el rótulo dice el RIEL local de la cuenta (Pago Móvil ·
+            // Pix · SPEI/CLABE · Nequi/Transferencia · Zelle/Cuenta) —
+            // y la insignia + rótulo viven en UNA fila (el Expanded sin
+            // Row aplanaba la pareja a hijos de la columna).
+            Row(
+              children: [
+                if (account.kind == PayAccountKind.zelle)
+                  ZelleBadge(size: 34)
+                else if (account.bank.trim().isNotEmpty)
+                  BankBadge(bank: account.bank, size: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'COBRO POR ${account.railLabel.toUpperCase()}',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _muted,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: 4),
-            // Cifra protagonista: el monto en Bs, símbolo tras el número.
+            // Cifra protagonista: el monto en la MONEDA de la ficha,
+            // símbolo tras el número (VES queda «1.234,50 Bs» como
+            // siempre).
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '${fmtNum(montoBs, decimals: 2)} Bs',
+                '${fmtMoney(monto, moneda)} ${moneda.symbol}',
                 style: const TextStyle(
                   fontFamily: 'SpaceGrotesk',
                   fontSize: 30,
@@ -1170,13 +1182,19 @@ Future<Uint8List?> renderConversionStoryPng(
 
 /// Rasteriza la tarjeta de Pago Móvil offstage a PNG 1080×1080 (misma
 /// tubería de [renderConversionSharePng]: sin archivo, desde memoria).
+/// P1: la cifra viaja en la moneda de la ficha (antes solo Bs).
 Future<Uint8List?> renderPagoMovilSharePng(
   BuildContext context, {
-  required double montoBs,
+  required double monto,
+  required Currency moneda,
   required PayAccount account,
 }) => renderSharePng(
   context,
-  (_) => PagoMovilShareCard(montoBs: montoBs, account: account),
+  (_) => PagoMovilShareCard(
+    monto: monto,
+    moneda: moneda,
+    account: account,
+  ),
 );
 
 /// Rasteriza la tarjeta de CUENTA + DATOS (v44).
@@ -1251,7 +1269,8 @@ Future<Uint8List?> renderConversionPng(
 /// el papel y el targetWidth vienen del spec — antes salía siempre 1:1.
 Future<Uint8List?> renderPagoMovilPng(
   BuildContext context, {
-  required double montoBs,
+  required double monto,
+  required Currency moneda,
   required PayAccount account,
   ShareFormat format = ShareFormat.chat,
 }) {
@@ -1259,7 +1278,8 @@ Future<Uint8List?> renderPagoMovilPng(
   return renderSharePng(
     context,
     (_) => PagoMovilShareCard(
-      montoBs: montoBs,
+      monto: monto,
+      moneda: moneda,
       account: account,
       width: spec.width,
       height: spec.height,

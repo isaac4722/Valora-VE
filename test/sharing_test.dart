@@ -134,7 +134,8 @@ void main() {
         var done = false;
         renderPagoMovilPng(
           tester.element(find.byType(Scaffold)),
-          montoBs: 1500,
+          monto: 1500,
+          moneda: Currency.ves,
           account: cuentaVeV45,
           format: ShareFormat.story,
         ).then((v) {

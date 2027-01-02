@@ -240,7 +240,8 @@ void main() {
       var done = false;
       renderPagoMovilSharePng(
         tester.element(find.byType(Scaffold)),
-        montoBs: 1250.5,
+        monto: 1250.5,
+        moneda: Currency.ves,
         account: account,
       ).then((v) {
         png = v;

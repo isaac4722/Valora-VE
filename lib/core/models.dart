@@ -1854,9 +1854,32 @@ class PayAccount {
 
   String get typeLabel => isSavings ? 'Ahorro' : 'Corriente';
 
-  /// ¿Cobra en bolívares? (v30 · H-43): la hoja de Pago Móvil del
-  /// Conversor solo arma cobros en Bs — el Zelle (USD) no entra.
-  bool get cobraEnBs => country == 'VE' && kind != PayAccountKind.zelle;
+  /// Moneda en la que cobra la cuenta (el país la decide): VE→VES,
+  /// CO→COP, MX→MXN, US→USD, BR→BRL — el MISMO alfabeto que
+  /// `CurrencyX.code` (la hoja «Enviar cálculo» del Conversor filtra por
+  /// `a.currency == moneda.code`, SIN prioridad de VES: la ficha entra por
+  /// la moneda del par que el usuario elija — P1 · unificación de países;
+  /// antes el filtro era `cobraEnBs`).
+  String get currency => switch (country) {
+    'CO' => 'COP',
+    'MX' => 'MXN',
+    'US' => 'USD',
+    'BR' => 'BRL',
+    _ => 'VES',
+  };
+
+  /// Nombre del RIEL local de cobro (P1): vive DENTRO de la tarjeta de
+  /// la cuenta — la puerta exterior es «Enviar cálculo», una para todos
+  /// los países. El riel dice la operación real del país (y en VE, del
+  /// tipo): Pago Móvil / Transferencia · Pix · SPEI / CLABE ·
+  /// Nequi / Transferencia · Zelle / Cuenta.
+  String get railLabel => switch (country) {
+    'BR' => 'Pix',
+    'MX' => 'SPEI / CLABE',
+    'CO' => 'Nequi / Transferencia',
+    'US' => kind == PayAccountKind.zelle ? 'Zelle' : 'Cuenta',
+    _ => kind == PayAccountKind.transferencia ? 'Transferencia' : 'Pago Móvil',
+  };
 
   String get countryLabel => switch (country) {
     'CO' => 'Colombia',

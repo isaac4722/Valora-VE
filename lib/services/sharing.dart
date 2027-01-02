@@ -54,21 +54,43 @@ Future<Uint8List?> captureWidget(
 }
 
 /// Reescala una imagen al ancho objetivo (calidad 1080 px).
+/// P1 · robustez de captura: TODO recurso nativo (ui.Image/Picture) se
+/// libera en finally — antes un resize por tarjeta compartida dejaba la
+/// imagen fuente y la escalada vivas en la GPU del proceso; el reescalado
+/// usa FilterQuality.high (el linear por defecto hacía los textos de la
+/// tarjeta 1080 px borrosos al reducir).
 Future<Uint8List?> _resizeToWidth(ui.Image image, int targetWidth) async {
-  final ratio = targetWidth / image.width;
-  if (ratio < 1) {
-    final w = targetWidth;
-    final h = (image.height * ratio).round();
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    canvas.scale(ratio, ratio);
-    canvas.drawImage(image, ui.Offset.zero, ui.Paint());
-    final scaled = await recorder.endRecording().toImage(w, h);
-    final data = await scaled.toByteData(format: ui.ImageByteFormat.png);
+  try {
+    final ratio = targetWidth / image.width;
+    if (ratio < 1) {
+      final w = targetWidth;
+      final h = (image.height * ratio).round();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.scale(ratio, ratio);
+      canvas.drawImage(
+        image,
+        ui.Offset.zero,
+        ui.Paint()..filterQuality = FilterQuality.high,
+      );
+      final picture = recorder.endRecording();
+      try {
+        final scaled = await picture.toImage(w, h);
+        try {
+          final data = await scaled.toByteData(format: ui.ImageByteFormat.png);
+          return data?.buffer.asUint8List();
+        } finally {
+          scaled.dispose();
+        }
+      } finally {
+        picture.dispose();
+      }
+    }
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
     return data?.buffer.asUint8List();
+  } finally {
+    image.dispose();
   }
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  return data?.buffer.asUint8List();
 }
 
 /// Renderiza un widget FUERA DE PANTALLA y lo devuelve como PNG (v18.0).
@@ -102,7 +124,13 @@ Future<Uint8List?> renderOffstagePng(
         height: height,
         child: RepaintBoundary(
           key: key,
-          child: Material(type: MaterialType.transparency, child: doc),
+          // P1 · robustez de captura: la tarjeta se compone SIN escala de
+          // texto — con el textScale del dispositivo los papeles de tamaño
+          // fijo (360×360/9:16) desbordaban y salían recortados; la
+          // tarjeta compartida es un DOCUMENTO, no una pantalla adaptativa.
+          child: MediaQuery.withNoTextScaling(
+            child: Material(type: MaterialType.transparency, child: doc),
+          ),
         ),
       ),
     );

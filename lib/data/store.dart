@@ -482,9 +482,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Cuenta marcada como principal (v27): la estrella, o la primera si
-  /// nadie la lleva. Null sin cuentas. La hoja de Pago Móvil del Conversor
-  /// parte de esta y filtra además por `cobraEnBs` (v30: el Zelle, en
-  /// dólares, no arma cobros en Bs).
+  /// nadie la lleva. Null sin cuentas.
   PayAccount? get defaultAccount {
     for (final a in _data.accounts) {
       if (a.isDefault) return a;

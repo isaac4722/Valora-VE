@@ -19,8 +19,9 @@ import 'package:valorave/core/models.dart';
 import 'package:valorave/data/backup.dart';
 import 'package:valorave/data/store.dart';
 import 'package:valorave/features/converter/converter_screen.dart';
-import 'package:valorave/features/converter/pago_movil_sheet.dart'
-    show pagoMovilMessage;
+import 'package:valorave/core/currencies.dart';
+import 'package:valorave/features/converter/enviar_calculo_sheet.dart'
+    show cobroMessage;
 import 'package:valorave/features/settings/settings_screen.dart'
     show CuentasPagoMovil, accountSoftWarnings;
 import 'package:valorave/services/alerts.dart';
@@ -256,7 +257,7 @@ Future<void> main() async {
         docId: 'V12345678',
         phone: '04141234567',
       );
-      final msg = pagoMovilMessage(1234.5, a);
+      final msg = cobroMessage(1234.5, Currency.ves, a);
       // v29 (V-4): el símbolo va SIEMPRE tras el número.
       // v43 (HALLAZGOS A-5): el encabezado dice el TIPO del cobro.
       expect(msg, startsWith('Transferencia · 1.234,50 Bs'));
@@ -280,7 +281,7 @@ Future<void> main() async {
         docId: 'V12345678',
         phone: '04141234567',
       );
-      final msg = pagoMovilMessage(100, a);
+      final msg = cobroMessage(100, Currency.ves, a);
       // v50: «Banesco · 0134» (nombre + código) y formatos legibles.
       expect(msg, contains('Banco: Banesco · 0134'));
       expect(msg, contains('C.I: V-12.345.678'));
@@ -295,7 +296,7 @@ Future<void> main() async {
         holderName: 'María Pérez',
         phone: 'maria@correo.com',
       );
-      final msg = pagoMovilMessage(9.99, a);
+      final msg = cobroMessage(9.99, Currency.ves, a);
       expect(msg, contains('Titular: María Pérez'));
       expect(msg, contains('Zelle: maria@correo.com'));
       expect(msg, isNot(contains('Banco:')));
@@ -309,7 +310,7 @@ Future<void> main() async {
         type: 'ahorro',
         number: '123',
       );
-      final msg = pagoMovilMessage(100, a);
+      final msg = cobroMessage(100, Currency.ves, a);
       expect(msg, contains('Cuenta ahorro: 123'));
       expect(msg, isNot(contains('C.I:')));
       expect(msg, isNot(contains('Teléfono:')));
@@ -325,7 +326,7 @@ Future<void> main() async {
         type: 'corriente',
         number: '123',
       );
-      final msg = pagoMovilMessage(40, a);
+      final msg = cobroMessage(40, Currency.ves, a);
       expect(msg, startsWith('Transferencia · 40,00 Bs'));
       expect(msg, isNot(contains('Fecha:')));
       expect(msg, isNot(contains('mañana')));
@@ -636,7 +637,7 @@ Future<void> main() async {
     });
   });
 
-  group('Conversor: puerta de Pago Móvil', () {
+  group('P1 · Conversor: puerta «Enviar cálculo» (todos los países)', () {
     late AppStore store;
     late RatesPoller poller;
 
@@ -680,7 +681,30 @@ Future<void> main() async {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('con destino VES: botón visible, hoja arma el cobro', (
+    /// Abre la hoja y activa «Incluir ficha de cuenta» (P1: el selector
+    /// de contenido nace en Solo cálculo).
+    Future<void> abrirConFicha(WidgetTester tester) async {
+      await tester.tap(find.text('Enviar cálculo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Incluir ficha de cuenta'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    /// El cuerpo de la hoja scrollea: la tarjeta de cuenta y la vista
+    /// previa viven bajo el pliegue — se baja hasta ellas antes de leer.
+    /// (.first: el mismo texto vive en la tarjeta Y en la vista previa).
+    Future<void> bajarEnHoja(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder.first,
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump();
+    }
+
+    testWidgets('con destino VES: la hoja arma el cobro con la ficha', (
       tester,
     ) async {
       store.setRateBoard(
@@ -702,26 +726,37 @@ Future<void> main() async {
         ),
       );
       await pumpConverter(tester);
-      expect(find.text('Pago Móvil'), findsOneWidget);
-      await tester.tap(find.text('Pago Móvil'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      // v29 (H-29): título «Pago Móvil», cifra con símbolo al FINAL y las
-      // DOS acciones de la regla global (Compartir imagen · Copiar texto).
-      expect(find.text('Pago Móvil'), findsWidgets);
-      expect(find.text('40,00 Bs'), findsOneWidget);
-      expect(find.text('Compartir'), findsOneWidget);
+      // P1: UNA puerta para cualquier par — junto al botón de copiar.
+      expect(find.text('Enviar cálculo'), findsOneWidget);
+      await abrirConFicha(tester);
+      // Descriptor fijo y honesto arriba (P1).
+      expect(
+        find.textContaining('ValoraVE no envía ni recibe dinero'),
+        findsOneWidget,
+      );
+      // Selector de contenido y botones finales claros.
+      expect(find.text('Solo cálculo'), findsOneWidget);
+      expect(find.text('Enviar'), findsOneWidget);
       expect(find.text('Copiar'), findsOneWidget);
+      // El RIEL local vive DENTRO de la tarjeta de cuenta (Transferencia)
+      // y el mensaje del cobro con las líneas del tipo.
+      await bajarEnHoja(tester, find.text('Transferencia'));
+      expect(find.text('Transferencia'), findsOneWidget);
       expect(
         find.textContaining('Cuenta corriente: 0134 1234 5678 9012 3456'),
-        findsOneWidget,
+        // La línea vive en la TARJETA y en la vista previa del mensaje.
+        findsWidgets,
       );
       // R-30b: la transferencia no renderiza «Teléfono» en el cobro.
       expect(find.textContaining('Teléfono:'), findsNothing);
-      expect(find.textContaining('quien reciba el mensaje'), findsOneWidget);
+      await bajarEnHoja(
+        tester,
+        find.textContaining('Transferencia · 40,00 Bs'),
+      );
+      expect(find.textContaining('Transferencia · 40,00 Bs'), findsOneWidget);
     });
 
-    testWidgets('v29 · con ORIGEN VES: la puerta cobra el MONTO ESCRITO', (
+    testWidgets('v29 · con ORIGEN VES: el chip from cobra el MONTO ESCRITO', (
       tester,
     ) async {
       store.setRateBoard(
@@ -731,8 +766,8 @@ Future<void> main() async {
           },
         ),
       );
-      // Par VES → USD: el bolívar entra por el ORIGEN — el cobro toma el
-      // monto escrito en Bs (no el resultado en USD).
+      // Par VES → USD: el bolívar entra por el ORIGEN — la ficha VES cobra
+      // el monto escrito en Bs (no el resultado en USD).
       store.setConverterPair('ves', 'usd');
       store.addAccount(
         const PayAccount(
@@ -754,13 +789,21 @@ Future<void> main() async {
         await tester.tap(tecla(k));
         await tester.pump();
       }
-      expect(find.text('Pago Móvil'), findsOneWidget);
-      await tester.tap(find.text('Pago Móvil'));
+      await abrirConFicha(tester);
+      // El chip por defecto es la MONEDA DEL RESULTADO (USD — sin cuentas
+      // VE ahí): se conmuta al lado VES y el cobro toma los 40 Bs escritos.
+      expect(find.textContaining('Sin cuentas en USD'), findsOneWidget);
+      await tester.tap(find.textContaining('VES ·'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('40,00 Bs'), findsOneWidget);
-      expect(find.text('Compartir'), findsOneWidget);
-      expect(find.text('Copiar'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      await bajarEnHoja(tester, find.text('Pago Móvil'));
+      expect(find.text('Pago Móvil'), findsOneWidget);
+      expect(find.textContaining('Teléfono: 0414-123 4567'), findsWidgets);
+      await bajarEnHoja(
+        tester,
+        find.textContaining('Pago Móvil · 40,00 Bs'),
+      );
+      expect(find.textContaining('Pago Móvil · 40,00 Bs'), findsOneWidget);
     });
 
     testWidgets('v59 · sin «Mañana»: el cobro usa la tasa de hoy, sin fecha', (
@@ -792,14 +835,17 @@ Future<void> main() async {
       expect(find.text('Hoy'), findsOneWidget);
       expect(find.text('Fecha'), findsOneWidget);
       // El cobro con la tasa viva de hoy viaja limpio, sin línea de fecha.
-      await tester.tap(find.text('Pago Móvil'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('40,00 Bs'), findsOneWidget);
+      await abrirConFicha(tester);
+      await bajarEnHoja(
+        tester,
+        find.textContaining('Transferencia · 40,00 Bs'),
+      );
+      expect(find.textContaining('Transferencia · 40,00 Bs'), findsOneWidget);
       expect(find.textContaining('(mañana)'), findsNothing);
+      expect(find.textContaining('Fecha:'), findsNothing);
     });
 
-    testWidgets('sin VES en el par: el botón no existe (USD→COP)', (
+    testWidgets('sin VES en el par: la puerta EXISTE (USD→COP · unificación)', (
       tester,
     ) async {
       store.setRateBoard(
@@ -812,10 +858,15 @@ Future<void> main() async {
       );
       store.setConverterPair('usd', 'cop');
       await pumpConverter(tester);
+      // P1: la puerta no es exclusiva del par con Bs — el mismo botón para
+      // CUALQUIER par (la ficha de cuenta llega por la moneda del par).
+      expect(find.text('Enviar cálculo'), findsOneWidget);
       expect(find.text('Pago Móvil'), findsNothing);
     });
 
-    testWidgets('sin cuentas: la hoja invita a Ajustes', (tester) async {
+    testWidgets('sin cuentas: estado vacío con «Agregar cuenta en VES»', (
+      tester,
+    ) async {
       store.setRateBoard(
         RateBoard(
           sources: {
@@ -825,11 +876,9 @@ Future<void> main() async {
       );
       store.setConverterPair('usd', 'ves');
       await pumpConverter(tester);
-      await tester.tap(find.text('Pago Móvil'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Agrega tu cuenta'), findsOneWidget);
-      expect(find.text('Ir a Ajustes'), findsOneWidget);
+      await abrirConFicha(tester);
+      expect(find.textContaining('Sin cuentas en VES'), findsOneWidget);
+      expect(find.text('Agregar cuenta en VES'), findsOneWidget);
     });
   });
 
@@ -1026,7 +1075,8 @@ Future<void> main() async {
         ('C.I', 'V-12.345.678'),
         ('Teléfono', '0414-123 4567'),
       ]);
-      expect(a.cobraEnBs, isTrue);
+      expect(a.currency, 'VES');
+      expect(a.railLabel, 'Pago Móvil');
       expect(a.displayLabel, 'Banesco · Pago Móvil');
       expect(a.missingFields, isEmpty);
     });
@@ -1066,15 +1116,17 @@ Future<void> main() async {
           ('Cuenta ahorro', '0105 0000 0000 0000 0000'),
           ('C.I', 'E-12.345.678'),
         ]);
-        expect(a.cobraEnBs, isTrue);
+        expect(a.currency, 'VES');
+        expect(a.railLabel, 'Transferencia');
         expect(a.displayLabel, 'Mercantil · Ahorro');
       },
     );
 
-    test('Zelle: Titular · Zelle (en dólares — no cobra en Bs)', () {
+    test('Zelle: Titular · Zelle (moneda USD, riel Zelle)', () {
       const a = PayAccount(
         id: 'ze',
         kind: PayAccountKind.zelle,
+        country: 'US',
         holderName: 'María Pérez',
         phone: 'maria@correo.com',
       );
@@ -1082,7 +1134,8 @@ Future<void> main() async {
         ('Titular', 'María Pérez'),
         ('Zelle', 'maria@correo.com'),
       ]);
-      expect(a.cobraEnBs, isFalse);
+      expect(a.currency, 'USD');
+      expect(a.railLabel, 'Zelle');
       expect(a.displayLabel, 'Zelle · María Pérez');
     });
   });
@@ -1196,7 +1249,7 @@ Future<void> main() async {
         docId: 'V12345678',
         phone: '04141234567',
       );
-      final msgPm = pagoMovilMessage(915.38, pm);
+      final msgPm = cobroMessage(915.38, Currency.ves, pm);
       expect(msgPm, startsWith('Pago Móvil · 915,38 Bs'));
       // v50: BDV no tiene código verificado en la red → solo el nombre.
       expect(msgPm, contains('Banco: BDV'));
@@ -1210,14 +1263,14 @@ Future<void> main() async {
         holderName: 'María Pérez',
         phone: 'maria@correo.com',
       );
-      final msgZe = pagoMovilMessage(9.99, ze);
+      final msgZe = cobroMessage(9.99, Currency.usd, ze);
       expect(msgZe, contains('Titular: María Pérez'));
       expect(msgZe, contains('Zelle: maria@correo.com'));
       expect(msgZe, isNot(contains('Banco:')));
     });
   });
 
-  group('H-43 · la hoja del Conversor cobra solo en Bs (cobraEnBs)', () {
+  group('P1 · la hoja filtra por MONEDA (chips from | to — sin prioridad VES)', () {
     late AppStore store;
     late RatesPoller poller;
 
@@ -1259,36 +1312,65 @@ Future<void> main() async {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('solo Zelle: la hoja invita a configurar (sin datos Zelle)', (
-      tester,
-    ) async {
-      store.setRateBoard(
-        RateBoard(
-          sources: {
-            'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 9, 17)),
-          },
-        ),
-      );
-      store.setConverterPair('usd', 'ves');
-      store.addAccount(
-        const PayAccount(
-          id: 'z1',
-          kind: PayAccountKind.zelle,
-          holderName: 'María Pérez',
-          phone: 'maria@correo.com',
-        ),
-      );
-      await pumpConverter(tester);
-      await tester.tap(find.text('Pago Móvil'));
+    Future<void> abrirConFicha(WidgetTester tester) async {
+      await tester.tap(find.text('Enviar cálculo'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      // La hoja NO arma un cobro con el Zelle (USD): invita a Ajustes.
-      expect(find.textContaining('Agrega tu cuenta'), findsOneWidget);
-      expect(find.textContaining('Zelle: maria'), findsNothing);
-      expect(find.text('Ir a Ajustes'), findsOneWidget);
-    });
+      await tester.tap(find.text('Incluir ficha de cuenta'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
 
-    testWidgets('mixtas: solo las cuentas en Bs entran a la hoja', (
+    /// El cuerpo de la hoja scrollea: la tarjeta de cuenta y la vista
+    /// previa viven bajo el pliegue — se baja hasta ellas antes de leer.
+    /// (.first: el mismo texto vive en la tarjeta Y en la vista previa).
+    Future<void> bajarEnHoja(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder.first,
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump();
+    }
+
+    testWidgets(
+      'solo Zelle: el chip USD arma el cobro; el chip VES invita a agregar',
+      (tester) async {
+        store.setRateBoard(
+          RateBoard(
+            sources: {
+              'ves-bcv': RateEntry(rate: 40, updatedAt: DateTime(2026, 9, 17)),
+            },
+          ),
+        );
+        store.setConverterPair('usd', 'ves');
+        store.addAccount(
+          const PayAccount(
+            id: 'z1',
+            kind: PayAccountKind.zelle,
+            country: 'US',
+            holderName: 'María Pérez',
+            phone: 'maria@correo.com',
+          ),
+        );
+        await pumpConverter(tester);
+        await abrirConFicha(tester);
+        // El chip por defecto es el RESULTADO (VES): sin cuentas VE →
+        // estado vacío honesto con su destino único (/cuentas).
+        expect(find.textContaining('Sin cuentas en VES'), findsOneWidget);
+        expect(find.textContaining('Zelle: maria'), findsNothing);
+        // El chip USD trae al Zelle: el riel viaja dentro de su tarjeta.
+        await tester.tap(find.textContaining('USD ·'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await bajarEnHoja(tester, find.text('Zelle'));
+        expect(find.text('Zelle'), findsOneWidget);
+        expect(find.textContaining('Zelle: maria@correo.com'), findsWidgets);
+        expect(find.textContaining('Titular: María Pérez'), findsWidgets);
+      },
+    );
+
+    testWidgets('mixtas: solo las cuentas de la MONEDA del chip', (
       tester,
     ) async {
       store.setRateBoard(
@@ -1303,6 +1385,7 @@ Future<void> main() async {
         const PayAccount(
           id: 'z1',
           kind: PayAccountKind.zelle,
+          country: 'US',
           holderName: 'María Pérez',
           phone: 'maria@correo.com',
           isDefault: true,
@@ -1318,15 +1401,106 @@ Future<void> main() async {
         ),
       );
       await pumpConverter(tester);
-      await tester.tap(find.text('Pago Móvil'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      // El Zelle (aunque sea la principal) no aparece ni como chip ni en
-      // el mensaje: la hoja arma el cobro con el pago móvil en Bs.
+      await abrirConFicha(tester);
+      // El Zelle (aunque sea la principal) NO entra al chip VES: la hoja
+      // arma el cobro con el pago móvil en Bs.
       expect(find.textContaining('Zelle'), findsNothing);
       // v50: el teléfono viaja con su formato legible.
-      expect(find.textContaining('Teléfono: 0414-123 4567'), findsOneWidget);
-      expect(find.text('40,00 Bs'), findsOneWidget);
+      await bajarEnHoja(
+        tester,
+        find.textContaining('Teléfono: 0414-123 4567'),
+      );
+      expect(find.textContaining('Teléfono: 0414-123 4567'), findsWidgets);
+      expect(find.textContaining('Pago Móvil · 40,00 Bs'), findsOneWidget);
+      // El chip USD lo trae de vuelta (cuentas de esa moneda).
+      await tester.tap(find.textContaining('USD ·'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await bajarEnHoja(tester, find.text('Zelle'));
+      expect(find.text('Zelle'), findsOneWidget);
+      expect(find.textContaining('Pago Móvil · 40,00 Bs'), findsNothing);
+    });
+  });
+
+  group('P1 · moneda y riel local de la cuenta (PayAccount)', () {
+    test('currency: el país decide la moneda del cobro', () {
+      const ve = PayAccount(id: 've', kind: PayAccountKind.pagoMovil);
+      const co = PayAccount(
+        id: 'co',
+        kind: PayAccountKind.transferencia,
+        country: 'CO',
+      );
+      const mx = PayAccount(
+        id: 'mx',
+        kind: PayAccountKind.transferencia,
+        country: 'MX',
+      );
+      const us = PayAccount(
+        id: 'us',
+        kind: PayAccountKind.zelle,
+        country: 'US',
+      );
+      const br = PayAccount(
+        id: 'br',
+        kind: PayAccountKind.transferencia,
+        country: 'BR',
+      );
+      expect(ve.currency, 'VES');
+      expect(co.currency, 'COP');
+      expect(mx.currency, 'MXN');
+      expect(us.currency, 'USD');
+      expect(br.currency, 'BRL');
+    });
+
+    test('railLabel: el riel local — dentro de la tarjeta, no en la puerta', () {
+      expect(
+        const PayAccount(id: 'a', kind: PayAccountKind.pagoMovil).railLabel,
+        'Pago Móvil',
+      );
+      expect(
+        const PayAccount(
+          id: 'a',
+          kind: PayAccountKind.transferencia,
+        ).railLabel,
+        'Transferencia',
+      );
+      expect(
+        const PayAccount(
+          id: 'a',
+          kind: PayAccountKind.transferencia,
+          country: 'BR',
+        ).railLabel,
+        'Pix',
+      );
+      expect(
+        const PayAccount(
+          id: 'a',
+          kind: PayAccountKind.transferencia,
+          country: 'MX',
+        ).railLabel,
+        'SPEI / CLABE',
+      );
+      expect(
+        const PayAccount(
+          id: 'a',
+          kind: PayAccountKind.transferencia,
+          country: 'CO',
+        ).railLabel,
+        'Nequi / Transferencia',
+      );
+      expect(
+        const PayAccount(id: 'a', kind: PayAccountKind.zelle, country: 'US')
+            .railLabel,
+        'Zelle',
+      );
+      expect(
+        const PayAccount(
+          id: 'a',
+          kind: PayAccountKind.transferencia,
+          country: 'US',
+        ).railLabel,
+        'Cuenta',
+      );
     });
   });
 
