@@ -596,22 +596,39 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                     color: context.ve.colorScheme.border,
                   ),
                   // ── El total, con SU moneda a la vista ──
+                  // P0 (canon G-B4): con texto grande (textScale 2.0) el
+                  // rótulo caps desbordaba 254 px — label y contador se
+                  // SE ENCOGEN antes que romper la línea (mismo molde de los
+                  // chips y steppers del kit); a escala 1 el layout queda
+                  // exactamente igual (spaceBetween = el Spacer de antes).
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'TOTAL DE LA COMPRA',
-                        style: VeText.labelCaps(
-                          11,
-                          color: scheme.onSurfaceVariant,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'TOTAL DE LA COMPRA',
+                            style: VeText.labelCaps(
+                              11,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       // Contador de ítems VISIBLE (fix): antes un LiveBadge
                       // con live:false — que colapsa a SizedBox.shrink() y
                       // jamás se pintaba (elemento muerto en el héroe).
-                      Stamp(
-                        '${store.cart.length} '
-                        '${store.cart.length == 1 ? 'ítem' : 'ítems'}',
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Stamp(
+                            '${store.cart.length} '
+                            '${store.cart.length == 1 ? 'ítem' : 'ítems'}',
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1611,6 +1628,11 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
           const SizedBox(height: 12),
           // Fila de acción: monto + moneda + fijar. El input es el
           // protagonista — la función está a la vista, no escondida.
+          // P0 (canon G-B4): con texto grande (textScale 2.0) el trio fijo
+          // (moneda + botón) desbordaba 69 px — el trio VIAJA EN UNO
+          // Flexible con FittedBox scaleDown: a escala 1 toma su ancho
+          // natural (layout idéntico) y con texto grande se encoge como
+          // un solo bloque; el botón conserva su golpe de 36 de alto.
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -1630,18 +1652,28 @@ class _PanelTopeGastoState extends ConsumerState<_PanelTopeGasto> {
                 ),
               ),
               const SizedBox(width: 8),
-              CurrencySelect(
-                value: _cur,
-                onChanged: (c) => setState(() => _cur = c),
-              ),
-              const SizedBox(width: 8),
-              VeBtn(
-                variant: VeBtnVariant.primary,
-                size: VeBtnSize.sm,
-                icon: LucideIcons.check,
-                onPressed: _save,
-                semantic: 'Fijar tope de gasto',
-                child: const Text('Fijar tope'),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CurrencySelect(
+                        value: _cur,
+                        onChanged: (c) => setState(() => _cur = c),
+                      ),
+                      const SizedBox(width: 8),
+                      VeBtn(
+                        variant: VeBtnVariant.primary,
+                        size: VeBtnSize.sm,
+                        icon: LucideIcons.check,
+                        onPressed: _save,
+                        semantic: 'Fijar tope de gasto',
+                        child: const Text('Fijar tope'),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
