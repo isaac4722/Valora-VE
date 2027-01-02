@@ -19,6 +19,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
+import '../../i18n/strings.g.dart' show t;
 import '../../core/models.dart';
 import '../../services/sharing.dart' show sharePng;
 import '../../widgets/bank_badge.dart';
@@ -77,7 +78,7 @@ Future<void> showEnviarCalculoSheet(
 }) async {
   await showVeSheet<void>(
     context: context,
-    title: 'Enviar cálculo',
+    title: t.enviar.titulo,
     builder: (ctx) => _EnviarCalculoSheet(
       from: from,
       to: to,
@@ -164,8 +165,7 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
         children: [
           // Descriptor fijo y honesto (P1): la app NO mueve dinero.
           Text(
-            'Comparte esta conversión sola o con los datos de una cuenta. '
-            'ValoraVE no envía ni recibe dinero.',
+            t.enviar.descriptor,
             style: TextStyle(
               fontSize: 13.5,
               height: 1.4,
@@ -181,12 +181,12 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
               VeChip(
                 active: !_conFicha,
                 onTap: () => setState(() => _conFicha = false),
-                child: const Text('Solo cálculo'),
+                child: Text(t.enviar.soloCalculo),
               ),
               VeChip(
                 active: _conFicha,
                 onTap: () => setState(() => _conFicha = true),
-                child: const Text('Incluir ficha de cuenta'),
+                child: Text(t.enviar.conFicha),
               ),
             ],
           ),
@@ -246,7 +246,7 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
             children: [
               Expanded(
                 child: Semantics(
-                  label: 'Enviar cálculo como tarjeta',
+                  label: t.enviar.enviarTarjeta,
                   child: VeBtn(
                     size: VeBtnSize.lg,
                     variant: VeBtnVariant.primary,
@@ -256,14 +256,14 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
                         (_conFicha && cuentas.isEmpty)
                             ? null
                             : _enviar,
-                    child: const Text('Enviar'),
+                    child: Text(t.enviar.enviar),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
-                  label: 'Copiar el cálculo como texto',
+                  label: t.enviar.copiarTexto,
                   child: VeBtn(
                     size: VeBtnSize.lg,
                     variant: VeBtnVariant.secondary,
@@ -275,9 +275,9 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
                             : () => copiarAlPortapapeles(
                               context,
                               mensaje ?? textoSolo,
-                              'Cálculo copiado',
+                              t.enviar.calculoCopiado,
                             ),
-                    child: const Text('Copiar'),
+                    child: Text(t.enviar.copiar),
                   ),
                 ),
               ),
@@ -404,7 +404,7 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
           );
     if (png == null) {
       if (mounted) {
-        showToast(context, 'No pude generar la tarjeta', kind: ToastKind.warn);
+        showToast(context, t.enviar.sinTarjeta, kind: ToastKind.warn);
       }
       return;
     }
@@ -431,7 +431,7 @@ class _EnviarCalculoSheetState extends ConsumerState<_EnviarCalculoSheet> {
                 precision: widget.precision,
                 sourceLabel: widget.sourceLabel,
               );
-        copiarAlPortapapeles(context, texto, 'No se pudo compartir; copiado');
+        copiarAlPortapapeles(context, texto, t.enviar.noCompartidoCopiado);
       }
     }
   }
@@ -458,12 +458,12 @@ class _SinCuentas extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Sin cuentas en ${moneda.code.toUpperCase()}',
+            t.enviar.sinCuentasEn(moneda: moneda.code.toUpperCase()),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
-            'Guarda una cuenta de esa moneda una vez y el cobro sale solo.',
+            t.enviar.guardaUnaVez,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -478,7 +478,7 @@ class _SinCuentas extends StatelessWidget {
               Navigator.of(context).pop();
               context.go('/cuentas');
             },
-            child: Text('Agregar cuenta en ${moneda.code.toUpperCase()}'),
+            child: Text(t.enviar.agregarCuentaEn(moneda: moneda.code.toUpperCase())),
           ),
         ],
       ),

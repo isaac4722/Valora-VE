@@ -31,6 +31,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../i18n/strings.g.dart' show t;
 import '../../data/store.dart';
 import '../../room/room_controller.dart';
 import '../rates/rate_sheet.dart';
@@ -517,7 +518,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                       totalUsd: totals.usd,
                       ctx: ctx,
                     ),
-                    child: const Text('Cálculo Cashea'),
+                    child: Text(t.lista.cashea),
                   ),
                 // v39 (orden del dueño): «Cerrar compra» LIMPIO y estático —
                 // sin monto ni cifra alguna; el total vive en el héroe de
@@ -528,7 +529,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                   expands: true,
                   icon: LucideIcons.wallet,
                   onPressed: () => showCheckoutSheet(context),
-                  child: const Text('Cerrar compra'),
+                  child: Text(t.lista.cerrarCompra),
                 ),
               ],
             )
@@ -541,7 +542,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
           // dueño) — primero lo que se hace todos los días (ver el total y
           // capturar productos), después la lista viva, y AL FINAL la
           // configuración y las puertas de navegación.
-          VeTitle(child: Text('Lista de compras')),
+          VeTitle(child: Text(t.lista.titulo)),
           // ── 0 · SALA AL TOPE (v69 · orden del dueño: «ubica el apartado
           // de sala al tope debajo del título»): el banner SUBE desde el
           // fondo (v55) y nace JUSTO BAJO el título, antes del héroe del
@@ -609,7 +610,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'TOTAL DE LA COMPRA',
+                            t.lista.total,
                             style: VeText.labelCaps(
                               11,
                               color: scheme.onSurfaceVariant,
@@ -624,10 +625,10 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerRight,
-                          child: Stamp(
-                            '${store.cart.length} '
-                            '${store.cart.length == 1 ? 'ítem' : 'ítems'}',
-                          ),
+                          // P1 · i18n: plural NATIVO del sistema (0 ítems ·
+                          // 1 ítem · N ítems — resuelto por reglas CLDR del
+                          // idioma activo).
+                          child: Stamp(t.lista.items(n: store.cart.length)),
                         ),
                       ),
                     ],
@@ -647,7 +648,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                               // cálculo el héroe dice la verdad (§1.2) —
                               // «0,00» con el carrito lleno era mentira.
                               ? Text(
-                                  'sin tasa',
+                                  t.lista.sinTasa,
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 17,
@@ -728,7 +729,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                VeEyebrow(child: const Text('AGREGAR PRODUCTO')),
+                VeEyebrow(child: Text(t.lista.agregarProducto)),
                 // v40 (COD-13): el visualizador VE la lista — el aviso
                 // ocupa el puesto de la captura.
                 if (viewOnly)
@@ -880,7 +881,7 @@ class _ListaScreenState extends ConsumerState<ListaScreen> {
                         expands: true,
                         icon: LucideIcons.plus,
                         onPressed: () => _addItem(store),
-                        child: const Text('Agregar a la lista'),
+                        child: Text(t.lista.agregar),
                       ),
                     ],
                   ),

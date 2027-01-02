@@ -1,0 +1,75 @@
+{
+  "nav": {
+    "inicio": "Inicio",
+    "conversor": "Conversor",
+    "lista": "Lista",
+    "mas": "Más",
+    "productos": "Productos",
+    "historial": "Historial",
+    "tickets": "Tickets",
+    "ajustes": "Ajustes"
+  },
+  "ajustes": {
+    "titulo": "Ajustes",
+    "grupoBasico": "BÁSICO",
+    "grupoTasas": "TASAS",
+    "paisDecimales": "País y decimales",
+    "datosConexion": "Datos y conexión",
+    "tasasFuentes": "Tasas y fuentes",
+    "diagnostico": "Diagnóstico de fuentes",
+    "apariencia": "Apariencia",
+    "alertas": "Alertas",
+    "repetirEventos": "Repetir eventos"
+  },
+  "idioma": {
+    "titulo": "Idioma",
+    "sub": "Español, inglés o portugués — o deja que siga al teléfono.",
+    "hoja": "Idioma de la app",
+    "sistema": "Igual que el teléfono",
+    "sistemaSub": "Si el teléfono está en inglés o portugués, la app también.",
+    "aplicado": "Idioma aplicado"
+  },
+  "conversor": {
+    "enviarCalculo": "Enviar cálculo",
+    "copiarResultado": "Copiar resultado",
+    "ayer": "Ayer",
+    "hoy": "Hoy",
+    "fecha": "Fecha",
+    "sinTasa": "sin tasa",
+    "elegirFecha": "Elegir fecha de la tasa"
+  },
+  "enviar": {
+    "titulo": "Enviar cálculo",
+    "descriptor": "Comparte esta conversión sola o con los datos de una cuenta. ValoraVE no envía ni recibe dinero.",
+    "soloCalculo": "Solo cálculo",
+    "conFicha": "Incluir ficha de cuenta",
+    "enviar": "Enviar",
+    "copiar": "Copiar",
+    "enviarTarjeta": "Enviar cálculo como tarjeta",
+    "copiarTexto": "Copiar el cálculo como texto",
+    "sinCuentasEn": "Sin cuentas en $moneda",
+    "agregarCuentaEn": "Agregar cuenta en $moneda",
+    "guardaUnaVez": "Guarda una cuenta de esa moneda una vez y el cobro sale solo.",
+    "calculoCopiado": "Cálculo copiado",
+    "resultadoCopiado": "Resultado copiado",
+    "sinTarjeta": "No pude generar la tarjeta",
+    "noCompartidoCopiado": "No se pudo compartir; copiado"
+  },
+  "lista": {
+    "titulo": "Lista de compras",
+    "total": "TOTAL DE LA COMPRA",
+    "items": {
+      "one": "1 ítem",
+      "other": "$n ítems"
+    },
+    "agregarProducto": "AGREGAR PRODUCTO",
+    "agregar": "Agregar a la lista",
+    "cerrarCompra": "Cerrar compra",
+    "cashea": "Cálculo Cashea",
+    "sinTasa": "sin tasa"
+  },
+  "sala": {
+    "enVivo": "Sala en vivo",
+    "salaCodigo": "Sala $codigo"
+  }
+}

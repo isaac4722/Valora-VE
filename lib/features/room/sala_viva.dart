@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/theme.dart';
+import '../../i18n/strings.g.dart' show t;
 import '../../room/room_controller.dart';
 import '../../room/room_transport.dart';
 import '../../widgets/ui.dart';
@@ -211,7 +212,9 @@ class _SalaVivaScreenState extends ConsumerState<SalaVivaScreen> {
     final members = room.visibleMembers;
     final title = room.roomName.isNotEmpty
         ? room.roomName
-        : (room.code.isNotEmpty ? 'Sala ${room.code}' : 'Sala en vivo');
+        : (room.code.isNotEmpty
+              ? t.sala.salaCodigo(codigo: room.code)
+              : t.sala.enVivo);
 
     return PushScreen(
       title: title,

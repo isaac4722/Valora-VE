@@ -1,0 +1,75 @@
+{
+  "nav": {
+    "inicio": "Início",
+    "conversor": "Conversor",
+    "lista": "Lista",
+    "mas": "Mais",
+    "productos": "Produtos",
+    "historial": "Histórico",
+    "tickets": "Comprovantes",
+    "ajustes": "Ajustes"
+  },
+  "ajustes": {
+    "titulo": "Ajustes",
+    "grupoBasico": "BÁSICO",
+    "grupoTasas": "TAXAS",
+    "paisDecimales": "País e decimais",
+    "datosConexion": "Dados e conexão",
+    "tasasFuentes": "Taxas e fontes",
+    "diagnostico": "Diagnóstico das fontes",
+    "apariencia": "Aparência",
+    "alertas": "Alertas",
+    "repetirEventos": "Repetir eventos"
+  },
+  "idioma": {
+    "titulo": "Idioma",
+    "sub": "Espanhol, inglês ou português — ou siga o telefone.",
+    "hoja": "Idioma do app",
+    "sistema": "Igual ao telefone",
+    "sistemaSub": "Se o telefone estiver em espanhol ou inglês, o app também.",
+    "aplicado": "Idioma aplicado"
+  },
+  "conversor": {
+    "enviarCalculo": "Enviar cálculo",
+    "copiarResultado": "Copiar resultado",
+    "ayer": "Ontem",
+    "hoy": "Hoje",
+    "fecha": "Data",
+    "sinTasa": "sem taxa",
+    "elegirFecha": "Escolher data da taxa"
+  },
+  "enviar": {
+    "titulo": "Enviar cálculo",
+    "descriptor": "Compartilhe esta conversão sozinha ou com os dados de uma conta. O ValoraVE não envia nem recebe dinheiro.",
+    "soloCalculo": "Só o cálculo",
+    "conFicha": "Incluir ficha da conta",
+    "enviar": "Enviar",
+    "copiar": "Copiar",
+    "enviarTarjeta": "Enviar cálculo como cartão",
+    "copiarTexto": "Copiar o cálculo como texto",
+    "sinCuentasEn": "Sem contas em $moneda",
+    "agregarCuentaEn": "Adicionar conta em $moneda",
+    "guardaUnaVez": "Salve uma conta nessa moeda uma vez e a cobrança sai sozinha.",
+    "calculoCopiado": "Cálculo copiado",
+    "resultadoCopiado": "Resultado copiado",
+    "sinTarjeta": "Não consegui gerar o cartão",
+    "noCompartidoCopiado": "Não consegui compartilhar; copiado"
+  },
+  "lista": {
+    "titulo": "Lista de compras",
+    "total": "TOTAL DA COMPRA",
+    "items": {
+      "one": "1 item",
+      "other": "$n itens"
+    },
+    "agregarProducto": "ADICIONAR PRODUTO",
+    "agregar": "Adicionar à lista",
+    "cerrarCompra": "Fechar compra",
+    "cashea": "Cálculo Cashea",
+    "sinTasa": "sem taxa"
+  },
+  "sala": {
+    "enVivo": "Sala ao vivo",
+    "salaCodigo": "Sala $codigo"
+  }
+}

@@ -28,6 +28,9 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../i18n/lang.dart'
+    show applyLanguage, kLanguagePref, setLanguageSetting;
+import '../../i18n/strings.g.dart' show t;
 import '../../data/board.dart';
 import '../../data/history_sync.dart' show completeHistoryBackfill;
 import '../../data/store.dart';
@@ -75,19 +78,19 @@ class SettingsScreen extends ConsumerWidget {
             // el camino MÁS ▸ del v60 (eyebrow sobre el título) desplazaba
             // el título ~19 px más abajo que Lista/Conversor y los headers
             // saltaban al cambiar de pestaña.
-            VeTitle(child: const Text('Ajustes')),
+            VeTitle(child: Text(t.ajustes.titulo)),
             // ── v69 (rediseño total): la jerarquía sigue el ORDEN de uso
             // real: primero lo que define cómo funciona la app todos los
             // días (país · conexión), después las tasas y su salud,
             // después la piel, y al final los avisos. Lo que NO es
             // preferencia (Respaldo · Acerca de) ya no vive aquí.
-            const _AjustesGrupo('BÁSICO'),
+            _AjustesGrupo(t.ajustes.grupoBasico),
             // ── v34: cada sección en su tarjeta — el índice le dice al
             // ojo dónde empieza y dónde termina cada grupo.
             // 1 · País y decimales: el foco del tablero y la escala.
             _AjustesSeccion(
               icono: LucideIcons.globe,
-              titulo: 'País y decimales',
+              titulo: t.ajustes.paisDecimales,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -97,10 +100,18 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            // P1 · idioma de la app: la preferencia persiste en prefs
+            // ('valorave.language') — el AppData de 16 claves NO se toca
+            // (regla protegida del repo).
+            _AjustesSeccion(
+              icono: LucideIcons.languages,
+              titulo: t.idioma.titulo,
+              child: _FilaIdioma(store: store),
+            ),
             // 2 · Datos y conexión: offline, intervalo, en vivo, widgets.
             _AjustesSeccion(
               icono: LucideIcons.wifi,
-              titulo: 'Datos y conexión',
+              titulo: t.ajustes.datosConexion,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -109,38 +120,38 @@ class SettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const _AjustesGrupo('TASAS'),
+            _AjustesGrupo(t.ajustes.grupoTasas),
             // 3 · Tasas y fuentes: monedas por módulo, manuales y propias.
             _AjustesSeccion(
               icono: LucideIcons.arrowLeftRight,
-              titulo: 'Tasas y fuentes',
+              titulo: t.ajustes.tasasFuentes,
               child: _Monedas(store: store),
             ),
             // 4 · Diagnóstico: salud de las fuentes, a pedido.
             _AjustesSeccion(
               icono: LucideIcons.activity,
-              titulo: 'Diagnóstico de fuentes',
+              titulo: t.ajustes.diagnostico,
               child: const _Diagnostico(),
             ),
             const _AjustesGrupo('PERSONALIZACIÓN'),
             // 5 · Apariencia: tema y Material You.
             _AjustesSeccion(
               icono: LucideIcons.palette,
-              titulo: 'Apariencia',
+              titulo: t.ajustes.apariencia,
               child: const _Apariencia(),
             ),
             const _AjustesGrupo('AVISOS Y EVENTOS'),
             // 6 · Alertas: permiso + picos + metas + recordatorio.
             _AjustesSeccion(
               icono: LucideIcons.bell,
-              titulo: 'Alertas',
+              titulo: t.ajustes.alertas,
               child: _Alertas(store: store),
             ),
             // 7 · Repetir eventos (v36/F10 · v55 sin bienvenida/tutorial):
             // avisos y estado de la sala — todo local, sin cuentas.
             _AjustesSeccion(
               icono: LucideIcons.rotateCcw,
-              titulo: 'Repetir eventos',
+              titulo: t.ajustes.repetirEventos,
               child: _ReplayEventos(store: store),
             ),
             // v69 (rediseño): pie de mudanza — quien busque el respaldo o
@@ -671,8 +682,7 @@ class _DatosConexion extends ConsumerWidget {
   }
 }
 
-/// UNIDAD 2 · «Completar histórico offline» (Ajustes · Datos y conexión):
-/// corre el backfill masivo A MANO — descarga las series remotas hasta 365
+/// UNIDAD 2 · «Completar histórico offline» (Ajustes · Datos y conexión):/// corre el backfill masivo A MANO — descarga las series remotas hasta 365
 /// días insertando SOLO los días que falten (lo mismo que el cron semanal
 /// kBackfillTask con la app cerrada). Sin notificaciones: el aviso del
 /// resultado sale por el toast, honesto («X días añadidos» o «ya
@@ -791,6 +801,203 @@ class _FilaBackfillHistoricoState extends State<_FilaBackfillHistorico> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// P1 · selector ÚNICO de idioma (reutilizable): fila plana de Ajustes
+/// que abre la hoja con las 4 opciones (sistema · es · en · pt). La
+/// preferencia persiste en SharedPreferences ('valorave.language') y la
+/// aplica [setLanguageSetting] — pieza única que escribe la clave (el
+/// idioma es preferencia de UI: el AppData de 16 claves no se toca).
+class _FilaIdioma extends StatelessWidget {
+  const _FilaIdioma({required this.store});
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // 'system' | 'es' | 'en' | 'pt' (ausente → sistema).
+    final value = store.prefs?.getString(kLanguagePref) ?? 'system';
+    final current = switch (value) {
+      'es' => 'Español',
+      'en' => 'English',
+      'pt' => 'Português',
+      _ => t.idioma.sistema,
+    };
+    return Semantics(
+      button: true,
+      label: '${t.idioma.titulo}: $current',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => showIdiomaSheet(context, store),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                LucideIcons.languages,
+                size: 18,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.idioma.titulo,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$current · ${t.idioma.sub}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La hoja del selector: sistema + los tres idiomas de la app, con su
+/// marca en el activo y persistencia inmediata (sin botón de guardar —
+/// como el resto de las hojas de preferencias de Ajustes).
+Future<void> showIdiomaSheet(BuildContext context, AppStore store) async {
+  final value = store.prefs?.getString(kLanguagePref) ?? 'system';
+  await showVeSheet<void>(
+    context: context,
+    title: t.idioma.hoja,
+    builder: (ctx) => ListView(
+      shrinkWrap: true,
+      children: [
+        _OpcionIdioma(
+          // Los nombres de idioma van en SU idioma (convención i18n).
+          titulo: t.idioma.sistema,
+          sub: t.idioma.sistemaSub,
+          activa: value == 'system',
+          icono: LucideIcons.smartphone,
+          alElegir: () => _elegirIdioma(context, store, 'system'),
+        ),
+        _OpcionIdioma(
+          titulo: 'Español',
+          sub: 'Español (Venezuela) — idioma base de la app.',
+          activa: value == 'es',
+          icono: null,
+          alElegir: () => _elegirIdioma(context, store, 'es'),
+        ),
+        _OpcionIdioma(
+          titulo: 'English',
+          sub: 'English — follows the app in English.',
+          activa: value == 'en',
+          icono: null,
+          alElegir: () => _elegirIdioma(context, store, 'en'),
+        ),
+        _OpcionIdioma(
+          titulo: 'Português',
+          sub: 'Português — alinhado con BRL / Pix.',
+          activa: value == 'pt',
+          icono: null,
+          alElegir: () => _elegirIdioma(context, store, 'pt'),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> _elegirIdioma(
+  BuildContext context,
+  AppStore store,
+  String value,
+) async {
+  final prefs = store.prefs;
+  if (prefs != null) {
+    await setLanguageSetting(value, prefs);
+  } else {
+    // Sin prefs (host de pruebas): aplica al runtime sin persistir.
+    await applyLanguage(value);
+  }
+  if (context.mounted) {
+    Navigator.of(context).pop();
+    showToast(context, t.idioma.aplicado);
+  }
+}
+
+class _OpcionIdioma extends StatelessWidget {
+  const _OpcionIdioma({
+    required this.titulo,
+    required this.sub,
+    required this.activa,
+    required this.alElegir,
+    this.icono,
+  });
+
+  final String titulo;
+  final String sub;
+  final bool activa;
+  final VoidCallback alElegir;
+  final IconData? icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: alElegir,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        child: Row(
+          children: [
+            if (icono != null) ...[
+              Icon(icono, size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (activa)
+              Icon(LucideIcons.check, size: 16, color: scheme.primary),
+          ],
         ),
       ),
     );

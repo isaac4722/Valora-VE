@@ -24,6 +24,8 @@ import 'dart:async';
 
 import 'core/theme.dart';
 import 'data/store.dart';
+import 'i18n/lang.dart' show initLanguageFromPrefs;
+import 'i18n/strings.g.dart' show AppLocaleUtils, TranslationProvider;
 import 'providers/providers.dart';
 import 'services/connectivity.dart';
 import 'services/deep_link.dart';
@@ -86,6 +88,10 @@ Future<void> bootstrap({String? documentsDir}) async {
     unawaited(migrateTicketPhotosToFiles(store));
   }
   final prefs = await SharedPreferences.getInstance();
+  // P1 · idioma: preferencia persistida (primera vez → la del teléfono;
+  // en/pt se seleccionan solos, es es la base de respaldo). Antes del
+  // runApp para que el primer frame ya salga en el idioma final.
+  await initLanguageFromPrefs(prefs);
   final theme = ThemeController();
   await theme.load(prefs);
   // Señal de red (v17.8): tolerante — si el canal no existe (host de
@@ -128,7 +134,9 @@ Future<void> bootstrap({String? documentsDir}) async {
         notificationsProvider.overrideWith((ref) => notifs),
         connectivityProvider.overrideWithValue(connectivity),
       ],
-      child: ValoraApp(store: store),
+      // P1 · i18n: el TranslationProvider de slang reconstruye el árbol al
+      // cambiar de idioma (MaterialApp incluido — su locale vive aquí).
+      child: TranslationProvider(child: ValoraApp(store: store)),
     ),
   );
 }
@@ -220,15 +228,18 @@ class _ValoraAppState extends ConsumerState<ValoraApp>
           theme: AppTheme.light(dyn(Brightness.light)),
           darkTheme: AppTheme.dark(dyn(Brightness.dark)),
           themeMode: theme.mode,
-          locale: const Locale('es', 'VE'),
-          // Delegates es-VE (fix): ídem arriba — componentes Material en
-          // español real (date pickers, tooltips de texto, etc.).
+          // P1 · i18n: el locale del idioma elegido (es · en · pt) y los
+          // soportados de slang — el idioma de UI va por TranslationProvider
+          // (claves tipadas), los componentes Material por los delegates.
+          locale: TranslationProvider.of(context).flutterLocale,
+          // Delegates es-VE (fix): ídem arriba — componentes Material en el
+          // idioma activo (date pickers, tooltips de texto, etc.).
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          supportedLocales: const <Locale>[Locale('es', 'VE'), Locale('es')],
+          supportedLocales: AppLocaleUtils.supportedLocales,
           routerConfig: _router,
         );
       },

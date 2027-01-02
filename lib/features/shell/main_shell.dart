@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/currencies.dart';
 import '../../core/fmt.dart';
+import '../../i18n/strings.g.dart' show t;
 import '../../core/theme.dart';
 import '../../data/store.dart';
 import '../../providers/app_state.dart';
@@ -136,25 +137,22 @@ class MainShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const List<_TabSpec> _tabs = [
-    _TabSpec(location: '/', icon: LucideIcons.home, label: 'Inicio'),
+  // P1 · i18n: getter (no const) — las etiquetas se leen del idioma activo
+  // y el TranslationProvider reconstruye el shell al cambiarlo.
+  // v22.0 (GUI clara · orden del dueño): la pestaña móvil decía «Divisas»
+  // pero la ruta, el sidebar y la paleta dicen «Conversor» — un solo
+  // nombre para la misma pantalla. v27: la cuarta pestaña es «Más» — el
+  // hub con buscador que reúne Productos, Historial, Tickets, Sala,
+  // Cuentas y Ajustes. v55: «Análisis» se retiró — el shell queda en 4.
+  static List<_TabSpec> get _tabs => [
+    _TabSpec(location: '/', icon: LucideIcons.home, label: t.nav.inicio),
     _TabSpec(
       location: '/conversor',
       icon: LucideIcons.arrowLeftRight,
-      // v22.0 (GUI clara · orden del dueño): la pestaña móvil decía
-      // «Divisas» pero la ruta, el sidebar y la paleta dicen «Conversor»
-      // — un solo nombre para la misma pantalla.
-      label: 'Conversor',
+      label: t.nav.conversor,
     ),
-    _TabSpec(
-      location: '/lista',
-      icon: LucideIcons.shoppingCart,
-      label: 'Lista',
-    ),
-    // v27: la cuarta pestaña es «Más» — el hub con buscador que reúne
-    // Productos, Historial, Tickets, Sala, Cuentas y Ajustes. v55
-    // (orden del dueño): «Análisis» se retiró — el shell queda en 4.
-    _TabSpec(location: '/mas', icon: LucideIcons.layoutGrid, label: 'Más'),
+    _TabSpec(location: '/lista', icon: LucideIcons.shoppingCart, label: t.nav.lista),
+    _TabSpec(location: '/mas', icon: LucideIcons.layoutGrid, label: t.nav.mas),
   ];
 
   @override
@@ -380,39 +378,40 @@ class _SideItem {
   final int? branch;
 }
 
-const List<_SideItem> _sideMain = [
-  _SideItem(icon: LucideIcons.home, label: 'Inicio', location: '/', branch: 0),
+// P1 · i18n: getters — ídem _tabs (reconstrucción al cambiar de idioma).
+List<_SideItem> get _sideMain => [
+  _SideItem(icon: LucideIcons.home, label: t.nav.inicio, location: '/', branch: 0),
   _SideItem(
     icon: LucideIcons.arrowLeftRight,
-    label: 'Conversor',
+    label: t.nav.conversor,
     location: '/conversor',
     branch: 1,
   ),
   _SideItem(
     icon: LucideIcons.shoppingCart,
-    label: 'Lista',
+    label: t.nav.lista,
     location: '/lista',
     branch: 2,
   ),
 ];
 
-const List<_SideItem> _sideLibro = [
+List<_SideItem> get _sideLibro => [
   _SideItem(
     icon: LucideIcons.package,
-    label: 'Productos',
+    label: t.nav.productos,
     location: '/productos',
     branch: 4,
   ),
   _SideItem(
     icon: LucideIcons.history,
-    label: 'Historial',
+    label: t.nav.historial,
     location: '/historial',
     branch: 5,
   ),
-  _SideItem(icon: LucideIcons.receipt, label: 'Tickets', location: '/tickets'),
+  _SideItem(icon: LucideIcons.receipt, label: t.nav.tickets, location: '/tickets'),
   _SideItem(
     icon: LucideIcons.settings,
-    label: 'Ajustes',
+    label: t.nav.ajustes,
     location: '/ajustes',
     branch: 6,
   ),

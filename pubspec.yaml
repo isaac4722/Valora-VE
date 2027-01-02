@@ -319,6 +319,11 @@ dependencies:
   intl: ^0.20.3                     # formato es-VE (0.20.3: lo exige flutter_localizations)
   flutter_localizations:            # delegates es-VE (fix: showDatePicker
     sdk: flutter                    # renderizaba en inglés — es-VE real)
+  slang: ^4.19.4                    # i18n con seguridad en COMPILACIÓN (P1 ·
+  slang_flutter: ^4.19.0            # orden del dueño: claves tipadas — un nombre
+                                    # errado no compila. Generación por CLI
+                                    # (`dart run slang`): slang 4.x ya no
+                                    # registra builder de build_runner.
   crypto: ^3.0.7                    # HMAC de prueba de código (Sala v36/F12): el relay no ve el código
   decimal: ^3.0.2                   # dinero exacto (decimal.js del web → Decimal Dart)
   fl_chart: ^1.3.1

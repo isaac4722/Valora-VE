@@ -1,0 +1,75 @@
+{
+  "nav": {
+    "inicio": "Home",
+    "conversor": "Converter",
+    "lista": "List",
+    "mas": "More",
+    "productos": "Products",
+    "historial": "History",
+    "tickets": "Tickets",
+    "ajustes": "Settings"
+  },
+  "ajustes": {
+    "titulo": "Settings",
+    "grupoBasico": "BASIC",
+    "grupoTasas": "RATES",
+    "paisDecimales": "Country & decimals",
+    "datosConexion": "Data & connection",
+    "tasasFuentes": "Rates & sources",
+    "diagnostico": "Source diagnostics",
+    "apariencia": "Appearance",
+    "alertas": "Alerts",
+    "repetirEventos": "Repeat events"
+  },
+  "idioma": {
+    "titulo": "Language",
+    "sub": "Spanish, English or Portuguese — or follow the phone.",
+    "hoja": "App language",
+    "sistema": "Same as the phone",
+    "sistemaSub": "If the phone is in Spanish or Portuguese, so is the app.",
+    "aplicado": "Language applied"
+  },
+  "conversor": {
+    "enviarCalculo": "Send calculation",
+    "copiarResultado": "Copy result",
+    "ayer": "Yesterday",
+    "hoy": "Today",
+    "fecha": "Date",
+    "sinTasa": "no rate",
+    "elegirFecha": "Choose rate date"
+  },
+  "enviar": {
+    "titulo": "Send calculation",
+    "descriptor": "Share this conversion alone or with an account's details. ValoraVE does not send or receive money.",
+    "soloCalculo": "Calculation only",
+    "conFicha": "Include account card",
+    "enviar": "Send",
+    "copiar": "Copy",
+    "enviarTarjeta": "Send calculation as a card",
+    "copiarTexto": "Copy the calculation as text",
+    "sinCuentasEn": "No accounts in $moneda",
+    "agregarCuentaEn": "Add account in $moneda",
+    "guardaUnaVez": "Save an account in that currency once and the charge builds itself.",
+    "calculoCopiado": "Calculation copied",
+    "resultadoCopiado": "Result copied",
+    "sinTarjeta": "Couldn't generate the card",
+    "noCompartidoCopiado": "Couldn't share; copied"
+  },
+  "lista": {
+    "titulo": "Shopping list",
+    "total": "TOTAL OF THE PURCHASE",
+    "items": {
+      "one": "1 item",
+      "other": "$n items"
+    },
+    "agregarProducto": "ADD PRODUCT",
+    "agregar": "Add to list",
+    "cerrarCompra": "Close purchase",
+    "cashea": "Cashea plan",
+    "sinTasa": "no rate"
+  },
+  "sala": {
+    "enVivo": "Live room",
+    "salaCodigo": "Room $codigo"
+  }
+}

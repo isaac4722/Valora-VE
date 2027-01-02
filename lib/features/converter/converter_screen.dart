@@ -28,6 +28,7 @@ import '../../core/currencies.dart';
 import '../../core/fmt.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
+import '../../i18n/strings.g.dart' show t;
 import '../../data/history_api.dart';
 import '../../data/rate_history.dart';
 import '../../data/store.dart';
@@ -485,7 +486,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
     // el último modal crudo de radio 20 de la app.
     final picked = await showVeHalfSheet<DateTime>(
       context: context,
-      title: 'Elegir fecha de la tasa',
+      title: t.conversor.elegirFecha,
       builder: (_) => _CalendarioHistorico(
         days: days,
         futureDays: _diasRemotos(ids.toList()),
@@ -571,7 +572,7 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         precision: store.data.converter.precision,
         sourceLabel: label,
       ),
-      'Resultado copiado',
+      t.enviar.resultadoCopiado,
     );
   }
 
@@ -795,20 +796,20 @@ class _ConverterScreenState extends ConsumerState<ConverterScreen> {
         // · Solo cálculo · Enviar hace exactamente eso mismo.
         Expanded(
           child: Semantics(
-            label: 'Enviar cálculo',
+            label: t.conversor.enviarCalculo,
             child: VeBtn(
               size: VeBtnSize.lg,
               variant: VeBtnVariant.secondary,
               icon: LucideIcons.send,
               enabled: calculoListo,
               onPressed: _openEnviarCalculo,
-              child: const Text('Enviar cálculo'),
+              child: Text(t.conversor.enviarCalculo),
             ),
           ),
         ),
         const SizedBox(width: 8),
         Semantics(
-          label: 'Copiar resultado',
+          label: t.conversor.copiarResultado,
           child: VeBtn(
             size: VeBtnSize.lg,
             variant: VeBtnVariant.secondary,
@@ -968,10 +969,11 @@ class _FechaTasas extends StatelessWidget {
               onMode(m);
             }
           },
-          segments: const [
-            VeSegment(value: 'yesterday', label: 'Ayer'),
-            VeSegment(value: 'today', label: 'Hoy'),
-            VeSegment(value: 'custom', label: 'Fecha'),
+          // P1 · i18n: sin const — las etiquetas dependen del idioma activo.
+          segments: [
+            VeSegment(value: 'yesterday', label: t.conversor.ayer),
+            VeSegment(value: 'today', label: t.conversor.hoy),
+            VeSegment(value: 'custom', label: t.conversor.fecha),
           ],
         ),
         if (mode != 'today') ...[
@@ -1465,7 +1467,7 @@ class _DualInput extends ConsumerWidget {
                   // abajo, en el monto del par).
                   const SizedBox(height: 3),
                   Text(
-                    tieneTasa ? frescura : 'sin tasa',
+                    tieneTasa ? frescura : t.conversor.sinTasa,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
